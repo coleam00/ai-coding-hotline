@@ -5,6 +5,6 @@ settings:
   test_policy: .archon/factory/policy/tests.md
   land_policy: .archon/factory/policy/land.md
   attend_policy: .archon/factory/policy/attend.md
-  validate_command: "uv run ruff check . && uv run pytest -q && lk agent simulate text --scenarios scenarios.yaml --yes"
+  validate_command: "python .archon/validate.py"
   land_gate: policy
   in_work_label: in-factory
