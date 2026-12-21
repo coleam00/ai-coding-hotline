@@ -8,6 +8,26 @@ numbers decide the work.
 People learning AI coding will call a hotline that answers their question out loud, fast, from Cole's
 videos, and tells them where to watch more. If it answers well and quickly, they come back and some pay.
 
+## How we measure the bet
+
+- **Signal:** the share of distinct callers who call again (repeat-caller rate), and test-mode checkouts
+  completed on the site.
+- **Command:** `uv run python -m hotline.metrics --since <date>` (built first in v1). It reads the shared record
+  and prints, as JSON: `calls`, `distinct_callers`, `repeat_callers`, `repeat_rate`, `talk_page_starts`,
+  `paywall_views`, `checkouts`, `p50_first_audio_ms`, `p95_first_audio_ms`. The scoreboard and the daily business
+  review read the same command.
+- **Threshold and window:** by the end of the run (Mon 2027-01-04), `repeat_rate >= 0.15` and `checkouts >= 3`
+  (test mode). Provisional and modest on purpose: it is an experiment, and the result is published either way.
+
+## The shared record
+
+One Postgres database from the Vercel Marketplace (Neon, free tier) holds calls, callers, answer sources and
+funnel events. The agent (LiveKit Cloud, connection string as an agent secret) and the site (Vercel) both use
+it. Callers are identified without accounts: a phone caller by a salted hash of their number, a browser caller
+by a random session id kept in the browser; never the raw number. A paid purchase on the site issues a 6-digit
+**access code**; a caller says it on the call to unlock the paid tier, which links a phone call to a payment.
+Per-caller limits read this record at the start of a call.
+
 ## Who it is for
 
 Developers learning AI coding and coding agents (beginners to factory builders), often hands-busy. Cole's
@@ -15,6 +35,8 @@ YouTube audience and the Dynamous community call first.
 
 ## What v1 is
 
+0. **The shared record and the metrics command, first** (see above): the Neon database, its schema, and
+   `hotline.metrics`. Everything below that counts or limits reads it.
 1. **Its own knowledge base.** A pipeline that fetches the captions (with timestamps) of every public video
    and live stream on Cole's YouTube channel (no Shorts), chunks and indexes them for hybrid search
    (keyword + semantic), and can be re-run to pick up new videos. Stored with the agent so search is fast
