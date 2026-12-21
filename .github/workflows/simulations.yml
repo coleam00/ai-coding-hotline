@@ -4,8 +4,8 @@
 name: Simulations
 
 on:
-  push:
-    branches: [ main ]
+  # Manual: the factory's validate_command already runs these simulations on every change before it lands,
+  # and the free Build plan has 350 text turns a month. Switch back to push once the project is on Scale.
   workflow_dispatch:
 
 permissions:

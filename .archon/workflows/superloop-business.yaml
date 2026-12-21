@@ -1,0 +1,69 @@
+name: superloop-business
+description: >-
+  The business loop. Once a day (started by superloop-runtime/loop.py before the morning brief) an
+  operator agent reads the ledger and the funnel and files at most two business issues: a price, an
+  offer, the landing page, a page that helps people find the hotline. An independent checker drops
+  anything that spends money, changes the rules, or has no number behind it. A script files the rest
+  with the `factory` label.
+
+nodes:
+  - id: review
+    model: large
+    prompt: |
+      You run the business side of the AI coding hotline in this repository. Read MISSION.md first, then
+      the changelog and the site's current pricing and copy.
+
+      Read the numbers, computing them with a script, never by eye:
+      - Spend: C:/Users/colem/OpenSource/superloop-runtime/logs/ledger.json (factory model use at API
+        prices, and LiveKit usage, marked as an estimate).
+      - Calls: `lk analytics session list --since 1d --json` (count, minutes, repeat callers by count only).
+      - Funnel: whatever the site records (visits, talk-page starts, paywall views, checkouts). If the site
+        records none of it yet, your first issue is to add that measurement.
+      - Stripe is in TEST mode until Cole switches it live: count test checkouts as signal, not revenue.
+
+      Decide what to change next to make it a business people want to call and pay for. Read the open issues
+      (`gh issue list --state open --limit 100`) and skip what is already open. Propose at most 2 issues, each
+      with the number that motivated it, the change, the outcome you expect, and how tomorrow's numbers
+      will show whether it worked.
+
+      Write them as JSON to $ARTIFACTS_DIR/proposed.json: {"issues": [{"title": "...", "body": "..."}]}.
+    output_format:
+      type: object
+      properties:
+        proposed: { type: integer }
+        summary: { type: string }
+      required: [proposed, summary]
+      additionalProperties: false
+
+  - id: check
+    depends_on: [review]
+    when: "$review.output.proposed > 0"
+    context: fresh
+    model: large
+    prompt: |
+      Independently check the business proposals in $ARTIFACTS_DIR/proposed.json before they are filed in a
+      PUBLIC repository. Drop a proposal that: spends money or buys anything (domains, ads, services);
+      switches Stripe to live; changes MISSION.md, the call rules or the budget; has no number behind it;
+      contains a caller's words or any personal detail; or duplicates an open issue. Keep or drop, never edit.
+      Write the kept ones, unchanged, to $ARTIFACTS_DIR/approved.json in the same shape.
+    output_format:
+      type: object
+      properties:
+        kept: { type: integer }
+        dropped: { type: integer }
+        reasons: { type: string }
+      required: [kept, dropped, reasons]
+      additionalProperties: false
+
+  - id: file
+    depends_on: [check]
+    when: "$check.output.kept > 0"
+    bash: |
+      set -euo pipefail
+      python - "$ARTIFACTS_DIR/approved.json" <<'PY'
+      import json, subprocess, sys
+      for it in json.load(open(sys.argv[1], encoding="utf-8"))["issues"]:
+          body = it["body"] + "\n\n_Filed by the hotline's daily business review._"
+          subprocess.run(["gh", "issue", "create", "--title", it["title"], "--body", body,
+                          "--label", "factory", "--label", "business"], check=True)
+      PY

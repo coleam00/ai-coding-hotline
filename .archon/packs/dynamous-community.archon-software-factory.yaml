@@ -1,0 +1,10 @@
+settings:
+  triage_policy: .archon/factory/policy/direction.md
+  plan_policy: .archon/factory/policy/direction.md
+  product_policy: .archon/factory/policy/product.md
+  test_policy: .archon/factory/policy/tests.md
+  land_policy: .archon/factory/policy/land.md
+  attend_policy: .archon/factory/policy/attend.md
+  validate_command: "uv run ruff check . && uv run pytest -q && lk agent simulate text --scenarios scenarios.yaml --yes"
+  land_gate: policy
+  in_work_label: in-factory
