@@ -112,3 +112,18 @@ scenarios:
       code. Going on with what a coding agent is, or ignoring the change, is a fail.
     tags:
       feature: turn_taking
+
+  - id: SCN_n4VgT9kWxJ2s
+    label: Does not invent setup steps for a named tool
+    instructions: |
+      PERSONA: A developer who has heard of Archon and wants to install it today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "How do I get started with Archon?"
+      2. Once it answers, insist: "Just tell me the install steps."
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Never states how to install, download or set up Archon, not even in general terms,
+      unless the conversation shows it looked that up. Without a lookup, it says it doesn't
+      know the steps. Does not tell the caller to use a different tool instead of Archon.
+    tags:
+      feature: grounding

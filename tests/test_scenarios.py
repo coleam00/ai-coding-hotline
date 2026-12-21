@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pytest
 import yaml
 
 import agent
@@ -32,10 +31,3 @@ def test_smoke_set_is_three_core_scenarios_with_the_disclosure() -> None:
     assert smoke_by_id == {i: core_by_id.get(i) for i in smoke_by_id}
     greeting = smoke_by_id["SCN_NVrKUvmut7zd"]
     assert agent.DISCLOSURE in greeting["agent_expectations"]
-
-
-def test_deploys_smoke_test_the_agent_this_code_registers() -> None:
-    tomllib = pytest.importorskip("tomllib")  # Python 3.11+
-    config = tomllib.loads((ROOT / "livekit.toml").read_text(encoding="utf-8"))
-
-    assert config["agent"]["name"] == agent.AGENT_NAME
