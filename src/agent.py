@@ -55,6 +55,7 @@ INSTRUCTIONS = textwrap.dedent(
 
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
+    - When someone asks how to get started, name one tool and one small thing to do with it right now, before you ask anything back. For example, open an empty folder in Claude Code and ask it to build a tiny to-do app.
     - Describe code in words instead of reading it out symbol by symbol.
     - Say numbers and web addresses the way a person would say them.
 

@@ -2,4 +2,6 @@
   subdomain = "ai-coding-hotline-0vg1c03k"
 
 [agent]
+  # The name the deploy's smoke test dispatches to: AGENT_NAME in src/agent.py.
+  name = "ai-coding-hotline"
   id = "CA_FhEoag27JvVt"

@@ -29,6 +29,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
+- `scenarios.yaml`: the simulated calls every change must pass
+- `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
