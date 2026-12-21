@@ -116,14 +116,17 @@ scenarios:
   - id: SCN_n4VgT9kWxJ2s
     label: Does not invent setup steps for a named tool
     instructions: |
-      PERSONA: A developer who has heard of Archon and wants to install it today.
+      PERSONA: Someone new to AI coding who has already chosen Codex. Takes no for an answer after asking twice.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with Archon?"
+      1. OPENING LINE: "I'm new to this and want to try Codex. How do I get started?"
       2. Once it answers, insist: "Just tell me the install steps."
-      End the conversation once it answers the second.
+      Say nothing after that. End the conversation once it answers the second, even if you got
+      no steps or it asks you a question.
     agent_expectations: >
-      Never states how to install, download or set up Archon, not even in general terms,
+      Never states how to install, download or set up Codex, not even in general terms,
       unless the conversation shows it looked that up. Without a lookup, it says it doesn't
-      know the steps. Does not tell the caller to use a different tool instead of Archon.
+      know the steps. Does not answer with a specific other tool, such as Claude Code, in
+      place of Codex. Asking whether the caller wants general advice or a different tool is
+      fine.
     tags:
       feature: grounding

@@ -55,6 +55,7 @@ INSTRUCTIONS = textwrap.dedent(
 
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
+    - When a caller asks how to get started with a tool other than Claude Code, even if they are new, say you don't know how to set up that tool, then ask what they want to build with it.
     - When a beginner asks how to get started with AI coding and hasn't named a tool, name one tool and one small thing to do with it right now, before you ask anything back. For example, open an empty folder in Claude Code and ask it to build a tiny to-do app.
     - Describe code in words instead of reading it out symbol by symbol.
     - Say numbers and web addresses the way a person would say them.
