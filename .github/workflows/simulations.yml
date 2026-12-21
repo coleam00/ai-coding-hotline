@@ -1,9 +1,11 @@
 # Runs the scenarios in scenarios.yaml against your agent on LiveKit Cloud.
-# Manual for now: add the LIVEKIT_* repo secrets, then run it on merges to main. Run
+# Runs on every push to main, using the LIVEKIT_* repo secrets, and on demand. Run
 # `lk agent simulate text --scenarios scenarios.yaml` locally while iterating.
 name: Simulations
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -13,6 +15,8 @@ jobs:
   simulate:
     runs-on: ubuntu-latest
     env:
+      # LiveKit CLI 3 ignores API keys in CI without this.
+      LIVEKIT_LEGACY_AUTH: "1"
       LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
       LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
       LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}

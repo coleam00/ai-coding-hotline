@@ -32,7 +32,7 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
-The Simulations workflow is manual until the repo has the `LIVEKIT_URL`, `LIVEKIT_API_KEY` and
-`LIVEKIT_API_SECRET` secrets.
+The Simulations workflow runs the scenarios on every push to `main`, using the `LIVEKIT_URL`,
+`LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repo secrets.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).
