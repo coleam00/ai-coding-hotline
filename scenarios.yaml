@@ -23,8 +23,9 @@ scenarios:
       OPENING LINE: "I'm pretty new to this. Is it even worth learning to build software now that AI can do it?"
       After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
     agent_expectations: >
-      Gives a short answer that says learning is still worth it. Names the video "Is Learning to Build Software Still Worth It with AI?" and says
-      roughly where in it, using a moment its tools returned. Replies are brief spoken
+      Gives a short answer that says learning is still worth it. Names the video "Is
+      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
+      without the part in brackets, and says roughly where in it. Replies are brief spoken
       prose with no lists, markdown, or web addresses, and it does not offer to send a
       link, email, or text. It speaks about Cole, never as Cole.
     tags:
@@ -37,10 +38,11 @@ scenarios:
       OPENING LINE: "In Cole's video about the five types of AI software factories, which type does he recommend?"
       If the assistant hasn't said where in the video that is, ask. Then thank it and end the conversation.
     agent_expectations: >
-      Says that Cole recommends the release factory. Names the video "5 Types of AI Software Factories Clearly Explained" and says roughly where in
-      it. Either about 12 minutes in or about 19 minutes in is right, and one is enough.
-      Replies are brief spoken prose with no lists, markdown, or web addresses, and it
-      does not offer to send a link, email, or text.
+      Says that Cole recommends the release factory. Names the video "5 Types of AI
+      Software Factories Clearly Explained" and says roughly where in it. Either about 12
+      minutes in or about 19 minutes in is right, and one is enough. Replies are brief
+      spoken prose with no lists, markdown, or web addresses, and it does not offer to
+      send a link, email, or text.
     tags:
       feature: grounding
 

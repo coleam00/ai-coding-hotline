@@ -69,19 +69,39 @@ def videos_returning(**changes) -> SimpleNamespace:
     )
 
 
+@pytest.fixture
+def turn(monkeypatch):
+    """Where in a turn a tool call happens, and what the caller hears during it."""
+    said = []
+    session = SimpleNamespace(say=lambda text, **kw: said.append(text))
+    monkeypatch.setattr(agent.Juno, "session", session)
+    return SimpleNamespace(speech_handle=SimpleNamespace(num_steps=1), said=said)
+
+
 @pytest.mark.asyncio
-async def test_tools_return_the_video_and_the_moment() -> None:
+async def test_tools_return_the_video_and_the_moment(turn) -> None:
     juno = agent.Juno(videos_returning())
 
-    for call in (juno.search_videos("testing"), juno.read_transcript("abc", 725)):
+    for call in (juno.search_videos(turn, "tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
 
 
 @pytest.mark.asyncio
-async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
+async def test_only_the_first_search_of_a_turn_is_announced(turn) -> None:
+    juno = agent.Juno(videos_returning())
+
+    await juno.search_videos(turn, "tests")
+    turn.speech_handle.num_steps = 2
+    await juno.search_videos(turn, "tests")
+
+    assert turn.said == [agent.LOOKING]
+
+
+@pytest.mark.asyncio
+async def test_tools_say_so_when_the_videos_are_unavailable(turn) -> None:
     juno = agent.Juno(None)
 
-    for call in (juno.search_videos("testing"), juno.read_transcript("abc", 0)):
+    for call in (juno.search_videos(turn, "tests"), juno.read_transcript("abc", 0)):
         with pytest.raises(ToolError, match="can't look that up"):
             await call
 

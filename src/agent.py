@@ -11,6 +11,7 @@ from livekit.agents import (
     AgentSession,
     JobContext,
     JobProcess,
+    RunContext,
     STTContextOptions,
     ToolError,
     TurnHandlingOptions,
@@ -83,6 +84,8 @@ INSTRUCTIONS = textwrap.dedent(
 )
 
 
+# Said while the first lookup of a turn runs, so the caller doesn't hear dead air.
+LOOKING = "Let me check the videos."
 SEARCH_IS_DOWN = (
     "Video search isn't working right now. Tell the caller you can't look that up "
     "right now. Do not answer from memory about Cole's videos."
@@ -103,7 +106,11 @@ class Juno(Agent):
 
     @function_tool
     async def search_videos(
-        self, query: str, latest: bool = False, video_id: str | None = None
+        self,
+        context: RunContext,
+        query: str,
+        latest: bool = False,
+        video_id: str | None = None,
     ) -> str:
         """Search the captions of Cole Medin's public YouTube videos and live streams.
 
@@ -116,6 +123,8 @@ class Juno(Agent):
             video_id: The video_id of an earlier result, to look only inside that video.
                 Use it to find a point in a video the caller named.
         """
+        if context.speech_handle.num_steps == 1:
+            self.session.say(LOOKING, add_to_chat_ctx=False)
         return await self._look_up("search", query, latest, video_id)
 
     @function_tool

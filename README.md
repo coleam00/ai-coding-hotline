@@ -12,8 +12,9 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 
 Juno answers from the captions of Cole Medin's public YouTube videos and live streams, and says which video
 covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
-can't send or show links. Calls end after 10 minutes. Per-caller limits, the website, payments and the
-ledger aren't built.
+can't send or show links. **Not every video is indexed yet**: YouTube blocks bulk caption requests, so
+`knowledge/coverage.json` lists what is still missing. Calls end after 10 minutes. Per-caller limits, the
+website, payments and the ledger aren't built.
 
 ## Work on it
 
