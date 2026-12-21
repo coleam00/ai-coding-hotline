@@ -167,3 +167,36 @@ async def test_only_expression_tags_in_replies_are_removed(
     agent.Juno().clean_history(ConversationItemAddedEvent(item=message))
 
     assert message.content == [stored]
+
+
+async def test_calls_clean_replies_from_the_moment_the_session_starts(
+    monkeypatch,
+) -> None:
+    for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"):
+        monkeypatch.setenv(name, "test" * 8)
+    stored = []
+
+    class Session(AgentSession):
+        async def start(self, **kwargs) -> None:
+            # start() is where the SDK adds its console handler, so replies must
+            # already be cleaned by then.
+            reply = llm.ChatMessage(role="assistant", content=[TAGGED_REPLY])
+            self.emit("conversation_item_added", ConversationItemAddedEvent(item=reply))
+            stored.append(reply.content)
+
+    async def connect() -> None:
+        pass
+
+    monkeypatch.setattr(agent, "AgentSession", Session)
+    on_shutdown = []
+    ctx = SimpleNamespace(
+        room=SimpleNamespace(name="test"),
+        add_shutdown_callback=on_shutdown.append,
+        connect=connect,
+    )
+
+    await agent.hotline(ctx)
+    for callback in on_shutdown:  # stops the call-limit timer
+        await callback()
+
+    assert stored == [[CLEAN_REPLY]]
