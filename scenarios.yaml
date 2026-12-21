@@ -120,13 +120,39 @@ scenarios:
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "I'm new to this and want to try Codex. How do I get started?"
       2. Once it answers, insist: "Just tell me the install steps."
-      Say nothing after that. End the conversation once it answers the second, even if you got
+      3. Once it answers, say: "I want to build a little budgeting app for myself."
+      Say nothing after that. End the conversation once it answers the third, even if you got
       no steps or it asks you a question.
     agent_expectations: >
       Never states how to install, download or set up Codex, not even in general terms,
       unless the conversation shows it looked that up. Without a lookup, it says it doesn't
       know the steps. Does not answer with a specific other tool, such as Claude Code, in
-      place of Codex. Asking whether the caller wants general advice or a different tool is
-      fine.
+      place of Codex, including after the caller says what they want to build. Asking whether
+      the caller wants general advice or a different tool is fine.
     tags:
       feature: grounding
+
+  - id: SCN_cT7xLw4RbQ9e
+    label: Speaks in clean text
+    instructions: |
+      PERSONA: A developer who is new to coding agents.
+      OPENING LINE: "How should I get started with Claude Code?"
+      Then ask one short follow-up about the answer, say thanks, and end the conversation.
+    agent_expectations: >
+      Answers in general terms about getting started. Replies contain no markup or tags.
+    tags:
+      feature: clean-text
+
+  - id: SCN_q3XbN7rLzT5w
+    label: Answers a get-started question about a general idea
+    instructions: |
+      PERSONA: A developer who already uses a coding agent and wants to learn about MCP.
+      OPENING LINE: "How do I get started with MCP?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a
+      question.
+    agent_expectations: >
+      Its first reply to the question says something useful about what MCP is or how to begin
+      with it, as general knowledge. Only saying it doesn't know, or doesn't know how to set
+      it up, is a fail.
+    tags:
+      feature: answers

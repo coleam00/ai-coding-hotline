@@ -7,11 +7,14 @@ from livekit.agents import (
     Agent,
     AgentServer,
     AgentSession,
+    ConversationItemAddedEvent,
     JobContext,
+    ModelSettings,
     STTContextOptions,
     TurnHandlingOptions,
     cli,
     inference,
+    llm,
     room_io,
 )
 from livekit.plugins import ai_coustics
@@ -55,7 +58,8 @@ INSTRUCTIONS = textwrap.dedent(
 
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
-    - When a caller asks how to get started with a tool other than Claude Code, even if they are new, say you don't know how to set up that tool, then ask what they want to build with it.
+    - When a caller asks how to install or set up a tool other than Claude Code, or is new and asks how to get started with one, say you don't know how to set up that tool, then ask what they want to build with it. If they already have the tool working, or ask about an idea or standard such as MCP, answer from general knowledge instead.
+    - Once a caller has chosen a tool, stay with it for the rest of the call. When they say what they want to build, suggest one small first thing to ask that tool for, and don't bring up another tool unless they ask.
     - When a beginner asks how to get started with AI coding and hasn't named a tool, name one tool and one small thing to do with it right now, before you ask anything back. For example, open an empty folder in Claude Code and ask it to build a tiny to-do app.
     - Describe code in words instead of reading it out symbol by symbol.
     - Say numbers and web addresses the way a person would say them.
@@ -77,10 +81,38 @@ class Juno(Agent):
             llm=inference.LLM(model="google/gemma-4-31b-it"),
             instructions=INSTRUCTIONS,
         )
+        # Replies as the model wrote them, by message id. <expr> tags are delivery cues
+        # for the TTS: people and judges read the history without them, but the model has
+        # to keep seeing its own tags or it stops writing them and the voice goes flat.
+        self._tagged: dict[str, llm.ChatMessage] = {}
 
     async def on_enter(self) -> None:
         self.session.say(DISCLOSURE, allow_interruptions=False)
         self.session.say(GREETING)
+
+    def clean_history(self, ev: ConversationItemAddedEvent) -> None:
+        """Take the expression tags out of a reply as it enters the history."""
+        item = ev.item
+        if item.type != "message" or item.role != "assistant":
+            return
+        raw = item.raw_text_content
+        if raw is None or "<expr" not in raw:
+            return
+        self._tagged[item.id] = item.model_copy()
+        clean = item.text_content
+        if "<expr" in clean:  # an interruption cut the last tag in half
+            clean = clean.split("<expr", 1)[0].rstrip()
+        item.content = [clean]
+
+    def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ):
+        chat_ctx = chat_ctx.copy()
+        chat_ctx.items = [self._tagged.get(item.id, item) for item in chat_ctx.items]
+        return Agent.default.llm_node(self, chat_ctx, tools, model_settings)
 
 
 async def end_call_at_limit(ctx: JobContext, session: AgentSession) -> None:
@@ -142,8 +174,13 @@ async def hotline(ctx: JobContext):
 
     ctx.add_shutdown_callback(cancel_limit)
 
+    # Before start(), which registers the handler that sends each item to the console and
+    # debugger. Handlers run in order, so this one has to clean the item first.
+    juno = Juno()
+    session.on("conversation_item_added", juno.clean_history)
+
     await session.start(
-        agent=Juno(),
+        agent=juno,
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
