@@ -15,9 +15,13 @@ ENV PYTHONUNBUFFERED=1
 # expense of a slightly longer build.
 ENV UV_COMPILE_BYTECODE=1
 
+# Leave out the dev group: tests, linting, and what only refreshing the videos needs.
+ENV UV_NO_DEV=1
+
 # Ensure local models are downloaded to a shared directory accessible by all stages.
 ENV HF_HOME=/app/.cache/huggingface
 ENV TORCH_HOME=/app/.cache/torch
+ENV FASTEMBED_CACHE_PATH=/app/.cache/fastembed
 
 # --- Build stage ---
 # Install dependencies, build native extensions, and prepare the application
@@ -54,10 +58,17 @@ RUN uv sync --locked
 # loading your agent code.
 RUN uv run --module livekit.agents download-files
 
+# Pre-download the model that video search uses. src/videos.py owns which one that is.
+COPY src/videos.py src/
+RUN PYTHONPATH=src uv run python -c "import videos; videos.embed_query('download')"
+
 # Copy all remaining application files into the container
 # This includes source code, configuration files, and dependency specifications
 # (Excludes files specified in .dockerignore)
 COPY . .
+
+# Search the shipped videos, so the build fails if knowledge/ or the model is missing.
+RUN uv run src/videos.py
 
 # --- Production stage ---
 # Build tools (gcc, g++, python3-dev) are not included in the final image

@@ -1,0 +1,1299 @@
+{
+  "refreshed_at": "2026-12-21T21:49:13+00:00",
+  "embedding_key": "BAAI/bge-small-en-v1.5, 150-word passages",
+  "eligible": 289,
+  "indexed": 31,
+  "ineligible": [],
+  "missing": [
+    {
+      "id": "IsWEWB-Ownk",
+      "title": "Watch My AI Software Factory Ship Your Ideas LIVE",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "NZq88JAJSag",
+      "title": "AI Coding Rate Limits are RIDICULOUS Now - Here's How You Keep Scaling Anyway",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "bA8WeHYmJko",
+      "title": "Jev is the FIRST of a Whole New Class of AI Models (Here's How to Actually Use It)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mjQlZrteMIY",
+      "title": "You Built Your AI Second Brain. Now What? (Here's How to Evolve It)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "SWEThyRHMgQ",
+      "title": "My NEW FAVORITE Skill - Claude Code Drives My Whole Computer (Better Computer Use)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "joKb_QMmglM",
+      "title": "GPT-6 Astra Just Made AI Software Factories Real (Here's How to Run One)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "SGodxQHnVxc",
+      "title": "No One Talks Enough About Security for AI Coding. Here's How I Do It in My Workflows",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "DcLj_SO8JNk",
+      "title": "AI Software Factories Are the Next Big Thing (And I'm Building You One)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "UbylWXukvR8",
+      "title": "11 Tiny Coding Agent Fixes With A Stupid Amount Of Payoff",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "msfMqW92Y8Q",
+      "title": "Watch This If Your Coding Agent is Ignoring Your Rules (You Need Hooks)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "6XgSpFdD3EU",
+      "title": "BMAD's Founder on the Future of AI Coding (And the Slop Apocalypse)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "yipfaA-GXPg",
+      "title": "DeepSeek Just Built the Next Generation of Coding Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Tliio-33w4g",
+      "title": "The Ultimate Guide to Making Your Entire Development Cycle AI Native",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "eecUhBpTz_g",
+      "title": "How to Build the Most Powerful System for AI Coding (Full Breakdown)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "MbiMwgbGdxw",
+      "title": "Every Claude Code Skill I Use to Drive My Entire Development Process",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "xOFkpf9KgKg",
+      "title": "Your AI Second Brain Is Slowly Rotting (Here's How to Fix It)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "VnyGs43eiAA",
+      "title": "The Creator of Claude Code Said to Do What Now?!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8JWhwhxWtJw",
+      "title": "The Ultimate Knowledge Base: Bring YouTube Into Your AI Second Brain",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "SA3TxPLLB08",
+      "title": "Is Kimi K3 Really That Good?! (Don't Just Believe The Hype)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "zb2LyMro77M",
+      "title": "How to Actually Run Your Coding Agent Safely (And Avoid the Horror Stories)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "m8VC2SV2igM",
+      "title": "This Completely Changes the Way We Build Production AI Agents (Vercel Eve)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "deeOA6YVfqw",
+      "title": "I Turned Claude Code Into a Complete Video Generation System (with Archon)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "PY7xIxybYNc",
+      "title": "Pydantic AI 2.0: The New Best Way to Build AI Agents is Composing Capabilities",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "R-5_2nsF_ZM",
+      "title": "How to Build Enterprise Grade Agent Memory (Redis Iris Tutorial)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "muwRbfuKbR4",
+      "title": "The Best AI Coding Setup Isn't the Most Autonomous One (Here's Why)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "T33iI6izAKw",
+      "title": "Finally, an Open Standard for the Karpathy LLM Wiki is HERE",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "zbmuiaPuiNM",
+      "title": "Google Just Dropped a Masterclass on Agentic Engineering (It's SO Good)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "UztrFXaSWv0",
+      "title": "The Creators of Claude Code and OpenClaw don't Prompt Their Agents Anymore?!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "oGE_Dwz-rMk",
+      "title": "Omnigent: The New Meta-Harness for EVERY Coding Agent - Claude Code, Codex, Pi, More",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1wfY7GCVvh0",
+      "title": "Google's Agents CLI: The CLI + Skills Combination to Ship AI Agents EASILY",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "iICZTWcryac",
+      "title": "Claude Plans, Gemini Designs: The Workflow to Build BEAUTIFUL Frontends",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ulNsa0sD8N0",
+      "title": "Harness Engineering: What Separates Top Agentic Engineers Right Now",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "CrLMktzEzmM",
+      "title": "Claude Fable 5 is Now BANNED?!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nvW-dTgHAHg",
+      "title": "Live AI Q&A + Crushing it in Chess at the Same Time - Come Hang Out!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Xh1z23uBZo0",
+      "title": "Claude Plans, Gemini Designs: One Workflow for Beautiful Frontends (LIVE)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "qyB52HIiou8",
+      "title": "Archon + Jira: Drag a Ticket, Get a Pull Request (Live Build)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "efRIrLXoOVA",
+      "title": "Anthropic Just Dropped a Masterclass on Building Agent Harnesses (for Large Codebases)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Ya51a1EJPZk",
+      "title": "Make the PERFECT Videos with Claude Code (Full Workflow)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "rlsP-T_IxVE",
+      "title": "AI YouTube Is Only Claude Hype Now",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "luBkbzjo-TA",
+      "title": "FULL Guide to Becoming a Principled Agentic Engineer (Build Anything with AI)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "rFGlJ4oIlhw",
+      "title": "Parallel Claude Code + Git Worktrees: This Setup Will Change How You Ship",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "C1dS-oFoyhk",
+      "title": "Plan with Claude Opus, Build with Kimi K2.6? LIVE Mixed-Provider Benchmark",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "qGm6gtHpJq0",
+      "title": "Pushing My AI Dark Factory to Its Limits with Opus + Kimi Combined",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "lK9o5Wu2upU",
+      "title": "Pi is INCREDIBLE - Building a Custom Coding Agent Live",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Iq442C9IeF0",
+      "title": "🔴 The AI Coding Marketplace is Finally LIVE!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "4azVjKhqDzw",
+      "title": "Building the App Store for Agentic Engineering",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "RSk6R_2GYZo",
+      "title": "🔴LIVE - My AI Coding Workflow has 10x'd Again with Archon - See it in Action",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Pk4pBrBQrxo",
+      "title": "🔴LIVE - What's Next for Archon - Live Roadmap Session",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "vhbaZJtW2Hg",
+      "title": "🔴LIVE - Full AI Video Generation Workflow Using Claude Code + Remotion + Archon",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "OcTMwjqje5Q",
+      "title": "The Complete AI Transformation Blueprint - Live Workshop",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "qSs8hC2Cz8k",
+      "title": "Shipping the AI Dark Factory's First Real Application Live",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BGpYeE1dKI8",
+      "title": "Pushing My Dark Factory Further with Kimi K2.6: A Codebase That Writes Its Own Code, Live",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "XSmI7OYd7iM",
+      "title": "Pi Coding Agent + Archon: Build ANY AI Coding Workflow (No Claude Code Bloat)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "6woc6ii-zoE",
+      "title": "I'm Building an AI Dark Factory That Ships Its Own Code (Public Experiment)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "qMnClynCAmM",
+      "title": "The Next Evolution of AI Coding Is Harnesses - Here's How to Build Them",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "7huCP6RkcY4",
+      "title": "I Built Self-Evolving Claude Code Memory w/ Karpathy's LLM Knowledge Bases",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1FiER-40zng",
+      "title": "Full Guide - Build Your Own AI Second Brain with Claude Code",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "HAkSUBdsd6M",
+      "title": "Coding Agent Reliability EXPLODES When They Argue (New Adversarial Dev Technique)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "gmaHRwijOXs",
+      "title": "Everything You Thought About Building AI Agents is Wrong",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "uegyRTOrXSU",
+      "title": "You're Hardly Using What Claude Code Has to Offer, it's Insane",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "0PgB3EQ74OM",
+      "title": "The AI Dark Factory is ALIVE:  A Codebase That Writes Its Own Code, Live",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Xg0tNz9pICI",
+      "title": "Building an AI Dark Factory:  A Codebase That Writes Its Own Code, Live",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "srx9iwnjK2M",
+      "title": "Full Archon Guide - Build AI Coding Harnesses That Actually Ship (LIVE)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "hdCZUNQ40VY",
+      "title": "I Taught My Second Brain to Run Multi-Agent Coding Workflows (Live Session)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "GX_EsbcXfw8",
+      "title": "The Subagent Era Is Officially Here - Learn this Now",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nxHKBq5ZU9U",
+      "title": "I've Used Claude Code for 2,000+ Hours - Here's How I Build Anything With It",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "NMWgXvm--to",
+      "title": "Stripe's Coding Agents Ship 1,300 PRs EVERY Week - Here's How They Do It",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "tjBpm91ZQM0",
+      "title": "Is Software Engineering Finally Dead?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "m3fqyXZ4k4I",
+      "title": "Build BEAUTIFUL Diagrams with Claude Code (Full Workflow)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "YeCHI1dmpZY",
+      "title": "This One Command Makes Coding Agents Find All Their Mistakes (Use it Now)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "goOZSXmrYQ4",
+      "title": "My COMPLETE Agentic Coding Workflow to Build Anything (No Fluff or Overengineering)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "60G93MXT4DI",
+      "title": "Why the Best AI Coding Tools Abandoned RAG (And What They Use Instead)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "uvs1Igr4u6g",
+      "title": "How to Properly Use Claude Code Agent Teams (FULL LIVE BUILD)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "XmweZ4fLkcI",
+      "title": "I Built a Safer OpenClaw Alternative Using Claude Code",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-1K_ZWDKpU0",
+      "title": "Claude Code's Agent Teams Are Insane - Multiple AI Agents Coding Together in Real Time",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "MD8VQzvMVek",
+      "title": "AI Agents Can Now Build Their Own UI in Real Time (Personalized to You)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-GyX21BL1Nw",
+      "title": "Turn Claude Code into Your Full Engineering Team with Subagents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-iTNOaCmLcw",
+      "title": "Claude Skills Aren't Just for Claude - Here's How to Build Them for ANY Agent",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "jYMhDEzNAN0",
+      "title": "I Built My Second Brain with Claude Code + Obsidian + Skills (Here's How)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "NIv9x7vLeJY",
+      "title": "I Was Wrong About Ralph Wiggum",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-4U_SbjS41M",
+      "title": "AI Coding Hackathon Winners Revealed LIVE ($17K in Prizes)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "7aEQnTsI6zs",
+      "title": "Your AI Coding Workflow NEEDS This New Agent Browser CLI",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "5xvP9O4msLM",
+      "title": "Ralph Wiggum is the Final Evolution of Vibe Coding (Here's What Comes Next)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ttdWPDmBN_4",
+      "title": "The 5 Techniques Separating Top Agentic Engineers Right Now",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "O8KI2paEBbM",
+      "title": "The Kiro AI Coding Hackathon has Officially Started! Build ANYTHING, Win Big Prizes.",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-FVl-hbBTOY",
+      "title": "AI Exploded in 2025 - Here’s Everything That Happened",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Be2OQ3LQZcQ",
+      "title": "Build a RAG AI Agent with REAL-TIME Source Validation (CopilotKit + Pydantic AI)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mBWjyPsVk-4",
+      "title": "LIVE AI Coding Challenge - YOU Choose What I Build (Using Kiro!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "NZn7PdWF64I",
+      "title": "BIG AI Coding Hackathon Launch Party! (Live AI Coding & Q&A)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "13HP_bSeNjU",
+      "title": "Are Agent Harnesses Bringing Back Vibe Coding?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Tz2YXg61aPo",
+      "title": "The Simplest RAG Stack That Actually Works (Complete Guide)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "usQ2HBTTWxs",
+      "title": "I Forced Claude to Code for 24 Hours NONSTOP, Here's What Happened",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nz8VjAtY_Mc",
+      "title": "The Way We Use AI Will Completely Change in 2026 (Hot Takes)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "YyoqKHpH1EU",
+      "title": "Is Gemini 3 Really the Best AI Ever?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "d40gE6bKxPk",
+      "title": "AI Fixes My Code Better than Me Now?! (Here's How)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "upwbqZ67UBA",
+      "title": "GitHub is the Future of AI Coding (Here's Why)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1_z3h2r93OY",
+      "title": "The BIG Problem with MCP Servers (and the Solution!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "21_k2St8bBI",
+      "title": "The ONLY AI Tech Stack You Need in 2026",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "tLMViADvSNE",
+      "title": "Every RAG Strategy Explained in 13 Minutes (No Fluff)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "i5kwX7jeWL8",
+      "title": "Learn 90% of Building AI Agents in 30 Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "pjF-0dliYhg",
+      "title": "Super Special Livestream this Weekend! (LIVE AI Agent Build)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "injqJTy5Tus",
+      "title": "Claude Code Web JUST Dropped but I Already Built Something BETTER (with Codex!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "V-0ExE6imTg",
+      "title": "Should I Build My AI Agents with n8n or Python?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "j2tI3YGVEz0",
+      "title": "Claude Code's Real Purpose (It's Bigger Than You Think)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "DMXyDpnzNpY",
+      "title": "The OFFICIAL Archon Guide - 10x Your AI Coding Workflow",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "TxlVdB2gmGE",
+      "title": "Docker Just Made Using MCP Servers 100x Easier (One Click Installs!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "TXVyxJdlzQs",
+      "title": "Build Your First Voice AI Agent in 20 Minutes with LiveKit (Open Source)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "fg0_0M8kZ8g",
+      "title": "Turn ANY File into LLM Knowledge in SECONDS",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "P-0fm8ljl0I",
+      "title": "Claude Sonnet 4.5 - The New Coding King? (Sonnet 4.5 vs. GPT 5 Codex)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mHBk8Z7Exag",
+      "title": "The True Power of AI Coding - Build Your OWN Workflows (Full Guide)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "NQ3vJ8iZPaQ",
+      "title": "Knowledge Graphs in n8n are FINALLY Here!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BcvjGTxzK40",
+      "title": "The Future of AI and SaaS is Agentic Experiences (Here's How to Build Them)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "5gUR55_gbzc",
+      "title": "This New Protocol Will Change AI Coding Forever (ACP)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "iV5RZ_XKXBc",
+      "title": "Your ULTIMATE n8n RAG AI Agent Template just got a Massive Upgrade",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "HJ9VvIG3Rps",
+      "title": "I Built My Claude Code Subagents DREAM TEAM to Create Any AI Agent",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "OFfwN23hR8U",
+      "title": "My Top 20 Lessons from Building 100s of AI Agents (Super Actionable)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "yAFzPzpzJHU",
+      "title": "Archon Beta Launch Livestream - What You Missed!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8pRc_s2VQIo",
+      "title": "Introducing Archon - The Revolutionary Operating System for AI Coding",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "amEUIuBKwvg",
+      "title": "A Complete Guide to Claude Code - Here are ALL the Best Strategies",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "F1I9JN0z0w0",
+      "title": "Why is Everyone Missing This with AI Agents?! (Memory + Tools that Scale)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ni8Xl0ANx0E",
+      "title": "Build ANY AI Agent with this Context Engineering Blueprint",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Mk87sFlUG28",
+      "title": "Context Engineering 101 - The Simple Strategy to 100x AI Coding",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Zw3sfAIpeH8",
+      "title": "Build and Ship Any MCP Server in MINUTES (Full Guide)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Egeuql3Lrzg",
+      "title": "Context Engineering is the New Vibe Coding (Learn this Now)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "p0FERNkpyHE",
+      "title": "Introducing RAG 2.0: Agentic RAG + Knowledge Graphs (FREE Template)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8Mib-hb6Fcg",
+      "title": "AI Code That Fixes Itself (An MCP You Can Try Now)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mNcXue7X8H0",
+      "title": "The Ultimate Guide to Local AI and AI Agents (The Future is Here)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "3Yw_Q5fd8XY",
+      "title": "I've Been Holding Back on YouTube... But Not Anymore",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BdZ_GOaaz7M",
+      "title": "All the BEST RAG Strategies in ONE MCP for AI Coding Assistants",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "PxcOIINgiaA",
+      "title": "Make RAG 100x Better with Real-Time Knowledge Graphs",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "k-Cj6H6Zwos",
+      "title": "How I'd Learn AI Agents FAST if I Had to Start Over (Full Roadmap)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BFWviieMyGw",
+      "title": "AG-UI Just Released: The NEW WAVE of AI Agent Apps",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "TlbcAphLGSc",
+      "title": "Google, Anthropic, and OpenAI's Guides to AI Agents ALL in 18 Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "MBaTuJfICP4",
+      "title": "The 3 MUST Have MCP Servers for Any AI Coding (and How to Use Them)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "TV8SyEuSMIA",
+      "title": "Give Me 28 Minutes and I'll Completely Change the Way You Build AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "z_LGan-t2Mo",
+      "title": "The EASIEST Possible Strategy for Accurate RAG (Step by Step Guide)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ZoyPqXvnnZ8",
+      "title": "I Built the Ultimate RAG MCP Server for AI Coding (Better than Context7)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "FQlCWrsUpHo",
+      "title": "Turn ANY Website into LLM Knowledge in Seconds - EVOLVED",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "DpPVEw4dd0w",
+      "title": "If You’re Serious About Building AI Agents, This is Your Secret Weapon",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "G7gK8H6u7Rs",
+      "title": "This MCP Server for AI Coding Assistants Will 10x Your Productivity",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ywMWpmOOaSo",
+      "title": "Google is Quietly Revolutionizing AI Agents (This is HUGE)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "lbyPJqCI-tw",
+      "title": "The ULTIMATE Guide to Building Your Own MCP Servers (Free Template)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "6zn8vVTeFE0",
+      "title": "Build a ChatGPT Style App for Your n8n AI Agents in MINUTES",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Fx3J8k--U3E",
+      "title": "The PROVEN Solution for Unbelievable RAG Performance (LightRAG Guide)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nCzDnpWSiro",
+      "title": "BRAND NEW \"Stealth\" LLM Released on OpenRouter (It's a BEAST)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-Fpp4CBo14g",
+      "title": "Build an ARMY of AI Agents on Autopilot with Archon, Here's How",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "SS5DYx6mPw8",
+      "title": "Code 100x Faster with AI, Here's How (No Hype, FULL Process)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "soC4n-nKWF8",
+      "title": "The MCP Integration EVERYONE is Sleeping On (MCP + Custom AI Agents)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "AgN3RHSZGwI",
+      "title": "10x Your AI Agents with this ONE Agent Architecture",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "v_6EXt6T83I",
+      "title": "Claude MCP has Changed AI Forever - Here's What You NEED to Know",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "e7qvd2bOITc",
+      "title": "OpenAI’s BRAND NEW Agents SDK (Crash Course)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "hKrl5Gr7hM0",
+      "title": "Create Your Own Private Local AI Cloud Stack in Under 20 Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "iOZpiXLT7iY",
+      "title": "Build AI Agents that EVOLVE Over Time",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "T2QWhXpnT5I",
+      "title": "The ULTIMATE n8n RAG AI Agent Template - Local AI Edition",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "GjR5UsVGE60",
+      "title": "Introducing Archon - an AI Agent that BUILDS AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mQt1hOjBH9o",
+      "title": "I Built the ULTIMATE n8n RAG AI Agent Template",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "GYFTQU2iV4A",
+      "title": "Are You Building REAL AI Agents or Just Using LLMs?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Ri3iyi3qFlI",
+      "title": "Coding Subagents - The Next Evolution of AI IDEs",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "pOsO40HSbOo",
+      "title": "Run Supabase 100% LOCALLY for Your AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "U6LbW2IFUQw",
+      "title": "This is Hands Down the BEST Way to Build AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "xfFyAumTjT0",
+      "title": "Let's Settle the o3-mini Vs. R1 Debate for Coding ONCE and for ALL",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "uWDocIoiaXE",
+      "title": "You HAVE to Try Agentic RAG with DeepSeek R1 (Insane Results)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "2Ai7_5G70xY",
+      "title": "Deploying Billions of AI Agents is Easier than You Think",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "c5dw_jsGNBk",
+      "title": "n8n + Crawl4AI - Scrape ANY Website in Minutes with NO Code",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "-GmEIqi0yNE",
+      "title": "DeepSeek R1 Just Revolutionized AI Forever",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "yRIEpNlacd0",
+      "title": "INSANE New Strategy for Building AI Agent Apps",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "_R-ff4ZMLC8",
+      "title": "The Future of RAG is Agentic - Learn this Strategy NOW",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "JWfNLF_g_V0",
+      "title": "Turn ANY Website into LLM Knowledge in SECONDS",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "7XZbI_ez8_U",
+      "title": "The GLOW-UP Every AI Agent Needs",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "zf_D2Eafvk0",
+      "title": "Pydantic AI + DeepSeek V3 - The BEST AI Agent Combo",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "wAzBl6xllzE",
+      "title": "How to DOMINATE with AI in 2025",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "29pxyXAk_lU",
+      "title": "I'm Hosting a HUGE AI Hackathon Competition",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "FGeB9w1ZeHE",
+      "title": "Revealing my COMPLETE AI Agent Blueprint",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "63HbCXbc0gM",
+      "title": "Live AI Coding with Ray Fernando - Exploring NEW Workflows",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "mo6JSQdPkYo",
+      "title": "My NEW Remote Agentic Coding System - Live Unveiling!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ZHcXavLTA5s",
+      "title": "First LIVE Agent Build - Fullstack RAG Agent for YouTube Content",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "iz9V9dVtRto",
+      "title": "Archon Beta Launch Party (MASSIVE V2 Overhaul!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "X1yn84n5lIY",
+      "title": "Live Q&A - Let's Chat About All Things AI & AI Agents!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "jSDLMYZAfac",
+      "title": "Live Q&A - Let's Chat About All Things AI & AI Agents!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BN2ozB7LfvE",
+      "title": "oTTomator AI Agent Hackathon Finale!! + Teasing Something BIG",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "56D91EcaUnM",
+      "title": "Unleashing the POWER of Gemini 2.0 Flash in n8n",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "aZn8PhqUZVU",
+      "title": "bolt.diy: The Future of Open Source AI Coding - What's Next?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "WU8aa4YanA4",
+      "title": "I Created the BEST AI Agent Platform in Just 2 MONTHS!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "p8BTuuTr5iU",
+      "title": "BREAKING NEWS: oTToDev is Now the OFFICIAL Open Source Bolt.new",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "pC17ge_2n0Q",
+      "title": "We've Been Building AI Agents WRONG Until Now",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "23s2N3ug8B8",
+      "title": "Flowise + n8n - The BEST No Code + Local AI Agent Combo",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nkqQfABopyc",
+      "title": "Our Bolt.new Fork's Most Requested Feature is FINALLY Here",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ukhe1013Jpk",
+      "title": "I'm Addicted to Windsurf, Send Help",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "R6AYmqcOXaw",
+      "title": "Claude Computer Use + Bolt.new - The ULTIMATE AI Coding Combo?!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Nsu9BzQv5C4",
+      "title": "10 n8n Tips in 10 Minutes to 10x Your AI Automations",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "5I9VgwauuzU",
+      "title": "oTToDev is Becoming the BEST Open Source AI Coding Assistant",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "L9JqdwdCiyE",
+      "title": "Turn ANY AI Agent into a Live Person - Voice Chat Setup in Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "y6Wh4SpRoao",
+      "title": "Qwen Just Casually Started the Local AI Revolution",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "0c05ijEmk2g",
+      "title": "The KING of No Code AI Agent Builders?!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8ommGcs_-VU",
+      "title": "How to Use Bolt.new for FREE with Local LLMs (And NO Rate Limits)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "31ivQdydmGg",
+      "title": "We're Taking this AI Coding Assistant to the MOON [Plus Installation Instructions!]",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8jpVeUTNExI",
+      "title": "Ollama + OpenAI's Swarm - EASILY Run AI Agents Locally",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "jm007pw2v1A",
+      "title": "This Bolt.new Fork is EXPLODING - Don't Miss out on What's Happening!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "0SrxPa210sU",
+      "title": "STOP Paying for GPT, Claude, & Other LLMs - Get them ALL in One Place",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "E2GIZrsDvuM",
+      "title": "Use Open WebUI with Your N8N AI Agents - Voice Chat Included!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "p1YvKuRfEhg",
+      "title": "I'm Building the BEST Open Source AI Coding Assistant with YOUR Help",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "q7_5eCmu0MY",
+      "title": "OpenAI's Swarm - a GAME CHANGER for AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "3PFcAu_oU80",
+      "title": "I Forked Bolt.new and Made it WAY Better",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1I0PvfHjaRE",
+      "title": "Get Qualified Leads While you Sleep with AI",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "T1ZKEmDN8AA",
+      "title": "Effortless RAG in n8n - Use ALL Your Files (PDFs, Excel, and More)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "259KgP3GbdE",
+      "title": "Deploy ANY AI App to the Cloud FAST",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "oMwipO6cmPQ",
+      "title": "This Slack AI Personal Assistant is Better than a Real Person",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "JyolNYRbAcs",
+      "title": "Build a FULL Stack App for your n8n AI Agent in 20 Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "E3jO8YLc_CI",
+      "title": "Llama 3.2 is INSANE - But Does it Beat GPT as an AI Agent?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ieLdMih5_V0",
+      "title": "I Built a FULL RAG AI Agent with No Code in 4 Minutes with VectorShift",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "EMuBqcO048E",
+      "title": "The HARD Truth About Hosting Your Own LLMs",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "8hAMASB-RpM",
+      "title": "Don't Sleep on the ULTIMATE AI Agent Combo (n8n, LangChain, Python)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "rbVp40BIBBs",
+      "title": "Bubble is My BIGGEST Regret for No Code AI Apps - What I Use Instead",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "IsxXO3EbIqc",
+      "title": "OpenAI's o1 is Barely Usable, but I Fixed it...",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "V_0dNE-H2gw",
+      "title": "Run ALL Your AI Locally in Minutes (LLMs, RAG, and more)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "W5X34-QmdEQ",
+      "title": "Local vs. Cloud LLMs/RAG - Let's FINALLY End this Debate",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BpVuhKbSVS4",
+      "title": "V0 + Claude: A GAME CHANGER for Building AI Apps",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "PEI_ePNNfJQ",
+      "title": "This RAG AI Agent with n8n + Supabase is the Real Deal",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "qgH_KFSFMUE",
+      "title": "COMPLETE Guide to LangServe - Make Your AI Agent Actually Useful",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "uIWNzcqHQ58",
+      "title": "I Found the Limits of the Most Popular LLMs",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Xifzdn7zW3A",
+      "title": "No Code RAG Agents? You HAVE to Check out n8n + LangChain",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1lvAvLXXA10",
+      "title": "The MOST Profitable AI Niche NO ONE is Talking About",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "VxTw9tzzlbc",
+      "title": "You're WASTING TIME Coding Your AI Agents",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ceQcKm061aU",
+      "title": "Build a Chatbot for Your Website in 4 Minutes (No Code)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "w_HeP0A2MF8",
+      "title": "THE BEST Tool for AI Agent Workflows - LangGraph FULL Guide",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "XIIIXd5VqO0",
+      "title": "\"Prompt Engineering\" is a Bunch of BS - Here's the 5% of it to Learn",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "7dKQPbSXiB8",
+      "title": "This AI Agent with RAG Manages MY LIFE",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ZzRCrhA3JUQ",
+      "title": "AI is TOO EXPENSIVE if You Don't Do This",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BrUW8_cCTew",
+      "title": "The Most Value Packed RAG Guide on YouTube (Feat. Llama 3.1 405B!)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "gp452XlJSb4",
+      "title": "AI Agents: The Future of AI or a Passing Fad?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "RtEzpBhQWIc",
+      "title": "New Llama 3 Model BEATS GPT and Claude with Function Calling!?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "BZJBDYkUDf0",
+      "title": "Build a Hilarious AI Game from SCRATCH in 10 Minutes",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "s3SY_2a3Woo",
+      "title": "I FINALLY Built an AI Agent to Organize my Life - AI Agents Masterclass #4",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "PPDsrvuPhWQ",
+      "title": "Function Calling with ANY LLM for Local AI Agents (Feat. LangChain, HuggingFace, and Llama 3)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "ft9Z67d1wik",
+      "title": "AI Agents Just Got Sexy - AI Agents Masterclass #3",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "blQAUBtCgdc",
+      "title": "I Made a Custom AI Chatbot Site in 47 Lines of Code",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "hA_D9FywKgA",
+      "title": "The Secret Sauce for SIMPLE + POWERFUL AI Apps - AI Agents Masterclass #2",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "2NjuPJjx3zI",
+      "title": "The ONLY AI Developer Roadmap You Need in 2024",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "zaNIvRllycM",
+      "title": "Developers, THIS is How you Stay Relevant with AI - AI Agents Masterclass #1",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "9JFK3xVrDCA",
+      "title": "Introducing Trainer's Ally - Nvidia AI Agents Competition Submission",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "zjtDBaIPnTQ",
+      "title": "I Will Win the Nvidia AI Agents Developer Contest",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "_YzTntvUWN4",
+      "title": "THE FIRST oTToDev (Bolt.new Fork) Livestream!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "z69Fo2VyZnI",
+      "title": "Nvidia AI Developer Contest - LAST DAY LETS GOOO",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "QDy5ZXurI6c",
+      "title": "Nvidia AI Developer Contest - All Day Sunday Grind",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "5rfIq9WAXj8",
+      "title": "Nvidia AI Developer Contest - Mastering the Vercel AI SDK",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "_JcgRXm--EE",
+      "title": "Nvidia AI Developer Contest - Saturday Morning Grind",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "Y_t_1hfEQgQ",
+      "title": "Nvidia AI Developer Contest - Frontend for my AI App",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "LGq89YX9o1c",
+      "title": "Nvidia AI Developer Contest - Frontend for my AI App!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "RBWLxW-_O48",
+      "title": "Nvidia AI Developer Contest - Setting Up LangServe Part 2",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "1pXTqWKQyZU",
+      "title": "Nvidia AI Developer Contest - Setting Up LangServe",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "RknpK0Ycq9Y",
+      "title": "Winning the Nvidia AI Developer Contest",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "OLJ9FYd9H1Y",
+      "title": "ChatGPT Teaches the Secrets to Financial Freedom!?",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "yo5liQr6Wy4",
+      "title": "3 MOST Important Prompt Engineering Techniques you NEED to know!",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "uB9cgB6Of9k",
+      "title": "ChatGPT Users BE AWARE of this Major Weakness",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "3kI14Jpzj_E",
+      "title": "Use ChatGPT in Two Clicks on ANY website with a Custom Chrome Extension",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "nK6kMbZWqV8",
+      "title": "You NEED These 5 Tools For Coding!! (Better Than ChatGPT)",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "JeHObBsyKKM",
+      "title": "ChatGPT is the GIFT that keeps on GIVING - Introducing Auto-GPT",
+      "reason": "not fetched yet: YouTube blocked requests"
+    },
+    {
+      "id": "0bSppwVxVr4",
+      "title": "How to Use GPT4 To Grow on Twitter The Right Way",
+      "reason": "not fetched yet: YouTube blocked requests"
+    }
+  ]
+}
