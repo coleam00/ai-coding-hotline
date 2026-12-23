@@ -1,6 +1,6 @@
-"""Juno's knowledge base: the captions of Cole Medin's public YouTube videos.
+"""Juno's knowledge base: the words of Cole Medin's public YouTube videos.
 
-`refresh_videos.py` writes knowledge/ and this module reads it: how captions become
+`refresh_videos.py` writes knowledge/ and this module reads it: how a video's words become
 passages, which embedding model reads them, and how they are searched. Run it to check
 that the index and the model are really there, and how fast search is:
 
@@ -61,7 +61,7 @@ def passages(lines: list) -> list[tuple[float, str]]:
 
 
 @functools.cache
-def _model(threads: int | None = None):
+def _model(threads: int):
     from fastembed import TextEmbedding  # Slow to import, so only when it is used.
 
     return TextEmbedding(MODEL, threads=threads)
@@ -69,7 +69,7 @@ def _model(threads: int | None = None):
 
 def embed_passages(texts: list[str]) -> np.ndarray:
     # Without the title: it made every passage of a video look alike, and hid the right one.
-    vectors = _model().embed(texts, batch_size=32)
+    vectors = _model(threads=4).embed(texts, batch_size=32)
     return np.array(list(vectors), dtype=np.float16)
 
 

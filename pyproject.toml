@@ -27,11 +27,6 @@ dev = [
     "ruff",
     # Only src/refresh_videos.py uses these. The image leaves this group out.
     "youtube-transcript-api",
-    "yt-dlp",
-]
-# Only src/transcribe.py uses these, on a machine with a GPU. Never in the image.
-transcribe = [
-    "faster-whisper==1.2.1",
     "yt-dlp[curl-cffi,default]",
 ]
 

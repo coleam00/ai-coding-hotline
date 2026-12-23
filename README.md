@@ -47,17 +47,20 @@ lk agent deploy                                           # ship to LiveKit Clou
 new videos:
 
 ```console
-uv run --group transcribe src/refresh_videos.py   # fetch what is new
-uv run src/videos.py                              # check the index and model, and time the search
+uv run src/refresh_videos.py   # fetch what is new
+uv run src/videos.py           # check the index and model, and time the search
 ```
 
 - Only new videos are fetched. Renamed videos are updated, and ones no longer public are removed.
 - The words are YouTube's captions. When a video has none, or YouTube refuses them (it blocks an address that
-  asks for many), the command downloads the audio, transcribes it with Whisper on this machine and deletes it.
-  That needs ffmpeg, node and an NVIDIA GPU. **On the factory's desktop, start the command through the GPU
-  guard**, as [rulings.md](.archon/factory/policy/rulings.md) says.
-- Each video in `knowledge/videos/` says its `source`, `captions` or `whisper`. `knowledge/coverage.json` counts
-  both, and says how many videos are eligible, how many are indexed, and why any are missing.
+  asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node
+  and `OPENROUTER_API_KEY`.
+- Transcribing goes through OpenRouter and **costs about $0.09 per hour of video**. A run spends up to $1.
+  `--max-dollars` changes that. The shortest videos go first, and one that would pass the limit is left out and
+  listed as missing.
+- Each video in `knowledge/videos/` says its `source`: `captions`, `gemini` (transcribed through OpenRouter) or
+  `whisper` (transcribed on our own machine, no longer done). `knowledge/coverage.json` counts them, and says
+  how many videos are eligible, how many are indexed, and why any are missing.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
   normal machine: YouTube often blocks cloud addresses outright.
 - Callers hear new videos only once the refreshed `knowledge/` is merged and deployed. The image build

@@ -64,7 +64,7 @@ def test_the_report_matches_the_files() -> None:
     # Any other source would be left out of the counts, so they would not add up.
     assert report["sources"] == {
         source: sum(video["source"] == source for video in saved)
-        for source in ("captions", "whisper")
+        for source in ("captions", "whisper", "gemini")
     }
     assert sum(report["sources"].values()) == len(FILES)
     assert not missing & {file.stem for file in FILES}

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from requests import HTTPError, Timeout
 from youtube_transcript_api import (
     NoTranscriptFound,
     RequestBlocked,
@@ -14,6 +15,7 @@ from yt_dlp.utils import DownloadError
 import refresh_videos
 import transcribe
 from refresh_videos import refresh
+from transcribe import TranscriptionError
 from videos import Videos, passages
 
 
@@ -49,8 +51,9 @@ def channel(monkeypatch):
         fake.fetched.append(video_id)
         return answer(fake.captions.get(video_id, [[0.0, "hello there"]]))
 
-    def transcribe_audio(video_id: str) -> tuple:
+    def transcribe_audio(video_id: str, title: str, bills: list) -> tuple:
         fake.transcribed.append(video_id)
+        bills.append(0.001)
         lines = answer(fake.audio.get(video_id, [[0.0, "heard this"]]))
         return lines, "2023-04-05"
 
@@ -99,10 +102,10 @@ def test_after_a_block_the_rest_is_transcribed(tmp_path, channel) -> None:
 
     assert channel.fetched == ["c", "b"]  # Asking again would prolong the block.
     assert channel.transcribed == ["b", "a"]
-    assert report(tmp_path)["sources"] == {"captions": 1, "whisper": 2}
+    assert report(tmp_path)["sources"] == {"captions": 1, "whisper": 0, "gemini": 2}
     assert report(tmp_path)["missing"] == []
     assert video(tmp_path, "c")["source"] == "captions"
-    assert video(tmp_path, "a")["source"] == "whisper"
+    assert video(tmp_path, "a")["source"] == "gemini"
     assert video(tmp_path, "a")["published"] == "2023-04-05"
 
 
@@ -127,6 +130,7 @@ def test_a_video_without_captions_is_transcribed(tmp_path, channel, captions) ->
             "could not be downloaded: HTTP Error 403",
         ),
         (subprocess.CalledProcessError(1, "ffmpeg"), "could not be decoded"),
+        (TranscriptionError("its times are wrong"), "transcript: its times are wrong"),
         ([], "no speech found"),
     ],
 )
@@ -149,13 +153,13 @@ def test_a_video_that_fails_is_reported_and_retried(
     assert report(tmp_path)["missing"] == []
 
 
-def test_a_machine_fault_stops_the_run_and_keeps_finished_work(
+def test_a_fault_that_is_not_the_videos_stops_the_run_and_keeps_finished_work(
     tmp_path, channel
 ) -> None:
     channel.captions["b"] = RequestBlocked("b")
-    channel.audio["b"] = RuntimeError("CUDA failed")
+    channel.audio["b"] = HTTPError("402 no credit")
 
-    with pytest.raises(RuntimeError, match="CUDA failed"):
+    with pytest.raises(HTTPError, match="no credit"):
         refresh(tmp_path)
 
     assert saved(tmp_path) == ["c.json", "c.npy"]
@@ -167,68 +171,161 @@ def test_a_machine_fault_stops_the_run_and_keeps_finished_work(
     ]
 
 
-def test_refused_captions_end_as_searchable_moments(
-    tmp_path, channel, monkeypatch
-) -> None:
-    """The real path from audio to search, with only the download, ffmpeg, the speech
-    model and the embedding model faked."""
-    folders = []
+def test_the_spending_limit_leaves_out_the_longest_videos(tmp_path, channel) -> None:
+    channel.captions = {i: RequestBlocked(i) for i in "abc"}
+    hour = 3600
+    channel.tabs = {
+        "videos": [entry("a", duration=5 * hour), entry("b", duration=hour)],
+        "streams": [entry("c", duration=2 * hour)],
+    }
+
+    refresh(tmp_path, max_dollars=2.5 * transcribe.DOLLARS_PER_HOUR)
+
+    assert channel.transcribed == ["b", "c"]
+    [missing] = report(tmp_path)["missing"]
+    assert missing["id"] == "a"
+    assert "spending limit" in missing["reason"]
+
+
+@pytest.fixture
+def audio(monkeypatch):
+    """Audio of `seconds`, with only the download, ffmpeg and the model faked. The model
+    gives `replies` in turn: text, a whole reply, or an exception."""
+    fake = SimpleNamespace(seconds=[600], replies=[], asked=[], folders=[])
 
     def download(video_id: str, folder) -> tuple:
-        folders.append(folder)
+        fake.folders.append(folder)
         (folder / "audio.webm").write_bytes(b"sound")
         return folder / "audio.webm", "2023-04-05"
 
-    # One word a second. Segments are far longer than a line, as real ones are.
-    words = [SimpleNamespace(word=f" w{i}", start=np.float64(i)) for i in range(300)]
-    segments = [SimpleNamespace(words=words[:170]), SimpleNamespace(words=words[170:])]
-    model = SimpleNamespace(transcribe=lambda samples, **options: (segments, None))
+    def split(path) -> list[bytes]:
+        assert path.exists()
+        return [bytes(s * transcribe.BYTES_PER_SECOND) for s in fake.seconds]
+
+    def ask(chunk: bytes, title: str, temperature: float) -> dict:
+        fake.asked.append(temperature)
+        reply = fake.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        if isinstance(reply, str):
+            choice = {"finish_reason": "stop", "message": {"content": reply}}
+            reply = {"choices": [choice], "usage": {"cost": 0.01}}
+        return reply
+
     monkeypatch.setattr(transcribe, "download_audio", download)
-    monkeypatch.setattr(transcribe, "decode", lambda audio: audio.read_bytes())
-    monkeypatch.setattr(transcribe, "load_model", lambda: model)
+    monkeypatch.setattr(transcribe, "split", split)
+    monkeypatch.setattr(transcribe, "ask_model", ask)
+    monkeypatch.setattr(transcribe, "RETRY_SECONDS", 0)
+    monkeypatch.setattr(transcribe, "REQUESTS_AT_ONCE", 1)
+    return fake
+
+
+def spoken(first: int, seconds: int, word: str = "word") -> str:
+    """A transcript with 20 words every 10 seconds."""
+    times = range(first, seconds, 10)
+    return "\n".join(f"[{t // 60:02}:{t % 60:02}] {f'{word} ' * 20}" for t in times)
+
+
+def test_refused_captions_end_as_searchable_moments(
+    tmp_path, channel, audio, monkeypatch
+) -> None:
+    audio.seconds = [600, 300]
+    audio.replies = [spoken(0, 600, "early"), spoken(0, 300, "late")]
     monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
+    # The question means what the passage at 640 seconds means.
     monkeypatch.setattr(
         refresh_videos.videos,
         "embed_passages",
-        lambda texts: np.eye(2)[: len(texts)],
+        lambda texts: np.array([[i == 8] for i in range(len(texts))], np.float16),
     )
-    monkeypatch.setattr(
-        refresh_videos.videos, "embed_query", lambda query: np.array([0.0, 1.0])
-    )
-    channel.tabs = {"videos": [entry("a")], "streams": [entry("s")]}
+    monkeypatch.setattr(refresh_videos.videos, "embed_query", lambda q: np.ones(1))
+    channel.tabs = {"videos": [entry("a")], "streams": [entry("s", duration=900)]}
     channel.captions["s"] = RequestBlocked("s")
 
     refresh(tmp_path)
 
     stream = video(tmp_path, "s")
-    assert (stream["source"], stream["kind"]) == ("whisper", "stream")
+    assert (stream["source"], stream["kind"]) == ("gemini", "stream")
     assert stream["published"] == "2023-04-05"
-    assert stream["lines"][1] == [10.0, "w10 w11 w12 w13 w14 w15 w16 w17 w18 w19"]
-    assert [start for start, _ in passages(stream["lines"])] == [0.0, 150.0]
-    hit = Videos.load(tmp_path).search("w200", video_id="s")[0]
-    assert (hit["video_id"], hit["start_seconds"]) == ("s", 150)
-    assert len(folders) == 2
-    assert not any(folder.exists() for folder in folders)
+    # The second chunk's times count on from the first.
+    assert [start for start, _ in stream["lines"]] == [10.0 * i for i in range(90)]
+    assert [start for start, _ in passages(stream["lines"])][:2] == [0.0, 80.0]
+    hit = Videos.load(tmp_path).search("late", video_id="s")[0]
+    assert (hit["video_id"], hit["start_seconds"]) == ("s", 640)
+    assert hit["text"].startswith("late")
+    assert audio.folders and not any(folder.exists() for folder in audio.folders)
 
 
-def test_the_audio_is_deleted_when_it_cannot_be_decoded(monkeypatch) -> None:
-    folders = []
+CUT_OFF = {
+    "choices": [{"finish_reason": "length", "message": {"content": "[00:00] so so"}}],
+    "usage": {"cost": 0.01},
+}
 
-    def download(video_id: str, folder) -> tuple:
-        folders.append(folder)
-        (folder / "audio.webm").write_bytes(b"not sound")
-        return folder / "audio.webm", "2023-04-05"
 
-    def decode(audio):
-        raise subprocess.CalledProcessError(1, "ffmpeg")
+@pytest.mark.parametrize(
+    "bad",
+    [
+        CUT_OFF,
+        {"error": {"message": "busy"}},
+        "no time on this line",
+        spoken(0, 600) + "\n[11:00] past the end",
+        spoken(0, 600) + "\n[04:00] back in the middle",
+        "[09:59] ten minutes in one line",
+        "NO SPEECH",
+        "[00:00] NO SPEECH",
+        Timeout("lost"),
+    ],
+    ids=lambda bad: str(bad)[-24:],
+)
+def test_a_bad_transcript_is_asked_for_again(audio, bad) -> None:
+    audio.replies = [bad, spoken(0, 600)]
 
-    monkeypatch.setattr(transcribe, "download_audio", download)
-    monkeypatch.setattr(transcribe, "decode", decode)
+    lines, _ = transcribe.transcribe("a", "Title", [])
 
-    with pytest.raises(subprocess.CalledProcessError):
-        transcribe.transcribe("a")
+    assert len(lines) == 60
+    assert audio.asked == [0, 0.3]  # The same request would fail the same way.
 
-    assert folders and not folders[0].exists()
+
+def test_bad_transcripts_are_paid_for_and_given_up_on(audio) -> None:
+    audio.replies = [CUT_OFF] * transcribe.TRIES
+    bills = []
+
+    with pytest.raises(TranscriptionError):
+        transcribe.transcribe("a", "Title", bills)
+
+    assert sum(bills) == pytest.approx(0.01 * transcribe.TRIES)
+    assert audio.folders and not audio.folders[0].exists()
+
+
+def test_audio_is_split_without_a_sliver_at_the_end(tmp_path, monkeypatch) -> None:
+    second = transcribe.BYTES_PER_SECOND
+
+    def ffmpeg(command: list, check: bool) -> None:
+        for i, size in enumerate([600 * second, 30 * second, second // 3]):
+            (tmp_path / f"chunk{i:04}.mp3").write_bytes(bytes(size))
+
+    monkeypatch.setattr(subprocess, "run", ffmpeg)
+
+    chunks = transcribe.split(tmp_path / "audio.webm")
+
+    assert [len(chunk) // second for chunk in chunks] == [600, 30]
+
+
+def test_a_silence_heard_every_time_is_real(audio) -> None:
+    audio.replies = [spoken(300, 600)] * transcribe.TRIES
+
+    lines, _ = transcribe.transcribe("a", "Title", [])
+
+    assert lines[0][0] == 300.0
+
+
+def test_a_refused_key_is_not_tried_again(audio) -> None:
+    audio.replies = [HTTPError(response=SimpleNamespace(status_code=401))]
+
+    with pytest.raises(HTTPError):
+        transcribe.transcribe("a", "Title", [])
+
+    assert len(audio.asked) == 1
 
 
 def test_private_and_unfinished_videos_are_left_out(tmp_path, channel) -> None:

@@ -1,13 +1,14 @@
 """Builds and refreshes knowledge/ from Cole Medin's public YouTube channel.
 
-    uv run --group transcribe src/refresh_videos.py
+    uv run src/refresh_videos.py [--max-dollars 1]
 
 Lists every public video and live stream (no Shorts), gets the text of the ones not
 saved yet, embeds it, and writes knowledge/coverage.json. The text is YouTube's captions,
-or a local transcription of the audio when there are none to be had: YouTube blocks an
+or a paid transcription of the audio when there are none to be had: YouTube blocks an
 address that asks for many captions. Safe to stop and run again.
 """
 
+import argparse
 import json
 import random
 import subprocess
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import requests
 import yt_dlp
+from dotenv import load_dotenv
 from youtube_transcript_api import (
     RequestBlocked,
     YouTubeTranscriptApi,
@@ -27,12 +29,14 @@ from youtube_transcript_api import (
 )
 
 import videos
-from transcribe import transcribe
+from transcribe import DOLLARS_PER_HOUR, TranscriptionError, transcribe
 
 CHANNEL = "https://www.youtube.com/@ColeMedin"
 # Shorts live in a tab of their own, so they never show up in these.
 TABS = {"videos": "video", "streams": "stream"}
 ENGLISH = ["en", "en-US", "en-GB"]
+# Where a video's text can come from. "whisper" is a local transcription, no longer made.
+SOURCES = ("captions", "whisper", "gemini")
 
 SECONDS_BETWEEN_FETCHES = 10
 
@@ -98,11 +102,15 @@ class NoTextError(Exception):
     """Neither captions nor the audio gave this video's text. The message says why."""
 
 
-def fetch_transcription(video_id: str) -> dict:
-    """Raises NoTextError for what is wrong with this one video. A missing package or a GPU
-    fault would fail every video, so those come through as they are and stop the run."""
+def fetch_transcription(video: dict, bills: list[float], max_dollars: float) -> dict:
+    """Raises NoTextError for what is wrong with this one video. A refused key or a missing
+    program would fail every video, so those come through as they are and stop the run."""
+    if sum(bills) + video["duration"] / 3600 * DOLLARS_PER_HOUR > max_dollars:
+        raise NoTextError(
+            "no captions, and transcribing it would pass the spending limit"
+        )
     try:
-        lines, published = transcribe(video_id)
+        lines, published = transcribe(video["id"], video["title"], bills)
     except yt_dlp.utils.DownloadError as error:
         reason = str(error).splitlines()[0]
         raise NoTextError(
@@ -110,10 +118,12 @@ def fetch_transcription(video_id: str) -> dict:
         ) from error
     except subprocess.CalledProcessError as error:
         raise NoTextError("no captions, and the audio could not be decoded") from error
+    except TranscriptionError as error:
+        raise NoTextError(f"no captions, and no usable transcript: {error}") from error
     if not lines:
         raise NoTextError("no captions, and no speech found in the audio")
     # The channel listing only knows roughly when a video came out.
-    return {"source": "whisper", "published": published, "lines": lines}
+    return {"source": "gemini", "published": published, "lines": lines}
 
 
 def save(folder: Path, video: dict) -> None:
@@ -151,7 +161,7 @@ def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
         "embedding_key": videos.EMBEDDING_KEY,
         "eligible": len(eligible),
         "indexed": len(saved),
-        "sources": {source: sources[source] for source in ("captions", "whisper")},
+        "sources": {source: sources[source] for source in SOURCES},
         "ineligible": ineligible,
         "missing": [
             {
@@ -171,7 +181,8 @@ def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
     return report
 
 
-def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
+def refresh(knowledge: Path = videos.KNOWLEDGE, max_dollars: float = 1) -> None:
+    """Spends at most about `max_dollars` on transcriptions."""
     folder = knowledge / "videos"
     folder.mkdir(parents=True, exist_ok=True)
     eligible, ineligible = list_channel()
@@ -188,11 +199,13 @@ def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
         for video in eligible.values()
         if not (folder / f"{video['id']}.json").exists()
     ]
+    # Shortest first, so that the spending limit covers as many videos as it can.
+    waiting.sort(key=lambda video: video["duration"])
     print(f"{len(eligible)} eligible videos, {len(waiting)} to fetch", flush=True)
-    failed, blocked = {}, False
+    failed, bills, blocked = {}, [], False
     try:
         for i, video in enumerate(waiting):
-            if i:
+            if i and not blocked:
                 time.sleep(SECONDS_BETWEEN_FETCHES * random.uniform(0.8, 1.5))
             lines = []
             if not blocked:
@@ -207,7 +220,7 @@ def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
                 text = (
                     {"source": "captions", "lines": lines}
                     if lines
-                    else fetch_transcription(video["id"])
+                    else fetch_transcription(video, bills, max_dollars)
                 )
             except NoTextError as reason:
                 failed[video["id"]] = str(reason)
@@ -217,6 +230,7 @@ def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
             print(f"saved {video['id']} {video['title']}", flush=True)
     finally:
         report = write_report(knowledge, eligible, ineligible, failed)
+        print(f"transcriptions cost ${sum(bills):.4f}", flush=True)
 
     print(
         f"{len(waiting) - len(failed)} new, "
@@ -228,5 +242,13 @@ def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--max-dollars",
+        type=float,
+        default=1,
+        help="stop transcribing before a run costs more than this",
+    )
     sys.stdout.reconfigure(encoding="utf-8")
-    refresh()
+    load_dotenv(".env.local")
+    refresh(max_dollars=parser.parse_args().max_dollars)
