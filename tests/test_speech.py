@@ -12,26 +12,26 @@ from speech import speak_commands, spoken
         ("git branch -d old", "git branch dash d old"),
         ("git branch -D old", "git branch dash capital D old"),
         ("git branch -m new", "git branch dash m new"),
-        ('git commit -m "message"', "git commit dash m quote message quote"),
-        ('git commit -am "message"', "git commit dash a m quote message quote"),
+        ('git commit -m "message"', "git commit dash m space quote message quote"),
+        ('git commit -am "message"', "git commit dash a m space quote message quote"),
         ("git push -u origin new", "git push dash u origin new"),
         ("git stash -u", "git stash dash u"),
         ("git clean -fd", "git clean dash f d"),
-        ("python -m venv .venv", "python dash m venv dot venv"),
+        ("python -m venv .venv", "python dash m venv space dot venv"),
         (
             "pip install -r requirements.txt",
             "pip install dash r requirements dot txt",
         ),
         ("npm install -D vite", "npm install dash capital D vite"),
         ("npm init -y", "npm init dash y"),
-        ("docker build -t app .", "docker build dash t app dot"),
+        ("docker build -t app .", "docker build dash t app space dot"),
         ("docker run -p 3000:3000 app", "docker run dash p 3000 colon 3000 app"),
         ("docker compose up -d", "docker compose up dash d"),
         ("cp -r old new", "cp dash r old new"),
         ("ls -a", "ls dash a"),
         ("mkdir -p one/two", "mkdir dash p one slash two"),
         ("tar -xzf a.tar.gz", "tar dash x z f a dot tar dot gz"),
-        ('grep -r "word" .', "grep dash r quote word quote dot"),
+        ('grep -r "word" .', "grep dash r space quote word quote space dot"),
         ("ssh-keygen -t ed25519", "ssh dash keygen dash t ed25519"),
         (
             "curl -O https://a.com/b.txt",
@@ -53,7 +53,7 @@ from speech import speak_commands, spoken
         ("npm install --save-dev vite", "npm install dash dash save dash dev vite"),
         ("git log --oneline", "git log dash dash oneline"),
         ("git log --graph", "git log dash dash graph"),
-        ("docker build --no-cache .", "docker build dash dash no dash cache dot"),
+        ("docker build --no-cache .", "docker build dash dash no dash cache space dot"),
         ("git diff --name-only", "git diff dash dash name dash only"),
         ("git diff --staged", "git diff dash dash staged"),
         ("git merge --no-commit new", "git merge dash dash no dash commit new"),
@@ -71,21 +71,54 @@ from speech import speak_commands, spoken
             "git branch dash dash set dash upstream dash to equals origin slash main",
         ),
         ("git rebase --continue", "git rebase dash dash continue"),
-        ("git restore .", "git restore dot"),
-        ("git checkout -- .", "git checkout dash dash dot"),
+        ("git restore .", "git restore space dot"),
+        ("git checkout -- .", "git checkout space dash dash space dot"),
         # everything else
-        ("chmod +x run_me.sh", "chmod plus x run underscore me dot sh"),
+        ("chmod +x run_me.sh", "chmod space plus x run underscore me dot sh"),
         ("git branch -D <old name>", "git branch dash capital D old name"),
         (
             "pip install uvicorn[standard]",
             "pip install uvicorn open bracket standard close bracket",
         ),
+        (
+            'rm <expr type="prosody" label="emphasis">a.txt</expr>',
+            "rm a dot txt",
+        ),
+        (
+            'source <expr type="break" label="500ms"/> .venv/bin/activate',
+            "source space dot venv slash bin slash activate",
+        ),
         (".github/workflows", "dot github slash workflows"),
-        ("git add . && git status", "git add dot ampersand ampersand git status"),
+        (
+            "git add . && git status",
+            "git add space dot space ampersand ampersand space git status",
+        ),
+        (
+            "npm run dev -- --host",
+            "npm run dev space dash dash space dash dash host",
+        ),
+        ("docker build . -t app", "docker build space dot space dash t app"),
+        ("cp -r src/ dest", "cp dash r src slash space dest"),
     ],
 )
 def test_a_command_is_said_so_that_it_can_be_typed(command: str, said: str) -> None:
     assert spoken(command) == said
+
+
+@pytest.mark.parametrize(
+    ("command", "other"),
+    [
+        ("docker build -t app .", "docker build -t app."),
+        ("python -m venv .venv", "python -m venv.venv"),
+        ("npm run dev -- --host", "npm run dev ----host"),
+        ("cp -r src/ dest", "cp -r src/dest"),
+        ("cp . dest", "cp .dest"),
+        (". /venv/bin/activate", "./venv/bin/activate"),
+        ("NAME = 1", "NAME=1"),
+    ],
+)
+def test_a_space_that_changes_the_command_is_heard(command: str, other: str) -> None:
+    assert spoken(command) != spoken(other)
 
 
 async def heard(*chunks: str) -> list[str]:

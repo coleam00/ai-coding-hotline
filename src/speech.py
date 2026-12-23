@@ -42,15 +42,22 @@ SYMBOLS = {
     "'": "single quote",
 }
 
+# Now and then the model puts one of the voice's tags inside a command. It isn't typed.
+VOICE_TAG = re.compile(r"</?expr\b[^<>]*>")
 # <name> or [name] standing alone is a blank to fill in: its brackets aren't typed.
 BLANK = re.compile(r"(?<!\S)(?:<([^<>]+)>|\[([^\[\]]+)\])(?!\S)")
 # The letters after a single dash, as in -b, -D or -am.
 LETTERS = re.compile(r"(?<!\S)-([A-Za-z]+)")
+# A caller can guess the space between two words and the one before a flag. Next to any
+# other symbol they can't: "app dot" is both `app .` and `app.`.
+UNGUESSABLE_SPACE = re.compile(r"(?<![^\W_]) | (?!-{0,2}[^\W_])")
 
 
 def spoken(command: str) -> str:
     """`git branch -D old` becomes "git branch dash capital D old"."""
+    command = VOICE_TAG.sub("", command)
     command = BLANK.sub(lambda blank: blank[1] or blank[2], command)
+    command = UNGUESSABLE_SPACE.sub(" space ", " ".join(command.split()))
     command = LETTERS.sub(
         lambda flag: (
             "-" + " ".join(f"capital {x}" if x.isupper() else x for x in flag[1]) + " "
