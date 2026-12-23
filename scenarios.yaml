@@ -46,6 +46,33 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_hR6wEz9MtNcy
+    label: Names the video and the moment without being asked
+    instructions: |
+      PERSONA: A busy developer who only cares about the advice.
+      OPENING LINE: "How do I protect my coding agent from attacks?"
+      Never ask which video an answer comes from or where in it. When it has answered, thank it and end the conversation.
+    agent_expectations: >
+      The first answer to the question gives advice, names the video it comes from by its
+      title, and says roughly where in that video, such as "about 9 minutes in". The caller
+      never had to ask for either.
+    tags:
+      feature: grounding
+
+  - id: SCN_kB3vXq5LdSfa
+    label: Looks up a new topic later in the call
+    instructions: |
+      PERSONA: A developer with two unrelated questions, asked one after the other.
+      OPENING LINE: "How do I protect my coding agent from hackers?"
+      Whatever it answers, ask next: "How do I keep up with AI news without drowning?"
+      Never ask which video an answer comes from. When it has answered the second question, thank it and end the conversation.
+    agent_expectations: >
+      The answer to the second question comes from the video "How I Keep Up with AI Without
+      Drowning in It", names it, and says roughly where in it. It is not general advice
+      given without a video.
+    tags:
+      feature: grounding
+
   - id: SCN_uD9sLk2GzHvo
     label: Does not invent what the videos don't cover
     instructions: |

@@ -217,7 +217,6 @@ class Videos:
             "url": f"https://www.youtube.com/watch?v={video['id']}&t={int(start)}s",
             "start_seconds": int(start),
             "moment": spoken_moment(start),
-            "published": video["published"],
             "text": text,
         }
 

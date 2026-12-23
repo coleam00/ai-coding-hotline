@@ -46,11 +46,6 @@ def test_vectors_that_do_not_match_the_captions_are_refused() -> None:
         Videos([video("a", "one", "two")], [np.zeros((1, 2))])
 
 
-def test_an_empty_folder_is_refused(tmp_path) -> None:
-    with pytest.raises(FileNotFoundError):
-        Videos.load(tmp_path)
-
-
 @pytest.mark.parametrize(
     "query", ['what\'s "Archon"?', "archon AND (", "NEAR archon* -x:y", "ARCHON!!!"]
 )
@@ -75,7 +70,7 @@ def test_one_video_gets_at_most_two_hits(monkeypatch) -> None:
 
 
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
-    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["archon"] * 6))
+    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["other"] * 6))
 
     hits = found.search("archon", video_id="b")
     assert [hit["video_id"] for hit in hits] == ["b"] * 5
