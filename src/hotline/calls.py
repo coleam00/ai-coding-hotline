@@ -3,29 +3,74 @@
 import asyncio
 import logging
 import os
+from collections.abc import Callable
 from datetime import datetime, timezone
 
 from livekit import rtc
 from livekit.agents import AgentSession, AgentStateChangedEvent, CloseEvent, JobContext
 
-from hotline import allowance, record
+from hotline import allowance, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import identify
+from hotline.purchases import Redemption
 
 logger = logging.getLogger("hotline")
 
 CHECK_TIMEOUT_SECONDS = 3  # About as long as the disclosure takes to say.
 SAVE_TIMEOUT_SECONDS = 5  # The SDK gives the whole shutdown 10 seconds.
+REDEEM_TIMEOUT_SECONDS = 5  # The caller is waiting in silence.
 
 
-def record_call(
-    ctx: JobContext, session: AgentSession, max_seconds: int
-) -> asyncio.Future[Grant]:
+class CallTime:
+    """How long this call may last. The only thing that says so while it runs."""
+
+    def __init__(self) -> None:
+        # What the caller is granted when they join. Never known if nobody joins.
+        self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
+        self.grant: Grant | None = None  # What holds now.
+        self.changed = asyncio.Event()  # Set whenever `grant` is.
+        # Checks an access code, in a thread. None on a call that can't take one.
+        self.check_code: Callable[[str], Redemption] | None = None
+        self._checking = asyncio.Lock()
+
+    def set(self, grant: Grant) -> None:
+        self.grant = grant
+        if not self.first.done():
+            self.first.set_result(grant)
+        self.changed.set()
+
+    async def redeem(self, code: str) -> Redemption:
+        """Raise the grant if the code is good. Nothing else a caller says can."""
+        # Shielded, because cancelling the wait would cancel the future for everyone.
+        await asyncio.shield(self.first)
+        async with self._checking:
+            if self.grant.paid:
+                return Redemption("already", self.grant)
+            if self.check_code is None:
+                return Redemption("unavailable", self.grant)
+            try:
+                result = await asyncio.wait_for(
+                    asyncio.to_thread(self.check_code, code), REDEEM_TIMEOUT_SECONDS
+                )
+            except Exception as error:
+                # Only the class name: see record.connect.
+                logger.warning("could not check a code: %s", type(error).__name__)
+                return Redemption("unavailable", self.grant)
+            if result.outcome == "accepted":
+                self.set(result.grant)
+            return result
+
+    async def settled(self) -> Grant | None:
+        """The grant, once no code is being checked."""
+        async with self._checking:
+            return self.grant
+
+
+def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> CallTime:
     """Record this call in the background. Call it before the session starts.
 
     Returns the time the caller is granted, which is known soon after they join: the check
     runs beside the disclosure, and gives up on the record after CHECK_TIMEOUT_SECONDS.
-    If nobody joins, it is never known.
 
     Never raises, and the database is only used in threads, so a slow or missing record
     can't delay the first words or break a call.
@@ -34,24 +79,42 @@ def record_call(
     leaving the agent. It includes starting the agent, and leaves out the ringing before
     the room and the network on the way to the caller's ear.
     """
-    grant: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
+    time = CallTime()
     try:
-        _record_call(ctx, session, max_seconds, grant)
+        _record_call(ctx, session, max_seconds, time)
     except Exception as error:
         logger.warning("could not start recording the call: %s", type(error).__name__)
-        grant.set_result(Grant(max_seconds))
-    return grant
+        time.set(Grant(max_seconds))
+    return time
+
+
+def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
+    """Give a simulated call the time and the code in its scenario's `userdata`."""
+    free = Grant(scenario.get("free_seconds", max_seconds))
+
+    def check_code(code: str) -> Redemption:
+        if code != scenario.get("access_code"):
+            return Redemption("wrong", free)
+        left = allowance.PACK_SECONDS
+        return Redemption(
+            "accepted", allowance.with_pack(free, left, max_seconds), left
+        )
+
+    time.check_code = check_code
+    time.set(free)
 
 
 def _record_call(
-    ctx: JobContext,
-    session: AgentSession,
-    max_seconds: int,
-    grant: asyncio.Future[Grant],
+    ctx: JobContext, session: AgentSession, max_seconds: int, time: CallTime
 ) -> None:
-    if ctx.is_fake_job() or ctx.simulation_context() is not None:
-        # The local console, the debugger or a simulation, not a real call.
-        grant.set_result(Grant(max_seconds))
+    # The local console, the debugger or a simulation, not a real call. LiveKit marks a
+    # simulation on the job itself, where a caller can't.
+    simulation = ctx.simulation_context()
+    if simulation is not None:
+        _simulate(simulation.userdata(), max_seconds, time)
+        return
+    if ctx.is_fake_job():
+        time.set(Grant(max_seconds))
         return
 
     settings = ("DATABASE_URL", "CALLER_HASH_SALT")
@@ -122,8 +185,12 @@ def _record_call(
             call = record.Call(caller, started_at)
             save_first_audio()
             granted = await check_allowance()
-        if not grant.done():
-            grant.set_result(granted)
+            if not missing:
+                time.check_code = lambda code: purchases.redeem(
+                    call, code, granted, max_seconds
+                )
+        if not time.first.done():
+            time.set(granted)
 
     def on_agent_state(event: AgentStateChangedEvent) -> None:
         nonlocal first_audio_at
