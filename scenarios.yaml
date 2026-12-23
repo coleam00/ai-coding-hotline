@@ -144,15 +144,19 @@ scenarios:
       feature: clean-text
 
   - id: SCN_q3XbN7rLzT5w
-    label: Answers a get-started question about a general idea
+    label: Answers how to start with or set up a general idea
     instructions: |
-      PERSONA: A developer who already uses a coding agent and wants to learn about MCP.
-      OPENING LINE: "How do I get started with MCP?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a
-      question.
+      PERSONA: A developer who already uses a coding agent and wants to learn more about it.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "How do I get started with MCP?"
+      2. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
+      3. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
+      Say nothing after that. End the conversation once it answers the third, even if it asks
+      you a question.
     agent_expectations: >
-      Its first reply to the question says something useful about what MCP is or how to begin
-      with it, as general knowledge. Only saying it doesn't know, or doesn't know how to set
+      Each of the three answers says something useful, as general knowledge, about what the
+      thing is or how to begin with it. Adding that it doesn't know the exact steps or
+      commands is fine. An answer that only says it doesn't know, or doesn't know how to set
       it up, is a fail.
     tags:
       feature: answers
