@@ -35,6 +35,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions
+- `scenarios.yaml`: the simulated calls every change must pass
+- `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `src/hotline/`: the daily limit, the call record, the numbers read from it, and the changes and nudges read
   from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
