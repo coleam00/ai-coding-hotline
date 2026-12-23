@@ -1,8 +1,13 @@
+import io
+import json
+import urllib.error
+from urllib.parse import parse_qs, urlsplit
+
 import pixeltable_pgserver
 import psycopg
 import pytest
 
-from hotline import record
+from hotline import changes, record
 
 
 @pytest.fixture(scope="session")
@@ -23,3 +28,45 @@ def db(postgres, monkeypatch):
     with psycopg.connect(postgres, autocommit=True) as conn:
         conn.execute("truncate callers, calls, answer_sources, funnel_events")
         yield conn
+
+
+class FakeGitHub:
+    """Answers for GitHub, in pages like the real one. A path in `broken` fails."""
+
+    def __init__(self) -> None:
+        self.pulls: list[dict] = []
+        self.labelled: list[dict] = []
+        self.comments: list[dict] = []
+        self.broken: str | None = None
+
+    def merge(
+        self, number: int, title: str = "A change", body: str | None = ""
+    ) -> None:
+        self.pulls.append(
+            {
+                "number": number,
+                "title": title,
+                "body": body,
+                "merged_at": f"2026-12-22T00:{number // 60:02}:{number % 60:02}Z",
+            }
+        )
+
+    def urlopen(self, request, timeout):
+        url = urlsplit(request.full_url)
+        query = parse_qs(url.query)
+        if self.broken and self.broken in request.full_url:
+            raise urllib.error.URLError("unreachable")
+        items = {
+            "pulls": self.pulls,
+            "issues": self.labelled,
+            "issues/comments": self.comments,
+        }[url.path.removeprefix(f"/repos/{changes.REPO}/")]
+        size, page = int(query["per_page"][0]), int(query["page"][0])
+        return io.BytesIO(json.dumps(items[(page - 1) * size : page * size]).encode())
+
+
+@pytest.fixture
+def github(monkeypatch):
+    fake = FakeGitHub()
+    monkeypatch.setattr(changes.urllib.request, "urlopen", fake.urlopen)
+    return fake

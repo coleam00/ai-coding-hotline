@@ -12,8 +12,8 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 
 Juno answers calls and talks about AI coding in general. It has **no knowledge base yet**, so it says it
 can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes. The agent records its calls once the
-[call record](#the-call-record) is set up. Per-caller limits, the website, payments and the ledger aren't
-built.
+[call record](#the-call-record) is set up. [The site](#the-site) says how to call and
+shows a scoreboard and a changelog. Per-caller limits, payments and the ledger aren't built.
 
 ## Work on it
 
@@ -30,7 +30,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
-- `src/hotline/`: the call record and the numbers read from it
+- `src/hotline/`: the call record, the numbers read from it, and the changes and nudges read from GitHub
+- `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
@@ -76,5 +77,25 @@ Without either setting the agent still takes calls. It logs that they aren't rec
   Agent Console don't count.
 - **Time to first audio** runs from the caller joining the room to the first audio leaving the agent. It leaves
   out the ringing before that and the network on the way to the caller.
+
+## The site
+
+One page, rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
+project's Root Directory at the top of the repo: the site imports `src/hotline/`.
+
+```console
+uv run --env-file .env.local flask --app site/app.py run
+```
+
+- **Scoreboard:** calls and the median come from the same function as `hotline.metrics --since 2026-12-21`. The
+  page can be up to 20 minutes old, or older if nobody has opened it. What can't be read is shown as unavailable.
+- **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
+  needs editing by hand.
+- **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
+  that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
+- **Visits:** opening the page in production adds a `visit` row to `funnel_events`: its kind and the time,
+  nothing about the visitor. Previews and local runs add none.
+- **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
+  needs no permissions, because the repo is public. It stays on the server.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).
