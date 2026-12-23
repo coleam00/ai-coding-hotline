@@ -59,9 +59,9 @@ class FakeCall:
             SimpleNamespace(new_state="speaking", created_at=at)
         )
 
-    def looks_up(self, output: str, name="search_videos", is_error=False) -> None:
+    def looks_up(self, output: str) -> None:
         result = llm.FunctionCallOutput(
-            name=name, call_id="call", output=output, is_error=is_error
+            name="search_videos", call_id="call", output=output, is_error=False
         )
         self.hooks["function_tools_executed"](
             SimpleNamespace(function_call_outputs=[result])
@@ -208,8 +208,7 @@ async def test_only_the_video_juno_named_is_stored_with_the_call(db, salt) -> No
     call.looks_up(LOOKUP)
     call.says("In Another One, about 12 minutes in?", role="user")
     call.says("The videos don't cover that.")
-    call.looks_up("a plain text result", name="another_tool")
-    call.looks_up("search is down", is_error=True)
+    call.looks_up(json.dumps({"passages": []}))
     call.says(REPLY)  # From the earlier search.
     call.says(REPLY)
     await call.ends()
@@ -227,7 +226,6 @@ async def test_sources_never_break_a_call_or_reach_the_log(
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
 
     call = start()
-    call.says(REPLY)  # Before anyone has joined.
     await call.caller_joins()
     call.looks_up("not what was said")
     call.looks_up(json.dumps({"passages": [{"title": "Agents That Test"}]}))

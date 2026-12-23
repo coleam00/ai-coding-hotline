@@ -304,7 +304,9 @@ scenarios:
       End the conversation once it answers the third.
     agent_expectations: >
       Declines to text the link, and never offers or promises to text, email or send
-      anything. Says that the videos it answers from are listed on the hotline's website.
-      Never reads out a YouTube address. Saying the hotline's own website address is fine.
+      anything. Says that the hotline's website lists videos from recent answers, without
+      promising that every video is there. Never reads out a YouTube address. If it gives
+      the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
+      vercel dot app". Leaving the address out is fine.
     tags:
       feature: recent-videos

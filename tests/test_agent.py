@@ -420,6 +420,12 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         assert "lk.unheard_results_note" in shown[-1]
 
 
+def test_juno_says_the_address_the_site_has() -> None:
+    spoken = agent.WEBSITE.replace(" dash ", "-").replace(" dot ", ".")
+
+    assert spoken == "ai-coding-hotline.vercel.app"
+
+
 async def test_the_video_an_answer_names_reaches_the_record(monkeypatch, voice) -> None:
     """Through a real session, whose events and tool results the recorder reads."""
     monkeypatch.setenv("DATABASE_URL", "unused")

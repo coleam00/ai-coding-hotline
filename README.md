@@ -12,7 +12,7 @@ Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on
 
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
 covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
-can't send links, but tells callers who ask that the videos are listed on the site. `knowledge/coverage.json`
+can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
 [daily limit](#the-daily-limit). The agent records its calls once the [call record](#the-call-record) is set up.
 [The site](#the-site) says how to call, takes calls [in the browser](#calls-in-the-browser) once it is set up for
@@ -173,7 +173,8 @@ opens it there.
 
 - **What counts:** a reply the caller heard that gives a video's title and moment, matched to a passage the search
   returned. [`src/hotline/sources.py`](src/hotline/sources.py) decides. A reply that leaves out the title or the
-  moment adds nothing, and neither do other search results.
+  moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing is
+  listed, so not every video Juno names is here.
 - **What it never shows:** when a video was used, or which ones came from one call. That could point to a caller,
   so the list is in order of title.
 - **When it updates:** within about a minute, once the call's row is saved. It stays empty until the agent is

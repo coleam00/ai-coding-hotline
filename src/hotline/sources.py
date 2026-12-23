@@ -39,67 +39,91 @@ def used_in(reply: str, passages: list[dict]) -> list[Source]:
     """The sources a reply names, by title and moment.
 
     `passages` are what searching the videos returned (Videos._hit), latest first. Most of
-    them were never used, so a reply that names no title or no moment has no source:
+    them were never used, so when it isn't clear which one a reply names, it has no source:
     missing one is better than listing one that wasn't used.
 
-    The model says a title's opening words but often drops the rest, and may say its
-    numbers as words. The whole moment has to match, "about" included, or "12 minutes in"
-    would be found inside "1 hour and 12 minutes in".
+    A moment belongs to the title said last before it, or else to the first one after it.
+    When that video has no passage at the moment, no other video gets the credit. The whole
+    moment has to match, "about" included, or "12 minutes in" would be found inside
+    "1 hour and 12 minutes in".
     """
     said = _words(reply)
+    heard = [word for word, _ in said]
+    named = _named_titles({passage["title"] for passage in passages}, said)
     found = {}
     for moment in dict.fromkeys(passage["moment"] for passage in passages):
-        candidates = [passage for passage in passages if passage["moment"] == moment]
-        phrase = _words(moment)
-        for place in range(len(said)):
-            if said[place : place + len(phrase)] != phrase:
+        phrase = [word for word, _ in _words(moment)]
+        for place in range(len(heard)):
+            if not named or heard[place : place + len(phrase)] != phrase:
                 continue
-            best, best_key = None, None
-            for passage in candidates:
-                for start, matched in _title_places(_words(passage["title"]), said):
-                    # A title before the moment, then the nearest, then the fullest.
-                    before = start < place
-                    key = (before, start if before else -start, matched)
-                    if best_key is None or key > best_key:
-                        best, best_key = passage, key
-            if best:
+            before = [span for span in named if span[0] < place]
+            titles = named[max(before) if before else min(named)]
+            matches = [
+                passage
+                for passage in passages
+                if passage["moment"] == moment and passage["title"] in titles
+            ]
+            if len({passage["video_id"] for passage in matches}) == 1:
+                best = matches[0]
                 source = Source(best["video_id"], best["title"], best["start_seconds"])
                 found[source.video_id, source.start_seconds] = source
     return list(found.values())
 
 
-def _title_places(title: list[str], said: list[str]) -> list[tuple[int, int]]:
-    """Where a title's opening words are said, and how many of them in a row."""
-    places = []
-    for start in range(len(said)):
-        matched = 0
-        for word, heard in zip(title, said[start:], strict=False):
-            if word != heard:
-                break
-            matched += 1
-        if matched and matched >= min(2, len(title)):
-            places.append((start, matched))
-    return places
+def _named_titles(
+    titles: set[str], said: list[tuple[str, bool]]
+) -> dict[tuple[int, int], list[str]]:
+    """The titles a reply names, by the first and last place of their words in it.
+
+    The model says a title's opening words but often drops the rest. It keeps the title's
+    capitals, and two capitalized words are what tell a title from everyday words: "How to
+    Actually Run" names a video, and "how to set up" doesn't.
+    """
+    spans = {}
+    for title in titles:
+        words = _words(title)
+        for start in range(len(said)):
+            matched = capitals = 0
+            for (word, capital), (heard, heard_capital) in zip(
+                words, said[start:], strict=False
+            ):
+                if word != heard or (capital and not heard_capital):
+                    break
+                matched += 1
+                capitals += capital
+            if capitals >= 2:
+                spans.setdefault((start, start + matched - 1), []).append(title)
+    # Many titles hold the opening words of another one, which isn't named by that.
+    return {
+        span: names
+        for span, names in spans.items()
+        if not any(
+            other != span and other[0] <= span[0] and span[1] <= other[1]
+            for other in spans
+        )
+    }
 
 
-def _words(text: str) -> list[str]:
-    """The words of a text, written the same way however the model spelled them."""
-    text = re.sub("['\u2019]", "", text.lower())
+def _words(text: str) -> list[tuple[str, bool]]:
+    """The words of a text, spelled one way, and whether each has a capital or a digit."""
+    text = re.sub("['\u2019]", "", text)
     text = text.replace("&", " and ").replace("+", " plus ")
     words = []
     tens = 0  # Of the word before, when it can take a one: "twenty" in "twenty two".
-    for word in re.findall(r"\w+", text):
+    for written in re.findall(r"\w+", text):
+        word = written.lower()
         if word in _TENS:
             tens = _TENS[word]
-            words.append(str(tens))
+            words.append((str(tens), True))
             continue
         if word in _ONES:
             number = _ONES.index(word)
             if tens and 0 < number < 10:
-                words[-1] = str(tens + number)
+                words[-1] = (str(tens + number), True)
             else:
-                words.append(str(number))
+                words.append((str(number), True))
         else:
-            words.append(word)
+            capital = written != word or any(c.isdigit() for c in word)
+            words.append((word, capital))
         tens = 0
     return words

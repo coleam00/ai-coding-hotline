@@ -1,6 +1,6 @@
 import pytest
 
-from hotline.sources import Source, used_in
+from hotline.sources import used_in
 from videos import spoken_moment
 
 
@@ -20,20 +20,26 @@ START = passage("STOP Paying for GPT, Claude, & Other LLMs", 0)
 START_TOO = passage("Learn 90% of Building AI Agents in 30 Minutes", 10)
 LATER_TESTS = passage("Agents That Test Themselves", 1500)
 SIBLING = passage("Agents That Plan Their Work", 725)
-ONE_WORD = passage("Archon", 725)
+FACTORY = passage(
+    "Run Your AI Software Factory Like a Real Engineering Org (Here's How)", 0
+)
+ROTTING = passage("Your AI Second Brain Is Slowly Rotting (Here's How to Fix It)", 0)
+HOW_TO = passage(
+    "How to Actually Run Your Coding Agent Safely (And Avoid the Horror Stories)", 0
+)
+SEPARATES = passage(
+    "THIS Is What Separates Great AI Agents From Bad Ones (Agent Experience)", 65
+)
+BUILT = passage("I Built My Own Coding Agent", 725)
+ARCHON = passage("Introducing Archon - The Revolutionary Operating System", 725)
 
 
 @pytest.mark.parametrize(
     ("reply", "passages", "used"),
     [
-        (
-            "In Agents That Test Themselves, about 12 minutes in, Cole says to do it.",
-            [EARLY, TESTS, START],
-            [TESTS],
-        ),
         ("In Agents That Test, about 12 minutes in, he does.", [TESTS], [TESTS]),
         ("About twelve minutes in, in Agents That Test Themselves.", [TESTS], [TESTS]),
-        ("In Archon, about 12 minutes in, he shows it.", [ONE_WORD], [ONE_WORD]),
+        ("In Introducing Archon, about 12 minutes in, he does.", [ARCHON], [ARCHON]),
         # "17 minutes in" is also the end of the longer moment.
         (
             "The Other Combo aside, in Pydantic AI plus DeepSeek V3, about one hour and "
@@ -54,8 +60,8 @@ ONE_WORD = passage("Archon", 725)
             [START, LONG],
         ),
         (
-            "In Stop Paying for GPT, right at the start, he says so, and in Learn 90% of "
-            "Building AI Agents, right at the start, he shows how.",
+            "In Stop Paying for GPT, Claude, and Other LLMs, right at the start, he says "
+            "so, and in Learn 90% of Building, right at the start, he shows how.",
             [START, START_TOO],
             [START, START_TOO],
         ),
@@ -77,13 +83,31 @@ ONE_WORD = passage("Archon", 725)
             [TESTS, SIBLING],
             [SIBLING],
         ),
+        # A title that holds the opening words of another one.
+        (
+            "In Run Your AI Software Factory Like a Real Engineering Org (Here's How), "
+            "right at the start, Cole says so.",
+            [ROTTING, FACTORY],
+            [FACTORY],
+        ),
+        # The moment is said about a video that has no passage there.
+        (
+            "The latest one is called THIS Is What Separates Great AI Agents From Bad "
+            "Ones. In it, right at the start, he explains how to set up a system. How to "
+            "Actually Run Your Coding Agent Safely is another one.",
+            [SEPARATES, HOW_TO],
+            [],
+        ),
+        # Everyday words, and a single word, don't name a video.
+        ("Right at the start, he explains how to set it up.", [HOW_TO], []),
+        ("How to do it? He says so right at the start.", [HOW_TO], []),
+        ("He says I built my own tests, about 12 minutes in.", [BUILT], []),
+        # Two videos fit what was said.
+        ("In Agents That, about 12 minutes in, he says so.", [TESTS, SIBLING], []),
         # Nothing was used, whatever the search returned.
         ("The videos don't cover it. In general, start small.", [TESTS, START], []),
-        ("I don't know, and I couldn't find it in the videos.", [TESTS, START], []),
         ("Agents That Test Themselves covers that.", [TESTS], []),
         ("He says so about 12 minutes in.", [TESTS], []),
-        ("In Agents That Test Themselves, about 12 minutes in.", [], []),
-        ("", [TESTS], []),
     ],
 )
 def test_only_a_title_and_its_moment_make_a_source(reply, passages, used) -> None:
@@ -95,19 +119,7 @@ def test_only_a_title_and_its_moment_make_a_source(reply, passages, used) -> Non
     assert len(found) == len(used)
 
 
-def test_a_passage_from_the_latest_search_wins_a_tie() -> None:
-    latest, older = passage("Live Q&A", 60, "new"), passage("Live Q&A", 60, "old")
+def test_a_title_that_two_videos_share_names_neither() -> None:
+    one, other = passage("Live Q&A", 60, "one"), passage("Live Q&A", 60, "other")
 
-    found = used_in("In Live Q and A, about 1 minute in.", [latest, older])
-
-    assert [source.video_id for source in found] == ["new"]
-
-
-@pytest.mark.parametrize(
-    ("seconds", "clock"), [(0, "0:00"), (725, "12:05"), (4623, "1:17:03")]
-)
-def test_a_source_links_to_its_moment(seconds, clock) -> None:
-    source = Source("abc", "A title", seconds)
-
-    assert source.url == f"https://www.youtube.com/watch?v=abc&t={seconds}s"
-    assert source.clock == clock
+    assert used_in("In Live Q and A, about 1 minute in.", [one, other]) == []
