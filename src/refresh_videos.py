@@ -41,7 +41,12 @@ def list_tab(tab: str) -> list[dict]:
     options = {
         "extract_flat": True,
         "quiet": True,
-        "extractor_args": {"youtubetab": {"approximate_date": [""]}},
+        "extractor_args": {
+            "youtubetab": {"approximate_date": [""]},
+            # Without this, a page that fails to load is only a warning, and the videos
+            # on it would look like they had left the channel.
+            "youtube": {"raise_incomplete_data": [""]},
+        },
     }
     with yt_dlp.YoutubeDL(options) as ydl:
         return list(ydl.extract_info(f"{CHANNEL}/{tab}", download=False)["entries"])
@@ -67,6 +72,8 @@ def list_channel() -> tuple[dict[str, dict], list[dict]]:
             if reason:
                 ineligible[entry["id"]] = {"id": entry["id"], "reason": reason}
                 continue
+            # Worked out from "1 month ago", so up to weeks off. Good for putting videos
+            # in order, never for telling anyone a date.
             published = datetime.fromtimestamp(entry["timestamp"], UTC)
             eligible[entry["id"]] = {
                 "id": entry["id"],

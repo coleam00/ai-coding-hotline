@@ -267,6 +267,28 @@ def test_a_failed_listing_deletes_nothing(tmp_path, channel) -> None:
     assert saved(tmp_path) == before
 
 
+def test_a_partly_loaded_listing_is_an_error(monkeypatch) -> None:
+    asked = {}
+
+    class YoutubeDL:
+        def __init__(self, options) -> None:
+            asked.update(options)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_) -> None:
+            pass
+
+        def extract_info(self, url, download) -> dict:
+            return {"entries": []}
+
+    monkeypatch.setattr(refresh_videos.yt_dlp, "YoutubeDL", YoutubeDL)
+    refresh_videos.list_tab("videos")
+
+    assert asked["extractor_args"]["youtube"] == {"raise_incomplete_data": [""]}
+
+
 def test_changing_the_model_embeds_again_without_fetching(
     tmp_path, channel, monkeypatch
 ) -> None:

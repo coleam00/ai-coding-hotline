@@ -13,8 +13,8 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
 covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
 can't send or show links. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end
-after 10 minutes. The agent records its calls once the [call record](#the-call-record) is set up. Per-caller
-limits, the website, payments and the ledger aren't built.
+after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent records its calls once the
+[call record](#the-call-record) is set up. The website, payments and the ledger aren't built.
 
 ## Work on it
 
@@ -34,7 +34,7 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions
-- `src/hotline/`: the call record and the numbers read from it
+- `src/hotline/`: the daily limit, the call record and the numbers read from it
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
@@ -97,12 +97,36 @@ To set it up:
 | `DATABASE_URL` | yes | yes | Neon's connection string. Secret. |
 | `CALLER_HASH_SALT` | yes | no | Mixed into the hash that stands in for a phone number. Secret. If it changes, every past phone caller looks new. |
 
-Without either setting the agent still takes calls. It logs that they aren't recorded.
+Without either setting the agent still takes calls and logs that they aren't recorded. The daily limit then
+works as it does when the record [can't be used](#the-daily-limit).
 
 - **Who counts:** phone callers, and browser callers whose LiveKit token carries the participant attribute
   `hotline.browser_id`, a random UUID the site keeps in the browser. Simulations, local runs and LiveKit's
   Agent Console don't count.
 - **Time to first audio** runs from the caller joining the room to the first audio leaving the agent. It leaves
   out the ringing before that and the network on the way to the caller.
+
+## The daily limit
+
+Each caller has **30 minutes of call time a day**, which is three full-length calls: a question, a follow-up and
+room for a dropped call. It is counted in minutes because minutes are what cost money. No call goes past 10
+minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py) decides all of this, and its
+`daily_allowance` is the one function to change to give a caller a different amount.
+
+- **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
+- **At the limit:** a caller with less than a minute left hears the disclosure, when they can call again, and a
+  goodbye. A caller who runs out during a call is told the same and let go. Code does this, not the LLM, so
+  nothing a caller says changes it.
+- **Hidden numbers** can't be told apart, so they all share 60 minutes a day. One person can use that up, but
+  anyone can still call with their number showing.
+- **A call with no saved end** counts as 10 minutes. That covers calls still open, so two calls at once can't
+  use the same time, and calls whose end was lost in a crash.
+- **When the record can't be used** (unreachable, slower than 3 seconds, or not set up), each caller gets whole
+  calls instead: 3 a day, or 6 for all hidden numbers together. They are counted in files on the agent server's
+  own disk, so each server counts for itself and a deploy or restart starts the count again. If that disk fails
+  too, calls are refused.
+- **Not limited:** simulations, local runs and LiveKit's Agent Console, the same sessions that
+  [don't count](#the-call-record). A browser token without `hotline.browser_id` looks like one of these, so the
+  site must always set it.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).

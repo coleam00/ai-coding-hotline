@@ -15,8 +15,8 @@ ENV PYTHONUNBUFFERED=1
 # expense of a slightly longer build.
 ENV UV_COMPILE_BYTECODE=1
 
-# Leave the dev group out of both `uv sync` and the `uv run` that starts the agent: tests
-# (with a whole Postgres), linting, and what only refreshing the videos needs.
+# Leave the dev dependencies (which include a whole Postgres for the tests, and what only
+# refreshing the videos needs) out of both `uv sync` and the `uv run` that starts the agent.
 ENV UV_NO_DEV=1
 
 # Ensure local models are downloaded to a shared directory accessible by all stages.

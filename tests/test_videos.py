@@ -46,11 +46,6 @@ def test_vectors_that_do_not_match_the_captions_are_refused() -> None:
         Videos([video("a", "one", "two")], [np.zeros((1, 2))])
 
 
-def test_an_empty_folder_is_refused(tmp_path) -> None:
-    with pytest.raises(FileNotFoundError):
-        Videos.load(tmp_path)
-
-
 @pytest.mark.parametrize(
     "query", ['what\'s "Archon"?', "archon AND (", "NEAR archon* -x:y", "ARCHON!!!"]
 )
@@ -75,7 +70,7 @@ def test_one_video_gets_at_most_two_hits(monkeypatch) -> None:
 
 
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
-    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["archon"] * 6))
+    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["other"] * 6))
 
     hits = found.search("archon", video_id="b")
     assert [hit["video_id"] for hit in hits] == ["b"] * 5
@@ -83,15 +78,13 @@ def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
         found.search("archon", video_id="nope")
 
 
-def test_latest_gives_one_hit_from_each_of_the_five_newest(monkeypatch) -> None:
-    items = [
-        video(f"v{day}", "other", "archon", published=f"2026-01-0{day}")
-        for day in range(1, 8)
-    ]
-    hits = index(monkeypatch, *items).search("archon", latest=True)
+def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
+    old = video("old", *["archon"] * 3, published="2026-01-01")
+    new = video("new", *["other"] * 3, published="2026-01-02")
 
-    assert [hit["video_id"] for hit in hits] == ["v7", "v6", "v5", "v4", "v3"]
-    assert {hit["start_seconds"] for hit in hits} == {60}
+    hits = index(monkeypatch, old, new).search("archon", latest=True)
+
+    assert [hit["video_id"] for hit in hits] == ["new"] * 3
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:

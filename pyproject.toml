@@ -15,6 +15,7 @@ dependencies = [
     "numpy",
     "psycopg[binary]~=3.3",
     "python-dotenv",
+    "tzdata",
 ]
 
 [dependency-groups]
