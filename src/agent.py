@@ -235,8 +235,8 @@ def prewarm(proc: JobProcess) -> None:
         proc.userdata["videos"] = None
 
 
-# Starting up with the videos and their model takes 2 to 8 seconds, and once passed the
-# default limit of 10 on a slow start. A process that passes the limit takes no calls.
+# Starting up with the videos and their model takes a few seconds, but 15 on a cold disk.
+# A process that passes the limit (10 by default) is stopped and takes no calls.
 server = AgentServer(initialize_process_timeout=60)
 server.setup_fnc = prewarm
 
