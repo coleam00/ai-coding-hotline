@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from livekit import rtc
 
-from hotline import calls, record
+from hotline import calls, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import BROWSER_ID_ATTRIBUTE, identify
 from hotline.calls import record_call
@@ -81,7 +81,7 @@ def outage_folder(monkeypatch, tmp_path):
 
 def start(**kwargs) -> FakeCall:
     call = FakeCall(**kwargs)
-    call.grant = record_call(call, call, MAX)
+    call.time = record_call(call, call, MAX)
     return call
 
 
@@ -125,7 +125,7 @@ async def test_a_browser_has_the_same_daily_limit_as_a_phone(db, salt) -> None:
     for _ in range(4):
         call = start()  # Left open, so each one holds its full ten minutes.
         await call.visitor_joins("7d9f1b5e-6f0b-4a39-9a56-0c1a4b1f2d11")
-        granted.append(call.grant.result().seconds)
+        granted.append(call.time.grant.seconds)
 
     assert granted == [MAX, MAX, MAX, 0]
     numbers = record.read_metrics(JOINED)
@@ -151,11 +151,11 @@ async def test_a_slow_record_does_not_hold_up_the_call(
     call = start()
     joining = asyncio.create_task(call.caller_joins())
     await asyncio.sleep(0)
-    assert not call.grant.done()  # And the event loop is free to speak meanwhile.
+    assert not call.time.first.done()  # And the event loop is free to speak meanwhile.
 
     await asyncio.wait_for(joining, 1)
     answered.set()
-    assert call.grant.result() == Grant(MAX)
+    assert call.time.grant == Grant(MAX)
     assert len(list(outage_folder.iterdir())) == 1
 
 
@@ -182,11 +182,11 @@ async def test_a_caller_gets_what_the_record_says_is_left(db, salt) -> None:
 
     call = start()
     await call.caller_joins()
-    assert call.grant.result() == Grant(5 * 60)
+    assert call.time.grant == Grant(5 * 60)
 
     refused = start()  # The one before is still open.
     await refused.caller_joins()
-    assert refused.grant.result() == Grant(0)
+    assert refused.time.grant == Grant(0)
 
 
 async def test_a_call_is_saved_as_soon_as_the_caller_hangs_up(db, salt) -> None:
@@ -216,7 +216,7 @@ async def test_without_the_record_each_caller_gets_three_calls(
     async def grants(number, count) -> list[int]:
         made = [start() for _ in range(count)]
         await asyncio.gather(*(call.caller_joins(number) for call in made))
-        return sorted(call.grant.result().seconds for call in made)
+        return sorted(call.time.grant.seconds for call in made)
 
     assert await grants(NUMBER, 4) == [0, MAX, MAX, MAX]
     assert await grants("+12025550101", 1) == [MAX]
@@ -238,17 +238,19 @@ async def test_a_call_nothing_can_count_is_refused(
     call = start()
     await call.caller_joins()
 
-    assert call.grant.result() == Grant(0)
+    assert call.time.grant == Grant(0)
     assert "refusing an uncountable call" in caplog.text
 
 
-@pytest.mark.parametrize("test_call", [{"fake_job": True}, {"simulation": object()}])
+@pytest.mark.parametrize(
+    "test_call", [{"fake_job": True}, {"simulation": SimpleNamespace(userdata=dict)}]
+)
 async def test_simulations_and_local_runs_use_nobodys_allowance(
     settings, outage_folder, test_call
 ) -> None:
     call = start(**test_call)
 
-    assert call.grant.result() == Grant(MAX)
+    assert call.time.grant == Grant(MAX)
     assert call.hooks == {}  # So nothing is recorded or counted.
 
 
@@ -263,7 +265,7 @@ async def test_someone_who_is_not_a_caller_uses_nobodys_allowance(
     call = start()
     await call.hooks["joined"](call, console)
 
-    assert call.grant.result() == Grant(MAX)
+    assert call.time.grant == Grant(MAX)
     assert not outage_folder.exists()
 
 
@@ -271,7 +273,66 @@ async def test_a_failure_to_start_recording_does_not_break_the_call(
     settings, caplog
 ) -> None:
     with caplog.at_level(logging.WARNING):
-        grant = record_call(SimpleNamespace(), SimpleNamespace(), MAX)
+        time = record_call(SimpleNamespace(), SimpleNamespace(), MAX)
 
-    assert grant.result() == Grant(MAX)
+    assert time.grant == Grant(MAX)
     assert "could not start recording the call" in caplog.text
+
+
+@pytest.fixture
+def pack_code(db, salt) -> str:
+    purchases.issue("cs_test_secret", count=False)
+    return purchases.find("cs_test_secret").code
+
+
+async def test_a_code_raises_the_calls_grant_once(db, pack_code) -> None:
+    call = start()
+    await call.caller_joins()
+    call.time.changed.clear()
+
+    # Twice at once, as a model can call a tool.
+    results = await asyncio.gather(*(call.time.redeem(pack_code) for _ in range(2)))
+
+    assert [result.outcome for result in results] == ["accepted", "already"]
+    assert call.time.grant == Grant(MAX, paid=True)
+    assert call.time.changed.is_set()
+    rows = db.execute("select purchase_id is null, free_seconds from calls").fetchall()
+    assert rows == [(False, MAX)]
+
+
+@pytest.mark.parametrize("problem", ["unreachable", "slow"])
+async def test_a_code_that_cannot_be_checked_leaves_the_free_time(
+    db, pack_code, monkeypatch, caplog, problem
+) -> None:
+    call = start()
+    await call.caller_joins()
+    if problem == "unreachable":
+        monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+    else:
+        monkeypatch.setattr(calls, "REDEEM_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(purchases, "redeem", lambda *_: threading.Event().wait(0.3))
+
+    assert (await call.time.redeem(pack_code)).outcome == "unavailable"
+    assert call.time.grant == Grant(MAX)
+    assert "could not check a code: " in caplog.text
+    for private in (pack_code, "cs_test_secret", "hunter2"):
+        assert private not in caplog.text
+
+
+async def test_codes_are_not_taken_without_the_record(settings, monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL")
+    call = start()
+    await call.caller_joins()
+
+    assert call.time.check_code is None
+    assert (await call.time.redeem("123456")).outcome == "unavailable"
+
+
+async def test_a_scenario_sets_a_simulated_calls_time_and_code() -> None:
+    scenario = {"free_seconds": 0, "access_code": "482913"}
+    call = start(simulation=SimpleNamespace(userdata=lambda: scenario))
+
+    assert call.time.grant == Grant(0)
+    assert (await call.time.redeem("000000")).outcome == "wrong"
+    assert (await call.time.redeem("482913")).outcome == "accepted"
+    assert call.time.grant == Grant(MAX, paid=True)

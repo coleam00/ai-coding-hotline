@@ -72,7 +72,7 @@ def hide_network(address: str, day: date, secret: str) -> str:
     return hmac.new(secret.encode(), f"{day}:{ip}".encode(), hashlib.sha256).hexdigest()
 
 
-class _HidePhoneNumbers(logging.Filter):
+class _HidePrivateDetails(logging.Filter):
     # A caller's identity ("sip_+1555...") or a room name with their number in it.
     _number = re.compile(r"(?:sip_\+?|\+)\d{6,15}")
 
@@ -80,22 +80,27 @@ class _HidePhoneNumbers(logging.Filter):
         return self._number.sub("[number]", value) if isinstance(value, str) else value
 
     def filter(self, record: logging.LogRecord) -> bool:
-        # Fields passed as `extra` are attributes of the record, next to its message.
-        for name, value in record.__dict__.items():
-            record.__dict__[name] = self._hide(value)
+        # Fields passed as `extra` are attributes of the record, next to its message. The
+        # SDK marks the private ones, such as a tool's arguments, which can be a code.
+        for name, value in list(record.__dict__.items()):
+            if name.startswith("lk.pii."):
+                del record.__dict__[name]
+            else:
+                record.__dict__[name] = self._hide(value)
         if isinstance(record.args, tuple):
             record.args = tuple(self._hide(arg) for arg in record.args)
         return True
 
 
-_hide_phone_numbers = _HidePhoneNumbers()
+_hide_private_details = _HidePrivateDetails()
 
 
-def hide_phone_numbers() -> None:
-    """Keep callers' numbers out of the LiveKit SDK's own log lines.
+def hide_private_details() -> None:
+    """Keep callers' numbers and access codes out of the LiveKit SDK's own log lines.
 
-    The SDK logs a caller's identity, which for a phone call can be their number. The
-    filter goes on the loggers, not on handlers, so it also covers handlers added later.
+    The SDK logs a caller's identity, which for a phone call can be their number, and the
+    arguments of a tool call it can't parse. The filter goes on the loggers, not on
+    handlers, so it also covers handlers added later.
     """
     for name in ("livekit", "livekit.agents"):
-        logging.getLogger(name).addFilter(_hide_phone_numbers)
+        logging.getLogger(name).addFilter(_hide_private_details)

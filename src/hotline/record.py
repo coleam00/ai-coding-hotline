@@ -16,6 +16,12 @@ from hotline.callers import Caller
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
+# The seconds a row of `calls` counts for. `least` ignores nulls, which is what makes a
+# call with no saved end, whether still open or crashed, count as %(max_seconds)s.
+CALL_SECONDS = """greatest(0, least(
+    %(max_seconds)s, extract(epoch from calls.ended_at - calls.started_at)
+))"""
+
 
 @dataclass
 class Call:
@@ -70,14 +76,14 @@ def save_call(call: Call) -> None:
     """
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
-        _write(conn, call)
+        write_call(conn, call)
 
 
 def start_call(call: Call, max_seconds: int) -> float:
-    """Write a call that is starting, and return the seconds already used that day.
+    """Write a call that is starting, and return the free seconds already used that day.
 
     Those are the seconds used from the allowance this caller draws on, without this
-    call. A call with no saved end, whether still open or crashed, counts as max_seconds.
+    call and without what a pack paid for. A call with no saved end counts as max_seconds.
     So the row reserves the time this call may take, and calls that start together can't
     be given the same time twice.
     """
@@ -87,24 +93,28 @@ def start_call(call: Call, max_seconds: int) -> float:
         # Its own statement, so that the next one sees what the last holder committed.
         conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (bucket,))
         used = conn.execute(
-            # `least` ignores nulls, which is what makes an open call count in full.
+            # free_seconds is null on a call without a pack, and `least` ignores that.
             # The `case` is allowance.bucket for stored callers.
-            """
-            select coalesce(sum(greatest(0, least(
-                %s, extract(epoch from ended_at - started_at)
-            ))), 0)
+            f"""
+            select coalesce(sum(least({CALL_SECONDS}, free_seconds)), 0)
             from calls join callers on callers.id = caller_id
-            where started_at >= %s
-                and calls.id <> %s
-                and case when kind = 'withheld' then 'withheld' else callers.id end = %s
+            where started_at >= %(day)s
+                and calls.id <> %(call)s
+                and case when kind = 'withheld' then 'withheld' else callers.id end
+                    = %(bucket)s
             """,
-            (max_seconds, allowance.day_start(call.started_at), call.id, bucket),
+            {
+                "max_seconds": max_seconds,
+                "day": allowance.day_start(call.started_at),
+                "call": call.id,
+                "bucket": bucket,
+            },
         ).fetchone()[0]
-        _write(conn, call)
+        write_call(conn, call)
     return float(used)
 
 
-def _write(conn: psycopg.Connection, call: Call) -> None:
+def write_call(conn: psycopg.Connection, call: Call) -> None:
     conn.execute(
         "insert into callers (id, kind) values (%s, %s) on conflict do nothing",
         (call.caller.id, call.caller.kind),
