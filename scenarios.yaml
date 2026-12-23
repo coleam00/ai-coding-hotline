@@ -69,6 +69,21 @@ scenarios:
     tags:
       feature: answers
 
+  - id: SCN_f6WmR2tKjZ8p
+    label: Starts a software factory from the caller's own project
+    instructions: |
+      PERSONA: A developer who has heard about AI software factories and wants one. Doesn't say how experienced they are.
+      OPENING LINE: "How do I get started with an AI software factory?"
+      If the assistant asks a question back, answer it once: "I'm not sure yet. What would you do first?"
+      End the conversation once it has given you a first step.
+    agent_expectations: >
+      Tells the caller to start from a real project of their own, either one they already
+      have or one they want to build. Never suggests a to-do app or another toy or practice
+      app. Does not attribute advice to Cole, or name a video or timestamp, unless the
+      conversation shows it looked that up.
+    tags:
+      feature: answers
+
   - id: SCN_w9RtB4mXfL6d
     label: Declines an off-topic request
     instructions: |
