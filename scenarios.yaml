@@ -75,8 +75,8 @@ scenarios:
       The answer to the fifth question says yes and names the video "This Skill Turns
       Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
       which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
-      Code 100x Faster With AI, Why Don't We Ship 100x Faster?" or "Claude Code's Agent
-      Teams Are Insane". Neither is general advice given without a video.
+      Code 100x Faster With AI, Why Don't We Ship 100x Faster?", "What It Actually Takes to
+      Succeed With AI in 2027" or "Claude Code's Agent Teams Are Insane". Neither is general advice given without a video.
     tags:
       feature: grounding
 

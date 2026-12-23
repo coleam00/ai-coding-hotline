@@ -82,9 +82,13 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
     old = video("old", *["archon"] * 3, published="2026-01-01")
     new = video("new", *["other"] * 3, published="2026-01-02")
 
-    hits = index(monkeypatch, old, new).search("archon", latest=True)
+    found = index(monkeypatch, old, new)
+    hits = found.search("archon", latest=True)
 
     assert [hit["video_id"] for hit in hits] == ["new"] * 3
+    # An ordinary search says which passages are from the newest video.
+    for hit in found.search("archon other"):
+        assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
