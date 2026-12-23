@@ -1,5 +1,6 @@
 """The hotline's public site: calling, by phone or browser, a scoreboard, a changelog and a ledger."""
 
+import json
 import logging
 import os
 import sys
@@ -28,6 +29,8 @@ logger = logging.getLogger("site")
 # The day the public run and the repository began.
 SINCE = datetime(2026, 12, 21, tzinfo=timezone.utc)
 CHANGELOG_LENGTH = 20
+# How many of the videos Juno knows, written by src/refresh_videos.py.
+COVERAGE = HERE.parent / "knowledge" / "coverage.json"
 # The figures are worked out every few minutes, so after this long something has stopped.
 SPEND_OLD_AFTER = timedelta(hours=3)
 
@@ -77,12 +80,19 @@ def index():
         logger.warning("could not read GitHub (%s)", error)
         changed = None
 
+    try:
+        coverage = json.loads(COVERAGE.read_text(encoding="utf-8"))
+    except OSError as error:
+        logger.warning("could not read the video count (%s)", type(error).__name__)
+        coverage = None
+
     page = render_template(
         "index.html",
         since=SINCE,
         now=datetime.now(timezone.utc),
         calls=calls,
         changes=changed,
+        coverage=coverage,
         changelog_length=CHANGELOG_LENGTH,
         repo=changes.REPO,
     )

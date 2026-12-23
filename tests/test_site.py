@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 import uuid
@@ -98,6 +99,28 @@ def test_a_newly_merged_change_appears_and_its_text_is_escaped(
     assert "&lt;script&gt;alert(1)" in page
     assert "Bad &lt;script&gt;alert(2)" in page
     assert "<script>alert" not in page
+
+
+def test_the_page_says_how_many_videos_juno_answers_from(db, github, client) -> None:
+    coverage = json.loads(site.COVERAGE.read_text(encoding="utf-8"))
+
+    page = client.get("/").text
+
+    assert f"({coverage['indexed']} of {coverage['eligible']} so far)" in page
+    assert "general knowledge" not in page
+
+
+def test_the_page_loads_without_the_video_count(
+    db, github, client, monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(site, "COVERAGE", tmp_path / "missing.json")
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "tel:+12402127076" in response.text
+    assert "Juno answers from" in response.text
+    assert "so far" not in response.text
 
 
 def test_nothing_else_in_the_record_reaches_the_page(db, github, client) -> None:
