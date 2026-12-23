@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 
 import stripe
 
@@ -18,11 +19,19 @@ OFFER = "hotline-minute-pack"
 
 
 class CheckoutError(Exception):
-    """Stripe could not start a checkout. The message is safe to log."""
+    """Stripe could not start or look up a checkout. The message is safe to log."""
 
 
 class BadSignatureError(Exception):
     """A notification that Stripe did not sign."""
+
+
+@dataclass(frozen=True)
+class Notification:
+    """What Stripe says happened to the payment for one of our packs."""
+
+    session_id: str
+    returned: bool  # Refunded, even in part, or disputed. Otherwise it was paid.
 
 
 def is_open() -> bool:
@@ -44,17 +53,24 @@ def _metadata() -> dict[str, str]:
     return {"offer": OFFER, "environment": os.environ.get("VERCEL_ENV", "development")}
 
 
+def _is_ours(metadata: dict | None) -> bool:
+    return (metadata or {}) == _metadata()
+
+
+def _client() -> stripe.StripeClient:
+    return stripe.StripeClient(
+        os.environ["STRIPE_SECRET_KEY"],
+        http_client=stripe.RequestsClient(timeout=10),
+    )
+
+
 def start(success_url: str, cancel_url: str) -> str:
     """Start a checkout and return the address of its page on Stripe.
 
     Check is_open first.
     """
-    client = stripe.StripeClient(
-        os.environ["STRIPE_SECRET_KEY"],
-        http_client=stripe.RequestsClient(timeout=10),
-    )
     try:
-        session = client.v1.checkout.sessions.create(
+        session = _client().v1.checkout.sessions.create(
             {
                 "mode": "payment",
                 # A card is paid by the time the checkout completes. Other methods can
@@ -86,10 +102,11 @@ def start(success_url: str, cancel_url: str) -> str:
     return session.url
 
 
-def paid_session(body: bytes, signature: str | None) -> str | None:
-    """Return the id of the checkout this notification says was paid for a pack.
+def read_notification(body: bytes, signature: str | None) -> Notification | None:
+    """Return what this notification says about a pack's payment.
 
-    None for any other event. Raises BadSignatureError if Stripe didn't send it.
+    None if it isn't about one. Raises BadSignatureError if Stripe didn't send it, and
+    CheckoutError if Stripe can't be asked which checkout was refunded or disputed.
     """
     try:
         stripe.Webhook.construct_event(
@@ -98,12 +115,34 @@ def paid_session(body: bytes, signature: str | None) -> str | None:
     except (stripe.SignatureVerificationError, ValueError):
         raise BadSignatureError from None
     event = json.loads(body)
-    session = event["data"]["object"]
-    ours = (
-        event["type"] == "checkout.session.completed"
-        and event["livemode"] is False
-        and session["livemode"] is False
-        and session["payment_status"] == "paid"
-        and (session.get("metadata") or {}) == _metadata()
-    )
-    return session["id"] if ours else None
+    subject = event["data"]["object"]
+    if event["livemode"] is not False or subject.get("livemode") is not False:
+        return None
+    if event["type"] == "checkout.session.completed":
+        if subject["payment_status"] == "paid" and _is_ours(subject.get("metadata")):
+            return Notification(subject["id"], returned=False)
+    elif event["type"] in ("charge.refunded", "charge.dispute.created"):
+        session_id = _find_our_session(subject.get("payment_intent"))
+        if session_id:
+            return Notification(session_id, returned=True)
+    return None
+
+
+def _find_our_session(payment_intent: str | None) -> str | None:
+    """Return the pack's checkout that this payment was made in, if there is one.
+
+    Charges and disputes don't carry the checkout's id or metadata, so Stripe is asked.
+    """
+    if not payment_intent:  # Without it, Stripe would list every checkout.
+        return None
+    try:
+        sessions = _client().v1.checkout.sessions.list(
+            {"payment_intent": payment_intent}
+        )
+    except stripe.StripeError as error:
+        raise CheckoutError(type(error).__name__) from None
+    for session in sessions.data:
+        # As a dict, because Stripe's own objects never equal one.
+        if _is_ours(session.to_dict().get("metadata")):
+            return session.id
+    return None

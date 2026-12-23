@@ -5,16 +5,23 @@ import hmac
 import json
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import app as site
 import pytest
 
-from hotline import checkout, record
+from hotline import checkout, purchases, record
+from hotline.allowance import Grant
+from hotline.callers import Caller
 
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
 SECRET = "whsec_test"
 SESSION = "cs_test_a1B2"
+PAYMENT = "pi_1"
+CALLER = Caller("phone:ann", "phone", "phone")
+FREE = Grant(300)
+OURS = {"offer": checkout.OFFER, "environment": "production"}
 KEYS = {
     "STRIPE_SECRET_KEY": "sk_test_1",
     "STRIPE_PUBLISHABLE_KEY": "pk_test_1",
@@ -32,9 +39,11 @@ def client(monkeypatch):
 
 @pytest.fixture
 def stripe(monkeypatch):
-    """Stands in for creating a session, the one call that needs Stripe's network."""
+    """Stands in for creating and listing sessions, the calls that need Stripe's network."""
     fake = SimpleNamespace(
         created=[],
+        lookups=[],
+        found=[OURS],  # The metadata of each checkout a lookup finds.
         session=SimpleNamespace(livemode=False, url="https://checkout.stripe.com/x"),
         error=None,
     )
@@ -45,7 +54,20 @@ def stripe(monkeypatch):
             raise fake.error
         return fake.session
 
-    sessions = SimpleNamespace(create=create)
+    def find(params):
+        fake.lookups.append(params)
+        if fake.error:
+            raise fake.error
+        return SimpleNamespace(
+            data=[
+                checkout.stripe.checkout.Session.construct_from(
+                    {"id": SESSION, "metadata": metadata}, None
+                )
+                for metadata in fake.found
+            ]
+        )
+
+    sessions = SimpleNamespace(create=create, list=find)
     client = SimpleNamespace(
         v1=SimpleNamespace(checkout=SimpleNamespace(sessions=sessions))
     )
@@ -59,7 +81,7 @@ def paid_event(**changes) -> dict:
         "object": "checkout.session",
         "livemode": False,
         "payment_status": "paid",
-        "metadata": {"offer": checkout.OFFER, "environment": "production"},
+        "metadata": OURS,
     }
     return {
         "id": "evt_1",
@@ -67,6 +89,18 @@ def paid_event(**changes) -> dict:
         "type": changes.pop("type", "checkout.session.completed"),
         "livemode": changes.pop("event_livemode", False),
         "data": {"object": session | changes},
+    }
+
+
+def returned_event(kind="charge.refunded", **changes) -> dict:
+    """A refund's charge or a dispute. Neither says which checkout it belongs to."""
+    subject = {"livemode": False, "payment_intent": PAYMENT, "metadata": {}}
+    return {
+        "id": "evt_2",
+        "object": "event",
+        "type": kind,
+        "livemode": False,
+        "data": {"object": subject | changes},
     }
 
 
@@ -86,6 +120,13 @@ def sold(db) -> tuple[int, int]:
     """Packs sold, and checkouts counted."""
     packs = db.execute("select count(*) from purchases").fetchone()[0]
     return packs, record.read_metrics(site.SINCE)["checkouts"]
+
+
+def say_code(db, call=None) -> purchases.Redemption:
+    """Say the pack's code on a call with five free minutes."""
+    [code] = db.execute("select code from purchases").fetchone()
+    call = call or record.Call(CALLER, datetime.now(timezone.utc))
+    return purchases.redeem(call, code, FREE, 600)
 
 
 def bought(client):
@@ -222,6 +263,92 @@ def test_stripe_is_asked_to_try_again_when_the_record_is_down(
     assert notify(client, paid_event()).status_code == 503
     assert bought(client).status_code == 200
     for private in ("hunter2", SESSION):
+        assert private not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        returned_event(amount=900, amount_refunded=900, refunded=True),
+        returned_event(amount=900, amount_refunded=100, refunded=False),
+        returned_event("charge.dispute.created", status="needs_response"),
+    ],
+    ids=["refund", "partial refund", "dispute"],
+)
+def test_a_refund_or_dispute_ends_the_pack_but_not_what_it_paid_for(
+    db, client, stripe, event
+) -> None:
+    notify(client, paid_event())
+    started = datetime.now(timezone.utc) - timedelta(minutes=9)
+    call = record.Call(CALLER, started)
+    assert say_code(db, call).outcome == "accepted"
+    call.ended_at = started + timedelta(minutes=8)
+    record.save_call(call)
+    past_calls = db.execute("select * from calls").fetchall()
+
+    assert notify(client, event).status_code == 200
+
+    assert stripe.lookups == [{"payment_intent": PAYMENT}]
+    assert say_code(db) == purchases.Redemption("ended", FREE)
+    assert db.execute("select * from calls").fetchall() == past_calls
+
+
+def test_a_refund_reported_before_the_sale_still_ends_the_pack(
+    db, client, stripe
+) -> None:
+    for event in (returned_event(), paid_event()):
+        assert notify(client, event).status_code == 200
+
+    assert say_code(db).outcome == "ended"
+    assert sold(db) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    ("event", "found", "looked_up"),
+    [
+        (returned_event(payment_intent=None), [OURS], False),
+        (returned_event(), [], True),
+        (returned_event(), [{}], True),
+        (returned_event(), [OURS | {"environment": "preview"}], True),
+    ],
+    ids=[
+        "no payment",
+        "no checkout",
+        "other product",
+        "other environment",
+    ],
+)
+def test_a_refund_of_anything_else_leaves_the_pack_working(
+    db, client, stripe, event, found, looked_up
+) -> None:
+    notify(client, paid_event())
+    stripe.found = found
+
+    assert notify(client, event).status_code == 200
+
+    assert bool(stripe.lookups) == looked_up
+    assert say_code(db).outcome == "accepted"
+
+
+def test_a_refund_stripe_did_not_sign_is_refused(db, client, stripe) -> None:
+    notify(client, paid_event())
+
+    assert notify(client, returned_event(), secret="whsec_guess").status_code == 400
+
+    assert stripe.lookups == []
+    assert say_code(db).outcome == "accepted"
+
+
+def test_a_refund_that_cannot_be_looked_up_yet_is_sent_again(
+    db, client, stripe, caplog
+) -> None:
+    notify(client, paid_event())
+    stripe.error = checkout.stripe.APIConnectionError(f"sk_test_1 {PAYMENT}")
+
+    assert notify(client, returned_event()).status_code == 503
+
+    assert say_code(db).outcome == "accepted"
+    for private in ("sk_test_1", PAYMENT):
         assert private not in caplog.text
 
 
