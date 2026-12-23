@@ -210,14 +210,29 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
+    def _speakers(self, row: int) -> list[str]:
+        """Who is heard in a passage of a video that isn't Cole's alone, else nobody.
+
+        Such a video's file has `speakers`, written by hand: who speaks from which second.
+        """
+        video, start, _ = self._passages[row]
+        last = row + 1 == self._rows[video["id"]][1]
+        end = video["duration"] if last else self._passages[row + 1][1]
+        turns = video.get("speakers", [])
+        heard = [who for since, who in turns if since <= start][-1:]
+        heard += [who for since, who in turns if start < since < end]
+        return list(dict.fromkeys(heard))
+
     def _hit(self, row: int) -> dict:
         video, start, text = self._passages[row]
+        speakers = self._speakers(row)
         return {
             "video_id": video["id"],
             "title": video["title"],
             "is_newest_video": video["id"] == self._newest,
             "start_seconds": int(start),
             "moment": spoken_moment(start),
+            **({"speakers": speakers} if speakers else {}),
             "text": text,
         }
 

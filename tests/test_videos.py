@@ -55,6 +55,19 @@ def test_punctuation_does_not_break_keyword_search(monkeypatch, query) -> None:
     assert "b" in [hit["video_id"] for hit in found.search(query)]
 
 
+def test_a_passage_says_who_speaks_when_it_is_not_only_cole(monkeypatch) -> None:
+    shared = video("a", "opening", "handover", "talk")
+    shared["speakers"] = [[0, "Cole"], [90, "Ada, a guest"]]
+    found = index(monkeypatch, shared, video("b", "solo"))
+
+    assert [hit["speakers"] for hit in found.read("a", 0)] == [
+        ["Cole"],
+        ["Cole", "Ada, a guest"],
+        ["Ada, a guest"],
+    ]
+    assert "speakers" not in found.read("b", 0)[0]
+
+
 def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
     assert index(monkeypatch, video("a", "one")).search("what is it?")
 
