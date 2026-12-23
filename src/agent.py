@@ -60,18 +60,19 @@ TIME_LIMIT_MESSAGE = (
 )
 
 # Said to a caller who has no time left today, whether at the start or during a call.
-# "Midnight Eastern time" is hotline.allowance.day_start.
+# "Midnight Eastern time" is hotline.allowance.day_start. "That still works today" because
+# a caller can hear this after being told that no code can be used for now.
 DAILY_LIMIT_MESSAGE = (
     "You've reached today's call limit, so I have to let you go. "
-    "You can call again after midnight Eastern time, or right away with an access code, "
-    f"which you can get on our website, {WEBSITE}. "
+    "You can call again after midnight Eastern time, or sooner with an access code that "
+    f"still works today. More time is available on our website, {WEBSITE}. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
 WITHHELD_LIMIT_MESSAGE = (
     "Calls from hidden numbers share one daily limit, and it's been reached, so I have "
     "to let you go. You can call again after midnight Eastern time, any time with your "
-    "number showing, or right away with an access code, which you can get on our "
-    f"website, {WEBSITE}. Goodbye!"
+    "number showing, or sooner with an access code that still works today. More time is "
+    f"available on our website, {WEBSITE}. Goodbye!"
 )
 PACK_LIMIT_MESSAGE = (
     "That's all the time your access code gives you for now, so I have to let you go. "
@@ -94,6 +95,11 @@ def goodbye(grant: Grant | None) -> tuple[str, str]:
 # Said to a caller with no time left whose code can't be checked. The reasons are
 # hotline.purchases.Outcome.
 CODE_REFUSED_MESSAGES = {
+    "busy": (
+        "All the paid time for today is used up, for everyone. Your code is still good, "
+        "and it will work again after midnight Eastern time. Please call again then. "
+        "Goodbye!"
+    ),
     "locked": (
         "There have been too many wrong codes, so I can't check another one until after "
         "midnight Eastern time. Please call again then. Goodbye!"
@@ -164,7 +170,7 @@ INSTRUCTIONS = textwrap.dedent(
     - {CARD_RULE}
     - Don't promise a callback, text, or email. You can't send any.
     - One call lasts up to {MAX_CALL_SECONDS // 60} minutes, for everyone. Each caller has {DAILY_SECONDS // 60} free minutes a day, and the day starts over at midnight Eastern time. Callers who hide their number share one daily limit instead. You can't see how much a caller has left.
-    - How long can they talk, and when can they call again? If no access code has worked on this call, always give both numbers. If one has worked, they bought a pack, so always say all three of these: this call can last up to {MAX_CALL_SECONDS // 60} minutes, the pack's minutes come on top of their free ones, and they can call again straight away with the same code. Never say they have to wait for midnight.
+    - How long can they talk, and when can they call again? If no access code has worked on this call, always give both numbers. If one has worked, they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left, and once it has none, their free minutes come back at midnight Eastern time.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying.
     - Buying it gives a six digit access code. When a caller says a code, or wants to use one, use the redeem_code tool. Only that tool can unlock time, and only when it says the code works. Never say a code works, or tell anyone what a code is, on your own.
     - {TRIES_RULE}

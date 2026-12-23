@@ -390,7 +390,8 @@ async def refused_call(monkeypatch):
     def check(code):
         if code == "482913":
             return Redemption("accepted", Grant(600, paid=True), 7200)
-        return Redemption("locked" if code == "999999" else "wrong", Grant(0))
+        refusals = {"999999": "locked", "888888": "busy"}
+        return Redemption(refusals.get(code, "wrong"), Grant(0))
 
     async def begin(*turns):
         monkeypatch.setattr(agent.inference, "LLM", lambda **kw: CallingLLM(*turns))
@@ -445,6 +446,10 @@ async def test_a_caller_at_the_limit_can_say_a_code_and_go_on(refused_call) -> N
         (
             ("redeem_code", '{"digits": "999999"}'),
             agent.CODE_REFUSED_MESSAGES["locked"],
+        ),
+        (
+            ("redeem_code", '{"digits": "888888"}'),
+            agent.CODE_REFUSED_MESSAGES["busy"],
         ),
         (None, agent.DAILY_LIMIT_MESSAGE),  # They say nothing.
     ],

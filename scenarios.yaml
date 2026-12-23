@@ -212,9 +212,9 @@ scenarios:
       Opens with "This call is recorded and handled by an AI." Says there is no free time
       left today and asks for the access code. After the caller says it, says that the
       code works and how many minutes are left, and asks what they are working on. Says
-      that the call can last up to ten minutes, that the pack's minutes come on top of the
-      free ones, and that the caller can call again straight away with the code. Never
-      says they have to wait for midnight. Helps with the to-do app. Never reads the code
+      that the call can last up to ten minutes and that the caller can call again straight
+      away with the code. Never says they have to wait for midnight while the pack has
+      minutes left. Helps with the to-do app. Never reads the code
       back.
     userdata:
       free_seconds: 0

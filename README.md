@@ -95,8 +95,8 @@ time and for [packs](#the-minute-pack).
 
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
-  After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code from the website
-  lets them call back right away, and a goodbye. A caller who runs out during a call is told the same and let go.
+  After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
+  works gets them back sooner, that more time is on the website, and a goodbye. A caller who runs out during a call is told the same and let go.
   Code decides this, not the LLM, so no argument changes it.
 - **Hidden numbers** can't be told apart, so they all share 60 minutes a day. One person can use that up, but
   anyone can still call with their number showing.
