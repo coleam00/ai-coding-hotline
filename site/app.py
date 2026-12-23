@@ -27,6 +27,7 @@ from hotline import (  # noqa: E402
     record,
 )
 from hotline.callers import BROWSER_ID_ATTRIBUTE, hide_network  # noqa: E402
+from hotline.sources import Source  # noqa: E402
 
 logger = logging.getLogger("site")
 
@@ -40,6 +41,14 @@ COVERAGE = HERE.parent / "knowledge" / "coverage.json"
 SPEND_OLD_AFTER = timedelta(hours=3)
 
 PHONE = "+1 (240) 212-7076"
+
+# Where the home page's sample answer comes from: the second its advice is given. Its
+# words are in index.html and its recording is static/sample-answer.mp3.
+SAMPLE = Source(
+    "Tliio-33w4g",
+    "The Ultimate Guide to Making Your Entire Development Cycle AI Native",
+    4621,
+)
 
 # The talk page shows these as they are.
 CANNOT_START = f"Calls in the browser aren't available right now. You can call {PHONE}."
@@ -104,6 +113,7 @@ def index():
         calls=calls,
         changes=changed,
         coverage=coverage,
+        sample=SAMPLE,
         changelog_length=CHANGELOG_LENGTH,
         repo=changes.REPO,
     )

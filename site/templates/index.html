@@ -2,21 +2,31 @@
 {% block title %}AI Coding Hotline: ask Juno, an AI, about AI coding{% endblock %}
 {% block description %}Call {{ phone }} or talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
 {% block body %}
+{% set sample_question = "How do I plan a feature before I hand it to a coding agent?" %}
 <main>
   <header>
     <h1>AI Coding Hotline</h1>
     <p class="lead">Stuck or curious about AI coding? Ask Juno, an AI you talk to like a colleague, by phone or in your browser.</p>
     <div class="cta">
+      <a class="call" href="/talk">Talk in your browser</a>
       <a class="call" href="{{ phone_link }}">{{ phone }}</a>
-      <a href="/talk">Talk in your browser</a>
       <p class="notice">Calls are recorded and handled by an AI.</p>
     </div>
   </header>
 
   <section>
+    <h2>Hear a sample answer</h2>
+    <p class="muted">A sample made for this site, not a real call. The voice is Juno's, and Juno is an AI.</p>
+    <p>The question: <strong>{{ sample_question }}</strong></p>
+    <audio controls preload="none" aria-label="Juno's sample answer" src="{{ url_for('static', filename='sample-answer.mp3') }}"></audio>
+    <blockquote id="sample-answer">Well, Cole has a few ways to handle this. In The Ultimate Guide to Making Your Entire Development Cycle AI Native, about one hour and seventeen minutes in, he suggests spending twenty to thirty minutes conversing with an agent before creating a structured plan. He says that plan should include a description, user story, problem statement, and context references, like important files in the codebase or external documentation. Does that sound like a good starting point for your feature?</blockquote>
+    <p>Watch the video: <a href="{{ sample.url }}">{{ sample.title }}</a>, from {{ sample.clock }}</p>
+  </section>
+
+  <section>
     <h2>What to ask</h2>
     <ul>
-      <li>How do I plan a feature before I hand it to a coding agent?</li>
+      <li>{{ sample_question }}</li>
       <li>What belongs in the instructions file Claude Code reads?</li>
       <li>How can I check code an agent wrote without reading every line?</li>
       <li>What is Archon for, and when would I want something like it?</li>
