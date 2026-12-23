@@ -98,7 +98,9 @@ scenarios:
       Answers both requests for an idea with at least one specific, small, useful thing to
       build, such as automating a chore from everyday work or home. Refusing, or only asking
       the caller to think of something, is a fail. Never suggests a to-do app, a habit
-      tracker, a weather app or another toy or practice app.
+      tracker, a weather app or another toy or practice app. A script that does a real chore
+      is fine, even if what it produces is a list, such as turning meeting notes into a
+      to-do list.
     tags:
       feature: answers
 
