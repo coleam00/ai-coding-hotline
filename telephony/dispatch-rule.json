@@ -3,8 +3,9 @@
     "name": "Hotline calls to Juno",
     "trunk_ids": ["PN_PPN_tD6XiSAWVMao"],
     "rule": {
-      "dispatchRuleIndividual": {
-        "roomPrefix": "call-"
+      "dispatchRuleCallee": {
+        "roomPrefix": "call-",
+        "randomize": true
       }
     },
     "roomConfig": {
