@@ -26,7 +26,9 @@ create table if not exists calls (
 create index if not exists calls_started_at on calls (started_at);
 create index if not exists calls_caller on calls (caller_id, started_at);
 
--- The videos an answer was grounded in.
+-- The moments in the videos that answers came from: only those a caller heard Juno name,
+-- once per call. The site lists them, but never cited_at or call_id, which could point to
+-- a caller.
 create table if not exists answer_sources (
     id bigint generated always as identity primary key,
     call_id uuid not null references calls,

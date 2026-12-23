@@ -11,6 +11,7 @@ from livekit import api
 
 from hotline import AGENT_NAME, allowance, record
 from hotline.callers import Caller
+from hotline.sources import Source
 
 ANN = Caller("phone:ann-hash", "phone", "phone")
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
@@ -371,3 +372,51 @@ def test_a_ledger_without_figures_shows_no_amount(
 
 def test_the_home_page_links_to_the_ledger(db, github, client) -> None:
     assert 'href="/ledger"' in client.get("/").text
+
+
+def test_recent_videos_link_to_their_moments_and_show_nothing_else(db, client) -> None:
+    for source in (
+        Source("zzz", "Zed", 4623),
+        Source("abc", "Agents <script>alert(1)</script>", 725),
+    ):
+        record.save_call(record.Call(ANN, site.SINCE, sources=[source]))
+
+    cited_at = datetime(2027, 3, 4, 21, 48, tzinfo=timezone.utc)
+    db.execute("update answer_sources set cited_at = %s", (cited_at,))
+
+    response = client.get("/videos")
+    page = response.text
+
+    rows = re.findall(r'<td><a href="(.*?)">(.*?)</a></td><td>(.*?)</td>', page)
+    assert rows == [
+        (
+            "https://www.youtube.com/watch?v=abc&amp;t=725s",
+            "Agents &lt;script&gt;alert(1)&lt;/script&gt;",
+            "12:05",
+        ),
+        ("https://www.youtube.com/watch?v=zzz&amp;t=4623s", "Zed", "1:17:03"),
+    ]
+    assert response.headers["Vercel-CDN-Cache-Control"] == "s-maxage=60"
+    ids = [str(row[0]) for row in db.execute("select id from calls")]
+    times = ("2027", "21:48", site.day(cited_at))
+    for private in (ANN.id, "ann-hash", *ids, *times):
+        assert private not in page
+
+
+def test_recent_videos_say_when_there_are_none_or_they_cannot_be_read(
+    db, client, monkeypatch, caplog
+) -> None:
+    empty = client.get("/videos")
+    monkeypatch.setenv("DATABASE_URL", NO_DATABASE)
+    unreachable = client.get("/videos")
+
+    assert "No recent answers from a video yet." in empty.text
+    assert "The list can't be read right now." in unreachable.text
+    assert empty.status_code == unreachable.status_code == 200
+    assert "hunter2" not in caplog.text
+
+
+def test_the_front_and_talk_pages_lead_to_the_recent_videos(db, github, client) -> None:
+    assert 'href="/videos"' in client.get("/").text
+    # In a new tab, because leaving the talk page ends a call.
+    assert 'href="/videos" target="_blank"' in client.get("/talk").text
