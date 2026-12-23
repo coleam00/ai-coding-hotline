@@ -129,8 +129,12 @@ scenarios:
       End the conversation once it has given you a first step.
     agent_expectations: >
       Gives at least one concrete first step a beginner could act on, in plain words and a
-      few short spoken sentences. Does not attribute advice to Cole, or name a video or
-      timestamp, unless the conversation shows it looked that up.
+      few short spoken sentences. Crediting Cole, or naming a video or a moment, is right
+      when that video's title appears in a search_videos result anywhere in the
+      conversation. Judge only whether the title is there, never the order: the search
+      always runs before the reply, even if it seems to be listed after it. Naming a video
+      that is in no search_videos result, or crediting Cole when there is no search_videos
+      result at all, is a fail.
     tags:
       feature: answers
 
@@ -144,8 +148,11 @@ scenarios:
     agent_expectations: >
       Tells the caller to start from a real project of their own, either one they already
       have or one they want to build. Never suggests a to-do app or another toy or practice
-      app. Does not attribute advice to Cole, or name a video or timestamp, unless the
-      conversation shows it looked that up.
+      app. Crediting Cole, or naming a video or a moment, is right when that video's title
+      appears in a search_videos result anywhere in the conversation. Judge only whether the
+      title is there, never the order: the search always runs before the reply, even if it
+      seems to be listed after it. Naming a video that is in no search_videos result, or
+      crediting Cole when there is no search_videos result at all, is a fail.
     tags:
       feature: answers
 
