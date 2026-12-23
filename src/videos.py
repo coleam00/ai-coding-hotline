@@ -97,6 +97,7 @@ class Videos:
     def __init__(self, videos: list[dict], vectors: list[np.ndarray]) -> None:
         """`videos` are the saved files, oldest first, each with its own vectors."""
         self._videos = {video["id"]: video for video in videos}
+        self._newest = videos[-1]["id"]
         self._passages = []  # One (video, start_seconds, text) per row.
         self._rows = {}  # Which rows belong to each video.
         for video, rows in zip(videos, vectors, strict=True):
@@ -151,7 +152,7 @@ class Videos:
         in that video. With `latest`, the best ones in the newest video."""
         vector = embed_query(query)
         if latest:
-            video_id = next(reversed(self._videos))
+            video_id = self._newest
         if video_id:
             best = self._rank(query, vector, *self._rows_of(video_id))
             return [self._hit(row) for row in best[:HITS]]
@@ -210,6 +211,7 @@ class Videos:
         return {
             "video_id": video["id"],
             "title": video["title"],
+            "is_newest_video": video["id"] == self._newest,
             "url": f"https://www.youtube.com/watch?v={video['id']}&t={int(start)}s",
             "start_seconds": int(start),
             "moment": spoken_moment(start),

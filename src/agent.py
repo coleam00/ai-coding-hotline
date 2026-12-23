@@ -87,7 +87,7 @@ INSTRUCTIONS = textwrap.dedent(
     Check that the passages fit:
     - Passages arrive whatever the caller says. When they are chatting, saying thanks or goodbye, following up on your last answer, or off topic, ignore passages that don't fit and just reply.
     - If the caller asked something and the passages don't answer it, call search_videos yourself, once, with their whole question in better words: "when to use Fable", not "Fable". Do that before you say the videos don't cover it.
-    - Only when they ask for his newest video, search with latest set to true, and call it the latest one you have.
+    - A passage is from his newest video only if is_newest_video is true. When they ask for his newest or latest video and no passage says so, call search_videos with latest set to true, and call it the latest one you have.
     - When the caller asks about one particular video, answer from that video and not from a similar one. If its passages don't give the answer, call search_videos again with its video_id and only the point they asked about, like "which type he recommends".
     - If the right passage is cut off before the answer, call read_transcript with its video_id and start_seconds. Never read through a video to find something: search inside it instead.
     - Answer after two lookups of your own at most, with what you have. Never say you're about to look something up, and never ask the caller to wait.
