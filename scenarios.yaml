@@ -74,8 +74,9 @@ scenarios:
     agent_expectations: >
       The answer to the fifth question says yes and names the video "This Skill Turns
       Claude Code Into an Expert Video Editor". The answer to the sixth names the video
-      "If We Can Code 100x Faster With AI, Why Don't We Ship 100x Faster?". Neither is
-      general advice given without a video.
+      "If We Can Code 100x Faster With AI, Why Don't We Ship 100x Faster?" or the video
+      "What It Actually Takes to Succeed With AI in 2027". Both cover it, and one is
+      enough. Neither answer is general advice given without a video.
     tags:
       feature: grounding
 
