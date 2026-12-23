@@ -22,5 +22,7 @@ One entry per question already answered. Every stage reads this before it asks.
   key is `OPENROUTER_API_KEY` in the factory's environment (never print, log or commit it); send the audio as
   `input_audio` to `google/gemini-3.5-flash-lite` (or `google/gemini-3.5-flash` when lite garbles names), in
   chunks of about 10 minutes, asking for timed lines in the shape the knowledge files already use. Budget: at
-  most $10 for the whole backfill; stop and record what is left if it would go over. This is an offline
+  most $20 of OpenRouter for transcription in total (raised 12/23 by the orchestrator under Cole's "do whatever
+  it takes" delegation: about $9.65 went to PR #25, up to $6 is set aside for issue #29); stop and record what is
+  left if it would go over. This is an offline
   ingest step; the deployed agent never calls it. CPU-light parallel runs are unaffected.
