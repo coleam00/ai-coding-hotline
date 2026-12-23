@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}AI Coding Hotline: call and ask Juno, an AI, about AI coding{% endblock %}
-{% block description %}Call +1 (240) 212-7076 and talk to Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
+{% block title %}AI Coding Hotline: ask Juno, an AI, about AI coding{% endblock %}
+{% block description %}Call {{ phone }} or talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
 {% block body %}
 <main>
   <header>
     <h1>AI Coding Hotline</h1>
-    <p class="lead">Stuck or curious about AI coding? Call and ask Juno, an AI you talk to like a colleague.</p>
+    <p class="lead">Stuck or curious about AI coding? Ask Juno, an AI you talk to like a colleague, by phone or in your browser.</p>
     <div class="cta">
-      <a class="call" href="tel:+12402127076">+1 (240) 212-7076</a>
+      <a class="call" href="{{ phone_link }}">{{ phone }}</a>
+      <a href="/talk">Talk in your browser</a>
       <p class="notice">Calls are recorded and handled by an AI.</p>
     </div>
   </header>
@@ -28,7 +29,7 @@
     <ul>
       <li>Juno is an AI with its own name and voice. It is not Cole Medin and never speaks as Cole.</li>
       <li>Juno talks from general knowledge about AI coding, and is told to say "I don't know" rather than guess.</li>
-      <li>It's a US number, so your usual rate for calling the US applies.</li>
+      <li>The phone number is a US one, so your usual rate for calling the US applies. Talking in your browser uses your internet connection instead.</li>
       <li>A call can last up to 10 minutes, and each caller has 30 minutes a day. Callers who hide their number share one daily limit.</li>
     </ul>
   </section>
