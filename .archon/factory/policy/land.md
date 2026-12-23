@@ -3,7 +3,7 @@
 This project runs with very little human in the loop on purpose (MISSION.md). A ready change **lands
 without an ask** when all of these hold:
 
-1. The verdict is ready and every check round passed.
+1. The verdict is ready and the final check round passed.
 2. `validate_command` passes on the tree that would land (ruff + pytest + the text simulations in scenarios.yaml).
 3. The host's checks (GitHub CI) are green at the change's head.
 4. It touches none of the protected paths below.
