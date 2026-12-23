@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -116,6 +117,13 @@ def test_a_record_that_cannot_be_read_is_an_error_not_zeros(
     assert "Could not read the record" in stopped.value.code
     assert "hunter2" not in stopped.value.code
     assert capsys.readouterr().out == ""
+
+
+def test_the_site_can_import_the_package_without_livekit() -> None:
+    code = "import sys, hotline.record, hotline.changes; sys.exit('livekit' in sys.modules)"
+    src = record.SCHEMA.parents[1]
+
+    assert subprocess.run([sys.executable, "-c", code], cwd=src).returncode == 0
 
 
 def save_past_call(caller, started_at, minutes) -> None:
