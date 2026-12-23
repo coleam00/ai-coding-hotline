@@ -1,4 +1,4 @@
-"""The hotline's public site: how to call, calls in the browser, a scoreboard and a changelog."""
+"""The hotline's public site: calling, by phone or browser, a scoreboard, a changelog and a ledger."""
 
 import logging
 import os
@@ -28,6 +28,8 @@ logger = logging.getLogger("site")
 # The day the public run and the repository began.
 SINCE = datetime(2026, 12, 21, tzinfo=timezone.utc)
 CHANGELOG_LENGTH = 20
+# The figures are worked out every few minutes, so after this long something has stopped.
+SPEND_OLD_AFTER = timedelta(hours=3)
 
 PHONE = "+1 (240) 212-7076"
 
@@ -49,6 +51,11 @@ app = Flask("hotline_site", root_path=str(HERE))
 app.jinja_env.globals.update(
     phone=PHONE, phone_link="tel:+" + "".join(filter(str.isdigit, PHONE))
 )
+
+
+@app.template_global()
+def day(at: datetime) -> str:
+    return f"{at.day} {at.strftime('%B %Y')}"
 
 
 @app.get("/")
@@ -84,6 +91,22 @@ def index():
     complete = calls is not None and changed is not None
     cdn = "s-maxage=600, stale-while-revalidate=600" if complete else "s-maxage=60"
     return page, {"Cache-Control": "no-cache", "Vercel-CDN-Cache-Control": cdn}
+
+
+@app.get("/ledger")
+def ledger():
+    try:
+        spend = record.read_spend()
+    except psycopg.Error as error:
+        logger.warning("could not read the ledger (%s)", type(error).__name__)
+        spend = None
+
+    old = bool(spend) and datetime.now(timezone.utc) - spend[0].at > SPEND_OLD_AFTER
+    page = render_template("ledger.html", spend=spend, old=old)
+    return page, {
+        "Cache-Control": "no-cache",
+        "Vercel-CDN-Cache-Control": "s-maxage=60",
+    }
 
 
 def record_event(kind: str) -> None:

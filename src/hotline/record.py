@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -23,6 +24,23 @@ class Call:
     first_audio_ms: int | None = None
     ended_at: datetime | None = None
     id: uuid.UUID = field(default_factory=uuid.uuid4)
+
+
+@dataclass(frozen=True)
+class Spend:
+    """What the hotline had cost, in total, by the time `at`."""
+
+    at: datetime
+    factory_usd: Decimal
+    livekit_estimate_usd: Decimal
+
+    @property
+    def total_usd(self) -> Decimal:
+        return self.factory_usd + self.livekit_estimate_usd
+
+
+class SpendRefusedError(ValueError):
+    """Figures that must not be published. The message never repeats a value."""
 
 
 def connect() -> psycopg.Connection:
@@ -147,3 +165,63 @@ def read_metrics(since: datetime) -> dict:
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
         return conn.execute("select hotline_metrics(%s)", (since,)).fetchone()[0]
+
+
+def save_spend(spend: Spend, correction: bool = False) -> bool:
+    """Publish a reading, or return False if it is already the last one published.
+
+    Costs only grow, so a lower figure means the reading is incomplete, unless the
+    operator says it is a correction.
+    """
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        # One publisher at a time, or a lower reading could slip in. Readers don't wait.
+        conn.execute("lock table spend_snapshots in exclusive mode")
+        row = conn.execute(
+            """
+            select at, factory_usd, livekit_estimate_usd
+            from spend_snapshots order by at desc limit 1
+            """
+        ).fetchone()
+        if row:
+            last = Spend(*row)
+            if spend == last:
+                return False
+            if spend.at < last.at:
+                raise SpendRefusedError("newer figures are already published")
+            if spend.at == last.at:
+                raise SpendRefusedError(
+                    "different figures are already published for the same time"
+                )
+            for name in ("factory_usd", "livekit_estimate_usd"):
+                if getattr(spend, name) < getattr(last, name) and not correction:
+                    raise SpendRefusedError(
+                        f"{name} is lower than the last published figure. If the lower "
+                        "figure is right, publish it once with --correction"
+                    )
+        conn.execute(
+            """
+            insert into spend_snapshots (at, factory_usd, livekit_estimate_usd)
+            values (%s, %s, %s)
+            """,
+            (spend.at, spend.factory_usd, spend.livekit_estimate_usd),
+        )
+    return True
+
+
+def read_spend() -> list[Spend]:
+    """Return the last reading of each UTC day, newest first, with times in UTC.
+
+    The first is the current figure. An empty list means nothing has been published.
+    """
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        rows = conn.execute(
+            """
+            select distinct on ((at at time zone 'UTC')::date)
+                at, factory_usd, livekit_estimate_usd
+            from spend_snapshots
+            order by (at at time zone 'UTC')::date desc, at desc
+            """
+        ).fetchall()
+    return [Spend(at.astimezone(timezone.utc), *figures) for at, *figures in rows]

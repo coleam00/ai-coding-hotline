@@ -1,7 +1,8 @@
 import logging
 import re
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 import app as site
 import pytest
@@ -293,3 +294,57 @@ def test_calls_do_not_start_when_they_cannot_be_counted_or_connected(
     assert (f"{problem} not set" in caplog.text) == (problem != "record")
     for private in (SECRET, "hunter2", ADDRESS):
         assert private not in caplog.text
+
+
+def save_spend(at: datetime, factory: str, livekit: str) -> None:
+    record.save_spend(record.Spend(at, Decimal(factory), Decimal(livekit)))
+
+
+def test_the_ledger_shows_the_last_figures_and_each_days_running_total(
+    db, client
+) -> None:
+    save_spend(datetime(2026, 12, 21, 23, 59, tzinfo=timezone.utc), "900.10", "1.05")
+    save_spend(datetime(2026, 12, 22, 8, tzinfo=timezone.utc), "1000", "2")
+    save_spend(datetime(2026, 12, 22, 9, 5, tzinfo=timezone.utc), "1234.5", "3.25")
+
+    page = client.get("/ledger").text
+
+    assert scoreboard(page) == {
+        "AI factory's model use, at API prices": "$1,234.50",
+        "LiveKit (estimate)": "$3.25",
+        "Total, including the estimate": "$1,237.75",
+    }
+    assert "Last updated 22 December 2026, 09:05 UTC" in page
+    assert re.findall(r"<td>(.*?)</td>", page) == [
+        *("22 December 2026", "$1,234.50", "$3.25", "$1,237.75"),
+        *("21 December 2026", "$900.10", "$1.05", "$901.15"),
+    ]
+
+
+@pytest.mark.parametrize(("minutes", "old"), [(175, False), (185, True)])
+def test_the_ledger_says_when_its_figures_are_old(db, client, minutes, old) -> None:
+    save_spend(datetime.now(timezone.utc) - timedelta(minutes=minutes), "10", "2")
+
+    page = client.get("/ledger").text
+
+    assert ("These figures are old." in page) == old
+    assert "$12.00" in page
+
+
+def test_a_ledger_without_figures_shows_no_amount(
+    db, client, monkeypatch, caplog
+) -> None:
+    empty = client.get("/ledger")
+    monkeypatch.setenv("DATABASE_URL", NO_DATABASE)
+    unreachable = client.get("/ledger")
+
+    assert "No figures have been published yet." in empty.text
+    assert "The figures can't be read right now." in unreachable.text
+    for response in (empty, unreachable):
+        assert response.status_code == 200
+        assert "$" not in response.text
+    assert "hunter2" not in caplog.text
+
+
+def test_the_home_page_links_to_the_ledger(db, github, client) -> None:
+    assert 'href="/ledger"' in client.get("/").text

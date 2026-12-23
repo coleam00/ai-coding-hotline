@@ -5,6 +5,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 import pytest
 
@@ -241,3 +242,15 @@ def test_starts_at_the_same_moment_cannot_pass_the_limit(db, monkeypatch) -> Non
 
     assert limits.count(None) == allowance.NETWORK_DAILY_STARTS
     assert browser_starts(db) == allowance.NETWORK_DAILY_STARTS
+
+
+def test_spend_is_the_last_reading_of_each_utc_day(db) -> None:
+    midnight = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    readings = [
+        record.Spend(midnight + timedelta(minutes=minutes), Decimal(usd), Decimal(1))
+        for minutes, usd in ((-60, 10), (-1, 20), (1, 30), (600, 40))
+    ]
+    for reading in readings:
+        assert record.save_spend(reading)
+
+    assert record.read_spend() == [readings[3], readings[1]]

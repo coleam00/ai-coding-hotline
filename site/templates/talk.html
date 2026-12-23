@@ -10,7 +10,8 @@
   #state { min-height: 3.1em; margin: 1.5rem 0; font-size: 1.25rem; }
 </style>
 {% endblock %}
-{% block main %}
+{% block body %}
+<main>
   <header>
     <p><a href="/">AI Coding Hotline</a></p>
     <h1>Talk to Juno</h1>
@@ -31,8 +32,7 @@
     <li>A call can last up to 10 minutes, and each caller has 30 minutes a day.</li>
     <li>This site keeps a random id in your browser, so that your calls count as one caller. It needs no account.</li>
   </ul>
-{% endblock %}
-{% block script %}
+</main>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js" integrity="sha384-g+JnYDMRw2v8aUuqGfwPsYxX6Zm+G0OyBebeLZJV60vNdvpbiNvrywpMOVpM5j0b" crossorigin="anonymous"></script>
 <script>
 (() => {

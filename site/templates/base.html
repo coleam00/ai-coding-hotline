@@ -40,17 +40,18 @@
   dt { color: var(--muted); }
   dd { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
   dd.missing { font-size: 1.125rem; font-weight: 500; line-height: 2.1875rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: .5rem 0 .5rem .75rem; border-bottom: 1px solid var(--line); text-align: right; vertical-align: bottom; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  thead th { color: var(--muted); font-weight: 500; }
+  .warning { border-left: 4px solid var(--accent); padding-left: .75rem; font-weight: 600; }
   .changelog { list-style: none; padding: 0; }
   .changelog li { border-top: 1px solid var(--line); padding: 1rem 0; margin: 0; }
   .changelog p { overflow-wrap: anywhere; }
 </style>
-
 {% block head %}{% endblock -%}
 </head>
 <body>
-<main>
-{% block main %}{% endblock %}
-</main>
-{% block script %}{% endblock %}
+{% block body %}{% endblock %}
 </body>
 </html>

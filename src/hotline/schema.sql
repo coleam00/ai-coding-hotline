@@ -56,6 +56,16 @@ create table if not exists browser_starts (
 );
 create index if not exists browser_starts_started_at on browser_starts (started_at);
 
+-- What the hotline has cost so far, as published by hotline.publish_ledger. Each row is a
+-- cumulative reading, so never add rows together. Never store a budget or cap here.
+create table if not exists spend_snapshots (
+    -- When the figures were worked out.
+    at timestamptz primary key,
+    -- The factory's model use at API prices.
+    factory_usd numeric(12, 2) not null check (factory_usd > 0),
+    livekit_estimate_usd numeric(12, 2) not null check (livekit_estimate_usd > 0)
+);
+
 -- What the hotline's numbers mean. The metrics command and the site both call this.
 --
 -- Only calls started, and events that occurred, at or after `since` count.
