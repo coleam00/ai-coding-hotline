@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Your access code: AI Coding Hotline{% endblock %}
+{% block description %}The access code for your minute pack.{% endblock %}
+{% block head %}
+<meta name="robots" content="noindex">
+{% if not purchase %}<meta http-equiv="refresh" content="5">{% endif %}
+{% endblock %}
+{% block body %}
+<main>
+  {% if purchase %}
+  <header>
+    <h1>Your access code</h1>
+    <p class="code">{{ purchase.code }}</p>
+    <p class="lead">Good for {{ purchase.seconds // 60 }} minutes, until {{ day(purchase.expires_at) }}.</p>
+  </header>
+  <section>
+    <h2>How to use it</h2>
+    <ul>
+      <li>Call <a href="tel:+12402127076">+1 (240) 212-7076</a>.</li>
+      <li>Tell Juno you have an access code and say the six digits. If your free time for today is used up, Juno asks for it.</li>
+      <li>Say it on each call where you want more than your free minutes. Those are always used first.</li>
+      <li>Bookmark this page. It is the only place the code is shown.</li>
+      <li>Anyone with the code uses up the same minutes, so keep it to yourself.</li>
+    </ul>
+    <p class="muted">This was a test purchase. No real money was taken.</p>
+  </section>
+  {% else %}
+  <header>
+    <h1>Confirming your payment</h1>
+    <p class="lead">Your code will appear here, usually within a few seconds. This page reloads by itself.</p>
+    <p>A checkout that wasn't finished gives no code. You can <a href="/pricing">start again</a>.</p>
+  </header>
+  {% endif %}
+</main>
+{% endblock %}
