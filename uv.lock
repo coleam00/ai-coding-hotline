@@ -21,6 +21,7 @@ dependencies = [
     { name = "livekit-plugins-ai-coustics" },
     { name = "psycopg", extra = ["binary"] },
     { name = "python-dotenv" },
+    { name = "tzdata" },
 ]
 
 [package.dev-dependencies]
@@ -37,6 +38,7 @@ requires-dist = [
     { name = "livekit-plugins-ai-coustics", specifier = "~=0.3" },
     { name = "psycopg", extras = ["binary"], specifier = "~=3.3" },
     { name = "python-dotenv" },
+    { name = "tzdata" },
 ]
 
 [package.metadata.requires-dev]
