@@ -1,18 +1,19 @@
 """Builds and refreshes knowledge/ from Cole Medin's public YouTube channel.
 
-    uv run src/refresh_videos.py [--keep-trying]
+    uv run --group transcribe src/refresh_videos.py
 
-Lists every public video and live stream (no Shorts), fetches captions for the ones not
-saved yet, embeds them, and writes knowledge/coverage.json. Safe to stop and run again.
-YouTube blocks an address that asks for many captions: the command then stops asking,
-and carries on from there next time, or by itself every half hour with --keep-trying.
+Lists every public video and live stream (no Shorts), gets the text of the ones not
+saved yet, embeds it, and writes knowledge/coverage.json. The text is YouTube's captions,
+or a local transcription of the audio when there are none to be had: YouTube blocks an
+address that asks for many captions. Safe to stop and run again.
 """
 
-import argparse
 import json
 import random
+import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,15 +21,13 @@ import numpy as np
 import requests
 import yt_dlp
 from youtube_transcript_api import (
-    AgeRestricted,
-    NoTranscriptFound,
     RequestBlocked,
-    TranscriptsDisabled,
     YouTubeTranscriptApi,
     YouTubeTranscriptApiException,
 )
 
 import videos
+from transcribe import transcribe
 
 CHANNEL = "https://www.youtube.com/@ColeMedin"
 # Shorts live in a tab of their own, so they never show up in these.
@@ -36,14 +35,6 @@ TABS = {"videos": "video", "streams": "stream"}
 ENGLISH = ["en", "en-US", "en-GB"]
 
 SECONDS_BETWEEN_FETCHES = 10
-BLOCK_WAIT_SECONDS = 30 * 60
-
-BLOCKED = "not fetched yet: YouTube blocked requests"
-REASONS = {
-    NoTranscriptFound: "no English captions",
-    TranscriptsDisabled: "captions are turned off",
-    AgeRestricted: "age-restricted",
-}
 
 
 def list_tab(tab: str) -> list[dict]:
@@ -90,10 +81,32 @@ def list_channel() -> tuple[dict[str, dict], list[dict]]:
     return {video["id"]: video for video in newest_first}, list(ineligible.values())
 
 
-def fetch_lines(video_id: str) -> list[list]:
+def fetch_captions(video_id: str) -> list[list]:
     captions = YouTubeTranscriptApi().fetch(video_id, languages=ENGLISH)
     lines = [[round(c.start, 1), " ".join(c.text.split())] for c in captions]
     return [line for line in lines if line[1]]
+
+
+class NoTextError(Exception):
+    """Neither captions nor the audio gave this video's text. The message says why."""
+
+
+def fetch_transcription(video_id: str) -> dict:
+    """Raises NoTextError for what is wrong with this one video. A missing package or a GPU
+    fault would fail every video, so those come through as they are and stop the run."""
+    try:
+        lines, published = transcribe(video_id)
+    except yt_dlp.utils.DownloadError as error:
+        reason = str(error).splitlines()[0]
+        raise NoTextError(
+            f"no captions, and the audio could not be downloaded: {reason}"
+        ) from error
+    except subprocess.CalledProcessError as error:
+        raise NoTextError("no captions, and the audio could not be decoded") from error
+    if not lines:
+        raise NoTextError("no captions, and no speech found in the audio")
+    # The channel listing only knows roughly when a video came out.
+    return {"source": "whisper", "published": published, "lines": lines}
 
 
 def save(folder: Path, video: dict) -> None:
@@ -123,18 +136,21 @@ def update_saved(folder: Path, eligible: dict[str, dict], key_changed: bool) -> 
 
 
 def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
-    saved = {file.stem for file in (knowledge / "videos").glob("*.json")}
+    files = (knowledge / "videos").glob("*.json")
+    saved = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in files}
+    sources = Counter(video["source"] for video in saved.values())
     report = {
         "refreshed_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "embedding_key": videos.EMBEDDING_KEY,
         "eligible": len(eligible),
         "indexed": len(saved),
+        "sources": {source: sources[source] for source in ("captions", "whisper")},
         "ineligible": ineligible,
         "missing": [
             {
                 "id": video["id"],
                 "title": video["title"],
-                "reason": failed.get(video["id"], BLOCKED),
+                "reason": failed.get(video["id"], "not reached yet"),
             }
             for video in eligible.values()
             if video["id"] not in saved
@@ -148,8 +164,7 @@ def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
     return report
 
 
-def refresh(knowledge: Path = videos.KNOWLEDGE, keep_trying: bool = False) -> bool:
-    """Returns whether every eligible video was asked for, so False after a block."""
+def refresh(knowledge: Path = videos.KNOWLEDGE) -> None:
     folder = knowledge / "videos"
     folder.mkdir(parents=True, exist_ok=True)
     eligible, ineligible = list_channel()
@@ -167,48 +182,44 @@ def refresh(knowledge: Path = videos.KNOWLEDGE, keep_trying: bool = False) -> bo
         if not (folder / f"{video['id']}.json").exists()
     ]
     print(f"{len(eligible)} eligible videos, {len(waiting)} to fetch", flush=True)
-    failed, fetched = {}, 0
-    while waiting:
-        video = waiting[0]
-        try:
-            lines = fetch_lines(video["id"])
-        except RequestBlocked:
-            write_report(knowledge, eligible, ineligible, failed)
-            print(f"blocked by YouTube, {len(waiting)} still to fetch", flush=True)
-            if not keep_trying:
-                break
-            time.sleep(BLOCK_WAIT_SECONDS)
-            continue
-        except (YouTubeTranscriptApiException, requests.RequestException) as error:
-            name = type(error).__name__
-            failed[video["id"]] = REASONS.get(type(error), f"fetch failed: {name}")
-        else:
-            if lines:
-                save(folder, {**video, "lines": lines})
-                fetched += 1
-                print(f"saved {video['id']} {video['title']}", flush=True)
-            else:
-                failed[video["id"]] = "captions are empty"
-        waiting.pop(0)
-        if waiting:
-            time.sleep(SECONDS_BETWEEN_FETCHES * random.uniform(0.8, 1.5))
+    failed, blocked = {}, False
+    try:
+        for i, video in enumerate(waiting):
+            if i:
+                time.sleep(SECONDS_BETWEEN_FETCHES * random.uniform(0.8, 1.5))
+            lines = []
+            if not blocked:
+                try:
+                    lines = fetch_captions(video["id"])
+                except RequestBlocked:
+                    blocked = True
+                    print("YouTube refuses captions, transcribing instead", flush=True)
+                except (YouTubeTranscriptApiException, requests.RequestException):
+                    pass  # This video has none to be had, whatever the reason.
+            try:
+                text = (
+                    {"source": "captions", "lines": lines}
+                    if lines
+                    else fetch_transcription(video["id"])
+                )
+            except NoTextError as reason:
+                failed[video["id"]] = str(reason)
+                print(f"missing {video['id']}: {reason}", flush=True)
+                continue
+            save(folder, {**video, **text})
+            print(f"saved {video['id']} {video['title']}", flush=True)
+    finally:
+        report = write_report(knowledge, eligible, ineligible, failed)
 
-    report = write_report(knowledge, eligible, ineligible, failed)
     print(
-        f"{fetched} new, {report['indexed']} of {report['eligible']} videos indexed, "
+        f"{len(waiting) - len(failed)} new, "
+        f"{report['indexed']} of {report['eligible']} videos indexed, "
         f"{len(ineligible)} ineligible, {len(report['missing'])} missing"
     )
     for video in [*ineligible, *report["missing"]]:
         print(f"  {video['id']} {video.get('title', '')}: {video['reason']}")
-    return not waiting
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--keep-trying",
-        action="store_true",
-        help="when YouTube blocks requests, wait half an hour and carry on",
-    )
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.exit(0 if refresh(keep_trying=parser.parse_args().keep_trying) else 1)
+    refresh()

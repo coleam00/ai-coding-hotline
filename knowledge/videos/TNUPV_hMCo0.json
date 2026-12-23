@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-12-12",
 "duration": 1098,
+"source": "captions",
 "lines": [
 [0.12, "I built my entire AI second brain with"],
 [2.0, "Claude code, and today I'll show you"],

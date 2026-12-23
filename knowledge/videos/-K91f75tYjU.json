@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-12-09",
 "duration": 763,
+"source": "captions",
 "lines": [
 [0.1, "Every skill, rule, hook, sub-agent that"],
 [2.3, "you have for your coding agent is either"],

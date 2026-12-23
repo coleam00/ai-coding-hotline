@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-11-22",
 "duration": 1160,
+"source": "captions",
 "lines": [
 [0.0, "My AI second brain, which runs a Claude"],
 [2.1, "code, edited this entire video that"],

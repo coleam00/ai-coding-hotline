@@ -25,6 +25,11 @@ dev = [
     "youtube-transcript-api",
     "yt-dlp",
 ]
+# Only src/transcribe.py uses these, on a machine with a GPU. Never in the image.
+transcribe = [
+    "faster-whisper==1.2.1",
+    "yt-dlp[curl-cffi,default]",
+]
 
 [tool.uv]
 # yarl 1.24.1 was published with only a cp310 wheel and no sdist, so it can't

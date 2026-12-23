@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-11-22",
 "duration": 1114,
+"source": "captions",
 "lines": [
 [0.0, "Every single time a new open model comes"],
 [2.16, "out, like a new Kimi, GLM, or DeepSeek"],

@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-12-01",
 "duration": 926,
+"source": "captions",
 "lines": [
 [0.0, "Anthropic just showed us how they built"],
 [1.8, "their own AI software factory to solve a"],

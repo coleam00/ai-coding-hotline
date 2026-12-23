@@ -4,6 +4,7 @@
 "kind": "video",
 "published": "2026-12-21",
 "duration": 1304,
+"source": "captions",
 "lines": [
 [0.08, "If you're building any kinds of AI"],
 [1.68, "agents that are going to real users, you"],
