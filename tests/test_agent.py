@@ -16,7 +16,7 @@ from livekit.agents import (
 from livekit.agents.voice import io
 
 import agent
-from hotline import GOODBYE_ATTRIBUTE
+from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 
 
@@ -171,7 +171,6 @@ async def voice(monkeypatch) -> dict:
 HIT = {
     "video_id": "abc",
     "title": "Agents That Test Themselves",
-    "url": "https://www.youtube.com/watch?v=abc&t=725s",
     "start_seconds": 725,
     "moment": "about 12 minutes in",
     "text": "Have the agent run the tests itself before it hands the work back.",
@@ -241,10 +240,11 @@ CLEAN_REPLY = "Start small. Then test it."
 
 
 class TaggedLLM(llm.LLM):
-    """Streams TAGGED_REPLY in small chunks and records the replies it is shown."""
+    """Streams `reply` in small chunks and records the replies it is shown."""
 
-    def __init__(self) -> None:
+    def __init__(self, reply: str = TAGGED_REPLY) -> None:
         super().__init__()
+        self.reply = reply
         self.seen: list[list[str]] = []
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
@@ -258,8 +258,9 @@ class TaggedLLM(llm.LLM):
 
 class TaggedStream(llm.LLMStream):
     async def _run(self) -> None:
-        for i in range(0, len(TAGGED_REPLY), 7):
-            delta = llm.ChoiceDelta(role="assistant", content=TAGGED_REPLY[i : i + 7])
+        reply = self._llm.reply
+        for i in range(0, len(reply), 7):
+            delta = llm.ChoiceDelta(role="assistant", content=reply[i : i + 7])
             self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
 
 
@@ -417,6 +418,50 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         # LiveKit now also tells the model which results the caller did not hear.
         await ask("Why aren't we faster?")
         assert "lk.unheard_results_note" in shown[-1]
+
+
+async def test_the_video_an_answer_names_reaches_the_record(monkeypatch, voice) -> None:
+    """Through a real session, whose events and tool results the recorder reads."""
+    monkeypatch.setenv("DATABASE_URL", "unused")
+    monkeypatch.setenv("CALLER_HASH_SALT", "salt")
+    model = TaggedLLM(
+        '<expr type="expression" label="calm"/> In Agents That Test Themselves, about '
+        "twelve minutes in, Cole says to let the agent run the tests."
+    )
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+    monkeypatch.setattr(record, "start_call", lambda call, max_seconds: 0)
+    saved = []
+    monkeypatch.setattr(record, "save_call", saved.append)
+    joined, on_shutdown = [], []
+    ctx = SimpleNamespace(
+        is_fake_job=lambda: False,
+        simulation_context=lambda: None,
+        add_participant_entrypoint=joined.append,
+        add_shutdown_callback=on_shutdown.append,
+    )
+    caller = SimpleNamespace(
+        kind=rtc.ParticipantKind.PARTICIPANT_KIND_SIP,
+        attributes={"sip.phoneNumber": "+12025550100"},
+        joined_at=None,
+    )
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        grant = calls.record_call(ctx, session, 600)
+        await joined[0](ctx, caller)
+        juno = QuietJuno(grant, videos_returning_hit())
+        session.on("conversation_item_added", juno.clean_history)
+        await session.start(juno)
+        await asyncio.wait_for(session.run(user_input="How do I test?"), timeout=10)
+    await on_shutdown[0]()
+
+    assert [(s.video_id, s.title, s.start_seconds) for s in saved[-1].sources] == [
+        (HIT["video_id"], HIT["title"], HIT["start_seconds"])
+    ]
 
 
 @pytest.mark.parametrize(

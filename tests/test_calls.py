@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import tempfile
 import threading
@@ -7,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from livekit import rtc
+from livekit.agents import llm
 
 from hotline import calls, record
 from hotline.allowance import Grant
@@ -56,6 +58,18 @@ class FakeCall:
         self.hooks["agent_state_changed"](
             SimpleNamespace(new_state="speaking", created_at=at)
         )
+
+    def looks_up(self, output: str, name="search_videos", is_error=False) -> None:
+        result = llm.FunctionCallOutput(
+            name=name, call_id="call", output=output, is_error=is_error
+        )
+        self.hooks["function_tools_executed"](
+            SimpleNamespace(function_call_outputs=[result])
+        )
+
+    def says(self, text: str, role="assistant") -> None:
+        message = llm.ChatMessage(role=role, content=[text])
+        self.hooks["conversation_item_added"](SimpleNamespace(item=message))
 
     async def ends(self) -> None:
         self.hooks["close"](None)
@@ -170,6 +184,61 @@ async def test_an_unreachable_record_is_only_logged(monkeypatch, salt, caplog) -
     assert "could not record the call: " in caplog.text
     assert "hunter2" not in caplog.text
     assert NUMBER not in caplog.text
+
+
+def passage(video_id: str, title: str) -> dict:
+    return {
+        "video_id": video_id,
+        "title": title,
+        "start_seconds": 725,
+        "moment": "about 12 minutes in",
+        "text": "Test it.",
+    }
+
+
+LOOKUP = json.dumps(
+    {"passages": [passage("abc", "Agents That Test"), passage("xyz", "Another One")]}
+)
+REPLY = "In Agents That Test, about 12 minutes in, Cole says to test it."
+
+
+async def test_only_the_video_juno_named_is_stored_with_the_call(db, salt) -> None:
+    call = start()
+    await call.caller_joins()
+    call.looks_up(LOOKUP)
+    call.says("In Another One, about 12 minutes in?", role="user")
+    call.says("The videos don't cover that.")
+    call.looks_up("a plain text result", name="another_tool")
+    call.looks_up("search is down", is_error=True)
+    call.says(REPLY)  # From the earlier search.
+    call.says(REPLY)
+    await call.ends()
+
+    rows = db.execute(
+        "select video_id, video_title, start_seconds, call_id = calls.id"
+        " from answer_sources, calls"
+    ).fetchall()
+    assert rows == [("abc", "Agents That Test", 725, True)]
+
+
+async def test_sources_never_break_a_call_or_reach_the_log(
+    monkeypatch, salt, caplog
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+
+    call = start()
+    call.says(REPLY)  # Before anyone has joined.
+    await call.caller_joins()
+    call.looks_up("not what was said")
+    call.looks_up(json.dumps({"passages": [{"title": "Agents That Test"}]}))
+    call.says(REPLY)
+    call.looks_up(LOOKUP)
+    await call.ends()
+
+    assert "could not read a video lookup: JSONDecodeError" in caplog.text
+    assert "could not tell a reply's videos: KeyError" in caplog.text
+    for private in ("what was said", "Agents That Test", "hunter2"):
+        assert private not in caplog.text
 
 
 async def test_a_caller_gets_what_the_record_says_is_left(db, salt) -> None:

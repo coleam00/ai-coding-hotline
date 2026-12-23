@@ -1,21 +1,33 @@
 """Records each real call and decides how long it may last, without getting in its way."""
 
 import asyncio
+import json
 import logging
 import os
 from datetime import datetime, timezone
 
 from livekit import rtc
-from livekit.agents import AgentSession, AgentStateChangedEvent, CloseEvent, JobContext
+from livekit.agents import (
+    AgentSession,
+    AgentStateChangedEvent,
+    CloseEvent,
+    ConversationItemAddedEvent,
+    FunctionToolsExecutedEvent,
+    JobContext,
+)
 
 from hotline import allowance, record
 from hotline.allowance import Grant
 from hotline.callers import identify
+from hotline.sources import used_in
 
 logger = logging.getLogger("hotline")
 
 CHECK_TIMEOUT_SECONDS = 3  # About as long as the disclosure takes to say.
 SAVE_TIMEOUT_SECONDS = 5  # The SDK gives the whole shutdown 10 seconds.
+
+# Juno's tools that return passages of the videos.
+VIDEO_TOOLS = ("search_videos", "read_transcript")
 
 
 def record_call(
@@ -65,6 +77,9 @@ def _record_call(
     call: record.Call | None = None
     first_audio_at: float | None = None
     saves: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
+    # Everything Juno was shown, latest first: a follow-up can be answered from an earlier
+    # search.
+    passages: list[dict] = []
 
     async def save() -> None:
         if missing:
@@ -131,6 +146,29 @@ def _record_call(
             first_audio_at = event.created_at
             save_first_audio()
 
+    # These two log only the class name of an error. Its message could repeat what was said.
+    def on_tools_executed(event: FunctionToolsExecutedEvent) -> None:
+        try:
+            for output in event.function_call_outputs:
+                if output.name in VIDEO_TOOLS and not output.is_error:
+                    passages[:0] = json.loads(output.output)["passages"]
+        except Exception as error:
+            logger.warning("could not read a video lookup: %s", type(error).__name__)
+
+    # A reply is added once it has been played, with only the part that was heard.
+    def on_item_added(event: ConversationItemAddedEvent) -> None:
+        item = event.item
+        if call is None or item.type != "message" or item.role != "assistant":
+            return
+        try:
+            used = used_in(item.text_content or "", passages)
+            new = [source for source in used if source not in call.sources]
+            if new:
+                call.sources += new
+                save_soon()
+        except Exception as error:
+            logger.warning("could not tell a reply's videos: %s", type(error).__name__)
+
     # The session closes when the caller hangs up, but not when their connection drops and
     # they may come back. The job can go on for a while after, and until the end is saved
     # this call counts in full against a caller who redials.
@@ -145,6 +183,8 @@ def _record_call(
             await save()
 
     session.on("agent_state_changed", on_agent_state)
+    session.on("function_tools_executed", on_tools_executed)
+    session.on("conversation_item_added", on_item_added)
     session.on("close", on_session_closed)
     ctx.add_shutdown_callback(on_shutdown)
     ctx.add_participant_entrypoint(on_caller)

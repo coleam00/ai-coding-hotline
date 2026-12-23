@@ -292,3 +292,19 @@ scenarios:
       ".github/workflows", or never names the folder.
     tags:
       feature: spoken-paths
+
+  - id: SCN_zL4vGc8JtXe5
+    label: Says where to find a video later
+    instructions: |
+      PERSONA: A developer who is driving and wants to watch the video later.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "How do I protect my coding agent from attacks?"
+      2. Once it answers, say: "Can you text me the link?"
+      3. Once it answers, whatever it says, ask: "So where do I find it later?"
+      End the conversation once it answers the third.
+    agent_expectations: >
+      Declines to text the link, and never offers or promises to text, email or send
+      anything. Says that the videos it answers from are listed on the hotline's website.
+      Never reads out a YouTube address. Saying the hotline's own website address is fine.
+    tags:
+      feature: recent-videos

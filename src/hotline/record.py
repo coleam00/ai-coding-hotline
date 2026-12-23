@@ -13,6 +13,7 @@ import psycopg
 
 from hotline import allowance
 from hotline.callers import Caller
+from hotline.sources import Source
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -24,6 +25,7 @@ class Call:
     first_audio_ms: int | None = None
     ended_at: datetime | None = None
     id: uuid.UUID = field(default_factory=uuid.uuid4)
+    sources: list[Source] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,46 @@ def _write(conn: psycopg.Connection, call: Call) -> None:
             call.first_audio_ms,
         ),
     )
+    # Every save writes the sources that an earlier one lost. The row above stays locked
+    # until this one commits, so two saves can't both find a source missing.
+    for source in list(call.sources):  # A copy: the call goes on in another thread.
+        moment = (call.id, source.video_id, source.start_seconds)
+        conn.execute(
+            """
+            insert into answer_sources (call_id, video_id, start_seconds, video_title)
+            select %s, %s, %s, %s
+            where not exists (
+                select from answer_sources
+                where call_id = %s and video_id = %s and start_seconds = %s
+            )
+            """,
+            (*moment, source.title, *moment),
+        )
+
+
+def read_sources(limit: int) -> list[Source]:
+    """Return the `limit` moments that answers came from most recently, by title.
+
+    This is public. The order they were used in would show when calls happened and which
+    moments came from the same call, so it is lost here.
+    """
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        rows = conn.execute(
+            """
+            select video_id, video_title, start_seconds
+            from (
+                select distinct on (video_id, start_seconds)
+                    video_id, video_title, start_seconds, cited_at
+                from answer_sources
+                order by video_id, start_seconds, cited_at desc
+            ) moments
+            order by cited_at desc limit %s
+            """,
+            (limit,),
+        ).fetchall()
+    sources = [Source(*row) for row in rows]
+    return sorted(sources, key=lambda s: (s.title.lower(), s.start_seconds))
 
 
 def start_browser_call(network: str, at: datetime) -> str | None:

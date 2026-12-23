@@ -1,4 +1,4 @@
-"""The hotline's public site: calling, by phone or browser, a scoreboard, a changelog and a ledger."""
+"""The hotline's public site: calls, recent videos, a scoreboard, a changelog and a ledger."""
 
 import logging
 import os
@@ -28,6 +28,7 @@ logger = logging.getLogger("site")
 # The day the public run and the repository began.
 SINCE = datetime(2026, 12, 21, tzinfo=timezone.utc)
 CHANGELOG_LENGTH = 20
+RECENT_SOURCES = 30
 # The figures are worked out every few minutes, so after this long something has stopped.
 SPEND_OLD_AFTER = timedelta(hours=3)
 
@@ -103,6 +104,22 @@ def ledger():
 
     old = bool(spend) and datetime.now(timezone.utc) - spend[0].at > SPEND_OLD_AFTER
     page = render_template("ledger.html", spend=spend, old=old)
+    return page, {
+        "Cache-Control": "no-cache",
+        "Vercel-CDN-Cache-Control": "s-maxage=60",
+    }
+
+
+@app.get("/videos")
+def videos():
+    try:
+        sources = record.read_sources(RECENT_SOURCES)
+    except psycopg.Error as error:
+        logger.warning("could not read the recent videos (%s)", type(error).__name__)
+        sources = None
+
+    page = render_template("videos.html", sources=sources)
+    # Not long, because a caller may look for the video right after hanging up.
     return page, {
         "Cache-Control": "no-cache",
         "Vercel-CDN-Cache-Control": "s-maxage=60",
