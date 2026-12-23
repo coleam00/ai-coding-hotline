@@ -31,6 +31,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
+- `scenarios.yaml`: the simulated calls every change must pass
+- `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `src/hotline/`: the daily limit, the call record, the numbers read from it, and the changes and nudges read
   from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
