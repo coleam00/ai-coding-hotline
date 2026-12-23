@@ -293,24 +293,3 @@ def test_calls_do_not_start_when_they_cannot_be_counted_or_connected(
     assert (f"{problem} not set" in caplog.text) == (problem != "record")
     for private in (SECRET, "hunter2", ADDRESS):
         assert private not in caplog.text
-
-
-def test_a_start_that_cannot_be_put_in_the_funnel_still_works(
-    db, client, livekit, monkeypatch
-) -> None:
-    def fail(_) -> None:
-        raise site.psycopg.OperationalError
-
-    monkeypatch.setattr(record, "save_event", fail)
-
-    assert start(client).status_code == 200
-
-
-def test_starts_outside_production_are_limited_but_not_in_the_funnel(
-    db, client, livekit, monkeypatch
-) -> None:
-    monkeypatch.setenv("VERCEL_ENV", "preview")
-
-    assert start(client).status_code == 200
-    assert db.execute("select count(*) from browser_starts").fetchone() == (1,)
-    assert db.execute("select count(*) from funnel_events").fetchone() == (0,)

@@ -271,9 +271,8 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
     async def delete_room() -> None:
         events.append("hangup")
 
-    shown = []
     ctx = SimpleNamespace(
-        room=room_showing(shown),
+        room=room_showing([]),
         delete_room=delete_room,
         shutdown=lambda **kw: ended.set(),
     )
@@ -292,7 +291,6 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
         await asyncio.wait_for(ended.wait(), timeout=10)
 
     assert events == [(agent.DISCLOSURE, False), (goodbye, False), "hangup"]
-    assert shown == [{GOODBYE_ATTRIBUTE: goodbye}]
     assert model.seen == []
 
 

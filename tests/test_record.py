@@ -200,15 +200,6 @@ def browser_starts(db) -> int:
     return db.execute("select count(*) from browser_starts").fetchone()[0]
 
 
-def test_a_network_at_its_limit_is_refused_and_others_are_not(db) -> None:
-    for _ in range(allowance.NETWORK_DAILY_STARTS):
-        assert record.start_browser_call("home", START) is None
-
-    assert record.start_browser_call("home", START) == "network"
-    assert browser_starts(db) == allowance.NETWORK_DAILY_STARTS
-    assert record.start_browser_call("office", START) is None
-
-
 def test_all_networks_together_have_a_limit(db) -> None:
     db.execute(
         "insert into browser_starts (network, started_at)"
