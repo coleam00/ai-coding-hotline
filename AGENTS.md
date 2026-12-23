@@ -10,6 +10,10 @@ This Python project uses the `uv` package manager.
 
 Be sure to maintain code formatting, using `uv run ruff format` and `uv run ruff check`.
 
+## Pull requests
+
+The title and the first paragraph of a pull request's description are published in the site's changelog when it merges. Say there, in plain language for a visitor, what changed and why. Never put a caller's words in them.
+
 ## LiveKit documentation
 
 Always refer to the latest documentation when working with this project. LiveKit offers both a CLI (`lk docs`) and an MCP server for browsing and searching its documentation.

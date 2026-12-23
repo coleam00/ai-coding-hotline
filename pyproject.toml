@@ -20,6 +20,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "flask~=3.1",
     "pixeltable-pgserver",
     "pytest",
     "pytest-asyncio",
@@ -41,7 +42,7 @@ where = ["src"]
 "" = "src"
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "site"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
