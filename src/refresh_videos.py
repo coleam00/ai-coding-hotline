@@ -112,7 +112,7 @@ def fetch_transcription(video: dict, bills: list[float], max_dollars: float) -> 
     if sum(bills) + video["duration"] / 3600 * DOLLARS_PER_HOUR > max_dollars:
         raise NoTextError("transcribing it would pass the spending limit")
     try:
-        lines, published = transcribe(video["id"], video["title"], bills)
+        lines, published = transcribe(video["id"], video["title"], bills, max_dollars)
     except yt_dlp.utils.DownloadError as error:
         reason = str(error).splitlines()[0]
         raise NoTextError(f"the audio could not be downloaded: {reason}") from error
