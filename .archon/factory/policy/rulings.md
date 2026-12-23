@@ -14,10 +14,13 @@ One entry per question already answered. Every stage reads this before it asks.
   a cap until Cole sets one.
 - **Language** (2026-12-21): Python for the agent (the starter's). The site's stack is the factory's choice;
   prefer the simplest thing Vercel deploys with no extra services.
-- **GPU use** (Cole, 2026-12-22, a HARD rule after the house breaker tripped twice): this desktop's two
-  GPUs must never both be under load. GPU 0 drives the screens and is Cole's; agents may use only GPU 1.
-  Start EVERY GPU command (Whisper, torch, CUDA, anything that touches a GPU, including a quick trial)
-  through the guard: `python C:/Users/colem/dynamous-engine/.claude/scripts/gpu_guard.py run --wait -- <command>`.
-  It pins the job to GPU 1, runs one GPU job at a time, and waits while GPU 0 is busy. A watchdog kills
-  any GPU 1 job while GPU 0 is under load, so an unguarded job is killed, not allowed. Never set
-  `CUDA_VISIBLE_DEVICES` yourself. CPU-only work is unaffected and runs in parallel as before.
+- **GPU use** (Cole, 2026-12-22/23, a HARD rule: the house breaker tripped three times, the last at 00:17 on
+  12/23 with only Whisper on GPU 1 and the factory's CPU work): agents use NO GPU on this desktop, ever. No CUDA,
+  no torch or faster-whisper on GPU, no GPU trials. A watchdog kills any agent process that loads CUDA within a
+  second, and `gpu_guard.py run` refuses every job. CPU-heavy work runs with at most 4 threads/workers. The
+  local GPU Whisper backfill is NOT run by agents. **Transcribe through OpenRouter instead** (Cole, 12/23): the
+  key is `OPENROUTER_API_KEY` in the factory's environment (never print, log or commit it); send the audio as
+  `input_audio` to `google/gemini-3.5-flash-lite` (or `google/gemini-3.5-flash` when lite garbles names), in
+  chunks of about 10 minutes, asking for timed lines in the shape the knowledge files already use. Budget: at
+  most $10 for the whole backfill; stop and record what is left if it would go over. This is an offline
+  ingest step; the deployed agent never calls it. CPU-light parallel runs are unaffected.
