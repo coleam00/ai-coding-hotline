@@ -1,9 +1,13 @@
-"""How much call time each caller gets a day. The only place that decides it."""
+"""How much call time each caller gets a day, and how many browser calls may start.
+
+The only place that decides either.
+"""
 
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from hotline.callers import Caller
@@ -18,6 +22,14 @@ WITHHELD_DAILY_SECONDS = 60 * 60
 
 # Less than this left counts as none, so nobody is greeted and cut off at once.
 MIN_CALL_SECONDS = 60
+
+# A visitor can get a new browser id, and with it a new allowance, by clearing the browser's
+# storage, so calls started on the site are also counted by network. Ten is room for a
+# household or a small office, and for dropped calls.
+NETWORK_DAILY_STARTS = 10
+
+# For everyone together, so that changing networks can't drain the budget either.
+BROWSER_DAILY_STARTS = 100
 
 # The hotline has a US number. Callers are told "midnight Eastern time".
 DAY_ZONE = ZoneInfo("America/New_York")
@@ -50,6 +62,17 @@ def grant(caller: Caller, used_seconds: float, max_seconds: int) -> Grant:
     left = daily_allowance(caller) - used_seconds
     seconds = int(min(max_seconds, left)) if left >= MIN_CALL_SECONDS else 0
     return Grant(seconds, caller.kind == "withheld")
+
+
+def reached_start_limit(
+    network_starts: int, all_starts: int
+) -> Literal["network", "everyone"] | None:
+    """Which limit stops one more browser call today, given those already started."""
+    if network_starts >= NETWORK_DAILY_STARTS:
+        return "network"
+    if all_starts >= BROWSER_DAILY_STARTS:
+        return "everyone"
+    return None
 
 
 def outage_grant(caller: Caller, at: datetime, max_seconds: int) -> Grant:

@@ -26,7 +26,9 @@ def db(postgres, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", postgres)
     record.apply_schema()
     with psycopg.connect(postgres, autocommit=True) as conn:
-        conn.execute("truncate callers, calls, answer_sources, funnel_events")
+        conn.execute(
+            "truncate callers, calls, answer_sources, funnel_events, browser_starts"
+        )
         yield conn
 
 

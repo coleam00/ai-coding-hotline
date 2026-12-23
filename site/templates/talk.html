@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Talk to Juno in your browser: AI Coding Hotline{% endblock %}
+{% block description %}Talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
+{% block head %}<style>
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: .75rem; padding: .8rem 1.25rem; background: var(--card); color: var(--fg); }
+  button.call { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-size: clamp(1.4rem, 6.5vw, 2rem); font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  #state { min-height: 3.1em; margin: 1.5rem 0; font-size: 1.25rem; }
+</style>
+{% endblock %}
+{% block main %}
+  <header>
+    <p><a href="/">AI Coding Hotline</a></p>
+    <h1>Talk to Juno</h1>
+    <p class="lead">Ask about AI coding out loud, right here. Your browser will ask to use your microphone.</p>
+    <div class="cta">
+      <button id="talk" class="call" disabled>Talk</button>
+      <button id="hang-up" class="call" hidden>Hang up</button>
+      <button id="mute" aria-pressed="false" hidden>Mute</button>
+      <button id="listen" hidden>Tap to hear Juno</button>
+      <p class="notice">Calls are recorded and handled by an AI.</p>
+    </div>
+    <p id="state" aria-live="polite"><noscript>Talking here needs JavaScript. You can call the number below instead.</noscript></p>
+    <div id="audio"></div>
+    <p>Rather use a phone? Call <a href="{{ phone_link }}">{{ phone }}</a>.</p>
+  </header>
+
+  <ul class="muted">
+    <li>A call can last up to 10 minutes, and each caller has 30 minutes a day.</li>
+    <li>This site keeps a random id in your browser, so that your calls count as one caller. It needs no account.</li>
+  </ul>
+{% endblock %}
+{% block script %}
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js" integrity="sha384-g+JnYDMRw2v8aUuqGfwPsYxX6Zm+G0OyBebeLZJV60vNdvpbiNvrywpMOVpM5j0b" crossorigin="anonymous"></script>
+<script>
+(() => {
+  const PHONE = {{ phone|tojson }};
+  const GOODBYE = {{ goodbye_attribute|tojson }};
+  const ANSWER_SECONDS = 20;
+  const CONNECTION_FAILED = `The call couldn't connect. Check your internet connection and try again, or call ${PHONE}.`;
+
+  const [talk, hangUp, mute, listen, state, audio] =
+    ["talk", "hang-up", "mute", "listen", "state", "audio"].map((id) => document.getElementById(id));
+
+  const LiveKit = window.LivekitClient;
+  if (!LiveKit) {
+    state.textContent = `Calls in the browser couldn't load. Reload the page to try again, or call ${PHONE}.`;
+    return;
+  }
+  const { Room, RoomEvent, DisconnectReason, createLocalAudioTrack } = LiveKit;
+
+  // Screen readers read every change aloud, so the same words aren't written twice.
+  function show(message) {
+    if (state.textContent !== message) state.textContent = message;
+  }
+
+  // The call in progress, or null. Whatever is still running for an earlier call sees that
+  // it isn't this one and does nothing.
+  let call = null;
+
+  // Every ending goes through here, and only the first one of a call counts.
+  function end(ending, message) {
+    if (call !== ending) return;
+    call = null;
+    clearTimeout(ending.timer);
+    ending.track?.stop();
+    ending.room.disconnect();
+    audio.replaceChildren();
+    for (const button of [hangUp, mute, listen]) button.hidden = true;
+    talk.hidden = false;
+    talk.focus();
+    show(message);
+  }
+
+  let idWithoutStorage;
+  function browserId() {
+    const key = "hotline.browser_id";
+    try {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, crypto.randomUUID());
+      return localStorage.getItem(key);
+    } catch {
+      return (idWithoutStorage ??= crypto.randomUUID());
+    }
+  }
+
+  function microphoneMessage(error) {
+    if (error.name === "NotAllowedError")
+      return `Juno can't hear you, because this page may not use your microphone. Allow it in your browser's settings for this site and try again, or call ${PHONE}.`;
+    if (error.name === "NotFoundError")
+      return `No microphone was found. Connect one and try again, or call ${PHONE}.`;
+    return `Your microphone couldn't be used. Another app may be using it. Try again, or call ${PHONE}.`;
+  }
+
+  function newCall() {
+    const room = new Room();
+    const current = { room, track: null, timer: null, answered: false, goodbye: null };
+
+    const showState = () => {
+      if (call === current) show(current.goodbye ?? describe());
+    };
+    const describe = () => {
+      if (room.state === "connecting") return "Connecting…";
+      if (room.state !== "connected") return "The connection dropped. Reconnecting…";
+      return current.answered ? "You're talking with Juno." : "Waiting for Juno to pick up…";
+    };
+    const readGoodbye = (participant) => {
+      if (participant.isAgent) current.goodbye ??= participant.attributes[GOODBYE] ?? null;
+      showState();
+    };
+    const checkJunoIsThere = () => {
+      if (!current.answered || room.state !== "connected") return;
+      if ([...room.remoteParticipants.values()].some((participant) => participant.isAgent)) return;
+      end(current, current.goodbye ?? `The call dropped on Juno's side. Try again, or call ${PHONE}.`);
+    };
+
+    room
+      .on(RoomEvent.TrackSubscribed, (track, _, participant) => {
+        if (call !== current || track.kind !== "audio" || !participant.isAgent) return;
+        audio.append(track.attach());
+        clearTimeout(current.timer);
+        current.answered = true;
+        readGoodbye(participant);
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
+      .on(RoomEvent.ParticipantAttributesChanged, (_, participant) => readGoodbye(participant))
+      .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        if (call === current) listen.hidden = room.canPlaybackAudio;
+      })
+      .on(RoomEvent.ConnectionStateChanged, () => {
+        // An ending is explained by Disconnected, which follows.
+        if (room.state === "disconnected") return;
+        showState();
+        checkJunoIsThere();
+      })
+      // A reconnection also reports everyone as gone, just before the room's state changes.
+      .on(RoomEvent.ParticipantDisconnected, () => setTimeout(checkJunoIsThere))
+      .on(RoomEvent.Disconnected, (reason) => {
+        end(current, current.goodbye ?? (reason === DisconnectReason.ROOM_DELETED
+          ? "Juno ended the call."
+          : `The connection was lost, so the call ended. Try again, or call ${PHONE}.`));
+      });
+    return current;
+  }
+
+  async function connect(current) {
+    const { room } = current;
+    // Phones allow sound only when it is asked for inside the tap.
+    room.startAudio().catch(() => {});
+
+    try {
+      const track = await createLocalAudioTrack();
+      if (call !== current) return track.stop();
+      current.track = track;
+    } catch (error) {
+      return end(current, microphoneMessage(error));
+    }
+
+    show("Connecting…");
+    const response = await fetch("/talk/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ browser_id: browserId() }),
+    });
+    const answer = await response.json();
+    if (!response.ok) return end(current, answer.message);
+    if (call !== current) return;
+
+    await room.connect(answer.url, answer.token);
+    if (call !== current) return room.disconnect();
+    showConnected(current);
+    await room.localParticipant.publishTrack(current.track);
+  }
+
+  function showConnected(current) {
+    mute.hidden = false;
+    if (current.answered) return;
+    current.timer = setTimeout(
+      () => end(current, `Juno didn't pick up. Try again in a minute, or call ${PHONE}.`),
+      ANSWER_SECONDS * 1000,
+    );
+  }
+
+  function showMuted(muted) {
+    mute.setAttribute("aria-pressed", muted);
+    mute.textContent = muted ? "Unmute" : "Mute";
+  }
+
+  talk.addEventListener("click", () => {
+    const current = (call = newCall());
+    talk.hidden = true;
+    hangUp.hidden = false;
+    hangUp.focus();
+    showMuted(false);
+    show("Waiting for your microphone…");
+    connect(current).catch(() => end(current, CONNECTION_FAILED));
+  });
+  hangUp.addEventListener("click", () => end(call, "You hung up. Talk again any time."));
+  mute.addEventListener("click", async () => {
+    const { track } = call;
+    await (track.isMuted ? track.unmute() : track.mute());
+    showMuted(track.isMuted);
+  });
+  listen.addEventListener("click", () => call.room.startAudio().catch(() => {}));
+
+  talk.disabled = false;
+})();
+</script>
+{% endblock %}

@@ -1,14 +1,16 @@
+import logging
 import re
+import uuid
 from datetime import timedelta
-from types import SimpleNamespace
 
 import app as site
 import pytest
+from livekit import api
 
-from hotline import record
+from hotline import AGENT_NAME, allowance, record
+from hotline.callers import Caller
 
-# Not a Caller, which needs LiveKit: these tests also run with only what the site installs.
-ANN = SimpleNamespace(id="phone:ann-hash", kind="phone", channel="phone")
+ANN = Caller("phone:ann-hash", "phone", "phone")
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
 
 
@@ -131,3 +133,184 @@ def test_a_visit_is_fine_without_the_record(client, monkeypatch, caplog) -> None
 
     assert client.post("/visit").status_code == 204
     assert "hunter2" not in caplog.text
+
+
+KEY = "test-key"
+SECRET = "test-secret-" + "x" * 32
+ADDRESS = "203.0.113.7"
+
+
+@pytest.fixture
+def livekit(monkeypatch):
+    """The settings the site needs to start calls. Nothing connects with them."""
+    monkeypatch.setenv("LIVEKIT_URL", "wss://hotline.example")
+    monkeypatch.setenv("LIVEKIT_API_KEY", KEY)
+    monkeypatch.setenv("LIVEKIT_API_SECRET", SECRET)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+
+def start(client, browser_id=None, address=ADDRESS):
+    return client.post(
+        "/talk/start",
+        json={"browser_id": browser_id or str(uuid.uuid4())},
+        headers={"X-Vercel-Forwarded-For": address},
+    )
+
+
+def test_the_talk_page_says_what_answers_before_a_call(client, livekit) -> None:
+    page = client.get("/talk").text
+
+    assert "Calls are recorded and handled by an AI." in page
+    assert "tel:+12402127076" in page
+    assert SECRET not in page
+    assert KEY not in page
+
+
+def test_the_front_page_leads_to_the_talk_page(db, github, client) -> None:
+    assert 'href="/talk"' in client.get("/").text
+
+
+def test_a_start_gives_the_browser_its_own_call_with_juno_for_a_minute(
+    db, client, livekit
+) -> None:
+    browser_id = str(uuid.uuid4())
+
+    response = start(client, browser_id)
+    other = start(client, browser_id)
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert SECRET not in response.text
+    assert set(response.json) == {"url", "token"}
+    assert response.json["url"] == "wss://hotline.example"
+
+    verifier = api.TokenVerifier(KEY, SECRET)
+    claims = verifier.verify(response.json["token"])
+    assert claims.attributes == {"hotline.browser_id": browser_id}
+    assert browser_id not in claims.identity
+    assert claims.video == api.VideoGrants(
+        room_join=True,
+        room=claims.video.room,
+        can_subscribe=True,
+        can_publish=True,
+        can_publish_sources=["microphone"],
+        can_publish_data=False,
+        can_update_own_metadata=False,
+    )
+    assert [agent.agent_name for agent in claims.room_config.agents] == [AGENT_NAME]
+
+    raw = api.access_token.jwt.decode(
+        response.json["token"], SECRET, algorithms=["HS256"]
+    )
+    assert raw["exp"] - raw["nbf"] == 60
+
+    second = verifier.verify(other.json["token"])
+    assert second.video.room != claims.video.room
+    assert second.identity != claims.identity
+
+
+def test_only_allowed_starts_are_counted_and_a_script_is_stopped(
+    db, client, livekit
+) -> None:
+    allowed = [start(client) for _ in range(allowance.NETWORK_DAILY_STARTS)]
+    refused = start(client)
+    elsewhere = start(client, address="203.0.113.8")
+
+    assert {response.status_code for response in allowed} == {200}
+    assert refused.status_code == 429
+    assert "from your network" in refused.json["message"]
+    assert "token" not in refused.json
+    assert elsewhere.status_code == 200
+    starts = record.read_metrics(site.SINCE)["talk_page_starts"]
+    assert starts == allowance.NETWORK_DAILY_STARTS + 1
+
+
+def test_the_limit_for_everyone_has_its_own_message(
+    db, client, livekit, monkeypatch
+) -> None:
+    monkeypatch.setattr(allowance, "BROWSER_DAILY_STARTS", 0)
+
+    response = start(client)
+
+    assert response.status_code == 429
+    assert "today's calls in the browser" in response.json["message"]
+
+
+def test_a_start_keeps_no_personal_data(db, client, livekit, caplog) -> None:
+    browser_id = str(uuid.uuid4())
+
+    with caplog.at_level(logging.DEBUG):
+        token = start(client, browser_id).json["token"]
+
+    stored = db.execute(
+        "select (select json_agg(s) from browser_starts s)::text"
+        " || (select json_agg(e) from funnel_events e)::text"
+    ).fetchone()[0]
+    assert "talk_page_start" in stored
+    for private in (browser_id, ADDRESS, token):
+        assert private not in stored + caplog.text
+
+
+@pytest.mark.parametrize(
+    "request_body",
+    [
+        {"json": {}},
+        {"json": []},
+        {"json": {"browser_id": None}},
+        {"json": {"browser_id": 7}},
+        {"json": {"browser_id": "+12025550100"}},
+        {"data": "not json", "content_type": "application/json"},
+        # What a form on another website could send.
+        {
+            "data": f'{{"browser_id": "{uuid.UUID(int=1)}"}}',
+            "content_type": "text/plain",
+        },
+    ],
+)
+def test_a_start_without_a_browser_id_is_refused(db, client, livekit, request_body):
+    response = client.post("/talk/start", **request_body)
+
+    assert response.status_code == 400
+    assert site.PHONE in response.json["message"]
+    assert db.execute("select count(*) from browser_starts").fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    "problem",
+    ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "record"],
+)
+def test_calls_do_not_start_when_they_cannot_be_counted_or_connected(
+    client, livekit, monkeypatch, caplog, problem
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", NO_DATABASE)
+    if problem != "record":
+        monkeypatch.delenv(problem)
+
+    response = start(client)
+
+    assert response.status_code == 503
+    assert response.json == {"message": site.CANNOT_START}
+    assert (f"{problem} not set" in caplog.text) == (problem != "record")
+    for private in (SECRET, "hunter2", ADDRESS):
+        assert private not in caplog.text
+
+
+def test_a_start_that_cannot_be_put_in_the_funnel_still_works(
+    db, client, livekit, monkeypatch
+) -> None:
+    def fail(_) -> None:
+        raise site.psycopg.OperationalError
+
+    monkeypatch.setattr(record, "save_event", fail)
+
+    assert start(client).status_code == 200
+
+
+def test_starts_outside_production_are_limited_but_not_in_the_funnel(
+    db, client, livekit, monkeypatch
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+
+    assert start(client).status_code == 200
+    assert db.execute("select count(*) from browser_starts").fetchone() == (1,)
+    assert db.execute("select count(*) from funnel_events").fetchone() == (0,)
