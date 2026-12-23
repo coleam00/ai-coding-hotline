@@ -13,7 +13,7 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 Juno answers calls and talks about AI coding in general. It has **no knowledge base yet**, so it says it
 can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent
 records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says how to call and
-shows a scoreboard and a changelog. Payments and the ledger aren't built.
+shows a scoreboard, a changelog and [the ledger](#the-ledger). Payments aren't built.
 
 ## Work on it
 
@@ -32,8 +32,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `src/agent.py`: Juno's prompt, voice and call handling
 - `scenarios.yaml`: the simulated calls every change must pass
 - `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
-- `src/hotline/`: the daily limit, the call record, the numbers read from it, and the changes and nudges read
-  from GitHub
+- `src/hotline/`: the daily limit, the call record, the numbers read from it, the command that publishes the
+  ledger's figures, and the changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -43,9 +43,10 @@ The Simulations workflow runs the scenarios on every push to `main`, using the `
 
 ## The call record
 
-One Postgres database (Neon, free plan) holds calls, callers, the sources of answers and what visitors do on
-the site. The agent and the site share it. [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the
-tables and what each number means. It never holds a phone number or a caller's words.
+One Postgres database (Neon, free plan) holds calls, callers, the sources of answers, what visitors do on
+the site and what the hotline has cost. The agent and the site share it.
+[`src/hotline/schema.sql`](src/hotline/schema.sql) defines the tables and what each number means. It never holds
+a phone number or a caller's words.
 
 ```console
 uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run
@@ -107,22 +108,49 @@ minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py
 
 ## The site
 
-One page, rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
-project's Root Directory at the top of the repo: the site imports `src/hotline/`.
+Two pages, `/` and [`/ledger`](#the-ledger), rendered by `site/app.py` (Flask) and deployed by Vercel on
+every push to `main`. Leave the Vercel project's Root Directory at the top of the repo: the site imports
+`src/hotline/`.
 
 ```console
 uv run --env-file .env.local flask --app site/app.py run
 ```
 
 - **Scoreboard:** calls and the median come from the same function as `hotline.metrics --since 2026-12-21`. The
-  page can be up to 20 minutes old, or older if nobody has opened it. What can't be read is shown as unavailable.
+  home page can be up to 20 minutes old, or older if nobody has opened it. What can't be read is shown as
+  unavailable.
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **Visits:** opening the page in production adds a `visit` row to `funnel_events`: its kind and the time,
+- **Visits:** opening the home page in production adds a `visit` row to `funnel_events`: its kind and the time,
   nothing about the visitor. Previews and local runs add none.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+
+## The ledger
+
+`/ledger` shows what the hotline has cost: the factory's model use at API prices, an estimate for LiveKit, the
+total, and how they grew day by day. `superloop-runtime`, the program that runs the hotline outside this
+repository, works the figures out and writes them to a file. One command here publishes them from that file.
+
+Once, to create the table: `uv run python -m hotline.setup_db`. Then schedule this:
+
+```console
+uv run --directory <checkout of this repo> python -m hotline.publish_ledger <absolute path to superloop-runtime>/logs/ledger.json
+```
+
+- **The one setting** is `DATABASE_URL`, from the environment or from `.env.local` in that checkout. Whoever has
+  it can publish. The site itself has no way to.
+- **Where and when:** on the machine that writes the export, because its time has no timezone. Run it after each
+  export, or at least hourly: the page calls figures more than 3 hours old "old".
+- **What is read:** only `at`, `factory_api_equivalent.total` and `livekit.estimate`. The rest of the export is
+  private and is never stored or shown.
+- **What is stored:** each run saves one dated reading of the running totals, so publishing the same export twice
+  changes nothing. It makes no commit and no deployment.
+- **If it exits with an error,** nothing was published and the last good figures stay. It refuses a damaged or
+  partial export, one older than the last, a figure of zero, and a figure lower than the last one published.
+- **`--correction`** accepts a lower figure. Use it once, by hand, after checking that the lower figure is right.
+  Never schedule it.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).
