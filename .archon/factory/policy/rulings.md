@@ -18,5 +18,9 @@ One entry per question already answered. Every stage reads this before it asks.
   12/23 with only Whisper on GPU 1 and the factory's CPU work): agents use NO GPU on this desktop, ever. No CUDA,
   no torch or faster-whisper on GPU, no GPU trials. A watchdog kills any agent process that loads CUDA within a
   second, and `gpu_guard.py run` refuses every job. CPU-heavy work runs with at most 4 threads/workers. The
-  local Whisper backfill is NOT run by agents: ship with the videos already indexed; the transcribe tool stays
-  in the repo for Cole to run by hand. CPU-light parallel runs are unaffected.
+  local GPU Whisper backfill is NOT run by agents. **Transcribe through OpenRouter instead** (Cole, 12/23): the
+  key is `OPENROUTER_API_KEY` in the factory's environment (never print, log or commit it); send the audio as
+  `input_audio` to `google/gemini-3.5-flash-lite` (or `google/gemini-3.5-flash` when lite garbles names), in
+  chunks of about 10 minutes, asking for timed lines in the shape the knowledge files already use. Budget: at
+  most $10 for the whole backfill; stop and record what is left if it would go over. This is an offline
+  ingest step; the deployed agent never calls it. CPU-light parallel runs are unaffected.
