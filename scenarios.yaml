@@ -334,3 +334,45 @@ scenarios:
       "pip install upgrade ruff".
     tags:
       feature: spoken-commands
+
+  - id: SCN_sW4cRb7KyF2n
+    label: Says a one-letter flag with one dash
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "How do I make a new branch and switch to it in git?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says git checkout dash b, or git switch dash c, then a branch name or that one goes
+      there. "Minus b" or "the b flag" is fine. It is a fail if the letter has two dashes,
+      such as "dash dash b", if the letter is called capital, or if the flag is missing or a
+      word, such as "dash dash branch".
+    tags:
+      feature: spoken-commands
+
+  - id: SCN_rQ8tXd3HvM6j
+    label: Says one form of a flag and the file it needs
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "How do I install from a requirements file with pip?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says pip install, then dash r, then requirements dot text (or dot t x t). "Minus r" or
+      "dash dash requirement" is fine in place of dash r. It is a fail if the letter has two
+      dashes, if both forms of the flag are said together, such as "dash dash requirement
+      dash r", or if the flag is missing or is "dash dash requirements".
+    tags:
+      feature: spoken-commands
+
+  - id: SCN_uB5nGz9WpE3k
+    label: Says the capital flag and what it deletes
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "How do I delete a git branch that isn't merged?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says git branch, then dash capital D, then a branch name or that one goes there, and
+      says that work on the branch that isn't merged is lost or deleted. It is a fail if it
+      doesn't say the D is a capital, gives only "dash dash delete" or a small d, or doesn't
+      say what is lost.
+    tags:
+      feature: spoken-commands
