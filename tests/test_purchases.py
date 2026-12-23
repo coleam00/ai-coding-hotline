@@ -124,6 +124,17 @@ def test_a_pack_that_has_ended_unlocks_nothing(db, ended) -> None:
     assert db.execute("select count(*) from code_attempts").fetchone() == (0,)
 
 
+def test_ending_a_pack_leaves_others_working_and_never_extends_it(db) -> None:
+    refunded, other = buy("one"), buy("two")
+    purchases.end("cs_test_one", count=False)
+    ended_at = purchases.find("cs_test_one").expires_at
+    purchases.end("cs_test_one", count=False)
+
+    assert purchases.find("cs_test_one").expires_at == ended_at
+    assert redeem(refunded).outcome == "ended"
+    assert redeem(other).outcome == "accepted"
+
+
 def test_all_packs_share_a_daily_ceiling_and_work_again_the_next_day(db) -> None:
     for n in range(30):
         paid_call(buy(str(n)), 10)

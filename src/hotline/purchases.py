@@ -20,7 +20,7 @@ Outcome = Literal[
     "accepted",
     "already",  # This call has a pack.
     "wrong",
-    "ended",  # The pack has expired or is used up.
+    "ended",  # The pack has expired, was refunded or disputed, or is used up.
     "busy",  # All packs together have used their time for today.
     # Too many wrong tries, so the code was not looked at.
     "locked",  # The caller's own. Lasts until the day ends.
@@ -75,6 +75,24 @@ def issue(checkout_session_id: str, count: bool) -> None:
                 return
         if count:
             conn.execute("insert into funnel_events (kind) values ('checkout')")
+
+
+def end(checkout_session_id: str, count: bool) -> None:
+    """End a pack whose payment was refunded or disputed. Its past calls stay as they are.
+
+    `count` is as in issue. The pack is issued first if it isn't there, because Stripe
+    can report a refund before the sale. The late sale then finds a pack that has ended.
+    """
+    issue(checkout_session_id, count)
+    with record.connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        conn.execute(
+            """
+            update purchases set expires_at = least(expires_at, now())
+            where checkout_session_id = %s
+            """,
+            (checkout_session_id,),
+        )
 
 
 def find(checkout_session_id: str) -> Purchase | None:

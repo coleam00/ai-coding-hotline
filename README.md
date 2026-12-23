@@ -163,17 +163,21 @@ a call. The numbers live in [`src/hotline/allowance.py`](src/hotline/allowance.p
 - **Guessing:** each caller has 5 wrong tries a day (hidden numbers share theirs), and everyone together has 20 an
   hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour. Juno
   tells a refused caller which of the two it was and when a code can work again.
+- **Refunds:** a refund, even a partial one, or a dispute ends the pack for good. Winning the dispute doesn't bring
+  it back. Minutes already used stay counted, and a call already under way keeps the time it was given.
 - **While it is a test,** a pack costs the buyer nothing and the hotline real money, so all packs together get 5
-  hours of calls a day, about $15. Revisit that ceiling, and add refunds that end a pack, before going live.
+  hours of calls a day, about $15. Revisit that ceiling before going live.
 - **What is kept of a code:** the database has it, and our logs don't. LiveKit's transcripts, recordings and tool
   calls can. LiveKit's PII redaction, which must stay on for the project, masks digits there as best it can.
 
-[`src/hotline/purchases.py`](src/hotline/purchases.py) issues and checks codes, and
+[`src/hotline/purchases.py`](src/hotline/purchases.py) issues, checks and ends codes, and
 [`src/hotline/checkout.py`](src/hotline/checkout.py) talks to Stripe. To open the checkout:
 
 1. Update the [call record](#the-call-record) with `hotline.setup_db`, then deploy the agent.
 2. In Stripe's **test mode**, add a webhook endpoint at `https://ai-coding-hotline.vercel.app/stripe/webhook` for
-   the event `checkout.session.completed`.
+   the events `checkout.session.completed`, `charge.refunded` and `charge.dispute.created`. An endpoint made before
+   refunds ended a pack needs the last two added. If the secret key is a restricted one, give it write access to
+   Checkout Sessions, which also covers looking up a refunded payment.
 3. In Vercel, for Production only, set `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET`
    (the endpoint's signing secret), then redeploy.
 

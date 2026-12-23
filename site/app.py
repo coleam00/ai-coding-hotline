@@ -252,20 +252,27 @@ def start_checkout():
 
 @app.post("/stripe/webhook")
 def stripe_webhook():
-    """Stripe says a checkout was paid. The only thing that issues a code."""
+    """Stripe says a pack was paid for, refunded or disputed.
+
+    The only thing that issues a code or ends a pack early.
+    """
     if not checkout.is_open():
         return "", 503
     try:
-        session_id = checkout.paid_session(
+        notification = checkout.read_notification(
             request.get_data(), request.headers.get("Stripe-Signature")
         )
     except checkout.BadSignatureError:
         return "", 400
-    if session_id:
+    except checkout.CheckoutError as error:
+        logger.error("could not look up a refunded or disputed payment (%s)", error)
+        return "", 503  # Stripe sends it again later.
+    if notification:
+        update = purchases.end if notification.returned else purchases.issue
         try:
-            purchases.issue(session_id, count=counts())
+            update(notification.session_id, count=counts())
         except psycopg.Error as error:
-            logger.error("could not issue a code (%s)", type(error).__name__)
+            logger.error("could not update a pack (%s)", type(error).__name__)
             return "", 503  # Stripe sends it again later.
     return "", 200
 

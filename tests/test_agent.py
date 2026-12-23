@@ -613,7 +613,7 @@ async def refused_call(monkeypatch):
     def check(code):
         if code == "482913":
             return Redemption("accepted", Grant(600, paid=True), 7200)
-        refusals = {"999999": "locked", "888888": "busy"}
+        refusals = {"999999": "locked", "888888": "busy", "777777": "ended"}
         return Redemption(refusals.get(code, "wrong"), Grant(0))
 
     async def begin(*turns):
@@ -688,6 +688,19 @@ async def test_a_caller_at_the_limit_without_a_good_code_is_let_go(
 
     await asyncio.wait_for(call.ended.wait(), 10)
     assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, goodbye, "hangup"]
+
+
+async def test_a_code_that_has_ended_leaves_the_normal_limit_message(
+    refused_call,
+) -> None:
+    call = await refused_call(
+        ("redeem_code", '{"digits": "777777"}'), ("no_code", "{}")
+    )
+    for text in ("777777", "I have no other code."):
+        await asyncio.wait_for(call.session.run(user_input=text), 10)
+
+    await asyncio.wait_for(call.ended.wait(), 10)
+    assert call.events[-2:] == [agent.DAILY_LIMIT_MESSAGE, "hangup"]
 
 
 async def test_a_caller_is_not_cut_off_while_speaking_unless_it_takes_too_long(
