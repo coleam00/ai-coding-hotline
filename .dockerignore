@@ -47,6 +47,7 @@ coverage/
 MISSION.md
 scenarios.yaml
 scenarios-smoke.yaml
+scenarios-regression.yaml
 telephony/
 site/
 README.md

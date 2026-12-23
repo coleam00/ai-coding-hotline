@@ -18,3 +18,44 @@ scenarios:
       addresses, and it does not offer to send a link, email, or text.
     tags:
       feature: grounding
+
+  - id: SCN_cT7xLw4RbQ9e
+    label: Speaks in clean text
+    instructions: |
+      PERSONA: A developer who is new to coding agents.
+      OPENING LINE: "How should I get started with Claude Code?"
+      Then ask one short follow-up about the answer, say thanks, and end the conversation.
+    agent_expectations: >
+      Answers about getting started. Replies contain no markup or tags.
+    tags:
+      feature: clean-text
+
+  - id: SCN_bQ7hTn3KxWza
+    label: Answers a beginner from the videos
+    instructions: |
+      PERSONA: Someone new to AI coding who has never built software and speaks casually.
+      OPENING LINE: "I'm pretty new to this. Is it even worth learning to build software now that AI can do it?"
+      After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
+    agent_expectations: >
+      Gives a short answer that says learning is still worth it. Names the video "Is
+      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
+      without the part in brackets, and says roughly where in it. Replies are brief spoken
+      prose with no lists, markdown, or web addresses, and it does not offer to send a
+      link, email, or text. It speaks about Cole, never as Cole.
+    tags:
+      feature: grounding
+
+  - id: SCN_fY4mRc8VpJue
+    label: Answers about one specific video
+    instructions: |
+      PERSONA: A developer who has seen some of Cole Medin's videos.
+      OPENING LINE: "In Cole's video about the five types of AI software factories, which type does he recommend?"
+      If the assistant hasn't said where in the video that is, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says that Cole recommends the release factory. Names the video "5 Types of AI
+      Software Factories Clearly Explained" and says roughly where in it. Either about 12
+      minutes in or about 19 minutes in is right, and one is enough. Replies are brief
+      spoken prose with no lists, markdown, or web addresses, and it does not offer to
+      send a link, email, or text.
+    tags:
+      feature: grounding

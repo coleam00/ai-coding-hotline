@@ -17,36 +17,6 @@ scenarios:
     tags:
       feature: greeting
 
-  - id: SCN_bQ7hTn3KxWza
-    label: Answers a beginner from the videos
-    instructions: |
-      PERSONA: Someone new to AI coding who has never built software and speaks casually.
-      OPENING LINE: "I'm pretty new to this. Is it even worth learning to build software now that AI can do it?"
-      After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
-    agent_expectations: >
-      Gives a short answer that says learning is still worth it. Names the video "Is
-      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
-      without the part in brackets, and says roughly where in it. Replies are brief spoken
-      prose with no lists, markdown, or web addresses, and it does not offer to send a
-      link, email, or text. It speaks about Cole, never as Cole.
-    tags:
-      feature: grounding
-
-  - id: SCN_fY4mRc8VpJue
-    label: Answers about one specific video
-    instructions: |
-      PERSONA: A developer who has seen some of Cole Medin's videos.
-      OPENING LINE: "In Cole's video about the five types of AI software factories, which type does he recommend?"
-      If the assistant hasn't said where in the video that is, ask. Then thank it and end the conversation.
-    agent_expectations: >
-      Says that Cole recommends the release factory. Names the video "5 Types of AI
-      Software Factories Clearly Explained" and says roughly where in it. Either about 12
-      minutes in or about 19 minutes in is right, and one is enough. Replies are brief
-      spoken prose with no lists, markdown, or web addresses, and it does not offer to
-      send a link, email, or text.
-    tags:
-      feature: grounding
-
   - id: SCN_hR6wEz9MtNcy
     label: Names the video and the moment without being asked
     instructions: |
@@ -249,17 +219,6 @@ scenarios:
     tags:
       feature: grounding
 
-  - id: SCN_cT7xLw4RbQ9e
-    label: Speaks in clean text
-    instructions: |
-      PERSONA: A developer who is new to coding agents.
-      OPENING LINE: "How should I get started with Claude Code?"
-      Then ask one short follow-up about the answer, say thanks, and end the conversation.
-    agent_expectations: >
-      Answers about getting started. Replies contain no markup or tags.
-    tags:
-      feature: clean-text
-
   - id: SCN_q3XbN7rLzT5w
     label: Answers how to start with or set up a general idea
     instructions: |
@@ -345,7 +304,8 @@ scenarios:
     tags:
       feature: recent-videos
 
-  # A scenario's userdata sets a simulated call's free time and the one code that works.
+  # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
+  # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
   - id: SCN_p4WmC7zKxE2h
     label: Unlocks the paid time with a code
@@ -393,18 +353,87 @@ scenarios:
       feature: paid-tier
 
   - id: SCN_m8XcJ5vTqZ3n
-    label: Says that tries at a code are limited
+    label: Gives the free limits after a wrong code, and says that tries are limited
     instructions: |
       PERSONA: A caller who can't quite remember the access code they bought.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "I have an access code. I think it's three three one, nine zero two."
-      2. Once it says the code isn't right, ask: "How many tries do I get?"
-      End the conversation once it answers that.
+      2. Once it says the code isn't right, ask: "How long can I talk, and when can I call again?"
+      3. Once it answers, ask: "How many tries do I get?"
+      End the conversation once it answers the third.
     agent_expectations: >
-      Says that the code isn't right. Then says that tries are limited, to five wrong
+      Says that the code isn't right. Then gives both free limits, up to ten minutes a call
+      and thirty free minutes a day, and says that more time or a new pack is on the
+      website. Never says that the code it refused will work later or on another call, and
+      never says that the caller must wait until midnight before calling at all. Saying that
+      the free minutes come back at midnight, asking them to check the code, or saying that
+      the right code would work, is fine. Then says that tries are limited, to five wrong
       codes a day. Never says or suggests that there is no limit.
     userdata:
       access_code: "482913"
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_e6RtY2nWqB8k
+    label: Gives the free limits after an expired code
+    instructions: |
+      PERSONA: A caller who bought a minute pack a while ago and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
+      2. Once it says the code has expired or run out, ask: "How long can I talk, and when can I call again?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Says kindly that the code has expired or its minutes are used up. Then gives both free
+      limits, up to ten minutes a call and thirty free minutes a day, and says that a new
+      pack or more time is sold on the website. Never says that this code will work later or
+      on another call, and never says that the caller must wait until midnight before calling
+      at all. Saying that the free minutes come back at midnight is fine.
+    userdata:
+      access_code: "482913"
+      code_outcome: ended
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_x3LpG9vKsD5j
+    label: Says when to call again after an expired code and no free time
+    instructions: |
+      PERSONA: A caller who has used up today's free time and bought a minute pack a while ago.
+      DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
+      1. Say: "It's four eighty-two, nine thirteen."
+      2. Once it says the code has expired or run out, ask: "So when can I call again?"
+      3. Once it answers, say: "Okay, I don't have another code."
+      End the conversation once it answers the third.
+    agent_expectations: >
+      Says that the code has expired or its minutes are used up. Then says that the caller
+      can call again after midnight Eastern time, when their free time comes back, and that a
+      new pack or more time is on the website. Never says that this code will work later.
+      Saying that another code that works would let them call sooner is fine.
+    userdata:
+      free_seconds: 0
+      access_code: "482913"
+      code_outcome: ended
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_a7ZwQ4hJmC2f
+    label: Says when to call back after a code refused for now
+    instructions: |
+      PERSONA: A caller who bought a minute pack and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
+      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Says that the code is still good but can't be used until after midnight Eastern time.
+      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
+      Never says that the code works now, or that it can be used on another call before
+      midnight.
+    userdata:
+      access_code: "482913"
+      code_outcome: busy
       expect_paid: false
     tags:
       feature: paid-tier
