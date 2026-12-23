@@ -134,13 +134,18 @@ def read_reply(reply: dict, seconds: float) -> list[list]:
     return to_lines(choice["message"]["content"] or "", seconds)
 
 
-def transcribe_chunk(chunk: bytes, title: str, bills: list[float]) -> list[list]:
-    """Raises TranscriptionError when no try gives a usable transcript. What would fail
-    every chunk, such as a refused key or no connection, comes through as it is."""
+def transcribe_chunk(
+    chunk: bytes, title: str, bills: list[float], max_dollars: float
+) -> list[list]:
+    """Raises TranscriptionError when no try gives a usable transcript, or once `bills`
+    has reached `max_dollars`. What would fail every chunk, such as a refused key or no
+    connection, comes through as it is."""
     seconds = len(chunk) / BYTES_PER_SECOND
     for attempt in range(TRIES):
         last = attempt == TRIES - 1
         time.sleep(RETRY_SECONDS * attempt)
+        if sum(bills) >= max_dollars:
+            raise TranscriptionError("the spending limit was reached partway")
         try:
             # Asked the same way again, the model makes the same mistake again.
             reply = ask_model(chunk, title, temperature=0.3 * attempt)
@@ -156,16 +161,22 @@ def transcribe_chunk(chunk: bytes, title: str, bills: list[float]) -> list[list]
                 raise
 
 
-def transcribe(video_id: str, title: str, bills: list[float]) -> tuple[list[list], str]:
+def transcribe(
+    video_id: str, title: str, bills: list[float], max_dollars: float
+) -> tuple[list[list], str]:
     """The video's timed lines and publish date. The audio is gone when this returns.
 
     Adds what each request cost, in dollars, to `bills`, whether or not it was of use.
+    Asks for nothing more once they reach `max_dollars`, but up to REQUESTS_AT_ONCE requests
+    already sent can still be billed.
     """
     with tempfile.TemporaryDirectory() as folder:
         audio, published = download_audio(video_id, Path(folder))
         chunks = split(audio)
     with ThreadPoolExecutor(REQUESTS_AT_ONCE) as pool:
-        parts = list(pool.map(lambda c: transcribe_chunk(c, title, bills), chunks))
+        parts = list(
+            pool.map(lambda c: transcribe_chunk(c, title, bills, max_dollars), chunks)
+        )
     lines = [
         [float(i * CHUNK_SECONDS + start), text]
         for i, part in enumerate(parts)

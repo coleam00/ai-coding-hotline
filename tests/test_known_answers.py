@@ -45,12 +45,29 @@ def index() -> Videos:
         ("Can my agent harness use my Claude subscription?", "63HbCXbc0gM", 1840, 1930),
         ("Fable 5 compared to Mythos 5", "CrLMktzEzmM", 225, 345),
         ("Is a computer science degree worth it?", "jSDLMYZAfac", 1085, 1190),
+        ("How much was the Kiro hackathon prize pool?", "NZn7PdWF64I", 660, 915),
+        (
+            "How do I run Claude Code on Minimax instead of Anthropic?",
+            "Xg0tNz9pICI",
+            1320,
+            1550,
+        ),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:
     found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
+
+
+def test_the_workshops_guest_is_told_from_cole(index) -> None:
+    def speakers(start: float) -> list[list[str]]:
+        return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]
+
+    guest = ["Leor Weinstein, a guest"]
+    assert all(heard == guest for heard in speakers(2300))  # His company's agents.
+    assert all(heard == guest for heard in speakers(8550)[:2])  # His community.
+    assert all(heard == ["Cole Medin"] for heard in speakers(5520))
 
 
 def test_every_passage_starts_inside_its_video() -> None:
