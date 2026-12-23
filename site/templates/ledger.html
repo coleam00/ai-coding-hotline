@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% macro usd(amount) %}{{ "${:,.2f}".format(amount) }}{% endmacro %}
+{% block title %}What the AI Coding Hotline costs to build and run{% endblock %}
+{% block description %}The public ledger of the AI Coding Hotline: what its AI agents and its phone service have cost so far.{% endblock %}
+{% block body %}
+<main>
+  <header>
+    <h1>Ledger</h1>
+    <p class="lead">What the AI Coding Hotline has cost to build and run so far.</p>
+    <p><a href="/">Back to the hotline</a></p>
+  </header>
+
+  {% if spend is none %}
+  <p>The figures can't be read right now.</p>
+  {% elif not spend %}
+  <p>No figures have been published yet.</p>
+  {% else %}
+  {% set latest = spend[0] %}
+  <section>
+    {% if old %}
+    <p class="warning">These figures are old. Spending since then is not shown.</p>
+    {% endif %}
+    <dl>
+      <div>
+        <dt>AI factory's model use, at API prices</dt>
+        <dd>{{ usd(latest.factory_usd) }}</dd>
+      </div>
+      <div>
+        <dt>LiveKit (estimate)</dt>
+        <dd>{{ usd(latest.livekit_estimate_usd) }}</dd>
+      </div>
+      <div>
+        <dt>Total, including the estimate</dt>
+        <dd>{{ usd(latest.total_usd) }}</dd>
+      </div>
+    </dl>
+    <p class="muted">Last updated {{ day(latest.at) }}, {{ latest.at.strftime("%H:%M") }} UTC</p>
+  </section>
+
+  <section>
+    <h2>How it grew</h2>
+    <p>Each row is the running total at that day's last update. A day with no update has no row.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Day (UTC)</th><th scope="col">Factory</th><th scope="col">LiveKit (estimate)</th><th scope="col">Total</th></tr>
+      </thead>
+      <tbody>
+        {% for reading in spend %}
+        <tr><td>{{ day(reading.at) }}</td><td>{{ usd(reading.factory_usd) }}</td><td>{{ usd(reading.livekit_estimate_usd) }}</td><td>{{ usd(reading.total_usd) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>What the figures mean</h2>
+    <ul>
+      <li>AI agents, called the factory here, build and run the hotline. Their figure is what their model use would cost at API prices. It is not a bill.</li>
+      <li>LiveKit runs the phone line and Juno's voice. Its figure is worked out from call minutes and simulated calls, not read from a bill. The real cost can be higher.</li>
+      <li>Subscription fees, and model use outside the factory's own runs, are not included.</li>
+    </ul>
+  </section>
+</main>
+{% endblock %}
