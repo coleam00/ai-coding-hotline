@@ -32,14 +32,15 @@ def entry(video_id: str, **extra) -> dict:
 
 @pytest.fixture
 def channel(monkeypatch):
-    """A pretend channel: change `tabs`, `captions` and `audio` (an exception is raised),
-    read what was asked in `fetched` and `transcribed`."""
+    """A pretend channel: change `tabs`, `captions`, `audio` (an exception is raised) and
+    the `bill` for each transcription, read what was asked in `fetched` and `transcribed`."""
     fake = SimpleNamespace(
         tabs={"videos": [entry("a"), entry("b")], "streams": [entry("c")]},
         captions={},
         audio={},
         fetched=[],
         transcribed=[],
+        bill=0.001,
     )
 
     def answer(value):
@@ -53,7 +54,7 @@ def channel(monkeypatch):
 
     def transcribe_audio(video_id: str, title: str, bills: list) -> tuple:
         fake.transcribed.append(video_id)
-        bills.append(0.001)
+        bills.append(fake.bill)
         lines = answer(fake.audio.get(video_id, [[0.0, "heard this"]]))
         return lines, "2023-04-05"
 
@@ -123,30 +124,43 @@ def test_a_video_without_captions_is_transcribed(tmp_path, channel, captions) ->
 
 
 @pytest.mark.parametrize(
-    ("audio", "reason"),
+    ("captions", "audio", "reason"),
     [
         (
+            RequestBlocked("b"),
             DownloadError("HTTP Error 403\nmore"),
-            "could not be downloaded: HTTP Error 403",
+            "YouTube refused the captions, "
+            "and the audio could not be downloaded: HTTP Error 403",
         ),
-        (subprocess.CalledProcessError(1, "ffmpeg"), "could not be decoded"),
-        (TranscriptionError("its times are wrong"), "transcript: its times are wrong"),
-        ([], "no speech found"),
+        (
+            RequestBlocked("b"),
+            subprocess.CalledProcessError(1, "ffmpeg"),
+            "YouTube refused the captions, and the audio could not be decoded",
+        ),
+        (
+            RequestBlocked("b"),
+            TranscriptionError("its times are wrong"),
+            "YouTube refused the captions, "
+            "and no usable transcript: its times are wrong",
+        ),
+        (
+            NoTranscriptFound("b", ["en"], None),
+            [],
+            "no captions could be fetched, and no speech found in the audio",
+        ),
     ],
 )
 def test_a_video_that_fails_is_reported_and_retried(
-    tmp_path, channel, audio, reason
+    tmp_path, channel, captions, audio, reason
 ) -> None:
-    channel.captions["b"] = RequestBlocked("b")
+    channel.captions["b"] = captions
     channel.audio["b"] = audio
 
     refresh(tmp_path)
 
     assert saved(tmp_path) == ["a.json", "a.npy", "c.json", "c.npy"]
     [missing] = report(tmp_path)["missing"]
-    assert missing["id"] == "b"
-    assert reason in missing["reason"]
-    assert "more" not in missing["reason"]
+    assert missing == {"id": "b", "title": "Title b", "reason": reason}
 
     channel.audio.clear()
     refresh(tmp_path)
@@ -173,13 +187,15 @@ def test_a_fault_that_is_not_the_videos_stops_the_run_and_keeps_finished_work(
 
 def test_the_spending_limit_leaves_out_the_longest_videos(tmp_path, channel) -> None:
     channel.captions = {i: RequestBlocked(i) for i in "abc"}
+    channel.bill = transcribe.DOLLARS_PER_HOUR
     hour = 3600
     channel.tabs = {
-        "videos": [entry("a", duration=5 * hour), entry("b", duration=hour)],
-        "streams": [entry("c", duration=2 * hour)],
+        "videos": [entry("a", duration=2 * hour), entry("b", duration=hour)],
+        "streams": [entry("c", duration=hour + 60)],
     }
 
-    refresh(tmp_path, max_dollars=2.5 * transcribe.DOLLARS_PER_HOUR)
+    # Enough for the longest alone, but not after the other two.
+    refresh(tmp_path, max_dollars=3.5 * transcribe.DOLLARS_PER_HOUR)
 
     assert channel.transcribed == ["b", "c"]
     [missing] = report(tmp_path)["missing"]

@@ -337,8 +337,9 @@ async def end_call_at_limit(
 
 @functools.cache
 def load_videos() -> Videos:
-    """One copy per process. On Windows every job runner is a thread of the same process,
-    and dozens of them loading their own kept the agent from starting in time."""
+    """Kept for later calls in the same process. On Windows every job runner is a thread
+    of one process, and dozens of them loading their own copy kept the agent from starting
+    in time. Runners that start at the same moment still load one each."""
     return Videos.load()
 
 

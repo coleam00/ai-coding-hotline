@@ -1,11 +1,14 @@
 """Builds and refreshes knowledge/ from Cole Medin's public YouTube channel.
 
-    uv run src/refresh_videos.py [--max-dollars 1]
+    uv run src/refresh_videos.py [--max-dollars 0.2]
 
 Lists every public video and live stream (no Shorts), gets the text of the ones not
 saved yet, embeds it, and writes knowledge/coverage.json. The text is YouTube's captions,
 or a paid transcription of the audio when there are none to be had: YouTube blocks an
 address that asks for many captions. Safe to stop and run again.
+
+A run pays for about two hours of new video. That leaves out the long streams still
+missing, which take a higher --max-dollars.
 """
 
 import argparse
@@ -39,6 +42,7 @@ ENGLISH = ["en", "en-US", "en-GB"]
 SOURCES = ("captions", "whisper", "gemini")
 
 SECONDS_BETWEEN_FETCHES = 10
+MAX_DOLLARS = 0.2  # For one run. Less than the cheapest video of the old backlog.
 
 
 def list_tab(tab: str) -> list[dict]:
@@ -99,29 +103,25 @@ def fetch_captions(video_id: str) -> list[list]:
 
 
 class NoTextError(Exception):
-    """Neither captions nor the audio gave this video's text. The message says why."""
+    """The audio didn't give this video's text either. The message says why."""
 
 
 def fetch_transcription(video: dict, bills: list[float], max_dollars: float) -> dict:
     """Raises NoTextError for what is wrong with this one video. A refused key or a missing
     program would fail every video, so those come through as they are and stop the run."""
     if sum(bills) + video["duration"] / 3600 * DOLLARS_PER_HOUR > max_dollars:
-        raise NoTextError(
-            "no captions, and transcribing it would pass the spending limit"
-        )
+        raise NoTextError("transcribing it would pass the spending limit")
     try:
         lines, published = transcribe(video["id"], video["title"], bills)
     except yt_dlp.utils.DownloadError as error:
         reason = str(error).splitlines()[0]
-        raise NoTextError(
-            f"no captions, and the audio could not be downloaded: {reason}"
-        ) from error
+        raise NoTextError(f"the audio could not be downloaded: {reason}") from error
     except subprocess.CalledProcessError as error:
-        raise NoTextError("no captions, and the audio could not be decoded") from error
+        raise NoTextError("the audio could not be decoded") from error
     except TranscriptionError as error:
-        raise NoTextError(f"no captions, and no usable transcript: {error}") from error
+        raise NoTextError(f"no usable transcript: {error}") from error
     if not lines:
-        raise NoTextError("no captions, and no speech found in the audio")
+        raise NoTextError("no speech found in the audio")
     # The channel listing only knows roughly when a video came out.
     return {"source": "gemini", "published": published, "lines": lines}
 
@@ -181,7 +181,9 @@ def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
     return report
 
 
-def refresh(knowledge: Path = videos.KNOWLEDGE, max_dollars: float = 1) -> None:
+def refresh(
+    knowledge: Path = videos.KNOWLEDGE, max_dollars: float = MAX_DOLLARS
+) -> None:
     """Spends at most about `max_dollars` on transcriptions."""
     folder = knowledge / "videos"
     folder.mkdir(parents=True, exist_ok=True)
@@ -223,8 +225,13 @@ def refresh(knowledge: Path = videos.KNOWLEDGE, max_dollars: float = 1) -> None:
                     else fetch_transcription(video, bills, max_dollars)
                 )
             except NoTextError as reason:
-                failed[video["id"]] = str(reason)
-                print(f"missing {video['id']}: {reason}", flush=True)
+                captions = (
+                    "YouTube refused the captions"
+                    if blocked
+                    else "no captions could be fetched"
+                )
+                failed[video["id"]] = f"{captions}, and {reason}"
+                print(f"missing {video['id']}: {failed[video['id']]}", flush=True)
                 continue
             save(folder, {**video, **text})
             print(f"saved {video['id']} {video['title']}", flush=True)
@@ -246,7 +253,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--max-dollars",
         type=float,
-        default=1,
+        default=MAX_DOLLARS,
         help="stop transcribing before a run costs more than this",
     )
     sys.stdout.reconfigure(encoding="utf-8")
