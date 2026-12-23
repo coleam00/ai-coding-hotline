@@ -87,6 +87,7 @@ INSTRUCTIONS = textwrap.dedent(
 
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
+    - Say a file path in one piece, from its first folder on, so the caller can type it: every dot and slash as a word, and every folder and file name whole and unchanged, such as "dot github, slash, workflows". This is only for paths, not for commands.
     - Describe code in words instead of reading it out symbol by symbol.
     - Say numbers and web addresses the way a person would say them.
 
