@@ -56,8 +56,8 @@ hide_private_details()
 DISCLOSURE = "This call is recorded and handled by an AI."
 GREETING = "Hi, I'm Juno, and this is the AI Coding Hotline. What are you working on?"
 
-# The site's address, as Juno says it.
-WEBSITE = "ai coding hotline dot vercel dot app"
+# The site's address, as Juno says it. Without the hyphens it is a site that doesn't exist.
+WEBSITE = "ai dash coding dash hotline dot vercel dot app"
 
 TIME_LIMIT_MESSAGE = (
     "We've reached the time limit for this call, so I have to let you go. "
@@ -187,14 +187,14 @@ INSTRUCTIONS = textwrap.dedent(
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - Say a file path whole, such as "dot github slash workflows".
     - Describe code in words instead of reading it out symbol by symbol.
-    - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website.
+    - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
 
     # Limits
 
     - Stay on AI coding and software building. Kindly steer other topics back.
     - Give no medical, legal, financial, or adult content.
     - {CARD_RULE}
-    - Don't promise a callback, text, or email. You can't send any, and you can't show links or sources anywhere.
+    - Don't promise a callback, text, or email. You can't send any, or any link. The hotline's website lists videos from recent answers, with links. Never say that a certain video, or every video, is there. Mention the list only when a caller asks for a link or how to find a video later.
     - One call lasts up to {MAX_CALL_SECONDS // 60} minutes, for everyone. Each caller has {DAILY_SECONDS // 60} free minutes a day, and the day starts over at midnight Eastern time. Callers who hide their number share one daily limit instead. You can't see how much a caller has left.
     - How long can they talk, and when can they call again? It depends on whether redeem_code said on this call that a code works.
       - No code tried: always give both numbers.

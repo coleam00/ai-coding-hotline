@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Videos behind recent answers: AI Coding Hotline{% endblock %}
+{% block description %}Moments in Cole Medin's public YouTube videos that Juno, the AI Coding Hotline's voice agent, answered from recently.{% endblock %}
+{% block body %}
+<main>
+  <header>
+    <h1>Videos behind recent answers</h1>
+    <p class="lead">Moments in Cole Medin's public YouTube videos that Juno answered from, in order of title. Nothing about callers or their questions is shown.</p>
+    <p><a href="/">Back to the hotline</a></p>
+  </header>
+
+  {% if sources is none %}
+  <p>The list can't be read right now.</p>
+  {% elif not sources %}
+  <p>No recent answers from a video yet.</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr><th scope="col">Video</th><th scope="col">Starts at</th></tr>
+    </thead>
+    <tbody>
+      {% for source in sources %}
+      <tr><td><a href="{{ source.url }}">{{ source.title }}</a></td><td>{{ source.clock }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</main>
+{% endblock %}

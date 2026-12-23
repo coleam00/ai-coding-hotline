@@ -216,7 +216,6 @@ class Videos:
             "video_id": video["id"],
             "title": video["title"],
             "is_newest_video": video["id"] == self._newest,
-            "url": f"https://www.youtube.com/watch?v={video['id']}&t={int(start)}s",
             "start_seconds": int(start),
             "moment": spoken_moment(start),
             "text": text,

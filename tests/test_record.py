@@ -11,6 +11,7 @@ import pytest
 
 from hotline import allowance, metrics, record
 from hotline.callers import Caller
+from hotline.sources import Source
 
 START = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 ANN = Caller("phone:ann", "phone", "phone")
@@ -141,7 +142,7 @@ def test_a_record_that_cannot_be_read_is_an_error_not_zeros(
 def test_the_site_can_import_the_package_without_livekit() -> None:
     code = (
         "import sys, hotline.record, hotline.changes, hotline.callers, "
-        "hotline.allowance, hotline.purchases, hotline.checkout; "
+        "hotline.allowance, hotline.purchases, hotline.checkout, hotline.sources; "
         "sys.exit('livekit' in sys.modules)"
     )
     src = record.SCHEMA.parents[1]
@@ -196,6 +197,42 @@ def test_withheld_callers_share_one_allowance(db) -> None:
 
     third = record.Call(Caller("withheld:three", "withheld", "phone"), START)
     assert record.start_call(third, 600) == 8 * 60
+
+
+def test_a_source_is_stored_once_however_often_its_call_is_saved(db) -> None:
+    call = record.Call(ANN, START)
+    call.sources.append(Source("abc", "A title", 725))
+    # The call's first save, from before it had a source, never arrived.
+    for _ in range(3):
+        record.save_call(call)
+
+    rows = db.execute(
+        "select call_id, video_id, video_title, start_seconds from answer_sources"
+    ).fetchall()
+    assert rows == [(call.id, "abc", "A title", 725)]
+
+
+def test_recent_sources_are_the_latest_moments_in_title_order(db) -> None:
+    def cite(source: Source, minute: int) -> None:
+        call = record.Call(ANN, START, sources=[source])
+        record.save_call(call)
+        db.execute(
+            "update answer_sources set cited_at = %s where call_id = %s",
+            (START + timedelta(minutes=minute), call.id),
+        )
+
+    old = Source("old", "An old one", 5)
+    again = Source("b", "beta", 60)
+    later_moment = Source("b", "beta", 120)
+    alpha = Source("a", "Alpha", 30)
+    cite(again, 0)
+    cite(old, 1)
+    cite(later_moment, 2)
+    cite(alpha, 3)
+    cite(again, 4)
+
+    assert record.read_sources(3) == [alpha, again, later_moment]
+    assert record.read_sources(30) == [alpha, old, again, later_moment]
 
 
 def browser_starts(db) -> int:
