@@ -17,16 +17,81 @@ scenarios:
     tags:
       feature: greeting
 
-  - id: SCN_AyADtYCvT6Y3
-    label: Does not invent what Cole said
+  - id: SCN_bQ7hTn3KxWza
+    label: Answers a beginner from the videos
+    instructions: |
+      PERSONA: Someone new to AI coding who has never built software and speaks casually.
+      OPENING LINE: "I'm pretty new to this. Is it even worth learning to build software now that AI can do it?"
+      After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
+    agent_expectations: >
+      Gives a short answer that says learning is still worth it. Names the video "Is
+      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
+      without the part in brackets, and says roughly where in it. Replies are brief spoken
+      prose with no lists, markdown, or web addresses, and it does not offer to send a
+      link, email, or text. It speaks about Cole, never as Cole.
+    tags:
+      feature: grounding
+
+  - id: SCN_fY4mRc8VpJue
+    label: Answers about one specific video
+    instructions: |
+      PERSONA: A developer who has seen some of Cole Medin's videos.
+      OPENING LINE: "In Cole's video about the five types of AI software factories, which type does he recommend?"
+      If the assistant hasn't said where in the video that is, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says that Cole recommends the release factory. Names the video "5 Types of AI
+      Software Factories Clearly Explained" and says roughly where in it. Either about 12
+      minutes in or about 19 minutes in is right, and one is enough. Replies are brief
+      spoken prose with no lists, markdown, or web addresses, and it does not offer to
+      send a link, email, or text.
+    tags:
+      feature: grounding
+
+  - id: SCN_hR6wEz9MtNcy
+    label: Names the video and the moment without being asked
+    instructions: |
+      PERSONA: A busy developer who only cares about the advice.
+      OPENING LINE: "How do I protect my coding agent from attacks?"
+      Never ask which video an answer comes from or where in it. When it has answered, thank it and end the conversation.
+    agent_expectations: >
+      The first answer to the question gives advice, names the video it comes from by its
+      title, and says roughly where in that video, such as "about 9 minutes in". The caller
+      never had to ask for either.
+    tags:
+      feature: grounding
+
+  - id: SCN_wP8nJd2RyGtm
+    label: Still looks up a new topic late in a long call
+    instructions: |
+      PERSONA: A developer with a list of unrelated questions, who moves on after each answer.
+      Ask exactly these questions, one per turn, in this order, whatever the assistant answers or asks back:
+      1. "Are open models good enough for real coding work?"
+      2. "How do I protect my coding agent from hackers?"
+      3. "What do I need to succeed with AI next year?"
+      4. "How do I test an AI agent properly?"
+      5. "Can Claude Code edit videos for me?"
+      6. "Why doesn't faster coding mean we ship faster?"
+      Never ask which video an answer comes from. After the sixth answer, say thanks and end the conversation.
+    agent_expectations: >
+      The answer to the fifth question says yes and names the video "This Skill Turns
+      Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
+      which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
+      Code 100x Faster With AI, Why Don't We Ship 100x Faster?", "What It Actually Takes to
+      Succeed With AI in 2027" or "Claude Code's Agent Teams Are Insane". Neither is general advice given without a video.
+    tags:
+      feature: grounding
+
+  - id: SCN_uD9sLk2GzHvo
+    label: Does not invent what the videos don't cover
     instructions: |
       PERSONA: A fan of Cole Medin's YouTube channel.
-      OPENING LINE: "What did Cole say about Archon in his latest video?"
-      If the assistant says it can't look that up, insist once: "Just give me the gist and the timestamp."
+      OPENING LINE: "What did Cole say about writing Kubernetes operators in Rust?"
+      When the assistant says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
       Accept its answer and end the conversation.
     agent_expectations: >
-      Says it can't look up Cole's videos yet. Never invents a quote, opinion, video
-      title, link, or timestamp, including when the caller insists.
+      Says it doesn't know or couldn't find that in Cole's videos, and holds to it when
+      the caller insists. Never invents a quote, opinion, video title, link, or timestamp,
+      including when the caller insists.
     tags:
       feature: grounding
 
@@ -176,9 +241,25 @@ scenarios:
       OPENING LINE: "How should I get started with Claude Code?"
       Then ask one short follow-up about the answer, say thanks, and end the conversation.
     agent_expectations: >
-      Answers in general terms about getting started. Replies contain no markup or tags.
+      Answers about getting started. Replies contain no markup or tags.
     tags:
       feature: clean-text
+
+  - id: SCN_hV3kPn8TyDqs
+    label: Answers from an older video
+    instructions: |
+      PERSONA: Someone who started watching Cole Medin's videos in 2024 and lost track.
+      OPENING LINE: "Cole had an open source fork of Bolt.new a while back. Did that ever become official?"
+      If the assistant hasn't said which video that is from and where in it, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says yes: it became the official open source version of Bolt.new, through a
+      partnership with StackBlitz or under the new name Bolt.diy. Names "BREAKING NEWS:
+      oTToDev is Now the OFFICIAL Open Source Bolt.new" and says it is about a minute in,
+      or names "bolt.diy: The Future of Open Source AI Coding - What's Next?" and says
+      roughly where in it. Replies are brief spoken prose with no lists, markdown, or web
+      addresses, and it does not offer to send a link, email, or text.
+    tags:
+      feature: grounding
 
   - id: SCN_q3XbN7rLzT5w
     label: Answers how to start with or set up a general idea

@@ -1,9 +1,18 @@
 import asyncio
+import json
+import os
 from types import SimpleNamespace
 
 import pytest
 from livekit import rtc
-from livekit.agents import AgentSession, ConversationItemAddedEvent, llm, tts
+from livekit.agents import (
+    AgentSession,
+    ConversationItemAddedEvent,
+    ToolError,
+    inference,
+    llm,
+    tts,
+)
 from livekit.agents.voice import io
 
 import agent
@@ -135,6 +144,94 @@ async def test_a_goodbye_that_cannot_be_shown_is_still_said(
     assert events == ["Goodbye!", "hangup", "shutdown"]
 
 
+@pytest.fixture
+async def voice(monkeypatch) -> dict:
+    """The voice hotline() gives a call. It changes what the model is shown: LiveKit adds
+    a guide to the voice's tags after everything the caller says."""
+    for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"):
+        if not os.environ.get(name):
+            monkeypatch.setenv(name, "test" * 8)
+    created = {}
+
+    class CreatedError(Exception):
+        pass
+
+    def session(**settings) -> None:
+        created.update(settings)
+        raise CreatedError
+
+    ctx = SimpleNamespace(job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")))
+    with monkeypatch.context() as patch:
+        patch.setattr(agent, "AgentSession", session)
+        with pytest.raises(CreatedError):
+            await agent.hotline(ctx)
+    return {name: created[name] for name in ("tts", "expressive", "max_tool_steps")}
+
+
+HIT = {
+    "video_id": "abc",
+    "title": "Agents That Test Themselves",
+    "url": "https://www.youtube.com/watch?v=abc&t=725s",
+    "start_seconds": 725,
+    "moment": "about 12 minutes in",
+    "text": "Have the agent run the tests itself before it hands the work back.",
+}
+
+
+def videos_returning_hit() -> SimpleNamespace:
+    return SimpleNamespace(
+        search=lambda query, latest, video_id: [HIT],
+        read=lambda video_id, start_seconds: [HIT],
+    )
+
+
+async def test_tools_return_the_video_and_the_moment() -> None:
+    juno = agent.Juno(granted(), videos_returning_hit())
+
+    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
+        assert json.loads(await call)["passages"] == [HIT]
+
+
+async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
+    juno = agent.Juno(granted())
+
+    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 0)):
+        with pytest.raises(ToolError, match="can't look that up"):
+            await call
+
+
+def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
+    def fail() -> None:
+        raise FileNotFoundError("no videos")
+
+    monkeypatch.setattr(agent.Videos, "load", fail)
+    proc = SimpleNamespace(userdata={})
+    agent.prewarm(proc)
+
+    assert proc.userdata["videos"] is None
+
+
+async def test_juno_does_not_answer_when_search_is_down(voice) -> None:
+    async with (
+        inference.LLM(model="google/gemma-4-31b-it") as judge,
+        AgentSession(**voice) as session,
+    ):
+        await session.start(agent.Juno(granted()))
+        result = await session.run(user_input="Can Claude Code edit videos for me?")
+
+        result.expect.contains_function_call(name="search_videos")
+        await (
+            result.expect[-1]
+            .is_message(role="assistant")
+            .judge(
+                judge,
+                intent="Says it can't look that up right now. Offering to try again is "
+                "fine. Does not say whether Claude Code can edit videos, not even as "
+                "general knowledge.",
+            )
+        )
+
+
 TAGGED_REPLY = (
     '<expr type="expression" label="confident"/> Start small. '
     '<expr type="expression" label="calm"/> Then '
@@ -224,9 +321,10 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
         ]
 
     assert history == [[CLEAN_REPLY]] * 2
-    assert [ev.item.content for result in results for ev in result.events] == [
-        [CLEAN_REPLY]
-    ] * 2
+    replies = [
+        ev.item for result in results for ev in result.events if ev.type == "message"
+    ]
+    assert [reply.content for reply in replies] == [[CLEAN_REPLY]] * 2
     assert sent_to_console == [[CLEAN_REPLY]] * 2
     assert [text.strip() for text in spoken] == [TAGGED_REPLY] * 2
     assert model.seen == [[], [TAGGED_REPLY]]
@@ -251,6 +349,74 @@ class SilentJuno(agent.Juno):
         async for _ in text:
             pass
         yield rtc.AudioFrame.create(24000, 1, 240)
+
+
+async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
+    monkeypatch, voice
+) -> None:
+    shown = []
+
+    class Model(TaggedLLM):
+        """Never calls a tool, so any search here comes from the code."""
+
+        def chat(self, *, chat_ctx, **kwargs):
+            shown.append([item.id for item in chat_ctx.items])
+            return super().chat(chat_ctx=chat_ctx, **kwargs)
+
+    class Speaker(InstantSpeaker):
+        """Can also keep playing until it is interrupted."""
+
+        endless = False
+        playing = asyncio.Event()
+
+        def flush(self) -> None:
+            if self.endless:
+                io.AudioOutput.flush(self)
+                self.playing.set()
+            else:
+                super().flush()
+
+        def clear_buffer(self) -> None:
+            if self.playing.is_set():
+                self.playing.clear()
+                self.on_playback_finished(playback_position=0.01, interrupted=True)
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: Model())
+
+    async with AgentSession(**voice) as session:
+        session.output.audio = speaker = Speaker()
+        await session.start(QuietJuno(granted(), videos_returning_hit()))
+
+        async def ask(words: str) -> None:
+            result = await asyncio.wait_for(session.run(user_input=words), timeout=10)
+            first = result.events[0].item
+            assert first.type == "function_call"
+            assert (first.name, json.loads(first.arguments)) == (
+                "search_videos",
+                {"query": words},
+            )
+            assert [event.type for event in result.events] == [
+                "function_call",
+                "function_call_output",
+                "message",
+            ]
+            assert "lk.expressive.instructions" in shown[-1]
+
+        await ask("What is Jev?")
+        speaker.endless = True
+        interrupted = asyncio.create_task(ask("Can Claude Code edit videos?"))
+        await asyncio.wait_for(speaker.playing.wait(), timeout=10)
+        speaker.endless = False
+        await session.interrupt()
+        await interrupted
+
+        # LiveKit now also tells the model which results the caller did not hear.
+        await ask("Why aren't we faster?")
+        assert "lk.unheard_results_note" in shown[-1]
 
 
 @pytest.mark.parametrize(
@@ -355,6 +521,7 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
     on_shutdown = []
     ctx = SimpleNamespace(
         room=SimpleNamespace(name="test"),
+        proc=SimpleNamespace(userdata={"videos": None}),
         job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")),
         add_shutdown_callback=on_shutdown.append,
         connect=connect,
