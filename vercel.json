@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    {
+      "src": "site/app.py",
+      "use": "@vercel/python",
+      "config": {
+        "excludeFiles": "{.archon,docs,knowledge,telephony,tests}/**"
+      }
+    }
+  ],
+  "routes": [{ "src": "/(.*)", "dest": "/site/app.py" }]
+}

@@ -1,0 +1,133 @@
+{% macro day(at) %}{{ at.day }} {{ at.strftime("%B %Y") }}{% endmacro -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Coding Hotline: call and ask Juno, an AI, about AI coding</title>
+<meta name="description" content="Call +1 (240) 212-7076 and talk to Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f4; --fg: #1d1b18; --muted: #5f5a52; --line: #ddd7cc; --card: #fff;
+    --accent: #a8380f; --on-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171513; --fg: #f1ede6; --muted: #b3aca1; --line: #3a3631; --card: #211e1b;
+      --accent: #ff9d73; --on-accent: #24100a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.55 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+  header { padding: clamp(2rem, 9vh, 5.5rem) 0 1.5rem; }
+  h1 { font-size: clamp(2.25rem, 9vw, 4rem); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 1rem; }
+  h2 { font-size: 1.5rem; letter-spacing: -.01em; margin: 3rem 0 .75rem; }
+  h3 { font-size: 1.0625rem; margin: 0; overflow-wrap: anywhere; }
+  p { margin: .5rem 0; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .lead { font-size: 1.25rem; max-width: 34rem; margin-bottom: 1.75rem; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  .call { background: var(--accent); color: var(--on-accent); border-radius: .75rem; padding: .8rem 1.25rem; font-size: clamp(1.4rem, 6.5vw, 2rem); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .notice { flex: 1 1 13rem; margin: 0; }
+  .muted { color: var(--muted); font-size: .9375rem; }
+  ul { padding-left: 1.25rem; margin: .5rem 0; }
+  li { margin: .35rem 0; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; margin: 1rem 0; }
+  dl div { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
+  dd.missing { font-size: 1.125rem; font-weight: 500; line-height: 2.1875rem; }
+  .changelog { list-style: none; padding: 0; }
+  .changelog li { border-top: 1px solid var(--line); padding: 1rem 0; margin: 0; }
+  .changelog p { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Coding Hotline</h1>
+    <p class="lead">Stuck or curious about AI coding? Call and ask Juno, an AI you talk to like a colleague.</p>
+    <div class="cta">
+      <a class="call" href="tel:+12402127076">+1 (240) 212-7076</a>
+      <p class="notice">Calls are recorded and handled by an AI.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>What to ask</h2>
+    <ul>
+      <li>How do I plan a feature before I hand it to a coding agent?</li>
+      <li>What belongs in the instructions file Claude Code reads?</li>
+      <li>How can I check code an agent wrote without reading every line?</li>
+      <li>What is Archon for, and when would I want something like it?</li>
+      <li>What is an AI software factory, and where would I start?</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li>Juno is an AI with its own name and voice. It is not Cole Medin and never speaks as Cole.</li>
+      <li>Juno talks from general knowledge about AI coding, and is told to say "I don't know" rather than guess.</li>
+      <li>It's a US number, so your usual rate for calling the US applies.</li>
+      <li>A call can last up to 10 minutes, and each caller has 30 minutes a day. Callers who hide their number share one daily limit.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Scoreboard</h2>
+    <p>Since {{ day(since) }}</p>
+    <dl>
+      <div>
+        <dt>Calls</dt>
+        {% if calls is none %}<dd class="missing">Unavailable right now</dd>
+        {% else %}<dd>{{ calls.count }}</dd>{% endif %}
+      </div>
+      <div>
+        <dt>Median time to first words</dt>
+        {% if calls is none %}<dd class="missing">Unavailable right now</dd>
+        {% elif calls.p50_first_audio_ms is none %}<dd class="missing">Not measured yet</dd>
+        {% else %}<dd>{{ "%.2f"|format(calls.p50_first_audio_ms / 1000) }} s</dd>{% endif %}
+      </div>
+      <div>
+        <dt>Merged changes</dt>
+        {% if changes is none %}<dd class="missing">Unavailable right now</dd>
+        {% else %}<dd>{{ changes.merged|length }}</dd>{% endif %}
+      </div>
+      <div>
+        <dt>Cole's nudges</dt>
+        {% if changes is none %}<dd class="missing">Unavailable right now</dd>
+        {% else %}<dd>{{ changes.nudges }}</dd>{% endif %}
+      </div>
+    </dl>
+    <p class="muted">Time to first words runs from joining the call to Juno's first audio. AI agents build and run this hotline, and a nudge is a time Cole Medin stepped in to steer them.</p>
+    <p class="muted">Updated {{ day(now) }}, {{ now.strftime("%H:%M") }} UTC</p>
+  </section>
+
+  <section>
+    <h2>Changelog</h2>
+    {% if changes is none %}
+    <p>The changelog comes from GitHub, which can't be reached right now.</p>
+    {% elif not changes.merged %}
+    <p>No changes have been merged yet.</p>
+    {% else %}
+    <ul class="changelog">
+      {% for change in changes.merged[:changelog_length] %}
+      <li>
+        <span class="muted">{{ day(change.merged_at) }}</span>
+        <h3><a href="https://github.com/{{ repo }}/pull/{{ change.number }}">{{ change.title }}</a></h3>
+        {% if change.why %}<p>{{ change.why }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <p><a href="https://github.com/{{ repo }}/pulls?q=is%3Apr+is%3Amerged+base%3Amain">All merged changes on GitHub</a></p>
+  </section>
+</main>
+<script>navigator.sendBeacon("/visit")</script>
+</body>
+</html>

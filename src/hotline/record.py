@@ -1,15 +1,19 @@
 """Reads and writes the shared record. schema.sql says what is in it."""
 
+from __future__ import annotations
+
 import os
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 
-from hotline import allowance
-from hotline.callers import Caller
+if TYPE_CHECKING:
+    # Only for its type: callers needs LiveKit, which the site does not install.
+    from hotline.callers import Caller
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -61,6 +65,9 @@ def start_call(call: Call, max_seconds: int) -> float:
     So the row reserves the time this call may take, and calls that start together can't
     be given the same time twice.
     """
+    # Imported here because it needs LiveKit too, through callers.
+    from hotline import allowance
+
     bucket = allowance.bucket(call.caller)
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
@@ -109,6 +116,14 @@ def _write(conn: psycopg.Connection, call: Call) -> None:
     )
 
 
+def save_event(kind: str) -> None:
+    """Write that a visitor did something on the site. schema.sql lists the kinds."""
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        conn.execute("insert into funnel_events (kind) values (%s)", (kind,))
+
+
 def read_metrics(since: datetime) -> dict:
     with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
         return conn.execute("select hotline_metrics(%s)", (since,)).fetchone()[0]
