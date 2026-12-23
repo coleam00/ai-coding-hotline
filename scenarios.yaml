@@ -196,6 +196,22 @@ scenarios:
     tags:
       feature: daily-limit
 
+  - id: SCN_pT6sWk9HfR2m
+    label: Says a file path so it can be typed
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
+      letters and a space in "git hub" don't matter, and calling it a workflows folder
+      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
+      place of "dot github", leaves out the dot or "workflows", puts anything before the
+      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
+      ".github/workflows", or never names the folder.
+    tags:
+      feature: spoken-paths
+
   # A scenario's userdata sets a simulated call's free time and the one code that works.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
   - id: SCN_p4WmC7zKxE2h
