@@ -9,16 +9,18 @@ from decimal import Decimal
 
 import pytest
 
-from hotline import metrics, record
+from hotline import allowance, metrics, record
 from hotline.callers import Caller
 
 START = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 ANN = Caller("phone:ann", "phone", "phone")
 BOB = Caller("phone:bob", "phone", "phone")
+WEB = Caller("browser:web", "browser", "browser")
 
 EMPTY = {
     "calls": 0,
     "distinct_callers": 0,
+    "browser_callers": 0,
     "repeat_callers": 0,
     "repeat_rate": 0,
     "talk_page_starts": 0,
@@ -64,6 +66,22 @@ def test_repeat_callers_and_latency(db) -> None:
         "repeat_rate": 0.5,
         "p50_first_audio_ms": 1500,
         "p95_first_audio_ms": 1950,
+    }
+
+
+def test_two_calls_from_one_browser_are_one_repeat_browser_caller(db) -> None:
+    for caller in (WEB, WEB, ANN):
+        record.save_call(record.Call(caller, START))
+    record.save_call(
+        record.Call(Caller("browser:old", "browser", "browser"), START - timedelta(1))
+    )
+
+    assert record.read_metrics(START) == EMPTY | {
+        "calls": 3,
+        "distinct_callers": 2,
+        "browser_callers": 1,
+        "repeat_callers": 1,
+        "repeat_rate": 0.5,
     }
 
 
@@ -122,8 +140,9 @@ def test_a_record_that_cannot_be_read_is_an_error_not_zeros(
 
 def test_the_site_can_import_the_package_without_livekit() -> None:
     code = (
-        "import sys, hotline.record, hotline.changes, hotline.allowance, "
-        "hotline.purchases, hotline.checkout; sys.exit('livekit' in sys.modules)"
+        "import sys, hotline.record, hotline.changes, hotline.callers, "
+        "hotline.allowance, hotline.purchases, hotline.checkout; "
+        "sys.exit('livekit' in sys.modules)"
     )
     src = record.SCHEMA.parents[1]
 
@@ -177,6 +196,53 @@ def test_withheld_callers_share_one_allowance(db) -> None:
 
     third = record.Call(Caller("withheld:three", "withheld", "phone"), START)
     assert record.start_call(third, 600) == 8 * 60
+
+
+def browser_starts(db) -> int:
+    return db.execute("select count(*) from browser_starts").fetchone()[0]
+
+
+def test_all_networks_together_have_a_limit(db) -> None:
+    db.execute(
+        "insert into browser_starts (network, started_at)"
+        " select 'network ' || n, %s from generate_series(2, %s) n",
+        (START, allowance.BROWSER_DAILY_STARTS),
+    )
+    assert record.start_browser_call("the last", START) is None
+
+    assert record.start_browser_call("one more", START) == "everyone"
+    assert browser_starts(db) == allowance.BROWSER_DAILY_STARTS
+
+
+def test_a_new_eastern_day_starts_the_count_again_and_forgets_the_last(db) -> None:
+    midnight = datetime(2026, 12, 22, 5, tzinfo=timezone.utc)
+    before = midnight - timedelta(seconds=1)
+    for _ in range(allowance.NETWORK_DAILY_STARTS):
+        record.start_browser_call("home", before)
+    assert record.start_browser_call("home", before) == "network"
+
+    assert record.start_browser_call("home", midnight) is None
+    assert browser_starts(db) == 1
+
+
+def test_starts_at_the_same_moment_cannot_pass_the_limit(db, monkeypatch) -> None:
+    decide = allowance.reached_start_limit
+
+    def slow_decide(*starts):
+        time.sleep(0.05)  # Long enough for an unlocked check to read the same count.
+        return decide(*starts)
+
+    monkeypatch.setattr(allowance, "reached_start_limit", slow_decide)
+    count = allowance.NETWORK_DAILY_STARTS + 5
+    with ThreadPoolExecutor(count) as threads:
+        limits = list(
+            threads.map(
+                lambda _: record.start_browser_call("home", START), range(count)
+            )
+        )
+
+    assert limits.count(None) == allowance.NETWORK_DAILY_STARTS
+    assert browser_starts(db) == allowance.NETWORK_DAILY_STARTS
 
 
 def test_spend_is_the_last_reading_of_each_utc_day(db) -> None:

@@ -8,15 +8,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import psycopg
 
 from hotline import allowance
-
-if TYPE_CHECKING:
-    # Only for its type: callers needs LiveKit, which the site does not install.
-    from hotline.callers import Caller
+from hotline.callers import Caller
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -141,6 +137,31 @@ def write_call(conn: psycopg.Connection, call: Call) -> None:
             call.first_audio_ms,
         ),
     )
+
+
+def start_browser_call(network: str, at: datetime) -> str | None:
+    """Count a call starting in the browser, unless a limit is reached.
+
+    Returns that limit, from allowance.reached_start_limit, or None if the call may start.
+    `network` is what callers.hide_network returns, never an address.
+    """
+    today = allowance.day_start(at)
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        # Its own statement, so that the next ones see what the last holder committed.
+        conn.execute("select pg_advisory_xact_lock(hashtextextended('browser', 0))")
+        conn.execute("delete from browser_starts where started_at < %s", (today,))
+        starts = conn.execute(
+            "select count(*) filter (where network = %s), count(*) from browser_starts",
+            (network,),
+        ).fetchone()
+        limit = allowance.reached_start_limit(*starts)
+        if limit is None:
+            conn.execute(
+                "insert into browser_starts (network, started_at) values (%s, %s)",
+                (network, at),
+            )
+    return limit
 
 
 def save_event(kind: str) -> None:

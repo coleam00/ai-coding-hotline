@@ -1,17 +1,16 @@
-"""How much call time callers get, free and paid. The only place that decides it."""
+"""How much call time callers get, free and paid, and how many browser calls may start.
 
-from __future__ import annotations
+The only place that decides either.
+"""
 
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Literal
 from zoneinfo import ZoneInfo
 
-if TYPE_CHECKING:
-    # Only for its type: callers needs LiveKit, which the site does not install.
-    from hotline.callers import Caller
+from hotline.callers import Caller
 
 # MISSION.md: a maximum call length, so no one call can drain the budget. It holds for
 # paid calls too.
@@ -37,6 +36,14 @@ PACK_DAYS = 30
 # What all packs together may use a day. While Stripe is in test mode a pack costs the
 # buyer nothing and the hotline money, so this is what bounds the bill.
 PACKS_DAILY_SECONDS = 5 * 60 * 60
+
+# A visitor can get a new browser id, and with it a new allowance, by clearing the browser's
+# storage, so calls started on the site are also counted by network. Ten is room for a
+# household or a small office, and for dropped calls.
+NETWORK_DAILY_STARTS = 10
+
+# For everyone together, so that changing networks can't drain the budget either.
+BROWSER_DAILY_STARTS = 100
 
 # The hotline has a US number. Callers are told "midnight Eastern time".
 DAY_ZONE = ZoneInfo("America/New_York")
@@ -76,6 +83,17 @@ def with_pack(free: Grant, pack_seconds: float, max_seconds: int) -> Grant:
     """The grant of a call whose free time is followed by time from a pack."""
     seconds = int(min(max_seconds, free.seconds + pack_seconds))
     return Grant(seconds, free.withheld, paid=True)
+
+
+def reached_start_limit(
+    network_starts: int, all_starts: int
+) -> Literal["network", "everyone"] | None:
+    """Which limit stops one more browser call today, given those already started."""
+    if network_starts >= NETWORK_DAILY_STARTS:
+        return "network"
+    if all_starts >= BROWSER_DAILY_STARTS:
+        return "everyone"
+    return None
 
 
 def outage_grant(caller: Caller, at: datetime, max_seconds: int) -> Grant:

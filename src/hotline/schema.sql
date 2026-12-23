@@ -4,7 +4,7 @@
 -- must be too: append `alter table ... add column if not exists ...` and the like.
 --
 -- Never store a caller's words or a phone number here. A phone caller is only ever the
--- salted hash that src/hotline/callers.py makes.
+-- salted hash that src/hotline/callers.py makes, and a visitor's network only a keyed one.
 
 create table if not exists callers (
     id text primary key,
@@ -75,6 +75,16 @@ create table if not exists code_attempts (
 );
 create index if not exists code_attempts_at on code_attempts (attempted_at);
 
+-- Today's calls started on the site, to limit them. Rows from earlier days are deleted
+-- when the next call starts. `network` is a keyed hash that changes every day
+-- (hide_network in src/hotline/callers.py), and nothing links it to a call or a caller.
+create table if not exists browser_starts (
+    id bigint generated always as identity primary key,
+    network text not null,
+    started_at timestamptz not null default now()
+);
+create index if not exists browser_starts_started_at on browser_starts (started_at);
+
 -- What the hotline has cost so far, as published by hotline.publish_ledger. Each row is a
 -- cumulative reading, so never add rows together. Never store a budget or cap here.
 create table if not exists spend_snapshots (
@@ -88,6 +98,7 @@ create table if not exists spend_snapshots (
 -- What the hotline's numbers mean. The metrics command and the site both call this.
 --
 -- Only calls started, and events that occurred, at or after `since` count.
+-- browser_callers: distinct callers with one of those calls made in the browser.
 -- repeat_callers: callers with two or more of those calls. A withheld caller is
 --   distinct on every call, so never a repeat.
 -- repeat_rate: repeat_callers / distinct_callers, or 0 with no callers.
@@ -95,7 +106,7 @@ create table if not exists spend_snapshots (
 create or replace function hotline_metrics(since timestamptz) returns json
 language sql stable as $$
     with per_caller as (
-        select count(*) as calls
+        select count(*) as calls, bool_or(channel = 'browser') as by_browser
         from calls where started_at >= since
         group by caller_id
     ),
@@ -103,6 +114,7 @@ language sql stable as $$
         select
             coalesce(sum(calls), 0)::integer as calls,
             count(*) as distinct_callers,
+            count(*) filter (where by_browser) as browser_callers,
             count(*) filter (where calls >= 2) as repeat_callers
         from per_caller
     ),
@@ -122,6 +134,7 @@ language sql stable as $$
     select json_build_object(
         'calls', calls,
         'distinct_callers', distinct_callers,
+        'browser_callers', browser_callers,
         'repeat_callers', repeat_callers,
         'repeat_rate', coalesce(round(repeat_callers::numeric / nullif(distinct_callers, 0), 4), 0),
         'talk_page_starts', talk_page_starts,

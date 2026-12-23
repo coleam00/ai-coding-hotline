@@ -7,6 +7,7 @@ from livekit.agents import AgentSession, ConversationItemAddedEvent, llm, tts
 from livekit.agents.voice import io
 
 import agent
+from hotline import GOODBYE_ATTRIBUTE
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
@@ -41,6 +42,17 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     assert said == [disclosure, (agent.GREETING, {})]
 
 
+def room_showing(shown: list) -> SimpleNamespace:
+    """A room that adds each goodbye the agent sends to the talk page to `shown`."""
+
+    async def set_attributes(attributes) -> None:
+        shown.append(attributes)
+
+    return SimpleNamespace(
+        local_participant=SimpleNamespace(set_attributes=set_attributes)
+    )
+
+
 @pytest.mark.parametrize(
     ("ceiling", "grant", "goodbye"),
     [
@@ -71,8 +83,11 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
 
     monkeypatch.setattr(agent, "MAX_CALL_SECONDS", ceiling)
     session = SimpleNamespace(interrupt=lambda **kw: None, say=say)
+    shown = []
     ctx = SimpleNamespace(
-        delete_room=delete_room, shutdown=lambda **kw: events.append("shutdown")
+        room=room_showing(shown),
+        delete_room=delete_room,
+        shutdown=lambda **kw: events.append("shutdown"),
     )
     time = CallTime() if grant is None else granted(grant)
 
@@ -83,6 +98,43 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
 
     expected = ["hangup", "shutdown"]
     assert events == ([goodbye, *expected] if goodbye else expected)
+    assert shown == [{GOODBYE_ATTRIBUTE: goodbye or agent.TIME_LIMIT_MESSAGE}]
+
+
+@pytest.mark.parametrize("problem", ["fails", "hangs"])
+async def test_a_goodbye_that_cannot_be_shown_is_still_said(
+    monkeypatch, problem
+) -> None:
+    events = []
+
+    async def set_attributes(_) -> None:
+        if problem == "fails":
+            raise RuntimeError("not connected")
+        await asyncio.Event().wait()
+
+    async def played() -> None:
+        pass
+
+    async def delete_room() -> None:
+        events.append("hangup")
+
+    def say(text, **kwargs):
+        events.append(text)
+        return SimpleNamespace(wait_for_playout=played)
+
+    monkeypatch.setattr(agent, "SHOW_GOODBYE_TIMEOUT_SECONDS", 0.05)
+    ctx = SimpleNamespace(
+        room=SimpleNamespace(
+            local_participant=SimpleNamespace(set_attributes=set_attributes)
+        ),
+        delete_room=delete_room,
+        shutdown=lambda **kw: events.append("shutdown"),
+    )
+    session = SimpleNamespace(interrupt=lambda **kw: None, say=say)
+
+    await asyncio.wait_for(agent.end_call(ctx, session, "Goodbye!", "test"), 1)
+
+    assert events == ["Goodbye!", "hangup", "shutdown"]
 
 
 TAGGED_REPLY = (
@@ -221,7 +273,11 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
     async def delete_room() -> None:
         events.append("hangup")
 
-    ctx = SimpleNamespace(delete_room=delete_room, shutdown=lambda **kw: ended.set())
+    ctx = SimpleNamespace(
+        room=room_showing([]),
+        delete_room=delete_room,
+        shutdown=lambda **kw: ended.set(),
+    )
     monkeypatch.setattr(agent, "get_job_context", lambda: ctx)
 
     def heard(ev: ConversationItemAddedEvent) -> None:

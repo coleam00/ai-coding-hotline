@@ -27,6 +27,7 @@ from livekit.agents import (
 )
 from livekit.plugins import ai_coustics
 
+from hotline import AGENT_NAME, GOODBYE_ATTRIBUTE
 from hotline.allowance import (
     DAILY_SECONDS,
     MAX_CALL_SECONDS,
@@ -43,8 +44,6 @@ logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
 hide_private_details()
-
-AGENT_NAME = "ai-coding-hotline"
 
 # MISSION.md: every call opens with this exact sentence. It is spoken verbatim by
 # code, never left to the LLM, and the caller can't interrupt it.
@@ -79,6 +78,8 @@ PACK_LIMIT_MESSAGE = (
     "Your free time comes back at midnight Eastern time. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
+
+SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
 
 def goodbye(grant: Grant | None) -> tuple[str, str]:
@@ -389,6 +390,14 @@ async def end_call(
 ) -> None:
     """Say `message` over anything else being said, then hang up."""
     logger.info("ending call: %s", reason)
+    try:
+        # The talk page shows it. A phone call has nobody to read it.
+        await asyncio.wait_for(
+            ctx.room.local_participant.set_attributes({GOODBYE_ATTRIBUTE: message}),
+            timeout=SHOW_GOODBYE_TIMEOUT_SECONDS,
+        )
+    except Exception as error:
+        logger.warning("could not send the goodbye: %s", type(error).__name__)
     try:
         session.interrupt(force=True)
         goodbye = session.say(message, allow_interruptions=False)

@@ -1,13 +1,19 @@
-"""Who a caller is, without ever keeping their phone number."""
+"""Who a caller is, without ever keeping their phone number or network address."""
+
+from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import logging
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import date
+from typing import TYPE_CHECKING
 
-from livekit import rtc
+if TYPE_CHECKING:
+    from livekit import rtc
 
 # The site puts the random id it keeps in the visitor's browser (a UUID) into this
 # participant attribute of the LiveKit token.
@@ -36,6 +42,9 @@ def identify(participant: rtc.RemoteParticipant, salt: str) -> Caller | None:
 
     That last case is a test session, such as LiveKit's Agent Console.
     """
+    # Imported here because the site uses this module and doesn't install LiveKit's rtc.
+    from livekit import rtc
+
     if participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
         digits = re.sub(r"\D", "", participant.attributes.get("sip.phoneNumber", ""))
         if not 7 <= len(digits) <= 15 or digits in WITHHELD_NUMBERS:
@@ -49,6 +58,18 @@ def identify(participant: rtc.RemoteParticipant, salt: str) -> Caller | None:
     except ValueError:
         return None
     return Caller(f"browser:{browser_id}", "browser", "browser")
+
+
+def hide_network(address: str, day: date, secret: str) -> str:
+    """Return what stands in for a visitor's network on one day.
+
+    It can't be turned back into the address without the secret, and it changes daily.
+    """
+    ip = ipaddress.ip_address(address)
+    if ip.version == 6:
+        # One person holds a whole /64, and can use any address in it.
+        ip = ip.ipv4_mapped or ipaddress.ip_network((ip, 64), strict=False)
+    return hmac.new(secret.encode(), f"{day}:{ip}".encode(), hashlib.sha256).hexdigest()
 
 
 class _HidePrivateDetails(logging.Filter):
