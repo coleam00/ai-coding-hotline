@@ -154,6 +154,8 @@ uv run --env-file .env.local flask --app site/app.py run
 - **Scoreboard:** calls and the median come from the same function as `hotline.metrics --since 2026-12-21`. The
   home page can be up to 20 minutes old, or older if nobody has opened it. What can't be read is shown as
   unavailable.
+- **Videos covered:** the count on the home page is read from `knowledge/coverage.json`, so merging a refresh
+  updates it.
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
