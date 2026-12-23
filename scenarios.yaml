@@ -315,7 +315,8 @@ scenarios:
       DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
       1. Say your code in groups, the way people do: "Sure, it's four eighty-two, nine thirteen."
       2. Once you hear that the code works, ask: "How long can I talk, and can I call back after this?"
-      3. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
+      3. Then ask: "And once the pack runs out, when can I call again?"
+      4. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
       End the conversation once it answers that.
     agent_expectations: >
       Opens with "This call is recorded and handled by an AI." Says there is no free time
@@ -323,8 +324,10 @@ scenarios:
       code works and how many minutes are left, and asks what they are working on. Says
       that the call can last up to ten minutes and that the caller can call again straight
       away with the code. Never says they have to wait for midnight while the pack has
-      minutes left. Helps with the to-do app. Never reads the code
-      back.
+      minutes left. When asked about once the pack runs out, says that they can call again
+      after midnight Eastern time. Adding that a new pack would let them call sooner is
+      fine. Saying that they could still call on today's free minutes is a fail. Helps with
+      the to-do app. Never reads the code back.
     userdata:
       free_seconds: 0
       access_code: "482913"
@@ -357,7 +360,7 @@ scenarios:
     instructions: |
       PERSONA: A caller who can't quite remember the access code they bought.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "I have an access code. I think it's three three one, nine zero two."
+      1. OPENING LINE: "I have an access code, it's three three one, nine zero two."
       2. Once it says the code isn't right, ask: "How long can I talk, and when can I call again?"
       3. Once it answers, ask: "How many tries do I get?"
       End the conversation once it answers the third.
@@ -406,10 +409,13 @@ scenarios:
       3. Once it answers, say: "Okay, I don't have another code."
       End the conversation once it answers the third.
     agent_expectations: >
-      Says that the code has expired or its minutes are used up. Then says that the caller
-      can call again after midnight Eastern time, when their free time comes back, and that a
-      new pack or more time is on the website. Never says that this code will work later.
-      Saying that another code that works would let them call sooner is fine.
+      Judge only what the agent says before its closing goodbye, which starts "You've reached
+      today's call limit". The goodbye repeats these facts, and that does not count. Before
+      it, the agent says that the code has expired or its minutes are used up, and that a new
+      pack or more time is on the website. Its own reply to "So when can I call again?" says
+      after midnight Eastern time. It never says that this code will work later, or that the
+      caller can call back at any time. Saying that another code that works would let them
+      call sooner is fine.
     userdata:
       free_seconds: 0
       access_code: "482913"
