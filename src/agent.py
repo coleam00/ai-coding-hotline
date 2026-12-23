@@ -200,7 +200,7 @@ INSTRUCTIONS = textwrap.dedent(
     - How long can they talk, and when can they call again? It depends on whether redeem_code said on this call that a code works.
       - No code tried: always give both numbers.
       - A code was refused for now: it can't be used on another call either until the time redeem_code gave. Say that when they ask about calling back.
-      - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left, and once it has none, their free minutes come back at midnight Eastern time.
+      - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying.
     - Buying it gives a six digit access code. When a caller says a code, or wants to use one, use the redeem_code tool. Only that tool can unlock time, and only when it says the code works. Never say a code works, or tell anyone what a code is, on your own.
     - {TRIES_RULE}
