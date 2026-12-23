@@ -52,7 +52,7 @@ def channel(monkeypatch):
         fake.fetched.append(video_id)
         return answer(fake.captions.get(video_id, [[0.0, "hello there"]]))
 
-    def transcribe_audio(video_id: str, title: str, bills: list) -> tuple:
+    def transcribe_audio(video_id: str, title: str, bills: list, max_dollars) -> tuple:
         fake.transcribed.append(video_id)
         bills.append(fake.bill)
         lines = answer(fake.audio.get(video_id, [[0.0, "heard this"]]))
@@ -260,7 +260,7 @@ def test_refused_captions_end_as_searchable_moments(
     channel.tabs = {"videos": [entry("a")], "streams": [entry("s", duration=900)]}
     channel.captions["s"] = RequestBlocked("s")
 
-    refresh(tmp_path)
+    refresh(tmp_path, max_dollars=1)
 
     stream = video(tmp_path, "s")
     assert (stream["source"], stream["kind"]) == ("gemini", "stream")
@@ -298,7 +298,7 @@ CUT_OFF = {
 def test_a_bad_transcript_is_asked_for_again(audio, bad) -> None:
     audio.replies = [bad, spoken(0, 600)]
 
-    lines, _ = transcribe.transcribe("a", "Title", [])
+    lines, _ = transcribe.transcribe("a", "Title", [], 1)
 
     assert len(lines) == 60
     assert audio.asked == [0, 0.3]  # The same request would fail the same way.
@@ -309,10 +309,22 @@ def test_bad_transcripts_are_paid_for_and_given_up_on(audio) -> None:
     bills = []
 
     with pytest.raises(TranscriptionError):
-        transcribe.transcribe("a", "Title", bills)
+        transcribe.transcribe("a", "Title", bills, 1)
 
     assert sum(bills) == pytest.approx(0.01 * transcribe.TRIES)
     assert audio.folders and not audio.folders[0].exists()
+
+
+def test_the_spending_limit_stops_a_video_partway(audio) -> None:
+    audio.seconds = [600] * 4
+    audio.replies = [spoken(0, 600)] * 4
+    bills = []
+
+    with pytest.raises(TranscriptionError, match="spending limit"):
+        transcribe.transcribe("a", "Title", bills, max_dollars=0.02)
+
+    assert len(audio.asked) == 2
+    assert sum(bills) == pytest.approx(0.02)
 
 
 def test_audio_is_split_without_a_sliver_at_the_end(tmp_path, monkeypatch) -> None:
@@ -332,7 +344,7 @@ def test_audio_is_split_without_a_sliver_at_the_end(tmp_path, monkeypatch) -> No
 def test_a_silence_heard_every_time_is_real(audio) -> None:
     audio.replies = [spoken(300, 600)] * transcribe.TRIES
 
-    lines, _ = transcribe.transcribe("a", "Title", [])
+    lines, _ = transcribe.transcribe("a", "Title", [], 1)
 
     assert lines[0][0] == 300.0
 
@@ -341,7 +353,7 @@ def test_a_refused_key_is_not_tried_again(audio) -> None:
     audio.replies = [HTTPError(response=SimpleNamespace(status_code=401))]
 
     with pytest.raises(HTTPError):
-        transcribe.transcribe("a", "Title", [])
+        transcribe.transcribe("a", "Title", [], 1)
 
     assert len(audio.asked) == 1
 

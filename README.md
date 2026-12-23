@@ -12,12 +12,13 @@ Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on
 
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
 covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
-can't send or show links. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end
-after 10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds
-time to it, sold in Stripe's test mode once its keys are set. The agent records its calls once the
-[call record](#the-call-record) is set up. [The site](#the-site) says how to call, takes calls
-[in the browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows a scoreboard, a
-changelog and [the ledger](#the-ledger).
+can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
+lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
+[daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
+its keys are set. The agent records its calls once the [call record](#the-call-record) is set up.
+[The site](#the-site) says how to call, takes calls [in the browser](#calls-in-the-browser) once it is set up for
+them, sells the pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and
+[the ledger](#the-ledger).
 
 ## Work on it
 
@@ -39,9 +40,10 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions
 - `scenarios.yaml`: the simulated calls every change must pass
 - `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
-- `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, the
-  numbers read from it, the command that publishes the ledger's figures, and the changes and nudges read from
-  GitHub
+- `scenarios-regression.yaml`: older simulated calls, not run on every change
+- `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, which
+  videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, and the
+  changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -61,12 +63,16 @@ uv run src/videos.py           # check the index and model, and time the search
   asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node
   and `OPENROUTER_API_KEY`.
 - Transcribing goes through OpenRouter and **costs about $0.09 per hour of video**. A run spends up to
-  about $0.20: enough for two hours of new videos, and too little for any of the long ones still missing. To pay
-  for those, raise `--max-dollars`. The shortest videos go first, and one that would pass the limit is left out
-  and listed as missing.
+  about $0.20: enough for two hours of new videos. A longer live stream needs a higher `--max-dollars`. The
+  shortest videos go first, and one that would pass the limit is left out and listed as missing. If the bills
+  reach the limit partway through a video, it stops there and that video is listed as missing too. Requests
+  already sent, up to 8, can still be billed.
 - Each video in `knowledge/videos/` says its `source`: `captions`, `gemini` (transcribed through OpenRouter) or
   `whisper` (transcribed on our own machine, no longer done). `knowledge/coverage.json` counts them, and says
   how many videos are eligible, how many are indexed, and why any are missing.
+- When someone other than Cole speaks in a video, add `speakers` to its file by hand: a list of who speaks from
+  which second, as in `OcTMwjqje5Q.json`. Without it Juno credits everything to Cole. A refresh keeps it. Older
+  streams with guests don't have it yet.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
   normal machine: YouTube often blocks cloud addresses outright.
 - Callers hear new videos only once the refreshed `knowledge/` is merged and deployed. The image build
@@ -186,9 +192,9 @@ the same: only Cole switches Stripe to live, and that needs a change to the code
 
 ## The site
 
-The home page, [`/talk`](#calls-in-the-browser), [`/ledger`](#the-ledger), `/pricing` and `/bought` are rendered
-by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel project's Root Directory
-at the top of the repo: the site imports `src/hotline/`.
+The home page, [`/talk`](#calls-in-the-browser), [`/videos`](#recent-videos), [`/ledger`](#the-ledger), `/pricing`
+and `/bought` are rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
+project's Root Directory at the top of the repo: the site imports `src/hotline/`.
 
 ```console
 uv run --env-file .env.local flask --app site/app.py run
@@ -208,6 +214,20 @@ uv run --env-file .env.local flask --app site/app.py run
   `checkout`. Previews and local runs add none.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+
+## Recent videos
+
+`/videos` lists the last 30 different moments that Juno answered from, each with the video's title and a link that
+opens it there.
+
+- **What counts:** a reply the caller heard that gives a video's title and moment, matched to a passage the search
+  returned. [`src/hotline/sources.py`](src/hotline/sources.py) decides. A reply that leaves out the title or the
+  moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing is
+  listed, so not every video Juno names is here.
+- **What it never shows:** when a video was used, or which ones came from one call. That could point to a caller,
+  so the list is in order of title.
+- **When it updates:** within about a minute, once the call's row is saved. It stays empty until the agent is
+  deployed with the [call record](#the-call-record) set up. Simulations and local runs add nothing.
 
 ## Calls in the browser
 
