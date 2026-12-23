@@ -136,30 +136,68 @@ def test_nothing_else_in_the_record_reaches_the_page(db, github, client) -> None
         assert private not in page
 
 
-def test_a_visit_is_recorded_without_personal_data(db, client, monkeypatch) -> None:
+VIEWS = pytest.mark.parametrize(
+    ("path", "kind"), [("/visit", "visit"), ("/talk/view", "talk_page_view")]
+)
+
+
+@VIEWS
+def test_a_view_is_recorded_without_personal_data(
+    db, client, monkeypatch, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "production")
 
-    response = client.post("/visit", headers={"User-Agent": "someone's phone"})
+    response = client.post(path, headers={"User-Agent": "someone's phone"})
 
     assert response.status_code == 204
     assert "Set-Cookie" not in response.headers
     rows = db.execute("select kind, session_id from funnel_events").fetchall()
-    assert rows == [("visit", None)]
+    assert rows == [(kind, None)]
 
 
-def test_a_visit_to_a_preview_does_not_count(db, client, monkeypatch) -> None:
+@VIEWS
+def test_a_view_of_a_preview_does_not_count(
+    db, client, monkeypatch, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "preview")
 
-    assert client.post("/visit").status_code == 204
+    assert client.post(path).status_code == 204
     assert db.execute("select count(*) from funnel_events").fetchone() == (0,)
 
 
-def test_a_visit_is_fine_without_the_record(client, monkeypatch, caplog) -> None:
+@VIEWS
+def test_a_view_is_fine_without_the_record(
+    client, monkeypatch, caplog, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", NO_DATABASE)
 
-    assert client.post("/visit").status_code == 204
+    assert client.post(path).status_code == 204
     assert "hunter2" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("page", "path"),
+    [("/", "/visit"), ("/talk", "/talk/view"), ("/pricing", "/paywall-view")],
+)
+def test_a_page_sends_one_view_unless_the_browser_is_automated(
+    db, github, client, page, path
+) -> None:
+    text = client.get(page).text
+
+    assert text.count("sendBeacon") == 1
+    assert f'if (!navigator.webdriver) navigator.sendBeacon("{path}")' in text
+
+
+@pytest.mark.parametrize("page", ["/videos", "/ledger"])
+def test_other_pages_send_no_view(db, client, page) -> None:
+    assert "sendBeacon" not in client.get(page).text
+
+
+def test_a_slow_call_library_does_not_hold_up_the_view(client) -> None:
+    page = client.get("/talk").text
+
+    assert page.index("sendBeacon") < page.index("https://cdn.jsdelivr.net")
 
 
 KEY = "test-key"

@@ -186,6 +186,12 @@ def talk():
     }
 
 
+@app.post("/talk/view")
+def talk_page_view():
+    record_event("talk_page_view")
+    return "", 204
+
+
 @app.post("/talk/start")
 def start_talking():
     """Let a visitor's browser join one new call. Never log who they are or the token."""

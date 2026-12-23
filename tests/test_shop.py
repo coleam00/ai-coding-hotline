@@ -157,6 +157,7 @@ def test_a_checkout_that_cannot_start_says_so(client, stripe, caplog, problem) -
 
     assert response.status_code == 502
     assert "Please try again in a minute" in response.text
+    assert "sendBeacon" not in response.text  # It isn't another paywall view.
     assert "sk_test_1" not in caplog.text
 
 
