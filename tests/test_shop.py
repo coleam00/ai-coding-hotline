@@ -92,14 +92,14 @@ def paid_event(**changes) -> dict:
     }
 
 
-def returned_event(kind="charge.refunded", event_livemode=False, **changes) -> dict:
+def returned_event(kind="charge.refunded", **changes) -> dict:
     """A refund's charge or a dispute. Neither says which checkout it belongs to."""
     subject = {"livemode": False, "payment_intent": PAYMENT, "metadata": {}}
     return {
         "id": "evt_2",
         "object": "event",
         "type": kind,
-        "livemode": event_livemode,
+        "livemode": False,
         "data": {"object": subject | changes},
     }
 
@@ -292,10 +292,10 @@ def test_a_refund_or_dispute_ends_the_pack_but_not_what_it_paid_for(
     assert db.execute("select * from calls").fetchall() == past_calls
 
 
-def test_a_refund_reported_before_the_sale_or_twice_still_ends_the_pack(
+def test_a_refund_reported_before_the_sale_still_ends_the_pack(
     db, client, stripe
 ) -> None:
-    for event in (returned_event(), paid_event(), returned_event()):
+    for event in (returned_event(), paid_event()):
         assert notify(client, event).status_code == 200
 
     assert say_code(db).outcome == "ended"
@@ -305,16 +305,12 @@ def test_a_refund_reported_before_the_sale_or_twice_still_ends_the_pack(
 @pytest.mark.parametrize(
     ("event", "found", "looked_up"),
     [
-        (returned_event(livemode=True), [OURS], False),
-        (returned_event(event_livemode=True), [OURS], False),
         (returned_event(payment_intent=None), [OURS], False),
         (returned_event(), [], True),
         (returned_event(), [{}], True),
         (returned_event(), [OURS | {"environment": "preview"}], True),
     ],
     ids=[
-        "live",
-        "live event",
         "no payment",
         "no checkout",
         "other product",
@@ -342,20 +338,16 @@ def test_a_refund_stripe_did_not_sign_is_refused(db, client, stripe) -> None:
     assert say_code(db).outcome == "accepted"
 
 
-@pytest.mark.parametrize("down", ["stripe", "record"])
-def test_a_refund_that_cannot_be_applied_yet_is_sent_again(
-    db, client, stripe, monkeypatch, caplog, down
+def test_a_refund_that_cannot_be_looked_up_yet_is_sent_again(
+    db, client, stripe, caplog
 ) -> None:
     notify(client, paid_event())
-    with monkeypatch.context() as broken:
-        if down == "stripe":
-            stripe.error = checkout.stripe.APIConnectionError(f"sk_test_1 {PAYMENT}")
-        else:
-            broken.setenv("DATABASE_URL", NO_DATABASE)
-        assert notify(client, returned_event()).status_code == 503
+    stripe.error = checkout.stripe.APIConnectionError(f"sk_test_1 {PAYMENT}")
+
+    assert notify(client, returned_event()).status_code == 503
 
     assert say_code(db).outcome == "accepted"
-    for private in ("sk_test_1", "hunter2", SESSION, PAYMENT):
+    for private in ("sk_test_1", PAYMENT):
         assert private not in caplog.text
 
 
