@@ -1,6 +1,9 @@
 import json
 import subprocess
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -121,3 +124,52 @@ def test_the_site_can_import_the_package_without_livekit() -> None:
     src = record.SCHEMA.parents[1]
 
     assert subprocess.run([sys.executable, "-c", code], cwd=src).returncode == 0
+
+
+def save_past_call(caller, started_at, minutes) -> None:
+    ended_at = None if minutes is None else started_at + timedelta(minutes=minutes)
+    record.save_call(record.Call(caller, started_at, ended_at=ended_at))
+
+
+def test_time_used_today_is_this_callers_calls_since_midnight(db) -> None:
+    midnight = datetime(2026, 12, 21, 5, tzinfo=timezone.utc)  # Eastern
+    save_past_call(ANN, midnight - timedelta(seconds=1), 9)
+    save_past_call(BOB, midnight, 8)
+    save_past_call(ANN, midnight, 2)
+    save_past_call(ANN, midnight + timedelta(hours=1), 3)
+    assert record.start_call(record.Call(ANN, START), 600) == 5 * 60
+
+    # That call is still open, so it holds the ten minutes it may take.
+    assert record.start_call(record.Call(ANN, START), 600) == 15 * 60
+
+
+def test_a_call_waits_for_the_one_checked_before_it(db, monkeypatch) -> None:
+    """The first check is held between reading and writing while the second starts."""
+    write = record._write
+    reading = threading.Event()
+    second_started = threading.Event()
+
+    def slow_write(conn, call) -> None:
+        if not reading.is_set():
+            reading.set()
+            second_started.wait(5)
+            time.sleep(0.3)  # Long enough for an unlocked second check to finish.
+        write(conn, call)
+
+    monkeypatch.setattr(record, "_write", slow_write)
+    with ThreadPoolExecutor() as threads:
+        first = threads.submit(record.start_call, record.Call(ANN, START), 600)
+        reading.wait(5)
+        second = threads.submit(record.start_call, record.Call(ANN, START), 600)
+        second_started.set()
+
+    assert (first.result(), second.result()) == (0, 600)
+
+
+def test_withheld_callers_share_one_allowance(db) -> None:
+    for name in ("one", "two"):
+        save_past_call(Caller(f"withheld:{name}", "withheld", "phone"), START, 4)
+    save_past_call(ANN, START, 5)
+
+    third = record.Call(Caller("withheld:three", "withheld", "phone"), START)
+    assert record.start_call(third, 600) == 8 * 60

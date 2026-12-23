@@ -54,28 +54,66 @@ def save_call(call: Call) -> None:
     """
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
-        conn.execute(
-            "insert into callers (id, kind) values (%s, %s) on conflict do nothing",
-            (call.caller.id, call.caller.kind),
-        )
-        conn.execute(
+        _write(conn, call)
+
+
+def start_call(call: Call, max_seconds: int) -> float:
+    """Write a call that is starting, and return the seconds already used that day.
+
+    Those are the seconds used from the allowance this caller draws on, without this
+    call. A call with no saved end, whether still open or crashed, counts as max_seconds.
+    So the row reserves the time this call may take, and calls that start together can't
+    be given the same time twice.
+    """
+    # Imported here because it needs LiveKit too, through callers.
+    from hotline import allowance
+
+    bucket = allowance.bucket(call.caller)
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        # Its own statement, so that the next one sees what the last holder committed.
+        conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (bucket,))
+        used = conn.execute(
+            # `least` ignores nulls, which is what makes an open call count in full.
+            # The `case` is allowance.bucket for stored callers.
             """
-            insert into calls
-                (id, caller_id, channel, started_at, ended_at, first_audio_ms)
-            values (%s, %s, %s, %s, %s, %s)
-            on conflict (id) do update set
-                ended_at = coalesce(excluded.ended_at, calls.ended_at),
-                first_audio_ms = coalesce(excluded.first_audio_ms, calls.first_audio_ms)
+            select coalesce(sum(greatest(0, least(
+                %s, extract(epoch from ended_at - started_at)
+            ))), 0)
+            from calls join callers on callers.id = caller_id
+            where started_at >= %s
+                and calls.id <> %s
+                and case when kind = 'withheld' then 'withheld' else callers.id end = %s
             """,
-            (
-                call.id,
-                call.caller.id,
-                call.caller.channel,
-                call.started_at,
-                call.ended_at,
-                call.first_audio_ms,
-            ),
-        )
+            (max_seconds, allowance.day_start(call.started_at), call.id, bucket),
+        ).fetchone()[0]
+        _write(conn, call)
+    return float(used)
+
+
+def _write(conn: psycopg.Connection, call: Call) -> None:
+    conn.execute(
+        "insert into callers (id, kind) values (%s, %s) on conflict do nothing",
+        (call.caller.id, call.caller.kind),
+    )
+    conn.execute(
+        """
+        insert into calls
+            (id, caller_id, channel, started_at, ended_at, first_audio_ms)
+        values (%s, %s, %s, %s, %s, %s)
+        on conflict (id) do update set
+            ended_at = coalesce(excluded.ended_at, calls.ended_at),
+            first_audio_ms = coalesce(excluded.first_audio_ms, calls.first_audio_ms)
+        """,
+        (
+            call.id,
+            call.caller.id,
+            call.caller.channel,
+            call.started_at,
+            call.ended_at,
+            call.first_audio_ms,
+        ),
+    )
 
 
 def save_event(kind: str) -> None:

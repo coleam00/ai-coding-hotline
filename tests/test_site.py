@@ -1,13 +1,14 @@
 import re
 from datetime import timedelta
+from types import SimpleNamespace
 
 import app as site
 import pytest
 
 from hotline import record
-from hotline.callers import Caller
 
-ANN = Caller("phone:ann-hash", "phone", "phone")
+# Not a Caller, which needs LiveKit: these tests also run with only what the site installs.
+ANN = SimpleNamespace(id="phone:ann-hash", kind="phone", channel="phone")
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
 
 
