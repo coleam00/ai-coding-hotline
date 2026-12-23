@@ -28,7 +28,7 @@ def db(postgres, monkeypatch):
     with psycopg.connect(postgres, autocommit=True) as conn:
         conn.execute(
             "truncate callers, calls, answer_sources, funnel_events, purchases, "
-            "code_attempts"
+            "code_attempts, spend_snapshots"
         )
         yield conn
 
