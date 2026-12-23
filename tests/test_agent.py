@@ -77,39 +77,17 @@ def videos_returning(**changes) -> SimpleNamespace:
     )
 
 
-@pytest.fixture
-def turn(monkeypatch):
-    """Where in a turn a tool call happens, and what the caller hears during it."""
-    said = []
-    session = SimpleNamespace(say=lambda text, **kw: said.append(text))
-    monkeypatch.setattr(agent.Juno, "session", session)
-    return SimpleNamespace(speech_handle=SimpleNamespace(num_steps=1), said=said)
-
-
-@pytest.mark.asyncio
-async def test_tools_return_the_video_and_the_moment(turn) -> None:
+async def test_tools_return_the_video_and_the_moment() -> None:
     juno = agent.Juno(videos_returning())
 
-    for call in (juno.search_videos(turn, "tests"), juno.read_transcript("abc", 725)):
+    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
 
 
-@pytest.mark.asyncio
-async def test_only_the_first_search_of_a_turn_is_announced(turn) -> None:
-    juno = agent.Juno(videos_returning())
-
-    await juno.search_videos(turn, "tests")
-    turn.speech_handle.num_steps = 2
-    await juno.search_videos(turn, "tests")
-
-    assert turn.said == [agent.LOOKING]
-
-
-@pytest.mark.asyncio
-async def test_tools_say_so_when_the_videos_are_unavailable(turn) -> None:
+async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
     juno = agent.Juno(None)
 
-    for call in (juno.search_videos(turn, "tests"), juno.read_transcript("abc", 0)):
+    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 0)):
         with pytest.raises(ToolError, match="can't look that up"):
             await call
 
@@ -249,12 +227,32 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
         ]
 
     assert history == [[CLEAN_REPLY]] * 2
-    assert [ev.item.content for result in results for ev in result.events] == [
-        [CLEAN_REPLY]
-    ] * 2
+    replies = [
+        ev.item for result in results for ev in result.events if ev.type == "message"
+    ]
+    assert [reply.content for reply in replies] == [[CLEAN_REPLY]] * 2
     assert sent_to_console == [[CLEAN_REPLY]] * 2
     assert [text.strip() for text in spoken] == [TAGGED_REPLY] * 2
     assert model.seen == [[], [TAGGED_REPLY]]
+
+
+async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
+    monkeypatch,
+) -> None:
+    # This model never calls a tool, so any search here comes from the code.
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
+    asked = ["Can Claude Code edit videos?", "What is Jev?", "Why aren't we faster?"]
+
+    async with AgentSession() as session:
+        await session.start(agent.Juno(videos_returning()))
+        for words in asked:
+            result = await session.run(user_input=words)
+
+            result.expect.next_event().is_function_call(
+                name="search_videos", arguments={"query": words}
+            )
+            result.expect.next_event().is_function_call_output(is_error=False)
+            result.expect.next_event().is_message(role="assistant")
 
 
 @pytest.mark.parametrize(

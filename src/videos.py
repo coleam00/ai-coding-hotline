@@ -26,7 +26,6 @@ EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages"
 
 HITS = 5
 HITS_PER_VIDEO = 2
-LATEST_VIDEOS = 5
 READ_SECONDS = 4 * 60
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own.
@@ -149,16 +148,13 @@ class Videos:
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most two from any video. With `video_id`, the best ones
-        in that video. With `latest`, the best one in each of the newest videos, newest
-        first."""
+        in that video. With `latest`, the best ones in the newest video."""
         vector = embed_query(query)
+        if latest:
+            video_id = next(reversed(self._videos))
         if video_id:
             best = self._rank(query, vector, *self._rows_of(video_id))
             return [self._hit(row) for row in best[:HITS]]
-        if latest:
-            newest = list(self._rows.values())[-LATEST_VIDEOS:]
-            best = [self._rank(query, vector, *rows)[0] for rows in reversed(newest)]
-            return [self._hit(row) for row in best]
 
         hits, per_video = [], {}
         for row in self._rank(query, vector, 0, len(self._passages)):

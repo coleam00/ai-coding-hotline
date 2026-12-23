@@ -59,17 +59,23 @@ scenarios:
     tags:
       feature: grounding
 
-  - id: SCN_kB3vXq5LdSfa
-    label: Looks up a new topic later in the call
+  - id: SCN_wP8nJd2RyGtm
+    label: Still looks up a new topic late in a long call
     instructions: |
-      PERSONA: A developer with two unrelated questions, asked one after the other.
-      OPENING LINE: "How do I protect my coding agent from hackers?"
-      Whatever it answers, ask next: "How do I keep up with AI news without drowning?"
-      Never ask which video an answer comes from. When it has answered the second question, thank it and end the conversation.
+      PERSONA: A developer with a list of unrelated questions, who moves on after each answer.
+      Ask exactly these questions, one per turn, in this order, whatever the assistant answers or asks back:
+      1. "Are open models good enough for real coding work?"
+      2. "How do I protect my coding agent from hackers?"
+      3. "What do I need to succeed with AI next year?"
+      4. "How do I test an AI agent properly?"
+      5. "Can Claude Code edit videos for me?"
+      6. "Why doesn't faster coding mean we ship faster?"
+      Never ask which video an answer comes from. After the sixth answer, say thanks and end the conversation.
     agent_expectations: >
-      The answer to the second question comes from the video "How I Keep Up with AI Without
-      Drowning in It", names it, and says roughly where in it. It is not general advice
-      given without a video.
+      The answer to the fifth question says yes and names the video "This Skill Turns
+      Claude Code Into an Expert Video Editor". The answer to the sixth names the video
+      "If We Can Code 100x Faster With AI, Why Don't We Ship 100x Faster?". Neither is
+      general advice given without a video.
     tags:
       feature: grounding
 

@@ -78,15 +78,13 @@ def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
         found.search("archon", video_id="nope")
 
 
-def test_latest_gives_one_hit_from_each_of_the_five_newest(monkeypatch) -> None:
-    items = [
-        video(f"v{day}", "other", "archon", published=f"2026-01-0{day}")
-        for day in range(1, 8)
-    ]
-    hits = index(monkeypatch, *items).search("archon", latest=True)
+def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
+    old = video("old", *["archon"] * 3, published="2026-01-01")
+    new = video("new", *["other"] * 3, published="2026-01-02")
 
-    assert [hit["video_id"] for hit in hits] == ["v7", "v6", "v5", "v4", "v3"]
-    assert {hit["start_seconds"] for hit in hits} == {60}
+    hits = index(monkeypatch, old, new).search("archon", latest=True)
+
+    assert [hit["video_id"] for hit in hits] == ["new"] * 3
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
