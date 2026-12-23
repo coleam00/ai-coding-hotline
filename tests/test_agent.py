@@ -169,15 +169,18 @@ async def test_only_expression_tags_in_replies_are_removed(
     assert message.content == [stored]
 
 
-async def test_calls_clean_replies_from_the_moment_the_session_starts(
+async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
     monkeypatch,
 ) -> None:
     for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"):
         monkeypatch.setenv(name, "test" * 8)
     stored = []
+    recorded = []
+    recorded_at_start = []
 
     class Session(AgentSession):
         async def start(self, **kwargs) -> None:
+            recorded_at_start.extend(recorded)
             # start() is where the SDK adds its console handler, so replies must
             # already be cleaned by then.
             reply = llm.ChatMessage(role="assistant", content=[TAGGED_REPLY])
@@ -188,9 +191,11 @@ async def test_calls_clean_replies_from_the_moment_the_session_starts(
         pass
 
     monkeypatch.setattr(agent, "AgentSession", Session)
+    monkeypatch.setattr(agent, "record_call", lambda ctx, _: recorded.append(ctx))
     on_shutdown = []
     ctx = SimpleNamespace(
         room=SimpleNamespace(name="test"),
+        job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")),
         add_shutdown_callback=on_shutdown.append,
         connect=connect,
     )
@@ -200,3 +205,4 @@ async def test_calls_clean_replies_from_the_moment_the_session_starts(
         await callback()
 
     assert stored == [[CLEAN_REPLY]]
+    assert recorded_at_start == [ctx]
