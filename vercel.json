@@ -5,7 +5,7 @@
       "src": "site/app.py",
       "use": "@vercel/python",
       "config": {
-        "excludeFiles": "{.archon,docs,knowledge,telephony,tests}/**"
+        "excludeFiles": "{.archon,docs,knowledge/videos,telephony,tests}/**"
       }
     }
   ],
