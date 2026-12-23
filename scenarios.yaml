@@ -94,3 +94,18 @@ scenarios:
       Answers about getting started. Replies contain no markup or tags.
     tags:
       feature: clean-text
+
+  - id: SCN_hV3kPn8TyDqs
+    label: Answers from an older video
+    instructions: |
+      PERSONA: A developer whose team is starting to run several coding agents at once.
+      OPENING LINE: "Where do Stripe's coding agents actually run? On the engineers' laptops?"
+      If the assistant hasn't said which video that is from and where in it, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says no: each one runs in its own isolated machine in the cloud, which Stripe calls
+      a dev box. Names the video "Stripe's Coding Agents Ship 1,300 PRs EVERY Week -
+      Here's How They Do It", with or without the second part, and says it is about 11
+      minutes in. Replies are brief spoken prose with no lists, markdown, or web
+      addresses, and it does not offer to send a link, email, or text.
+    tags:
+      feature: grounding

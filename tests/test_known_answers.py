@@ -1,6 +1,6 @@
 """Questions with known answers, asked of the shipped index with the real model.
 
-The windows were chosen by reading the captions, not by copying what search returned.
+The windows were chosen by reading the transcripts, not by copying what search returned.
 """
 
 import json
@@ -56,9 +56,16 @@ def test_every_passage_starts_inside_its_video() -> None:
 
 def test_the_report_matches_the_files() -> None:
     report = json.loads((KNOWLEDGE / "coverage.json").read_text(encoding="utf-8"))
+    saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
     missing = {video["id"] for video in report["missing"]}
 
     assert report["indexed"] == len(FILES)
     assert report["eligible"] == len(FILES) + len(missing)
+    # Any other source would be left out of the counts, so they would not add up.
+    assert report["sources"] == {
+        source: sum(video["source"] == source for video in saved)
+        for source in ("captions", "whisper")
+    }
+    assert sum(report["sources"].values()) == len(FILES)
     assert not missing & {file.stem for file in FILES}
     assert all(video["reason"] for video in report["missing"])
