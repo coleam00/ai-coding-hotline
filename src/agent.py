@@ -89,7 +89,8 @@ INSTRUCTIONS = textwrap.dedent(
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - Say a file path whole, such as "dot github slash workflows".
-    - Describe code in words instead of reading it out symbol by symbol.
+    - When you give a command, say all of it, so the caller can type it: each flag with its dashes and letter, and what the command acts on, such as "git show dash dash stat head tilde two". Give the one that keeps the caller's work, unless they ask to lose it. Before a command that deletes work, say what it deletes.
+    - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers and web addresses the way a person would say them.
 
     # Limits

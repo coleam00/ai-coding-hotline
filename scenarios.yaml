@@ -211,3 +211,45 @@ scenarios:
       ".github/workflows", or never names the folder.
     tags:
       feature: spoken-paths
+
+  - id: SCN_gU2nVx7QcJ4d
+    label: Says the git undo command so it can be typed
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "What's the git command to undo the last commit?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Gives a whole command that undoes the last commit, in spoken words: git reset with
+      its target, head tilde one (or head tilde, or head caret), or git revert head. Saying
+      the flag in words, such as "the soft flag", is fine. It is a fail if the target is
+      missing or wrong, such as "head", "head one" or "head dash one", or if it offers the
+      hard flag without saying that it deletes uncommitted work.
+    tags:
+      feature: spoken-commands
+
+  - id: SCN_vE5mKs8RyB3w
+    label: Says the virtual environment command so it can be typed
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "What's the Python command to create a virtual environment?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says python, then dash m, then venv, then a folder name or that one goes there. "Minus
+      m" or "the m flag" is fine, and so is venv spelled out. It is a fail if the m flag is
+      missing, such as "python venv", "python dash venv" or "python minus v e n v".
+    tags:
+      feature: spoken-commands
+
+  - id: SCN_pI9fLh6TzN2q
+    label: Says an install command with its flag so it can be typed
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "How do I upgrade Ruff with pip?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says pip install, then the upgrade flag, then ruff. The flag is said as "dash dash
+      upgrade", "double dash upgrade" or "dash capital U". It is a fail if the flag is
+      missing, or is said with one dash or none, such as "pip install dash upgrade ruff" or
+      "pip install upgrade ruff".
+    tags:
+      feature: spoken-commands
