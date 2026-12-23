@@ -1,2 +1,4 @@
 flask~=3.1
 psycopg[binary]~=3.3
+stripe~=17.2
+tzdata

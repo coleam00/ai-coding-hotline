@@ -46,6 +46,35 @@ create table if not exists funnel_events (
 );
 create index if not exists funnel_events_kind on funnel_events (kind, occurred_at);
 
+-- A minute pack someone bought. No email, name or Stripe customer is kept.
+create table if not exists purchases (
+    id bigint generated always as identity primary key,
+    checkout_session_id text not null unique,
+    -- Plain text: the site shows it again and the agent looks it up. There are only a
+    -- million codes, so a hash of one would protect nothing.
+    code text not null unique check (code ~ '^[0-9]{6}$'),
+    -- What was sold. Kept here, so changing the offer leaves sold packs alone.
+    seconds integer not null check (seconds > 0),
+    paid_at timestamptz not null default now(),
+    expires_at timestamptz not null
+);
+
+-- Both are set when a code is accepted on the call. free_seconds is how much of the call
+-- the free allowance covers, and the pack pays for the rest.
+alter table calls add column if not exists purchase_id bigint references purchases;
+alter table calls add column if not exists free_seconds integer;
+create index if not exists calls_purchase on calls (purchase_id)
+    where purchase_id is not null;
+
+-- Wrong access codes, to limit guessing. Never store the digits.
+create table if not exists code_attempts (
+    id bigint generated always as identity primary key,
+    -- Whose try it was: allowance.bucket.
+    bucket text not null,
+    attempted_at timestamptz not null default now()
+);
+create index if not exists code_attempts_at on code_attempts (attempted_at);
+
 -- What the hotline's numbers mean. The metrics command and the site both call this.
 --
 -- Only calls started, and events that occurred, at or after `since` count.

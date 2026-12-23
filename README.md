@@ -11,9 +11,11 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 ## Status
 
 Juno answers calls and talks about AI coding in general. It has **no knowledge base yet**, so it says it
-can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent
-records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says how to call and
-shows a scoreboard and a changelog. Payments and the ledger aren't built.
+can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes, and each caller has a
+[daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
+its keys are set. The agent records its calls once the [call record](#the-call-record) is set up.
+[The site](#the-site) says how to call, sells the pack and shows a scoreboard and a changelog. The ledger isn't
+built.
 
 ## Work on it
 
@@ -30,8 +32,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
-- `src/hotline/`: the daily limit, the call record, the numbers read from it, and the changes and nudges read
-  from GitHub
+- `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, the
+  numbers read from it, and the changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -41,8 +43,8 @@ The Simulations workflow runs the scenarios on every push to `main`, using the `
 
 ## The call record
 
-One Postgres database (Neon, free plan) holds calls, callers, the sources of answers and what visitors do on
-the site. The agent and the site share it. [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the
+One Postgres database (Neon, free plan) holds calls, callers, minute packs, the sources of answers and what
+visitors do on the site. The agent and the site share it. [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the
 tables and what each number means. It never holds a phone number or a caller's words.
 
 ```console
@@ -50,7 +52,9 @@ uv run python -m hotline.setup_db                       # create or update the t
 uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as JSON
 ```
 
-Both commands read `DATABASE_URL` from the environment or `.env.local`.
+Both commands read `DATABASE_URL` from the environment or `.env.local`. When `schema.sql` changes, run
+`hotline.setup_db` **before** deploying the agent. An agent that reads a column the database doesn't have treats
+the record as down.
 
 To set it up:
 
@@ -84,13 +88,13 @@ works as it does when the record [can't be used](#the-daily-limit).
 
 Each caller has **30 minutes of call time a day**, which is three full-length calls: a question, a follow-up and
 room for a dropped call. It is counted in minutes because minutes are what cost money. No call goes past 10
-minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py) decides all of this, and its
-`daily_allowance` is the one function to change to give a caller a different amount.
+minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py) decides all of this, for free
+time and for [packs](#the-minute-pack).
 
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
-- **At the limit:** a caller with less than a minute left hears the disclosure, when they can call again, and a
-  goodbye. A caller who runs out during a call is told the same and let go. Code does this, not the LLM, so
-  nothing a caller says changes it.
+- **At the limit:** a caller with less than a minute left hears the disclosure and has 45 seconds to say an access
+  code. Without one, they hear when they can call again, that more time is on the website, and a goodbye. A caller
+  who runs out during a call is told the same and let go. Code decides this, not the LLM, so no argument changes it.
 - **Hidden numbers** can't be told apart, so they all share 60 minutes a day. One person can use that up, but
   anyone can still call with their number showing.
 - **A call with no saved end** counts as 10 minutes. That covers calls still open, so two calls at once can't
@@ -103,9 +107,41 @@ minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py
   [don't count](#the-call-record). A browser token without `hotline.browser_id` looks like one of these, so the
   site must always set it.
 
+## The minute pack
+
+The paid tier is **$9, once, for 120 more minutes within 30 days**. It is the same Juno, still at most 10 minutes
+a call. The numbers live in [`src/hotline/allowance.py`](src/hotline/allowance.py).
+
+- **Why more minutes:** it is the only thing the hotline can deliver today, since Juno can't search the videos yet.
+- **Why $9:** a call costs about 5 cents a minute at LiveKit's list prices in December 2026, partly estimated. So a
+  pack costs about $6 to serve, and Stripe would take about $0.56. A pack, not a subscription, because there are no
+  accounts.
+- **Free minutes go first.** The pack pays only for the part of a call past the caller's free time.
+- **The code:** the buyer sees six digits at `/bought` and says them on each call that needs them. The minutes
+  belong to the code, so sharing it shares one pack. Nobody is linked to a purchase until a code is used, and then
+  only that call is.
+- **Guessing:** each caller has 5 wrong tries a day (hidden numbers share theirs), and everyone together has 20 an
+  hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour.
+- **While it is a test,** a pack costs the buyer nothing and the hotline real money, so all packs together get 5
+  hours of calls a day, about $15. Revisit that ceiling, and add refunds that end a pack, before going live.
+- **What is kept of a code:** the database has it, and our logs don't. LiveKit's transcripts, recordings and tool
+  calls can. LiveKit's PII redaction, which must stay on for the project, masks digits there as best it can.
+
+[`src/hotline/purchases.py`](src/hotline/purchases.py) issues and checks codes, and
+[`src/hotline/checkout.py`](src/hotline/checkout.py) talks to Stripe. To open the checkout:
+
+1. Update the [call record](#the-call-record) with `hotline.setup_db`, then deploy the agent.
+2. In Stripe's **test mode**, add a webhook endpoint at `https://ai-coding-hotline.vercel.app/stripe/webhook` for
+   the event `checkout.session.completed`.
+3. In Vercel, for Production only, set `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET`
+   (the endpoint's signing secret), then redeploy.
+
+Without test keys and the signing secret, `/pricing` says that checkout isn't open yet. With any live key it says
+the same: only Cole switches Stripe to live, and that needs a change to the code.
+
 ## The site
 
-One page, rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
+Rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
 project's Root Directory at the top of the repo: the site imports `src/hotline/`.
 
 ```console
@@ -118,8 +154,9 @@ uv run --env-file .env.local flask --app site/app.py run
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **Visits:** opening the page in production adds a `visit` row to `funnel_events`: its kind and the time,
-  nothing about the visitor. Previews and local runs add none.
+- **Visits:** opening the home page in production adds a `visit` row to `funnel_events`: its kind and the time,
+  nothing about the visitor. Opening `/pricing` adds a `paywall_view`, and a completed test purchase adds a
+  `checkout`. Previews and local runs add none.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 

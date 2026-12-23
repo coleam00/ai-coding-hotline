@@ -1,0 +1,158 @@
+"""Sells and redeems minute packs: the site issues a code, and the agent takes it."""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from hotline import allowance, record
+from hotline.allowance import Grant
+
+# A code is one of a million, so what keeps guessing hopeless is how few tries there are.
+# Everyone's is counted by the hour, so that an attacker can lock buyers out for an hour
+# at most and not for a day.
+CALLER_TRIES_A_DAY = 5
+EVERYONES_TRIES_AN_HOUR = 20
+
+Outcome = Literal[
+    "accepted",
+    "already",  # This call has a pack.
+    "wrong",
+    "ended",  # The pack has expired or is used up.
+    "busy",  # All packs together have used their time for today.
+    "locked",  # Too many wrong tries. The code was not looked at.
+    "unavailable",  # It couldn't be checked.
+]
+
+
+@dataclass(frozen=True)
+class Purchase:
+    code: str
+    seconds: int
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class Redemption:
+    outcome: Outcome
+    grant: Grant
+    pack_seconds_left: int = 0
+
+
+def issue(checkout_session_id: str, count: bool) -> None:
+    """Make a pack and its code for a paid checkout, once however often it is called.
+
+    `count` adds it to the funnel's checkouts.
+    """
+    with record.connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        while True:
+            issued = conn.execute(
+                """
+                insert into purchases (checkout_session_id, code, seconds, expires_at)
+                values (%s, %s, %s, now() + %s)
+                on conflict do nothing
+                returning id
+                """,
+                (
+                    checkout_session_id,
+                    f"{secrets.randbelow(10**6):06}",
+                    allowance.PACK_SECONDS,
+                    timedelta(days=allowance.PACK_DAYS),
+                ),
+            ).fetchone()
+            if issued:
+                break
+            # Either this checkout already has its pack, or the code is taken.
+            if conn.execute(
+                "select 1 from purchases where checkout_session_id = %s",
+                (checkout_session_id,),
+            ).fetchone():
+                return
+        if count:
+            conn.execute("insert into funnel_events (kind) values ('checkout')")
+
+
+def find(checkout_session_id: str) -> Purchase | None:
+    with record.connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        row = conn.execute(
+            """
+            select code, seconds, expires_at
+            from purchases where checkout_session_id = %s
+            """,
+            (checkout_session_id,),
+        ).fetchone()
+    return Purchase(*row) if row else None
+
+
+def redeem(call: record.Call, code: str, free: Grant, max_seconds: int) -> Redemption:
+    """Check a code said on a call that was granted `free`, and link the call to its pack.
+
+    A refusal leaves the call its free grant. An accepted call reserves the pack time it
+    may take until its end is saved, as record.start_call does with free time.
+    """
+    bucket = allowance.bucket(call.caller)
+    with record.connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        # One redemption at a time, so that neither tries nor minutes are counted twice.
+        # Its own statement, so that the next one sees what the last holder committed.
+        conn.execute("select pg_advisory_xact_lock(hashtextextended('redeem', 0))")
+
+        now = datetime.now(timezone.utc)
+        by_caller, by_everyone = conn.execute(
+            """
+            select
+                (select count(*) from code_attempts
+                    where bucket = %s and attempted_at >= %s),
+                (select count(*) from code_attempts where attempted_at > %s)
+            """,
+            (bucket, allowance.day_start(now), now - timedelta(hours=1)),
+        ).fetchone()
+        if by_caller >= CALLER_TRIES_A_DAY or by_everyone >= EVERYONES_TRIES_AN_HOUR:
+            return Redemption("locked", free)
+
+        purchase = conn.execute(
+            "select id, seconds, expires_at <= now() from purchases where code = %s",
+            (code,),
+        ).fetchone()
+        if purchase is None:
+            conn.execute("insert into code_attempts (bucket) values (%s)", (bucket,))
+            return Redemption("wrong", free)
+
+        purchase_id, sold, expired = purchase
+        used, used_today = conn.execute(
+            f"""
+            select
+                coalesce(sum(paid) filter (where purchase_id = %(purchase)s), 0),
+                coalesce(sum(paid) filter (where started_at >= %(day)s), 0)
+            from (
+                select purchase_id, started_at,
+                    greatest(0, {record.CALL_SECONDS} - free_seconds) as paid
+                from calls where purchase_id is not null and id <> %(call)s
+            ) as paid_calls
+            """,
+            {
+                "purchase": purchase_id,
+                "day": allowance.day_start(call.started_at),
+                "max_seconds": max_seconds,
+                "call": call.id,
+            },
+        ).fetchone()
+        left = int(sold - used)
+        if expired or left < allowance.MIN_CALL_SECONDS:
+            return Redemption("ended", free)
+        left_today = int(allowance.PACKS_DAILY_SECONDS - used_today)
+        if left_today < allowance.MIN_CALL_SECONDS:
+            return Redemption("busy", free)
+
+        # The call is only in the record already if the record worked when it started.
+        record.write_call(conn, call)
+        conn.execute(
+            "update calls set purchase_id = %s, free_seconds = %s where id = %s",
+            (purchase_id, free.seconds, call.id),
+        )
+    grant = allowance.with_pack(free, min(left, left_today), max_seconds)
+    return Redemption("accepted", grant, left)

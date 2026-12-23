@@ -23,6 +23,7 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "ruff",
+    "stripe~=17.2",
 ]
 
 [tool.uv]

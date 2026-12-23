@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from livekit import rtc
 
-from hotline.callers import hide_phone_numbers, identify
+from hotline.callers import hide_private_details, identify
 
 SIP = rtc.ParticipantKind.PARTICIPANT_KIND_SIP
 STANDARD = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
@@ -54,7 +54,7 @@ def test_someone_not_from_the_site_is_not_a_caller(attributes) -> None:
 
 
 def test_the_sdk_cannot_log_a_phone_number(caplog) -> None:
-    hide_phone_numbers()
+    hide_private_details()
 
     with caplog.at_level(logging.INFO):
         logging.getLogger("livekit.agents").info(
