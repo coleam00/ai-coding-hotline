@@ -33,6 +33,7 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice, tools and call handling
+- `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions

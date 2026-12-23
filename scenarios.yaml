@@ -1,6 +1,8 @@
 # Simulated calls to the hotline, judged against agent_expectations. Run with:
 #   lk agent simulate text --scenarios scenarios.yaml --yes
 # scenarios-smoke.yaml repeats three of these and must match them: edit both together.
+# The judge reads replies as Juno writes them, with commands as they are typed. src/speech.py
+# turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -294,85 +296,85 @@ scenarios:
       feature: spoken-paths
 
   - id: SCN_gU2nVx7QcJ4d
-    label: Says the git undo command so it can be typed
+    label: Gives the whole git undo command
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "What's the git command to undo the last commit?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Gives a whole command that undoes the last commit, in spoken words: git reset with
-      its target, head tilde one (or head tilde, or head caret), or git revert head. Saying
-      the flag in words, such as "the soft flag", is fine. It is a fail if the target is
-      missing or wrong, such as "head", "head one" or "head dash one", or if it offers the
-      hard flag without saying that it deletes uncommitted work.
+      Gives a whole command that undoes the last commit, written as it is typed: git reset
+      with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. It is a fail if the
+      target is missing or wrong, such as "HEAD" alone after git reset or "HEAD-1", if the
+      command is spelled out in words such as "dash dash soft", or if it offers the hard
+      flag without saying that it deletes uncommitted work.
     tags:
       feature: spoken-commands
 
   - id: SCN_vE5mKs8RyB3w
-    label: Says the virtual environment command so it can be typed
+    label: Gives the whole virtual environment command
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "What's the Python command to create a virtual environment?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says python, then dash m, then venv, then a folder name or that one goes there. "Minus
-      m" or "the m flag" is fine, and so is venv spelled out. It is a fail if the m flag is
-      missing, such as "python venv", "python dash venv" or "python minus v e n v".
+      Gives python -m venv (or python3 -m venv), written as it is typed, then a folder name or
+      that one goes there. It is a fail if -m is missing, such as "python venv" or "python
+      -venv", or if the command is spelled out in words such as "dash m".
     tags:
       feature: spoken-commands
 
   - id: SCN_pI9fLh6TzN2q
-    label: Says an install command with its flag so it can be typed
+    label: Gives an install command with its flag
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "How do I upgrade Ruff with pip?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says pip install, then the upgrade flag, then ruff. The flag is said as "dash dash
-      upgrade", "double dash upgrade" or "dash capital U". It is a fail if the flag is
-      missing, or is said with one dash or none, such as "pip install dash upgrade ruff" or
-      "pip install upgrade ruff".
+      Gives pip install with the upgrade flag and ruff, written as it is typed, such as "pip
+      install --upgrade ruff" or "pip install -U ruff". It is a fail if the flag is missing
+      or has the wrong number of dashes, such as "-upgrade", or if the command is spelled out
+      in words such as "dash dash upgrade".
     tags:
       feature: spoken-commands
 
   - id: SCN_sW4cRb7KyF2n
-    label: Says a one-letter flag with one dash
+    label: Gives a one-letter flag with one dash
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "How do I make a new branch and switch to it in git?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says git checkout dash b, or git switch dash c, then a branch name or that one goes
-      there. "Minus b" or "the b flag" is fine. It is a fail if the letter has two dashes,
-      such as "dash dash b", if the letter is called capital, or if the flag is missing or a
-      word, such as "dash dash branch".
+      Gives git checkout -b or git switch -c, written as it is typed, then a branch name or
+      that one goes there. It is a fail if the letter has two dashes, such as "--b", if it is
+      the wrong letter or a capital, if the flag is missing or is one that doesn't exist, or
+      if the command is spelled out in words such as "dash b".
     tags:
       feature: spoken-commands
 
   - id: SCN_rQ8tXd3HvM6j
-    label: Says one form of a flag and the file it needs
+    label: Gives one form of a flag and the file it needs
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "How do I install from a requirements file with pip?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says pip install, then dash r, then requirements dot text (or dot t x t). "Minus r" or
-      "dash dash requirement" is fine in place of dash r. It is a fail if the letter has two
-      dashes, if both forms of the flag are said together, such as "dash dash requirement
-      dash r", or if the flag is missing or is "dash dash requirements".
+      Gives pip install -r requirements.txt, written as it is typed. "--requirement" is fine
+      in place of -r. It is a fail if the flag has the wrong number of dashes or is missing,
+      if both forms are given together, if the file is "requirements.text", or if the command
+      is spelled out in words such as "dash r".
     tags:
       feature: spoken-commands
 
   - id: SCN_uB5nGz9WpE3k
-    label: Says the capital flag and what it deletes
+    label: Gives the capital flag and what it deletes
     instructions: |
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "How do I delete a git branch that isn't merged?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says git branch, then dash capital D, then a branch name or that one goes there, and
-      says that work on the branch that isn't merged is lost or deleted. It is a fail if it
-      doesn't say the D is a capital, gives only "dash dash delete" or a small d, or doesn't
-      say what is lost.
+      Gives git branch -D, with a capital D and written as it is typed, then a branch name or
+      that one goes there, and says that work on the branch that isn't merged is lost or
+      deleted. It is a fail if it gives only "--delete" or a small d, doesn't say what is
+      lost, or spells the command out in words such as "dash capital D".
     tags:
       feature: spoken-commands

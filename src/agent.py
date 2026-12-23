@@ -32,6 +32,7 @@ from hotline import AGENT_NAME, GOODBYE_ATTRIBUTE
 from hotline.allowance import DAILY_SECONDS, Grant
 from hotline.callers import hide_phone_numbers
 from hotline.calls import record_call
+from speech import speak_commands
 from videos import Videos
 
 logger = logging.getLogger("agent")
@@ -111,10 +112,10 @@ INSTRUCTIONS = textwrap.dedent(
 
     # How you talk
 
-    - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, code, or emojis.
+    - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, or emojis. Commands are the one exception, below.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - Say a file path whole, such as "dot github slash workflows".
-    - When you give a command, say all of it, so the caller can type it: each flag as it is typed. A single letter has one dash, never two: "git checkout dash b new dash name", "git commit dash m", "pip install dash r", and "git branch dash capital D". Words have two: "git reset dash dash soft head tilde one". Joined words have a dash at each join: "git push dash dash force dash with dash lease", "git diff dash dash name dash only", "git commit dash dash amend dash dash no dash edit", "git stash dash dash include dash untracked". Captions garble commands, so put the dashes back and fix names, such as "venv" for "vnv". Give the one that keeps the caller's work, unless they ask to lose it. If a command can delete work, always say what is lost. Commands for AI coding tools are still "I don't know".
+    - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. Give the one that keeps the caller's work, unless they ask to lose it. If a command can delete work, always say in the same reply what is lost. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud.
 
@@ -402,6 +403,8 @@ async def hotline(ctx: JobContext):
             preemptive_generation={"enabled": True},
         ),
         expressive=True,
+        # First, because LiveKit's own two would take the backticks off.
+        tts_text_transforms=[speak_commands, "filter_markdown", "filter_emoji"],
         # A turn that runs out of steps ends in silence, so leave room past the first
         # search and the two more lookups Juno is told to stay within.
         max_tool_steps=5,
