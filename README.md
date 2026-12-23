@@ -32,6 +32,8 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
+- `scenarios.yaml`: the simulated calls every change must pass
+- `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, the
   numbers read from it, and the changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
@@ -92,9 +94,10 @@ minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py
 time and for [packs](#the-minute-pack).
 
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
-- **At the limit:** a caller with less than a minute left hears the disclosure and has 45 seconds to say an access
-  code. Without one, they hear when they can call again, that more time is on the website, and a goodbye. A caller
-  who runs out during a call is told the same and let go. Code decides this, not the LLM, so no argument changes it.
+- **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
+  After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code from the website
+  lets them call back right away, and a goodbye. A caller who runs out during a call is told the same and let go.
+  Code decides this, not the LLM, so no argument changes it.
 - **Hidden numbers** can't be told apart, so they all share 60 minutes a day. One person can use that up, but
   anyone can still call with their number showing.
 - **A call with no saved end** counts as 10 minutes. That covers calls still open, so two calls at once can't
@@ -121,7 +124,8 @@ a call. The numbers live in [`src/hotline/allowance.py`](src/hotline/allowance.p
   belong to the code, so sharing it shares one pack. Nobody is linked to a purchase until a code is used, and then
   only that call is.
 - **Guessing:** each caller has 5 wrong tries a day (hidden numbers share theirs), and everyone together has 20 an
-  hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour.
+  hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour. Juno
+  tells a refused caller which of the two it was and when a code can work again.
 - **While it is a test,** a pack costs the buyer nothing and the hotline real money, so all packs together get 5
   hours of calls a day, about $15. Revisit that ceiling, and add refunds that end a pack, before going live.
 - **What is kept of a code:** the database has it, and our logs don't. LiveKit's transcripts, recordings and tool

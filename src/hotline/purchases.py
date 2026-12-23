@@ -22,7 +22,9 @@ Outcome = Literal[
     "wrong",
     "ended",  # The pack has expired or is used up.
     "busy",  # All packs together have used their time for today.
-    "locked",  # Too many wrong tries. The code was not looked at.
+    # Too many wrong tries, so the code was not looked at.
+    "locked",  # The caller's own. Lasts until the day ends.
+    "paused",  # Everyone's together. Lasts up to an hour.
     "unavailable",  # It couldn't be checked.
 ]
 
@@ -111,8 +113,10 @@ def redeem(call: record.Call, code: str, free: Grant, max_seconds: int) -> Redem
             """,
             (bucket, allowance.day_start(now), now - timedelta(hours=1)),
         ).fetchone()
-        if by_caller >= CALLER_TRIES_A_DAY or by_everyone >= EVERYONES_TRIES_AN_HOUR:
+        if by_caller >= CALLER_TRIES_A_DAY:
             return Redemption("locked", free)
+        if by_everyone >= EVERYONES_TRIES_AN_HOUR:
+            return Redemption("paused", free)
 
         purchase = conn.execute(
             "select id, seconds, expires_at <= now() from purchases where code = %s",

@@ -155,7 +155,7 @@ def test_everyone_together_gets_twenty_wrong_tries_an_hour(db) -> None:
     for n in range(20):
         caller = Caller(f"phone:{n}", "phone", "phone")
         assert redeem(wrong, start(caller)).outcome == "wrong"
-    assert redeem(code).outcome == "locked"
+    assert redeem(code).outcome == "paused"
 
     db.execute("update code_attempts set attempted_at = now() - interval '1 hour'")
     assert redeem(code).outcome == "accepted"

@@ -30,6 +30,7 @@ dev = [
     { name = "pixeltable-pgserver" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "pyyaml" },
     { name = "ruff" },
     { name = "stripe" },
 ]
@@ -49,6 +50,7 @@ dev = [
     { name = "pixeltable-pgserver" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "pyyaml" },
     { name = "ruff" },
     { name = "stripe", specifier = "~=17.2" },
 ]

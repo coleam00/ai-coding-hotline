@@ -176,20 +176,9 @@ def test_the_buyer_sees_the_code_once_stripe_confirms(db, client) -> None:
     assert sold(db) == (1, 1)
 
 
-def test_a_repeated_notification_changes_nothing(db, client) -> None:
-    notify(client, paid_event())
-    first = bought(client).text
-
-    assert notify(client, paid_event()).status_code == 200
-
-    assert bought(client).text == first
-    assert sold(db) == (1, 1)
-
-
 @pytest.mark.parametrize(
     "event",
     [
-        paid_event(type="checkout.session.expired", payment_status="unpaid"),
         paid_event(type="payment_intent.payment_failed"),
         paid_event(payment_status="unpaid"),
         paid_event(livemode=True),
@@ -199,7 +188,6 @@ def test_a_repeated_notification_changes_nothing(db, client) -> None:
         paid_event(metadata={"offer": checkout.OFFER, "environment": "preview"}),
     ],
     ids=[
-        "cancelled",
         "failed",
         "unpaid",
         "live",

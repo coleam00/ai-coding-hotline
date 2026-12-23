@@ -444,7 +444,7 @@ async def test_a_caller_at_the_limit_can_say_a_code_and_go_on(refused_call) -> N
         (("no_code", "{}"), agent.DAILY_LIMIT_MESSAGE),
         (
             ("redeem_code", '{"digits": "999999"}'),
-            f"Sorry, I can't check access codes right now. {agent.DAILY_LIMIT_MESSAGE}",
+            agent.CODE_REFUSED_MESSAGES["locked"],
         ),
         (None, agent.DAILY_LIMIT_MESSAGE),  # They say nothing.
     ],
@@ -460,6 +460,20 @@ async def test_a_caller_at_the_limit_without_a_good_code_is_let_go(
 
     await asyncio.wait_for(call.ended.wait(), 10)
     assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, goodbye, "hangup"]
+
+
+async def test_a_caller_is_not_cut_off_while_speaking_unless_it_takes_too_long(
+    refused_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "CODE_WINDOW_SECONDS", 0.5)
+    monkeypatch.setattr(agent, "CODE_WINDOW_LIMIT_SECONDS", 2)
+    call = await refused_call()
+    call.session._update_user_state("speaking")
+
+    await asyncio.sleep(1.2)
+    assert not call.ended.is_set()
+
+    await asyncio.wait_for(call.ended.wait(), 3)
 
 
 async def test_a_caller_can_hang_up_instead_of_saying_a_code(refused_call) -> None:

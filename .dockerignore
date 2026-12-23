@@ -46,6 +46,7 @@ coverage/
 # Project docs and misc
 MISSION.md
 scenarios.yaml
+scenarios-smoke.yaml
 telephony/
 site/
 README.md

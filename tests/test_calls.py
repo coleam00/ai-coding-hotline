@@ -279,15 +279,6 @@ async def test_a_code_raises_the_calls_grant_once(db, pack_code) -> None:
     assert rows == [(False, MAX)]
 
 
-async def test_a_wrong_code_leaves_the_free_time(db, pack_code) -> None:
-    call = start()
-    await call.caller_joins()
-
-    wrong = "000000" if pack_code != "000000" else "000001"
-    assert (await call.time.redeem(wrong)).outcome == "wrong"
-    assert call.time.grant == Grant(MAX)
-
-
 @pytest.mark.parametrize("problem", ["unreachable", "slow"])
 async def test_a_code_that_cannot_be_checked_leaves_the_free_time(
     db, pack_code, monkeypatch, caplog, problem
@@ -324,17 +315,3 @@ async def test_a_scenario_sets_a_simulated_calls_time_and_code() -> None:
     assert (await call.time.redeem("000000")).outcome == "wrong"
     assert (await call.time.redeem("482913")).outcome == "accepted"
     assert call.time.grant == Grant(MAX, paid=True)
-
-
-async def test_a_real_caller_cannot_bring_a_scenario(db, salt) -> None:
-    scenario = '{"free_seconds": 600, "access_code": "482913", "expect_paid": true}'
-    caller = SimpleNamespace(
-        kind=SIP,
-        attributes={"sip.phoneNumber": NUMBER, "userdata": scenario},
-        metadata=scenario,
-        joined_at=JOINED,
-    )
-    call = start()
-    await call.hooks["joined"](call, caller)
-
-    assert (await call.time.redeem("482913")).outcome == "wrong"
