@@ -59,10 +59,10 @@ uv run src/videos.py           # check the index and model, and time the search
   asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node
   and `OPENROUTER_API_KEY`.
 - Transcribing goes through OpenRouter and **costs about $0.09 per hour of video**. A run spends up to
-  about $0.20: enough for two hours of new videos, and too little for any of the long ones still missing. To pay
-  for those, raise `--max-dollars`. The shortest videos go first, and one that would pass the limit is left out
-  and listed as missing. If the bills reach the limit partway through a video, it stops there and that video is
-  listed as missing too. Requests already sent, up to 8, can still be billed.
+  about $0.20: enough for two hours of new videos. A longer live stream needs a higher `--max-dollars`. The
+  shortest videos go first, and one that would pass the limit is left out and listed as missing. If the bills
+  reach the limit partway through a video, it stops there and that video is listed as missing too. Requests
+  already sent, up to 8, can still be billed.
 - Each video in `knowledge/videos/` says its `source`: `captions`, `gemini` (transcribed through OpenRouter) or
   `whisper` (transcribed on our own machine, no longer done). `knowledge/coverage.json` counts them, and says
   how many videos are eligible, how many are indexed, and why any are missing.

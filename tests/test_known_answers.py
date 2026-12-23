@@ -45,6 +45,13 @@ def index() -> Videos:
         ("Can my agent harness use my Claude subscription?", "63HbCXbc0gM", 1840, 1930),
         ("Fable 5 compared to Mythos 5", "CrLMktzEzmM", 225, 345),
         ("Is a computer science degree worth it?", "jSDLMYZAfac", 1085, 1190),
+        ("How much was the Kiro hackathon prize pool?", "NZn7PdWF64I", 660, 915),
+        (
+            "How do I run Claude Code on Minimax instead of Anthropic?",
+            "Xg0tNz9pICI",
+            1320,
+            1550,
+        ),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:

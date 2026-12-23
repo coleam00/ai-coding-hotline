@@ -7,8 +7,8 @@ saved yet, embeds it, and writes knowledge/coverage.json. The text is YouTube's 
 or a paid transcription of the audio when there are none to be had: YouTube blocks an
 address that asks for many captions. Safe to stop and run again.
 
-A run pays for about two hours of new video. That leaves out the long streams still
-missing, which take a higher --max-dollars.
+A run pays for about two hours of new video. A longer live stream takes a higher
+--max-dollars.
 """
 
 import argparse
@@ -42,7 +42,7 @@ ENGLISH = ["en", "en-US", "en-GB"]
 SOURCES = ("captions", "whisper", "gemini")
 
 SECONDS_BETWEEN_FETCHES = 10
-MAX_DOLLARS = 0.2  # For one run. Less than the cheapest video of the old backlog.
+MAX_DOLLARS = 0.2  # For one run. About two hours of video.
 
 
 def list_tab(tab: str) -> list[dict]:
@@ -184,7 +184,7 @@ def write_report(knowledge: Path, eligible, ineligible, failed: dict) -> dict:
 def refresh(
     knowledge: Path = videos.KNOWLEDGE, max_dollars: float = MAX_DOLLARS
 ) -> None:
-    """Spends at most about `max_dollars` on transcriptions."""
+    """Asks for no more transcriptions once they have cost `max_dollars`."""
     folder = knowledge / "videos"
     folder.mkdir(parents=True, exist_ok=True)
     eligible, ineligible = list_channel()
