@@ -1,12 +1,12 @@
 # AI Coding Hotline
 
-Call a phone number, ask about AI coding, get a spoken answer. [MISSION.md](MISSION.md) says what this is
+Call a phone number or talk in your browser, ask about AI coding, get a spoken answer. [MISSION.md](MISSION.md) says what this is
 for and the rules it must follow.
 
 **Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
 recorded and handled by an AI."
 
-Phone number: **+1 (240) 212-7076** (US, inbound only)
+Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on [the site](#the-site).
 
 ## Status
 
@@ -14,7 +14,8 @@ Juno answers from what was said in Cole Medin's public YouTube videos and live s
 covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
 can't send or show links. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end
 after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent records its calls once the
-[call record](#the-call-record) is set up. [The site](#the-site) says how to call and shows a scoreboard, a
+[call record](#the-call-record) is set up. [The site](#the-site) says how to call, takes calls
+[in the browser](#calls-in-the-browser) once it is set up for them, and shows a scoreboard, a
 changelog and [the ledger](#the-ledger). Payments aren't built.
 
 ## Work on it
@@ -79,7 +80,7 @@ The Simulations workflow runs the scenarios on every push to `main`, using the `
 One Postgres database (Neon, free plan) holds calls, callers, the sources of answers, what visitors do on
 the site and what the hotline has cost. The agent and the site share it.
 [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the tables and what each number means. It never holds
-a phone number or a caller's words.
+a phone number, a network address or a caller's words.
 
 ```console
 uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run
@@ -105,9 +106,10 @@ To set it up:
 | Setting | Agent | Site | What it is |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | yes | yes | Neon's connection string. Secret. |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | set by LiveKit | yes | Lets the site start [calls in the browser](#calls-in-the-browser). The key and secret are secret. |
 | `CALLER_HASH_SALT` | yes | no | Mixed into the hash that stands in for a phone number. Secret. If it changes, every past phone caller looks new. |
 
-Without either setting the agent still takes calls and logs that they aren't recorded. The daily limit then
+Without `DATABASE_URL` or `CALLER_HASH_SALT` the agent still takes calls and logs that they aren't recorded. The daily limit then
 works as it does when the record [can't be used](#the-daily-limit).
 
 - **Who counts:** phone callers, and browser callers whose LiveKit token carries the participant attribute
@@ -141,9 +143,9 @@ minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py
 
 ## The site
 
-Two pages, `/` and [`/ledger`](#the-ledger), rendered by `site/app.py` (Flask) and deployed by Vercel on
-every push to `main`. Leave the Vercel project's Root Directory at the top of the repo: the site imports
-`src/hotline/`.
+Three pages, `/`, [`/talk`](#calls-in-the-browser) and [`/ledger`](#the-ledger), rendered by `site/app.py`
+(Flask) and deployed by Vercel on every push to `main`. Leave the Vercel project's Root Directory at the top of
+the repo: the site imports `src/hotline/`.
 
 ```console
 uv run --env-file .env.local flask --app site/app.py run
@@ -160,6 +162,35 @@ uv run --env-file .env.local flask --app site/app.py run
   nothing about the visitor. Previews and local runs add none.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+
+## Calls in the browser
+
+On `/talk` a visitor presses Talk and reaches the same agent as the phone number, with the same disclosure,
+[daily limit](#the-daily-limit) and 10 minutes a call. The page asks for the microphone, then posts to
+`/talk/start`, which answers with a token. The token lasts a minute and lets the browser join one new room, send
+only its microphone, and change nothing else. LiveKit's key and secret stay on the server.
+
+- **Who the caller is:** a random UUID kept in the browser. Clearing the browser's storage makes a new caller, so
+  starts are limited too.
+- **Start limits:** 10 a day from one network and 100 a day from everyone, both in
+  [`src/hotline/allowance.py`](src/hotline/allowance.py). People behind one shared address share the 10.
+- **What is kept:** a row for each start today, holding the time and a keyed hash of the visitor's network that
+  changes every day. The first start of the next day deletes them.
+- **When the record can't be used,** browser calls don't start, because nothing could count them. The page gives
+  the phone number instead.
+- **`talk_page_starts`** counts starts in production, after the microphone and the limits allow them. A start can
+  still fail to connect, so it isn't the same as a call.
+
+To turn it on, in this order. Until the first two are done, the page says calls aren't available right now.
+
+1. Run `uv run python -m hotline.setup_db`.
+2. Add the three LiveKit settings to Vercel, for Production only, so that previews can't start real calls:
+   `vercel env add LIVEKIT_URL production`, then the same for `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
+3. Deploy the site, and the agent with `lk agent deploy`. An older agent still takes the calls, but the page can't
+   show why it ended one.
+4. Call from `/talk`, and check that `talk_page_starts` and `browser_callers` in `hotline.metrics` go up by one.
+
+To try it locally, never run an agent under the name `ai-coding-hotline`, because it could be sent real callers.
 
 ## The ledger
 

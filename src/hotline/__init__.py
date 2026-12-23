@@ -1,0 +1,8 @@
+"""What the voice agent and the site share. Names both must agree on are here."""
+
+# The agent's name on LiveKit. telephony/dispatch-rule.json sends phone calls to it too.
+AGENT_NAME = "ai-coding-hotline"
+
+# The agent puts the goodbye it is about to say into this participant attribute, so the
+# talk page can show why a call ended.
+GOODBYE_ATTRIBUTE = "hotline.goodbye"

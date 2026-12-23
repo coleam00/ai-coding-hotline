@@ -1,11 +1,12 @@
 import logging
 import uuid
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
 from livekit import rtc
 
-from hotline.callers import hide_phone_numbers, identify
+from hotline.callers import hide_network, hide_phone_numbers, identify
 
 SIP = rtc.ParticipantKind.PARTICIPANT_KIND_SIP
 STANDARD = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
@@ -68,3 +69,38 @@ def test_the_sdk_cannot_log_a_phone_number(caplog) -> None:
     assert agents.getMessage() == "closing for [number]"
     assert (agents.participant, agents.room) == ("[number]", "call-_[number]_a1")
     assert rtc_line.getMessage() == "[number] left"
+
+
+TODAY = date(2026, 12, 23)
+
+
+@pytest.mark.parametrize(
+    ("address", "same_network"),
+    [
+        ("203.0.113.7", "::ffff:203.0.113.7"),
+        ("2001:db8:1:2::1", "2001:db8:1:2:ffff:ffff:ffff:ffff"),
+    ],
+)
+def test_one_network_has_one_stand_in(address, same_network) -> None:
+    hidden = hide_network(address, TODAY, "secret")
+
+    assert hide_network(same_network, TODAY, "secret") == hidden
+    assert address not in hidden
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        ("203.0.113.8", TODAY, "secret"),
+        ("203.0.113.7", date(2026, 12, 24), "secret"),
+        ("203.0.113.7", TODAY, "other secret"),
+    ],
+)
+def test_a_stand_in_depends_on_the_network_the_day_and_the_secret(other) -> None:
+    assert hide_network(*other) != hide_network("203.0.113.7", TODAY, "secret")
+
+
+def test_neighbouring_ipv6_networks_are_told_apart() -> None:
+    first, second = ("2001:db8:1:2::1", "2001:db8:1:3::1")
+
+    assert hide_network(first, TODAY, "s") != hide_network(second, TODAY, "s")

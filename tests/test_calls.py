@@ -10,7 +10,7 @@ from livekit import rtc
 
 from hotline import calls, record
 from hotline.allowance import Grant
-from hotline.callers import identify
+from hotline.callers import BROWSER_ID_ATTRIBUTE, identify
 from hotline.calls import record_call
 
 NUMBER = "+12025550100"
@@ -42,6 +42,14 @@ class FakeCall:
             joined_at=JOINED,
         )
         await self.hooks["joined"](self, caller)
+
+    async def visitor_joins(self, browser_id: str) -> None:
+        visitor = SimpleNamespace(
+            kind=rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD,
+            attributes={BROWSER_ID_ATTRIBUTE: browser_id},
+            joined_at=JOINED,
+        )
+        await self.hooks["joined"](self, visitor)
 
     def agent_speaks(self, after_seconds: float) -> None:
         at = (JOINED + timedelta(seconds=after_seconds)).timestamp()
@@ -110,6 +118,19 @@ async def test_two_calls_from_one_number_are_one_repeat_caller(db, salt) -> None
     numbers = record.read_metrics(JOINED)
     assert (numbers["calls"], numbers["distinct_callers"]) == (3, 2)
     assert (numbers["repeat_callers"], numbers["repeat_rate"]) == (1, 0.5)
+
+
+async def test_a_browser_has_the_same_daily_limit_as_a_phone(db, salt) -> None:
+    granted = []
+    for _ in range(4):
+        call = start()  # Left open, so each one holds its full ten minutes.
+        await call.visitor_joins("7d9f1b5e-6f0b-4a39-9a56-0c1a4b1f2d11")
+        granted.append(call.grant.result().seconds)
+
+    assert granted == [MAX, MAX, MAX, 0]
+    numbers = record.read_metrics(JOINED)
+    assert (numbers["calls"], numbers["browser_callers"]) == (4, 1)
+    assert numbers["repeat_callers"] == 1
 
 
 async def test_a_caller_who_leaves_before_any_audio_is_recorded(db, salt) -> None:
