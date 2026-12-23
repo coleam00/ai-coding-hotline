@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import re
@@ -9,9 +10,10 @@ import app as site
 import pytest
 from livekit import api
 
+import videos
 from hotline import AGENT_NAME, allowance, record
 from hotline.callers import Caller
-from hotline.sources import Source
+from hotline.sources import Source, used_in
 
 ANN = Caller("phone:ann-hash", "phone", "phone")
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
@@ -134,30 +136,68 @@ def test_nothing_else_in_the_record_reaches_the_page(db, github, client) -> None
         assert private not in page
 
 
-def test_a_visit_is_recorded_without_personal_data(db, client, monkeypatch) -> None:
+VIEWS = pytest.mark.parametrize(
+    ("path", "kind"), [("/visit", "visit"), ("/talk/view", "talk_page_view")]
+)
+
+
+@VIEWS
+def test_a_view_is_recorded_without_personal_data(
+    db, client, monkeypatch, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "production")
 
-    response = client.post("/visit", headers={"User-Agent": "someone's phone"})
+    response = client.post(path, headers={"User-Agent": "someone's phone"})
 
     assert response.status_code == 204
     assert "Set-Cookie" not in response.headers
     rows = db.execute("select kind, session_id from funnel_events").fetchall()
-    assert rows == [("visit", None)]
+    assert rows == [(kind, None)]
 
 
-def test_a_visit_to_a_preview_does_not_count(db, client, monkeypatch) -> None:
+@VIEWS
+def test_a_view_of_a_preview_does_not_count(
+    db, client, monkeypatch, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "preview")
 
-    assert client.post("/visit").status_code == 204
+    assert client.post(path).status_code == 204
     assert db.execute("select count(*) from funnel_events").fetchone() == (0,)
 
 
-def test_a_visit_is_fine_without_the_record(client, monkeypatch, caplog) -> None:
+@VIEWS
+def test_a_view_is_fine_without_the_record(
+    client, monkeypatch, caplog, path, kind
+) -> None:
     monkeypatch.setenv("VERCEL_ENV", "production")
     monkeypatch.setenv("DATABASE_URL", NO_DATABASE)
 
-    assert client.post("/visit").status_code == 204
+    assert client.post(path).status_code == 204
     assert "hunter2" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("page", "path"),
+    [("/", "/visit"), ("/talk", "/talk/view"), ("/pricing", "/paywall-view")],
+)
+def test_a_page_sends_one_view_unless_the_browser_is_automated(
+    db, github, client, page, path
+) -> None:
+    text = client.get(page).text
+
+    assert text.count("sendBeacon") == 1
+    assert f'if (!navigator.webdriver) navigator.sendBeacon("{path}")' in text
+
+
+@pytest.mark.parametrize("page", ["/videos", "/ledger"])
+def test_other_pages_send_no_view(db, client, page) -> None:
+    assert "sendBeacon" not in client.get(page).text
+
+
+def test_a_slow_call_library_does_not_hold_up_the_view(client) -> None:
+    page = client.get("/talk").text
+
+    assert page.index("sendBeacon") < page.index("https://cdn.jsdelivr.net")
 
 
 KEY = "test-key"
@@ -191,8 +231,55 @@ def test_the_talk_page_says_what_answers_before_a_call(client, livekit) -> None:
     assert KEY not in page
 
 
-def test_the_front_page_leads_to_the_talk_page(db, github, client) -> None:
-    assert 'href="/talk"' in client.get("/").text
+def test_the_sample_answer_is_true_to_the_video_it_links_to(db, github, client) -> None:
+    page = client.get("/").text
+    words = re.search(r'<blockquote id="sample-answer">(.*?)</blockquote>', page)[1]
+    path = videos.KNOWLEDGE / "videos" / f"{site.SAMPLE.video_id}.json"
+    video = json.loads(path.read_text(encoding="utf-8"))
+    passages = [
+        {
+            "video_id": video["id"],
+            "title": video["title"],
+            "moment": videos.spoken_moment(start),
+            "start_seconds": int(start),
+        }
+        for start, _ in videos.passages(video["lines"])
+    ]
+
+    [named] = used_in(html.unescape(words), passages)
+
+    starts = [passage["start_seconds"] for passage in passages]
+    next_start = starts[starts.index(named.start_seconds) + 1]
+    assert site.SAMPLE.title == video["title"]
+    assert named.start_seconds <= site.SAMPLE.start_seconds < next_start
+    assert f'href="{html.escape(site.SAMPLE.url)}"' in page
+
+
+def test_the_front_page_offers_both_calls_then_a_sample(db, github, client) -> None:
+    page = client.get("/").text
+
+    calls = re.search(r'<div class="cta">(.*?)</div>', page, re.DOTALL)[1]
+    assert re.findall(r'<a class="call" href="(.*?)"', calls) == [
+        "/talk",
+        "tel:+12402127076",
+    ]
+    assert "Calls are recorded and handled by an AI." in calls
+    question = re.search(r"The question: <strong>(.*?)</strong>", page)[1]
+    assert f"<li>{question}</li>" in page
+    assert "not a real call" in page
+
+
+def test_the_sample_plays_only_when_asked_and_in_parts(db, github, client) -> None:
+    player = re.search(r"<audio .*?>", client.get("/").text)[0]
+    assert " controls" in player
+    assert 'preload="none"' in player
+    assert "autoplay" not in player
+
+    # Safari plays nothing from a server that can't send part of a file.
+    recording = re.search(r'src="(.*?)"', player)[1]
+    response = client.get(recording, headers={"Range": "bytes=0-1"})
+    assert response.status_code == 206
+    assert response.mimetype == "audio/mpeg"
 
 
 def test_a_start_gives_the_browser_its_own_call_with_juno_for_a_minute(

@@ -96,8 +96,9 @@ uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as J
 ```
 
 Both commands read `DATABASE_URL` from the environment or `.env.local`. When `schema.sql` changes, run
-`hotline.setup_db` **before** deploying the agent. An agent that reads a column the database doesn't have treats
-the record as down.
+`hotline.setup_db` **before** deploying the site or the agent. Merging to `main` deploys the site, so run it from the
+branch before merging. An agent that reads a column the database doesn't have treats the record as down, and a new
+kind of event on the site is refused and only logged.
 
 To set it up:
 
@@ -201,13 +202,20 @@ uv run --env-file .env.local flask --app site/app.py run
   unavailable.
 - **Videos covered:** the count on the home page is read from `knowledge/coverage.json`, so merging a refresh
   updates it.
+- **The sample answer** on the home page is a recording made for the site, never a real call. Its words are in
+  `site/templates/index.html`, its video and moment in `site/app.py`, and its audio in `site/static/`. When Juno's
+  voice or its answer to that question changes, remake all three together: run one turn of `Juno` with the session
+  settings `hotline()` uses, and save the speech.
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **Visits:** opening the home page in production adds a `visit` row to `funnel_events`: its kind and the time,
-  nothing about the visitor. Opening `/pricing` adds a `paywall_view`, and a completed test purchase adds a
-  `checkout`. Previews and local runs add none.
+- **What is counted:** each of these adds a row to `funnel_events`, holding its kind and the time and nothing about the
+  visitor. Opening the home page adds a `visit`, opening `/talk` a `talk_page_view`, and opening `/pricing` a
+  `paywall_view`. Starting a call on `/talk` adds a [`talk_page_start`](#calls-in-the-browser), and a completed test
+  purchase a `checkout`. Previews and local runs add none.
+- **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
+  [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 

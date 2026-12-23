@@ -36,6 +36,8 @@
   .test { border: 2px solid var(--accent); border-radius: .75rem; padding: .75rem 1rem; margin: 1.5rem 0; }
   .code { font-size: clamp(2.5rem, 12vw, 4rem); font-weight: 700; letter-spacing: .12em; line-height: 1.2; margin: .5rem 0; font-variant-numeric: tabular-nums; }
   .notice { flex: 1 1 13rem; margin: 0; }
+  audio { display: block; width: 100%; margin: 1rem 0; }
+  blockquote { margin: 1rem 0; border-left: 4px solid var(--line); padding-left: .75rem; }
   .muted { color: var(--muted); font-size: .9375rem; }
   ul { padding-left: 1.25rem; margin: .5rem 0; }
   li { margin: .35rem 0; }
@@ -56,6 +58,9 @@
 {% block head %}{% endblock -%}
 </head>
 <body>
-{% block body %}{% endblock %}
+{# A page sets `view` to the path that counts its opening. Automated browsers, such as our own checks, aren't counted. #}
+{%- if view %}<script>if (!navigator.webdriver) navigator.sendBeacon({{ view|tojson }})</script>
+{% endif %}
+{%- block body %}{% endblock %}
 </body>
 </html>

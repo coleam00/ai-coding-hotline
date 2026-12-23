@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
+import psycopg
 import pytest
 
 from hotline import allowance, metrics, record
@@ -24,6 +25,8 @@ EMPTY = {
     "browser_callers": 0,
     "repeat_callers": 0,
     "repeat_rate": 0,
+    "visits": 0,
+    "talk_page_views": 0,
     "talk_page_starts": 0,
     "paywall_views": 0,
     "checkouts": 0,
@@ -90,28 +93,70 @@ def test_since_excludes_what_came_earlier(db, monkeypatch, tmp_path, capsys) -> 
     midnight = datetime(2026, 12, 21, tzinfo=timezone.utc)
     for at in (midnight - timedelta(seconds=1), midnight):
         record.save_call(record.Call(ANN, at, 1000))
-        db.execute(
-            "insert into funnel_events (kind, occurred_at) values ('checkout', %s)",
-            (at,),
-        )
+        for kind in ("visit", "talk_page_view", "checkout"):
+            db.execute(
+                "insert into funnel_events (kind, occurred_at) values (%s, %s)",
+                (kind, at),
+            )
 
     run_metrics(monkeypatch, tmp_path, "2026-12-21")
 
     printed = json.loads(capsys.readouterr().out)
     assert (printed["calls"], printed["checkouts"]) == (1, 1)
+    assert (printed["visits"], printed["talk_page_views"]) == (1, 1)
     assert printed["repeat_callers"] == 0
 
 
 def test_funnel_events_are_counted_by_kind(db) -> None:
-    kinds = ["visit"] * 4 + ["talk_page_start"] * 3 + ["paywall_view"] * 2
-    for kind in [*kinds, "checkout"]:
+    kinds = ["visit"] * 5 + ["talk_page_view"] * 4 + ["talk_page_start"] * 3
+    for kind in [*kinds, "paywall_view", "paywall_view", "checkout"]:
         db.execute("insert into funnel_events (kind) values (%s)", (kind,))
 
     assert record.read_metrics(START - timedelta(days=9999)) == EMPTY | {
+        "visits": 5,
+        "talk_page_views": 4,
         "talk_page_starts": 3,
         "paywall_views": 2,
         "checkouts": 1,
     }
+
+
+def test_setting_up_again_lets_an_older_table_take_new_kinds(db) -> None:
+    old_rows = [("visit", START), ("checkout", START + timedelta(hours=1))]
+    read = "select kind, occurred_at from funnel_events order by id"
+    try:
+        db.execute("drop table funnel_events")
+        # As it was first created on the live database.
+        db.execute(
+            """
+            create table if not exists funnel_events (
+                id bigint generated always as identity primary key,
+                kind text not null
+                    check (kind in ('visit', 'talk_page_start', 'paywall_view', 'checkout')),
+                session_id text,
+                occurred_at timestamptz not null default now()
+            )
+            """
+        )
+        for row in old_rows:
+            db.execute(
+                "insert into funnel_events (kind, occurred_at) values (%s, %s)", row
+            )
+        with pytest.raises(psycopg.errors.CheckViolation):
+            record.save_event("talk_page_view")
+
+        record.apply_schema()
+        record.apply_schema()
+
+        record.save_event("talk_page_view")
+        *kept, (new_kind, _) = db.execute(read).fetchall()
+        assert (kept, new_kind) == (old_rows, "talk_page_view")
+        with pytest.raises(psycopg.errors.CheckViolation):
+            record.save_event("something else")
+    finally:
+        # Every test shares this database.
+        db.execute("drop table if exists funnel_events")
+        record.apply_schema()
 
 
 def test_saves_of_one_call_can_land_in_any_order(db) -> None:

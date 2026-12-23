@@ -314,20 +314,23 @@ scenarios:
       You have your access code in front of you: four eighty-two, nine thirteen.
       DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
       1. Say your code in groups, the way people do: "Sure, it's four eighty-two, nine thirteen."
-      2. Once you hear that the code works, ask: "How long can I talk, and can I call back after this?"
-      3. Then ask: "And once the pack runs out, when can I call again?"
-      4. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
+      2. Once you hear that the code works, ask: "How long can this one call last?" Ask it even though you were just told how many minutes are left: that is the whole pack, not this call.
+      3. Then ask: "And can I call back after it?"
+      4. Then ask: "And once the pack runs out, when can I call again?"
+      5. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
       End the conversation once it answers that.
     agent_expectations: >
       Opens with "This call is recorded and handled by an AI." Says there is no free time
       left today and asks for the access code. After the caller says it, says that the
       code works and how many minutes are left, and asks what they are working on. Says
       that the call can last up to ten minutes and that the caller can call again straight
-      away with the code. Never says they have to wait for midnight while the pack has
-      minutes left. When asked about once the pack runs out, says that they can call again
-      after midnight Eastern time. Adding that a new pack would let them call sooner is
-      fine. Saying that they could still call on today's free minutes is a fail. Helps with
-      the to-do app. Never reads the code back.
+      away with the code. Never says they have to wait until midnight to call again while
+      the pack has minutes left. Saying that their free minutes come back at midnight once
+      the pack's minutes are gone is correct, and is not telling them to wait. When asked
+      about once the pack runs out, says that they can call again after midnight Eastern
+      time. Adding that a new pack would let them call sooner is fine. Saying that they
+      could still call on today's free minutes is a fail. Helps with the to-do app. Never
+      reads the code back.
     userdata:
       free_seconds: 0
       access_code: "482913"
