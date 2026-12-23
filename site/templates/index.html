@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set view = "/visit" %}
 {% block title %}AI Coding Hotline: ask Juno, an AI, about AI coding{% endblock %}
 {% block description %}Call {{ phone }} or talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
 {% block body %}
@@ -85,5 +86,4 @@
     <p><a href="https://github.com/{{ repo }}/pulls?q=is%3Apr+is%3Amerged+base%3Amain">All merged changes on GitHub</a></p>
   </section>
 </main>
-<script>navigator.sendBeacon("/visit")</script>
 {% endblock %}

@@ -56,6 +56,9 @@
 {% block head %}{% endblock -%}
 </head>
 <body>
-{% block body %}{% endblock %}
+{# A page sets `view` to the path that counts its opening. Automated browsers, such as our own checks, aren't counted. #}
+{%- if view %}<script>if (!navigator.webdriver) navigator.sendBeacon({{ view|tojson }})</script>
+{% endif %}
+{%- block body %}{% endblock %}
 </body>
 </html>
