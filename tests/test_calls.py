@@ -1,15 +1,21 @@
 import asyncio
 import logging
+import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 from livekit import rtc
 
-from hotline import record
+from hotline import calls, record
+from hotline.allowance import Grant
+from hotline.callers import identify
 from hotline.calls import record_call
 
 NUMBER = "+12025550100"
+MAX = 600
+SIP = rtc.ParticipantKind.PARTICIPANT_KIND_SIP
 JOINED = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 
 
@@ -18,7 +24,6 @@ class FakeCall:
 
     def __init__(self, *, fake_job=False, simulation=None) -> None:
         self.hooks = {}
-        self.room = SimpleNamespace(on=self.hooks.__setitem__)
         self.on = self.hooks.__setitem__
         self.is_fake_job = lambda: fake_job
         self.simulation_context = lambda: simulation
@@ -30,13 +35,13 @@ class FakeCall:
         self.hooks["shutdown"] = callback
 
     async def caller_joins(self, number=NUMBER) -> None:
-        self.caller = SimpleNamespace(
-            kind=rtc.ParticipantKind.PARTICIPANT_KIND_SIP,
+        caller = SimpleNamespace(
+            kind=SIP,
             identity=f"sip_{number}",
             attributes={"sip.phoneNumber": number},
             joined_at=JOINED,
         )
-        await self.hooks["joined"](self, self.caller)
+        await self.hooks["joined"](self, caller)
 
     def agent_speaks(self, after_seconds: float) -> None:
         at = (JOINED + timedelta(seconds=after_seconds)).timestamp()
@@ -45,7 +50,7 @@ class FakeCall:
         )
 
     async def ends(self) -> None:
-        self.hooks["participant_disconnected"](self.caller)
+        self.hooks["close"](None)
         await self.hooks["shutdown"]()
 
 
@@ -54,9 +59,21 @@ def salt(monkeypatch):
     monkeypatch.setenv("CALLER_HASH_SALT", "salt")
 
 
+@pytest.fixture
+def settings(monkeypatch, salt):
+    """Everything the record needs, for tests that never reach a real one."""
+    monkeypatch.setenv("DATABASE_URL", "secret-url")
+
+
+@pytest.fixture(autouse=True)
+def outage_folder(monkeypatch, tmp_path):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    return tmp_path / "hotline-outage"
+
+
 def start(**kwargs) -> FakeCall:
     call = FakeCall(**kwargs)
-    record_call(call, call)
+    call.grant = record_call(call, call, MAX)
     return call
 
 
@@ -103,19 +120,22 @@ async def test_a_caller_who_leaves_before_any_audio_is_recorded(db, salt) -> Non
     assert db.execute("select first_audio_ms from calls").fetchall() == [(None,)]
 
 
-async def test_nothing_is_saved_before_the_first_words(monkeypatch, salt) -> None:
-    monkeypatch.setenv("DATABASE_URL", "unused")
-    saves = []
-    monkeypatch.setattr(record, "save_call", saves.append)
+async def test_a_slow_record_does_not_hold_up_the_call(
+    monkeypatch, settings, outage_folder
+) -> None:
+    monkeypatch.setattr(calls, "CHECK_TIMEOUT_SECONDS", 0.05)
+    answered = threading.Event()
+    monkeypatch.setattr(record, "start_call", lambda *_: answered.wait(5))
 
     call = start()
-    await call.caller_joins()
-    await asyncio.sleep(0.05)
-    assert saves == []
+    joining = asyncio.create_task(call.caller_joins())
+    await asyncio.sleep(0)
+    assert not call.grant.done()  # And the event loop is free to speak meanwhile.
 
-    call.agent_speaks(1)
-    await asyncio.sleep(0.05)
-    assert len(saves) == 1
+    await asyncio.wait_for(joining, 1)
+    answered.set()
+    assert call.grant.result() == Grant(MAX)
+    assert len(list(outage_folder.iterdir())) == 1
 
 
 async def test_an_unreachable_record_is_only_logged(monkeypatch, salt, caplog) -> None:
@@ -131,33 +151,106 @@ async def test_an_unreachable_record_is_only_logged(monkeypatch, salt, caplog) -
     assert NUMBER not in caplog.text
 
 
-@pytest.mark.parametrize("missing", ["DATABASE_URL", "CALLER_HASH_SALT"])
-def test_recording_is_off_without_its_settings(monkeypatch, caplog, missing) -> None:
-    monkeypatch.setenv("DATABASE_URL", "secret-url")
-    monkeypatch.setenv("CALLER_HASH_SALT", "secret-salt")
-    monkeypatch.delenv(missing)
+async def test_a_caller_gets_what_the_record_says_is_left(db, salt) -> None:
+    caller = identify(
+        SimpleNamespace(kind=SIP, attributes={"sip.phoneNumber": NUMBER}), "salt"
+    )
+    for minutes in (10, 10, 5):
+        ended_at = JOINED + timedelta(minutes=minutes)
+        record.save_call(record.Call(caller, JOINED, ended_at=ended_at))
 
-    assert start().hooks == {}
+    call = start()
+    await call.caller_joins()
+    assert call.grant.result() == Grant(5 * 60)
 
-    assert f"{missing} not set" in caplog.text
-    assert "secret-" not in caplog.text
+    refused = start()  # The one before is still open.
+    await refused.caller_joins()
+    assert refused.grant.result() == Grant(0)
+
+
+async def test_a_call_is_saved_as_soon_as_the_caller_hangs_up(db, salt) -> None:
+    call = start()
+    await call.caller_joins()
+    call.hooks["close"](None)
+
+    async def saved() -> None:
+        while db.execute("select ended_at from calls").fetchone() == (None,):
+            await asyncio.sleep(0.02)
+
+    await asyncio.wait_for(saved(), 5)
+
+
+@pytest.mark.parametrize("problem", ["unreachable", "DATABASE_URL", "CALLER_HASH_SALT"])
+async def test_without_the_record_each_caller_gets_three_calls(
+    monkeypatch, settings, outage_folder, caplog, problem
+) -> None:
+    """Also when a setting is missing. Nothing is written to the record then."""
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "secret-key")
+    if problem == "unreachable":
+        monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+    else:
+        monkeypatch.delenv(problem)
+        monkeypatch.setattr(record, "connect", lambda: pytest.fail("used the record"))
+
+    async def grants(number, count) -> list[int]:
+        made = [start() for _ in range(count)]
+        await asyncio.gather(*(call.caller_joins(number) for call in made))
+        return sorted(call.grant.result().seconds for call in made)
+
+    assert await grants(NUMBER, 4) == [0, MAX, MAX, MAX]
+    assert await grants("+12025550101", 1) == [MAX]
+    assert await grants("anonymous", 7) == [0, *[MAX] * 6]
+
+    if problem != "unreachable":
+        assert f"{problem} not set" in caplog.text
+    names = " ".join(file.name for file in outage_folder.iterdir())
+    for private in ("2025550100", "hunter2", "secret-"):
+        assert private not in caplog.text + names
+
+
+async def test_a_call_nothing_can_count_is_refused(
+    monkeypatch, settings, tmp_path, caplog
+) -> None:
+    monkeypatch.delenv("DATABASE_URL")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "missing"))
+
+    call = start()
+    await call.caller_joins()
+
+    assert call.grant.result() == Grant(0)
+    assert "refusing an uncountable call" in caplog.text
 
 
 @pytest.mark.parametrize("test_call", [{"fake_job": True}, {"simulation": object()}])
-def test_simulations_and_local_runs_are_not_recorded(
-    monkeypatch, salt, test_call
+async def test_simulations_and_local_runs_use_nobodys_allowance(
+    settings, outage_folder, test_call
 ) -> None:
-    monkeypatch.setenv("DATABASE_URL", "unused")
+    call = start(**test_call)
 
-    assert start(**test_call).hooks == {}
+    assert call.grant.result() == Grant(MAX)
+    assert call.hooks == {}  # So nothing is recorded or counted.
 
 
-def test_a_failure_to_start_recording_does_not_break_the_call(
-    monkeypatch, salt, caplog
+async def test_someone_who_is_not_a_caller_uses_nobodys_allowance(
+    monkeypatch, settings, outage_folder
 ) -> None:
-    monkeypatch.setenv("DATABASE_URL", "unused")
+    monkeypatch.setattr(record, "connect", lambda: pytest.fail("used the record"))
+    console = SimpleNamespace(
+        kind=rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD, attributes={}
+    )
 
+    call = start()
+    await call.hooks["joined"](call, console)
+
+    assert call.grant.result() == Grant(MAX)
+    assert not outage_folder.exists()
+
+
+async def test_a_failure_to_start_recording_does_not_break_the_call(
+    settings, caplog
+) -> None:
     with caplog.at_level(logging.WARNING):
-        record_call(SimpleNamespace(), SimpleNamespace())
+        grant = record_call(SimpleNamespace(), SimpleNamespace(), MAX)
 
+    assert grant.result() == Grant(MAX)
     assert "could not start recording the call" in caplog.text

@@ -3,53 +3,84 @@ from types import SimpleNamespace
 
 import pytest
 from livekit import rtc
-from livekit.agents import AgentSession, ConversationItemAddedEvent, llm
+from livekit.agents import AgentSession, ConversationItemAddedEvent, llm, tts
 from livekit.agents.voice import io
 
 import agent
+from hotline.allowance import Grant
 
 
-@pytest.mark.asyncio
-async def test_call_opens_with_the_exact_disclosure(monkeypatch) -> None:
+def granted(seconds=agent.MAX_CALL_SECONDS, **kwargs) -> asyncio.Future[Grant]:
+    grant = asyncio.get_running_loop().create_future()
+    grant.set_result(Grant(seconds, **kwargs))
+    return grant
+
+
+async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
+    monkeypatch,
+) -> None:
     said = []
     session = SimpleNamespace(say=lambda text, **kw: said.append((text, kw)))
     monkeypatch.setattr(agent.Juno, "session", session)
+    grant = asyncio.get_running_loop().create_future()
 
-    await agent.Juno().on_enter()
-
-    assert said[0] == (
+    entering = asyncio.create_task(agent.Juno(grant).on_enter())
+    await asyncio.sleep(0.01)
+    disclosure = (
         "This call is recorded and handled by an AI.",
         {"allow_interruptions": False},
     )
+    assert said == [disclosure]
+
+    grant.set_result(Grant(60))
+    await entering
+    assert said == [disclosure, (agent.GREETING, {})]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("speech_fails", [False, True])
-async def test_call_is_ended_at_the_limit(monkeypatch, speech_fails) -> None:
+@pytest.mark.parametrize(
+    ("ceiling", "grant", "goodbye"),
+    [
+        (0.05, Grant(0.05), agent.TIME_LIMIT_MESSAGE),
+        (0.05, Grant(3600), agent.TIME_LIMIT_MESSAGE),
+        (0.05, Grant(0), agent.TIME_LIMIT_MESSAGE),  # If Juno failed to end it.
+        (0.05, None, agent.TIME_LIMIT_MESSAGE),
+        (3600, Grant(0.05), agent.DAILY_LIMIT_MESSAGE),
+        (3600, Grant(0.05, withheld=True), agent.WITHHELD_LIMIT_MESSAGE),
+        (0.05, Grant(0.05), None),  # Speech fails.
+    ],
+)
+async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) -> None:
     events = []
 
     class Speech:
         async def wait_for_playout(self) -> None:
-            events.append("goodbye")
+            pass
 
-    def say(*args, **kwargs):
-        if speech_fails:
+    def say(text, **kwargs):
+        if goodbye is None:
             raise RuntimeError("session closed")
+        events.append(text)
         return Speech()
 
     async def delete_room() -> None:
         events.append("hangup")
 
-    monkeypatch.setattr(agent, "MAX_CALL_SECONDS", 0)
+    monkeypatch.setattr(agent, "MAX_CALL_SECONDS", ceiling)
     session = SimpleNamespace(interrupt=lambda **kw: None, say=say)
     ctx = SimpleNamespace(
         delete_room=delete_room, shutdown=lambda **kw: events.append("shutdown")
     )
+    pending = asyncio.get_running_loop().create_future()
+    if grant is not None:
+        pending.set_result(grant)
 
-    await agent.end_call_at_limit(ctx, session)
+    ending = asyncio.create_task(agent.end_call_at_limit(ctx, session, pending))
+    await asyncio.sleep(0.01)
+    assert events == []
+    await asyncio.wait_for(ending, 5)
 
     expected = ["hangup", "shutdown"]
-    assert events == (expected if speech_fails else ["goodbye", *expected])
+    assert events == ([goodbye, *expected] if goodbye else expected)
 
 
 TAGGED_REPLY = (
@@ -117,7 +148,7 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
             spoken.append("".join([chunk async for chunk in text]))
             yield rtc.AudioFrame.create(24000, 1, 240)
 
-    juno = QuietJuno()
+    juno = QuietJuno(granted())
     sent_to_console = []
 
     def console(ev: ConversationItemAddedEvent) -> None:
@@ -149,6 +180,74 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
     assert model.seen == [[], [TAGGED_REPLY]]
 
 
+class UnusedTTS(tts.TTS):
+    """say() insists on a TTS. SilentJuno never reaches it."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            capabilities=tts.TTSCapabilities(streaming=False),
+            sample_rate=24000,
+            num_channels=1,
+        )
+
+    def synthesize(self, text, *, conn_options=None):
+        raise NotImplementedError
+
+
+class SilentJuno(agent.Juno):
+    async def tts_node(self, text, model_settings):
+        async for _ in text:
+            pass
+        yield rtc.AudioFrame.create(24000, 1, 240)
+
+
+@pytest.mark.parametrize(
+    ("grant", "goodbye"),
+    [
+        (Grant(0), agent.DAILY_LIMIT_MESSAGE),
+        (Grant(0, withheld=True), agent.WITHHELD_LIMIT_MESSAGE),
+    ],
+)
+async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
+    monkeypatch, grant, goodbye
+) -> None:
+    model = TaggedLLM()
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+    events = []
+    ended = asyncio.Event()
+
+    async def delete_room() -> None:
+        events.append("hangup")
+
+    ctx = SimpleNamespace(delete_room=delete_room, shutdown=lambda **kw: ended.set())
+    monkeypatch.setattr(agent, "get_job_context", lambda: ctx)
+
+    def heard(ev: ConversationItemAddedEvent) -> None:
+        if ev.item.type == "message":
+            events.append((ev.item.text_content, ev.item.interrupted))
+
+    pending = asyncio.get_running_loop().create_future()
+    async with AgentSession(tts=UnusedTTS()) as session:
+        session.output.audio = InstantSpeaker()
+        session.on("conversation_item_added", heard)
+        await session.start(agent=SilentJuno(pending))
+        pending.set_result(grant)
+        await asyncio.wait_for(ended.wait(), timeout=10)
+
+    assert events == [(agent.DISCLOSURE, False), (goodbye, False), "hangup"]
+    assert model.seen == []
+
+
+async def test_a_session_nobody_joined_can_close(monkeypatch) -> None:
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
+    session = AgentSession(tts=UnusedTTS())
+    session.output.audio = InstantSpeaker()
+    await session.start(agent=SilentJuno(asyncio.get_running_loop().create_future()))
+    await asyncio.sleep(0.05)
+
+    await asyncio.wait_for(session.aclose(), timeout=10)
+
+
 @pytest.mark.parametrize(
     ("role", "text", "stored"),
     [
@@ -164,7 +263,7 @@ async def test_only_expression_tags_in_replies_are_removed(
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
     message = llm.ChatMessage(role=role, content=[text])
 
-    agent.Juno().clean_history(ConversationItemAddedEvent(item=message))
+    agent.Juno(granted()).clean_history(ConversationItemAddedEvent(item=message))
 
     assert message.content == [stored]
 
@@ -191,7 +290,12 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
         pass
 
     monkeypatch.setattr(agent, "AgentSession", Session)
-    monkeypatch.setattr(agent, "record_call", lambda ctx, _: recorded.append(ctx))
+
+    def record_call(ctx, session, max_seconds):
+        recorded.append((ctx, max_seconds))
+        return granted()
+
+    monkeypatch.setattr(agent, "record_call", record_call)
     on_shutdown = []
     ctx = SimpleNamespace(
         room=SimpleNamespace(name="test"),
@@ -205,4 +309,4 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
         await callback()
 
     assert stored == [[CLEAN_REPLY]]
-    assert recorded_at_start == [ctx]
+    assert recorded_at_start == [(ctx, 600)]
