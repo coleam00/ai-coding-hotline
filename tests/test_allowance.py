@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+import tempfile
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -7,6 +8,7 @@ from hotline.allowance import DAILY_SECONDS, Grant
 from hotline.callers import Caller
 
 ANN = Caller("phone:ann", "phone", "phone")
+HIDDEN = Caller("withheld:x", "withheld", "phone")
 
 
 @pytest.mark.parametrize(
@@ -15,6 +17,10 @@ ANN = Caller("phone:ann", "phone", "phone")
 )
 def test_a_call_gets_what_is_left_up_to_the_longest_call(left, seconds) -> None:
     assert allowance.grant(ANN, DAILY_SECONDS - left, 600) == Grant(seconds)
+
+
+def test_hidden_numbers_have_a_larger_allowance_and_are_marked() -> None:
+    assert allowance.grant(HIDDEN, 1800, 600) == Grant(600, withheld=True)
 
 
 @pytest.mark.parametrize(
@@ -32,3 +38,17 @@ def test_the_day_starts_at_midnight_eastern(at, start) -> None:
         return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
 
     assert allowance.day_start(utc(at)) == utc(start)
+
+
+def test_without_the_record_callers_are_served_again_the_next_day(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    midnight = datetime(2026, 12, 22, 5, tzinfo=timezone.utc)  # Eastern
+    before = midnight - timedelta(minutes=1)
+
+    for _ in range(6):
+        assert allowance.outage_grant(HIDDEN, before, 600).seconds == 600
+    assert allowance.outage_grant(HIDDEN, before, 600) == Grant(0, withheld=True)
+
+    assert allowance.outage_grant(HIDDEN, midnight, 600) == Grant(600, withheld=True)

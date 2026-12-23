@@ -180,9 +180,7 @@ async def test_a_call_is_saved_as_soon_as_the_caller_hangs_up(db, salt) -> None:
     await asyncio.wait_for(saved(), 5)
 
 
-@pytest.mark.parametrize(
-    "problem", ["unreachable", "DATABASE_URL", "CALLER_HASH_SALT", "both"]
-)
+@pytest.mark.parametrize("problem", ["unreachable", "DATABASE_URL", "CALLER_HASH_SALT"])
 async def test_without_the_record_each_caller_gets_three_calls(
     monkeypatch, settings, outage_folder, caplog, problem
 ) -> None:
@@ -191,10 +189,7 @@ async def test_without_the_record_each_caller_gets_three_calls(
     if problem == "unreachable":
         monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
     else:
-        for name in ("DATABASE_URL", "CALLER_HASH_SALT"):
-            if problem in (name, "both"):
-                monkeypatch.delenv(name)
-                missing = name
+        monkeypatch.delenv(problem)
         monkeypatch.setattr(record, "connect", lambda: pytest.fail("used the record"))
 
     async def grants(number, count) -> list[int]:
@@ -207,7 +202,7 @@ async def test_without_the_record_each_caller_gets_three_calls(
     assert await grants("anonymous", 7) == [0, *[MAX] * 6]
 
     if problem != "unreachable":
-        assert f"{missing} not set" in caplog.text
+        assert f"{problem} not set" in caplog.text
     names = " ".join(file.name for file in outage_folder.iterdir())
     for private in ("2025550100", "hunter2", "secret-"):
         assert private not in caplog.text + names

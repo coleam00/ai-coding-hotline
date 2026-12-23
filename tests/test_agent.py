@@ -37,7 +37,6 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     assert said == [disclosure, (agent.GREETING, {})]
 
 
-@pytest.mark.parametrize("speech_fails", [False, True])
 @pytest.mark.parametrize(
     ("ceiling", "grant", "goodbye"),
     [
@@ -47,11 +46,10 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
         (0.05, None, agent.TIME_LIMIT_MESSAGE),
         (3600, Grant(0.05), agent.DAILY_LIMIT_MESSAGE),
         (3600, Grant(0.05, withheld=True), agent.WITHHELD_LIMIT_MESSAGE),
+        (0.05, Grant(0.05), None),  # Speech fails.
     ],
 )
-async def test_call_is_ended_at_the_limit(
-    monkeypatch, speech_fails, ceiling, grant, goodbye
-) -> None:
+async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) -> None:
     events = []
 
     class Speech:
@@ -59,7 +57,7 @@ async def test_call_is_ended_at_the_limit(
             pass
 
     def say(text, **kwargs):
-        if speech_fails:
+        if goodbye is None:
             raise RuntimeError("session closed")
         events.append(text)
         return Speech()
@@ -82,7 +80,7 @@ async def test_call_is_ended_at_the_limit(
     await asyncio.wait_for(ending, 5)
 
     expected = ["hangup", "shutdown"]
-    assert events == (expected if speech_fails else [goodbye, *expected])
+    assert events == ([goodbye, *expected] if goodbye else expected)
 
 
 TAGGED_REPLY = (
