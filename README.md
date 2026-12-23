@@ -205,6 +205,10 @@ uv run --env-file .env.local flask --app site/app.py run
   unavailable.
 - **Videos covered:** the count on the home page is read from `knowledge/coverage.json`, so merging a refresh
   updates it.
+- **The sample answer** on the home page is a recording made for the site, never a real call. Its words are in
+  `site/templates/index.html`, its video and moment in `site/app.py`, and its audio in `site/static/`. When Juno's
+  voice or its answer to that question changes, remake all three together: run one turn of `Juno` with the session
+  settings `hotline()` uses, and save the speech.
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
