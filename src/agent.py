@@ -25,11 +25,14 @@ from livekit.agents import (
 )
 from livekit.plugins import ai_coustics
 
+from hotline.callers import hide_phone_numbers
+from hotline.calls import record_call
 from videos import Videos
 
 logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
+hide_phone_numbers()
 
 AGENT_NAME = "ai-coding-hotline"
 
@@ -232,7 +235,8 @@ server.setup_fnc = prewarm
 
 @server.rtc_session(agent_name=AGENT_NAME)
 async def hotline(ctx: JobContext):
-    ctx.log_context_fields = {"room": ctx.room.name}
+    # The room's id, not its name: a phone call's room can be named after the caller.
+    ctx.log_context_fields = {"room_id": ctx.job.room.sid}
 
     session = AgentSession(
         stt=inference.STT(model="assemblyai/assemblyai-stt-3-7-realtime-agent"),
@@ -273,6 +277,8 @@ async def hotline(ctx: JobContext):
         limit.cancel()
 
     ctx.add_shutdown_callback(cancel_limit)
+
+    record_call(ctx, session)
 
     # Before start(), which registers the handler that sends each item to the console and
     # debugger. Handlers run in order, so this one has to clean the item first.

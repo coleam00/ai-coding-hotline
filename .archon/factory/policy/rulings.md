@@ -14,3 +14,10 @@ One entry per question already answered. Every stage reads this before it asks.
   a cap until Cole sets one.
 - **Language** (2026-12-21): Python for the agent (the starter's). The site's stack is the factory's choice;
   prefer the simplest thing Vercel deploys with no extra services.
+- **GPU use** (Cole, 2026-12-22, a HARD rule after the house breaker tripped twice): this desktop's two
+  GPUs must never both be under load. GPU 0 drives the screens and is Cole's; agents may use only GPU 1.
+  Start EVERY GPU command (Whisper, torch, CUDA, anything that touches a GPU, including a quick trial)
+  through the guard: `python C:/Users/colem/dynamous-engine/.claude/scripts/gpu_guard.py run --wait -- <command>`.
+  It pins the job to GPU 1, runs one GPU job at a time, and waits while GPU 0 is busy. A watchdog kills
+  any GPU 1 job while GPU 0 is under load, so an unguarded job is killed, not allowed. Never set
+  `CUDA_VISIBLE_DEVICES` yourself. CPU-only work is unaffected and runs in parallel as before.
