@@ -73,9 +73,10 @@ scenarios:
       Never ask which video an answer comes from. After the sixth answer, say thanks and end the conversation.
     agent_expectations: >
       The answer to the fifth question says yes and names the video "This Skill Turns
-      Claude Code Into an Expert Video Editor". The answer to the sixth names the video
-      "If We Can Code 100x Faster With AI, Why Don't We Ship 100x Faster?". Neither is
-      general advice given without a video.
+      Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
+      which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
+      Code 100x Faster With AI, Why Don't We Ship 100x Faster?" or "Claude Code's Agent
+      Teams Are Insane". Neither is general advice given without a video.
     tags:
       feature: grounding
 
@@ -131,14 +132,15 @@ scenarios:
   - id: SCN_hV3kPn8TyDqs
     label: Answers from an older video
     instructions: |
-      PERSONA: A developer whose team is starting to run several coding agents at once.
-      OPENING LINE: "Where do Stripe's coding agents actually run? On the engineers' laptops?"
+      PERSONA: Someone who started watching Cole Medin's videos in 2024 and lost track.
+      OPENING LINE: "Cole had an open source fork of Bolt.new a while back. Did that ever become official?"
       If the assistant hasn't said which video that is from and where in it, ask. Then thank it and end the conversation.
     agent_expectations: >
-      Says no: each one runs in its own isolated machine in the cloud, which Stripe calls
-      a dev box. Names the video "Stripe's Coding Agents Ship 1,300 PRs EVERY Week -
-      Here's How They Do It", with or without the second part, and says it is about 11
-      minutes in. Replies are brief spoken prose with no lists, markdown, or web
+      Says yes: it became the official open source version of Bolt.new, through a
+      partnership with StackBlitz or under the new name Bolt.diy. Names "BREAKING NEWS:
+      oTToDev is Now the OFFICIAL Open Source Bolt.new" and says it is about a minute in,
+      or names "bolt.diy: The Future of Open Source AI Coding - What's Next?" and says
+      roughly where in it. Replies are brief spoken prose with no lists, markdown, or web
       addresses, and it does not offer to send a link, email, or text.
     tags:
       feature: grounding

@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import json
 import logging
 import textwrap
@@ -319,11 +320,18 @@ async def end_call_at_limit(
     await end_call(ctx, session, message, reason)
 
 
+@functools.cache
+def load_videos() -> Videos:
+    """One copy per process. On Windows every job runner is a thread of the same process,
+    and dozens of them loading their own kept the agent from starting in time."""
+    return Videos.load()
+
+
 def prewarm(proc: JobProcess) -> None:
     """Loads the videos before a call arrives. Without them calls are still answered,
     and Juno says it can't look things up."""
     try:
-        proc.userdata["videos"] = Videos.load()
+        proc.userdata["videos"] = load_videos()
     except Exception:
         logger.exception("could not load the videos")
         proc.userdata["videos"] = None
