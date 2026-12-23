@@ -1,4 +1,4 @@
-"""How much call time each caller gets a day, and how many browser calls may start.
+"""How much call time callers get, free and paid, and how many browser calls may start.
 
 The only place that decides either.
 """
@@ -12,6 +12,10 @@ from zoneinfo import ZoneInfo
 
 from hotline.callers import Caller
 
+# MISSION.md: a maximum call length, so no one call can drain the budget. It holds for
+# paid calls too.
+MAX_CALL_SECONDS = 10 * 60
+
 # Minutes, because minutes are what cost money. Thirty is three full-length calls: a
 # question, a follow-up, and room for a dropped call.
 DAILY_SECONDS = 30 * 60
@@ -22,6 +26,16 @@ WITHHELD_DAILY_SECONDS = 60 * 60
 
 # Less than this left counts as none, so nobody is greeted and cut off at once.
 MIN_CALL_SECONDS = 60
+
+# The paid tier: one payment for a pack of minutes, used after the free ones. README.md
+# has the reasons for these numbers.
+PACK_PRICE_CENTS = 900
+PACK_SECONDS = 120 * 60
+PACK_DAYS = 30
+
+# What all packs together may use a day. While Stripe is in test mode a pack costs the
+# buyer nothing and the hotline money, so this is what bounds the bill.
+PACKS_DAILY_SECONDS = 5 * 60 * 60
 
 # A visitor can get a new browser id, and with it a new allowance, by clearing the browser's
 # storage, so calls started on the site are also counted by network. Ten is room for a
@@ -41,10 +55,11 @@ class Grant:
 
     seconds: int
     withheld: bool = False
+    paid: bool = False
 
 
 def daily_allowance(caller: Caller) -> int:
-    """The caller's seconds of call time a day. A paid tier changes this function."""
+    """The caller's free seconds of call time a day."""
     return WITHHELD_DAILY_SECONDS if caller.kind == "withheld" else DAILY_SECONDS
 
 
@@ -62,6 +77,12 @@ def grant(caller: Caller, used_seconds: float, max_seconds: int) -> Grant:
     left = daily_allowance(caller) - used_seconds
     seconds = int(min(max_seconds, left)) if left >= MIN_CALL_SECONDS else 0
     return Grant(seconds, caller.kind == "withheld")
+
+
+def with_pack(free: Grant, pack_seconds: float, max_seconds: int) -> Grant:
+    """The grant of a call whose free time is followed by time from a pack."""
+    seconds = int(min(max_seconds, free.seconds + pack_seconds))
+    return Grant(seconds, free.withheld, paid=True)
 
 
 def reached_start_limit(

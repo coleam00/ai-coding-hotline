@@ -18,23 +18,27 @@ from livekit.agents.voice import io
 import agent
 from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
+from hotline.calls import CallTime
+from hotline.purchases import Redemption
 
 
-def granted(seconds=agent.MAX_CALL_SECONDS, **kwargs) -> asyncio.Future[Grant]:
-    grant = asyncio.get_running_loop().create_future()
-    grant.set_result(Grant(seconds, **kwargs))
-    return grant
+def granted(grant=None) -> CallTime:
+    time = CallTime()
+    time.set(grant or Grant(agent.MAX_CALL_SECONDS))
+    return time
 
 
 async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     monkeypatch,
 ) -> None:
     said = []
-    session = SimpleNamespace(say=lambda text, **kw: said.append((text, kw)))
+    time = CallTime()
+    session = SimpleNamespace(
+        say=lambda text, **kw: said.append((text, kw)), userdata=time
+    )
     monkeypatch.setattr(agent.Juno, "session", session)
-    grant = asyncio.get_running_loop().create_future()
 
-    entering = asyncio.create_task(agent.Juno(grant).on_enter())
+    entering = asyncio.create_task(agent.Juno().on_enter())
     await asyncio.sleep(0.01)
     disclosure = (
         "This call is recorded and handled by an AI.",
@@ -42,7 +46,7 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     )
     assert said == [disclosure]
 
-    grant.set_result(Grant(60))
+    time.set(Grant(60))
     await entering
     assert said == [disclosure, (agent.GREETING, {})]
 
@@ -94,11 +98,9 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
         delete_room=delete_room,
         shutdown=lambda **kw: events.append("shutdown"),
     )
-    pending = asyncio.get_running_loop().create_future()
-    if grant is not None:
-        pending.set_result(grant)
+    time = CallTime() if grant is None else granted(grant)
 
-    ending = asyncio.create_task(agent.end_call_at_limit(ctx, session, pending))
+    ending = asyncio.create_task(agent.end_call_at_limit(ctx, session, time))
     await asyncio.sleep(0.01)
     assert events == []
     await asyncio.wait_for(ending, 5)
@@ -185,14 +187,14 @@ def videos_returning_hit() -> SimpleNamespace:
 
 
 async def test_tools_return_the_video_and_the_moment() -> None:
-    juno = agent.Juno(granted(), videos_returning_hit())
+    juno = agent.Juno(videos_returning_hit())
 
     for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
-    juno = agent.Juno(granted())
+    juno = agent.Juno()
 
     for call in (juno.search_videos("tests"), juno.read_transcript("abc", 0)):
         with pytest.raises(ToolError, match="can't look that up"):
@@ -213,9 +215,9 @@ def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
 async def test_juno_does_not_answer_when_search_is_down(voice) -> None:
     async with (
         inference.LLM(model="google/gemma-4-31b-it") as judge,
-        AgentSession(**voice) as session,
+        AgentSession(userdata=granted(), **voice) as session,
     ):
-        await session.start(agent.Juno(granted()))
+        await session.start(agent.Juno())
         result = await session.run(user_input="Can Claude Code edit videos for me?")
 
         result.expect.contains_function_call(name="search_videos")
@@ -298,7 +300,7 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
             spoken.append("".join([chunk async for chunk in text]))
             yield rtc.AudioFrame.create(24000, 1, 240)
 
-    juno = QuietJuno(granted())
+    juno = QuietJuno()
     sent_to_console = []
 
     def console(ev: ConversationItemAddedEvent) -> None:
@@ -390,7 +392,7 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
 
     async with AgentSession(**voice) as session:
         session.output.audio = speaker = Speaker()
-        await session.start(QuietJuno(granted(), videos_returning_hit()))
+        await session.start(QuietJuno(videos_returning_hit()))
 
         async def ask(words: str) -> None:
             result = await asyncio.wait_for(session.run(user_input=words), timeout=10)
@@ -457,9 +459,9 @@ async def test_the_video_an_answer_names_reaches_the_record(monkeypatch, voice) 
 
     async with AgentSession(**voice) as session:
         session.output.audio = InstantSpeaker()
-        grant = calls.record_call(ctx, session, 600)
+        session.userdata = calls.record_call(ctx, session, 600)
         await joined[0](ctx, caller)
-        juno = QuietJuno(grant, videos_returning_hit())
+        juno = QuietJuno(videos_returning_hit())
         session.on("conversation_item_added", juno.clean_history)
         await session.start(juno)
         await asyncio.wait_for(session.run(user_input="How do I test?"), timeout=10)
@@ -499,12 +501,12 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
         if ev.item.type == "message":
             events.append((ev.item.text_content, ev.item.interrupted))
 
-    pending = asyncio.get_running_loop().create_future()
-    async with AgentSession(tts=UnusedTTS()) as session:
+    time = CallTime()
+    async with AgentSession(tts=UnusedTTS(), userdata=time) as session:
         session.output.audio = InstantSpeaker()
         session.on("conversation_item_added", heard)
-        await session.start(agent=SilentJuno(pending))
-        pending.set_result(grant)
+        await session.start(agent=SilentJuno())
+        time.set(grant)
         await asyncio.wait_for(ended.wait(), timeout=10)
 
     assert events == [(agent.DISCLOSURE, False), (goodbye, False), "hangup"]
@@ -513,9 +515,9 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
 
 async def test_a_session_nobody_joined_can_close(monkeypatch) -> None:
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
-    session = AgentSession(tts=UnusedTTS())
+    session = AgentSession(tts=UnusedTTS(), userdata=CallTime())
     session.output.audio = InstantSpeaker()
-    await session.start(agent=SilentJuno(asyncio.get_running_loop().create_future()))
+    await session.start(agent=SilentJuno())
     await asyncio.sleep(0.05)
 
     await asyncio.wait_for(session.aclose(), timeout=10)
@@ -536,7 +538,7 @@ async def test_only_expression_tags_in_replies_are_removed(
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
     message = llm.ChatMessage(role=role, content=[text])
 
-    agent.Juno(granted()).clean_history(ConversationItemAddedEvent(item=message))
+    agent.Juno().clean_history(ConversationItemAddedEvent(item=message))
 
     assert message.content == [stored]
 
@@ -584,3 +586,241 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
 
     assert stored == [[CLEAN_REPLY]]
     assert recorded_at_start == [(ctx, 600)]
+
+
+@pytest.mark.parametrize(
+    ("digits", "checked"),
+    [
+        ("482913", "482913"),
+        ("4 8 2 9 1 3", "482913"),
+        ("482-913", "482913"),
+        ("007 420", "007420"),
+        ("48291", None),
+        ("4829133", None),
+        ("4242 4242 4242 4242", None),
+        ("four eight two nine one three", None),
+        ("٤٨٢٩١٣", None),
+        ("", None),
+    ],
+)
+async def test_only_six_digits_are_checked(digits, checked) -> None:
+    tried = []
+
+    def check(code):
+        tried.append(code)
+        return Redemption("wrong", Grant(600))
+
+    time = granted()
+    time.check_code = check
+
+    result, instruction = await agent.check_code(time, digits)
+
+    assert tried == ([checked] if checked else [])
+    if checked is None:
+        assert result is None
+        assert "one digit at a time" in instruction
+    assert ("card details" in instruction) == (
+        len(digits.replace(" ", "")) > 6 and checked is None
+    )
+
+
+class CallingLLM(llm.LLM):
+    """Answers each user turn with the next tool call, and anything else with "Okay."."""
+
+    def __init__(self, *turns: tuple[str, str]) -> None:
+        super().__init__()
+        self.turns = list(turns)
+
+    def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
+        return CallingStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+
+
+class CallingStream(llm.LLMStream):
+    async def _run(self) -> None:
+        delta = llm.ChoiceDelta(role="assistant", content="Okay.")
+        if self._chat_ctx.items[-1].type == "message" and self._llm.turns:
+            name, arguments = self._llm.turns.pop(0)
+            call = llm.FunctionToolCall(name=name, arguments=arguments, call_id=name)
+            delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
+        self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
+
+
+@pytest.fixture
+async def refused_call(monkeypatch):
+    """Starts a call with no free time left. "482913" is a good code."""
+    events = []
+    ended = asyncio.Event()
+    sessions = []
+
+    async def delete_room() -> None:
+        events.append("hangup")
+
+    ctx = SimpleNamespace(delete_room=delete_room, shutdown=lambda **kw: ended.set())
+    monkeypatch.setattr(agent, "get_job_context", lambda: ctx)
+    monkeypatch.setattr(agent.AskForCode, "tts_node", SilentJuno.tts_node)
+
+    def check(code):
+        if code == "482913":
+            return Redemption("accepted", Grant(600, paid=True), 7200)
+        refusals = {"999999": "locked", "888888": "busy"}
+        return Redemption(refusals.get(code, "wrong"), Grant(0))
+
+    async def begin(*turns):
+        monkeypatch.setattr(agent.inference, "LLM", lambda **kw: CallingLLM(*turns))
+        time = granted(Grant(0))
+        time.check_code = check
+        session = AgentSession(tts=UnusedTTS(), userdata=time)
+        sessions.append(session)
+        session.output.audio = InstantSpeaker()
+
+        def heard(ev: ConversationItemAddedEvent) -> None:
+            if ev.item.type == "message" and ev.item.role == "assistant":
+                events.append(ev.item.text_content)
+
+        session.on("conversation_item_added", heard)
+        await session.start(agent=SilentJuno())
+
+        async def asked() -> None:
+            while agent.ASK_FOR_CODE not in events:
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(asked(), 5)
+        return SimpleNamespace(session=session, time=time, events=events, ended=ended)
+
+    yield begin
+    for session in sessions:
+        await asyncio.wait_for(session.aclose(), 10)
+
+
+async def test_a_caller_at_the_limit_can_say_a_code_and_go_on(refused_call) -> None:
+    call = await refused_call(
+        ("redeem_code", '{"digits": "482 931"}'),
+        ("redeem_code", '{"digits": "482 913"}'),
+    )
+    for text in ("482931", "sorry, 482913"):
+        await asyncio.wait_for(call.session.run(user_input=text), 10)
+
+    async def welcomed() -> None:
+        while "your pack has 120 minutes left" not in str(call.events):
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(welcomed(), 5)
+    assert call.events[0] == agent.DISCLOSURE
+    assert call.time.grant == Grant(600, paid=True)
+    assert isinstance(call.session.current_agent, agent.Juno)
+    assert not call.ended.is_set()
+
+
+@pytest.mark.parametrize(
+    ("turn", "goodbye"),
+    [
+        (("no_code", "{}"), agent.DAILY_LIMIT_MESSAGE),
+        (
+            ("redeem_code", '{"digits": "999999"}'),
+            agent.CODE_REFUSED_MESSAGES["locked"],
+        ),
+        (
+            ("redeem_code", '{"digits": "888888"}'),
+            agent.CODE_REFUSED_MESSAGES["busy"],
+        ),
+        (None, agent.DAILY_LIMIT_MESSAGE),  # They say nothing.
+    ],
+)
+async def test_a_caller_at_the_limit_without_a_good_code_is_let_go(
+    refused_call, monkeypatch, turn, goodbye
+) -> None:
+    if turn is None:
+        monkeypatch.setattr(agent, "CODE_WINDOW_SECONDS", 0.05)
+    call = await refused_call(*([turn] if turn else []))
+    if turn:
+        await asyncio.wait_for(call.session.run(user_input="Hm."), 10)
+
+    await asyncio.wait_for(call.ended.wait(), 10)
+    assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, goodbye, "hangup"]
+
+
+async def test_a_caller_is_not_cut_off_while_speaking_unless_it_takes_too_long(
+    refused_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "CODE_WINDOW_SECONDS", 0.5)
+    monkeypatch.setattr(agent, "CODE_WINDOW_LIMIT_SECONDS", 2)
+    call = await refused_call()
+    call.session._update_user_state("speaking")
+
+    await asyncio.sleep(1.2)
+    assert not call.ended.is_set()
+
+    await asyncio.wait_for(call.ended.wait(), 3)
+
+
+async def test_a_caller_can_hang_up_instead_of_saying_a_code(refused_call) -> None:
+    call = await refused_call()
+
+    await asyncio.wait_for(call.session.aclose(), 10)
+
+    assert not call.ended.is_set()
+
+
+async def test_a_malformed_code_is_not_logged(refused_call, caplog) -> None:
+    agent.hide_private_details()
+    caplog.set_level("DEBUG")
+    call = await refused_call(("redeem_code", '{"digits": 482913}'))
+
+    await asyncio.wait_for(call.session.run(user_input="Here it is."), 10)
+
+    logged = " ".join(str(record.__dict__) for record in caplog.records)
+    assert "482913" not in logged
+
+
+async def test_a_code_moves_the_end_of_the_call_but_not_past_the_maximum(
+    monkeypatch,
+) -> None:
+    said = []
+
+    async def end_call(ctx, session, message, reason) -> None:
+        said.append(message)
+
+    monkeypatch.setattr(agent, "end_call", end_call)
+    monkeypatch.setattr(agent, "MAX_CALL_SECONDS", 0.5)
+    time = granted(Grant(0.2))
+    loop = asyncio.get_running_loop()
+    began = loop.time()
+    ending = asyncio.create_task(agent.end_call_at_limit(None, None, time))
+    await asyncio.sleep(0.1)
+    time.set(Grant(3600, paid=True))
+
+    await asyncio.wait_for(ending, 5)
+
+    assert loop.time() - began == pytest.approx(0.5, abs=0.09)
+    assert said == [agent.TIME_LIMIT_MESSAGE]
+
+
+def test_a_caller_whose_pack_runs_out_is_told_so() -> None:
+    assert agent.goodbye(Grant(300, paid=True))[0] == agent.PACK_LIMIT_MESSAGE
+
+
+@pytest.mark.parametrize(
+    ("scenario", "paid", "failed"),
+    [
+        ({"expect_paid": True}, True, False),
+        ({"expect_paid": True}, False, True),
+        ({"expect_paid": False}, True, True),
+        ({}, True, False),
+    ],
+)
+async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
+    scenario, paid, failed
+) -> None:
+    failures = []
+    session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)))
+    ctx = SimpleNamespace(
+        userdata=lambda: scenario,
+        job_context=SimpleNamespace(primary_session=session),
+        fail=failures.append,
+    )
+
+    await agent.check_simulation(ctx)
+
+    assert bool(failures) == failed

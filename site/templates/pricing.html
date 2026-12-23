@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% set pack = offer.PACK_SECONDS // 60 %}
+{% set price = "$%g"|format(offer.PACK_PRICE_CENTS / 100) %}
+{% block title %}More time with Juno: the AI Coding Hotline's minute pack{% endblock %}
+{% block description %}Calling the AI Coding Hotline is free for {{ offer.DAILY_SECONDS // 60 }} minutes a day. A {{ price }} pack adds {{ pack }} minutes. Checkout is a test for now: no real money is taken.{% endblock %}
+{% block body %}
+<main>
+  <header>
+    <h1>More time with Juno</h1>
+    <p class="lead">Calling is free every day. If you need longer, a minute pack adds to it.</p>
+    <p><a href="/">Back to the hotline</a></p>
+  </header>
+
+  <section>
+    <h2>Free</h2>
+    <ul>
+      <li>{{ offer.DAILY_SECONDS // 60 }} minutes of calls a day. Callers who hide their number share one daily limit.</li>
+      <li>Up to {{ offer.MAX_CALL_SECONDS // 60 }} minutes a call.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Minute pack: {{ price }}, once</h2>
+    <ul>
+      <li>{{ pack }} more minutes, to use within {{ offer.PACK_DAYS }} days. It isn't a subscription.</li>
+      <li>Your free minutes are used first. The pack only pays for what goes past them.</li>
+      <li>The same Juno, and still up to {{ offer.MAX_CALL_SECONDS // 60 }} minutes a call. You can call again straight away.</li>
+      <li>You get a 6-digit code to say on a call. There is no account to make.</li>
+      <li>All packs together can use {{ offer.PACKS_DAILY_SECONDS // 3600 }} hours a day while this is a test. If that runs out, your code works again after midnight Eastern time.</li>
+    </ul>
+
+    <div class="test">
+      <p><strong>This is a test. No real money is taken, so don't enter a real card.</strong></p>
+      <p>On the payment page, use Stripe's test card <strong>4242 4242 4242 4242</strong> with any future date and any 3-digit security code. The code you get works on real calls.</p>
+    </div>
+
+    {% if failed %}
+    <p><strong>The payment page couldn't be opened. Please try again in a minute.</strong></p>
+    {% endif %}
+    {% if open %}
+    <form method="post" action="/checkout"><button class="call">Get the pack (test)</button></form>
+    {% else %}
+    <p><strong>Checkout isn't open yet.</strong> Calling is free in the meantime.</p>
+    {% endif %}
+    <p class="muted">Juno never takes payment on a call. If anyone asks for your card by voice, hang up.</p>
+  </section>
+</main>
+{% if not failed %}<script>navigator.sendBeacon("/paywall-view")</script>{% endif %}
+{% endblock %}

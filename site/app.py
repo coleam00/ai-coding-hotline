@@ -1,16 +1,18 @@
-"""The hotline's public site: calls, recent videos, a scoreboard, a changelog and a ledger."""
+"""The hotline's public site: calls, recent videos, a scoreboard, a changelog, a ledger and the pack."""
 
 import json
 import logging
 import os
+import re
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
-from flask import Flask, render_template, request
+from flask import Flask, abort, redirect, render_template, request, url_for
 from livekit import api
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "src"))
@@ -20,6 +22,8 @@ from hotline import (  # noqa: E402
     GOODBYE_ATTRIBUTE,
     allowance,
     changes,
+    checkout,
+    purchases,
     record,
 )
 from hotline.callers import BROWSER_ID_ATTRIBUTE, hide_network  # noqa: E402
@@ -52,8 +56,14 @@ START_LIMIT_MESSAGES = {
 
 # Not __name__: Vercel loads this file as `site.app`, and Python has its own `site`.
 app = Flask("hotline_site", root_path=str(HERE))
+# Vercel ends HTTPS in front of the app, and Stripe has to send buyers back to https.
+# x_for=0 because /talk/start reads the visitor's address itself.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=1)
 app.jinja_env.globals.update(
-    phone=PHONE, phone_link="tel:+" + "".join(filter(str.isdigit, PHONE))
+    phone=PHONE,
+    phone_link="tel:+" + "".join(filter(str.isdigit, PHONE)),
+    # What is free, what is sold and for how much.
+    offer=allowance,
 )
 
 
@@ -136,10 +146,14 @@ def videos():
     }
 
 
+def counts() -> bool:
+    """Whether to count what visitors do. Previews share production's database."""
+    return os.environ.get("VERCEL_ENV") == "production"
+
+
 def record_event(kind: str) -> None:
     """Count something a visitor did. A failure is only logged."""
-    # Previews share production's database, so they must not count.
-    if os.environ.get("VERCEL_ENV") == "production":
+    if counts():
         try:
             record.save_event(kind)
         except psycopg.Error as error:
@@ -220,3 +234,72 @@ def call_token(browser_id: uuid.UUID, key: str, secret: str) -> str:
         )
         .to_jwt()
     )
+
+
+@app.post("/paywall-view")
+def paywall_view():
+    record_event("paywall_view")
+    return "", 204
+
+
+def pricing_page(failed: bool = False) -> str:
+    return render_template("pricing.html", open=checkout.is_open(), failed=failed)
+
+
+@app.get("/pricing")
+def pricing():
+    return pricing_page(), {"Cache-Control": "no-cache"}
+
+
+@app.post("/checkout")
+def start_checkout():
+    if not checkout.is_open():
+        return pricing_page(), 503
+    # Stripe fills in the braces, so they must not be escaped.
+    success_url = (
+        url_for("bought", _external=True) + "?session_id={CHECKOUT_SESSION_ID}"
+    )
+    try:
+        page = checkout.start(success_url, url_for("pricing", _external=True))
+    except checkout.CheckoutError as error:
+        logger.warning("could not start a checkout (%s)", error)
+        return pricing_page(failed=True), 502
+    return redirect(page, 303)
+
+
+@app.post("/stripe/webhook")
+def stripe_webhook():
+    """Stripe says a checkout was paid. The only thing that issues a code."""
+    if not checkout.is_open():
+        return "", 503
+    try:
+        session_id = checkout.paid_session(
+            request.get_data(), request.headers.get("Stripe-Signature")
+        )
+    except checkout.BadSignatureError:
+        return "", 400
+    if session_id:
+        try:
+            purchases.issue(session_id, count=counts())
+        except psycopg.Error as error:
+            logger.error("could not issue a code (%s)", type(error).__name__)
+            return "", 503  # Stripe sends it again later.
+    return "", 200
+
+
+@app.get("/bought")
+def bought():
+    session_id = request.args.get("session_id", "")
+    if not re.fullmatch(r"cs_test_[A-Za-z0-9]+", session_id):
+        abort(404)
+    try:
+        purchase = purchases.find(session_id)
+    except psycopg.Error as error:
+        logger.warning("could not look up a purchase (%s)", type(error).__name__)
+        purchase = None
+    # Whoever has this page's address has the code.
+    return render_template("bought.html", purchase=purchase), {
+        "Cache-Control": "no-store",
+        "Vercel-CDN-Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+    }

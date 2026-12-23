@@ -142,7 +142,8 @@ def test_a_record_that_cannot_be_read_is_an_error_not_zeros(
 def test_the_site_can_import_the_package_without_livekit() -> None:
     code = (
         "import sys, hotline.record, hotline.changes, hotline.callers, "
-        "hotline.allowance, hotline.sources; sys.exit('livekit' in sys.modules)"
+        "hotline.allowance, hotline.purchases, hotline.checkout, hotline.sources; "
+        "sys.exit('livekit' in sys.modules)"
     )
     src = record.SCHEMA.parents[1]
 
@@ -168,7 +169,7 @@ def test_time_used_today_is_this_callers_calls_since_midnight(db) -> None:
 
 def test_a_call_waits_for_the_one_checked_before_it(db, monkeypatch) -> None:
     """The first check is held between reading and writing while the second starts."""
-    write = record._write
+    write = record.write_call
     reading = threading.Event()
     second_started = threading.Event()
 
@@ -179,7 +180,7 @@ def test_a_call_waits_for_the_one_checked_before_it(db, monkeypatch) -> None:
             time.sleep(0.3)  # Long enough for an unlocked second check to finish.
         write(conn, call)
 
-    monkeypatch.setattr(record, "_write", slow_write)
+    monkeypatch.setattr(record, "write_call", slow_write)
     with ThreadPoolExecutor() as threads:
         first = threads.submit(record.start_call, record.Call(ANN, START), 600)
         reading.wait(5)
