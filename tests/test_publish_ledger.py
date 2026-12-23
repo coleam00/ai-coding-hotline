@@ -107,8 +107,9 @@ def test_a_damaged_export_is_refused_and_the_last_figures_stay(
 ) -> None:
     record.save_spend(PUBLISHED)
 
+    # --correction turns off the lower-figure rule, so validation has to refuse these.
     with pytest.raises(SystemExit) as stopped:
-        publish(content)
+        publish(content, "--correction")
 
     assert stopped.value.code.startswith("Nothing was published")
     assert "98761" not in stopped.value.code
