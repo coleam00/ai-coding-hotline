@@ -24,6 +24,7 @@ dev = [
     "pixeltable-pgserver",
     "pytest",
     "pytest-asyncio",
+    "pyyaml",
     "ruff",
     # Only src/refresh_videos.py uses these. The image leaves this group out.
     "youtube-transcript-api",
