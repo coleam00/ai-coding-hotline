@@ -10,10 +10,12 @@ Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on
 
 ## Status
 
-Juno answers calls and talks about AI coding in general. It has **no knowledge base yet**, so it says it
-can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent
-records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says how to call,
-takes calls [in the browser](#calls-in-the-browser) once it is set up for them, and shows a scoreboard, a
+Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
+covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
+can't send or show links. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end
+after 10 minutes, and each caller has a [daily limit](#the-daily-limit). The agent records its calls once the
+[call record](#the-call-record) is set up. [The site](#the-site) says how to call, takes calls
+[in the browser](#calls-in-the-browser) once it is set up for them, and shows a scoreboard, a
 changelog and [the ledger](#the-ledger). Payments aren't built.
 
 ## Work on it
@@ -30,7 +32,10 @@ lk agent simulate text --scenarios scenarios.yaml --yes   # simulated calls
 lk agent deploy                                           # ship to LiveKit Cloud
 ```
 
-- `src/agent.py`: Juno's prompt, voice and call handling
+- `src/agent.py`: Juno's prompt, voice, tools and call handling
+- `src/videos.py`: how the words of a video become passages, and how they are searched
+- `src/refresh_videos.py`: builds and refreshes `knowledge/`
+- `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions
 - `scenarios.yaml`: the simulated calls every change must pass
 - `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `src/hotline/`: the daily limit, the call record, the numbers read from it, the command that publishes the
@@ -38,6 +43,34 @@ lk agent deploy                                           # ship to LiveKit Clou
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
+
+## Refresh the videos
+
+`knowledge/` holds the words and embeddings of every video Juno knows, and ships inside the agent. To pick up
+new videos:
+
+```console
+uv run src/refresh_videos.py   # fetch what is new
+uv run src/videos.py           # check the index and model, and time the search
+```
+
+- Only new videos are fetched. Renamed videos are updated, and ones no longer public are removed.
+- The words are YouTube's captions. When a video has none, or YouTube refuses them (it blocks an address that
+  asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node
+  and `OPENROUTER_API_KEY`.
+- Transcribing goes through OpenRouter and **costs about $0.09 per hour of video**. A run spends up to
+  about $0.20: enough for two hours of new videos, and too little for any of the long ones still missing. To pay
+  for those, raise `--max-dollars`. The shortest videos go first, and one that would pass the limit is left out
+  and listed as missing.
+- Each video in `knowledge/videos/` says its `source`: `captions`, `gemini` (transcribed through OpenRouter) or
+  `whisper` (transcribed on our own machine, no longer done). `knowledge/coverage.json` counts them, and says
+  how many videos are eligible, how many are indexed, and why any are missing.
+- It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
+  normal machine: YouTube often blocks cloud addresses outright.
+- Callers hear new videos only once the refreshed `knowledge/` is merged and deployed. The image build
+  runs `src/videos.py`, so it fails if the index is missing.
+
+## Simulations
 
 The Simulations workflow runs the scenarios on every push to `main`, using the `LIVEKIT_URL`,
 `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repo secrets.
