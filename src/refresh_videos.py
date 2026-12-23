@@ -129,7 +129,7 @@ def fetch_transcription(video: dict, bills: list[float], max_dollars: float) -> 
 def save(folder: Path, video: dict) -> None:
     """The vectors go first: a video counts as saved once its .json is there."""
     texts = [text for _, text in videos.passages(video["lines"])]
-    np.save(folder / f"{video['id']}.npy", videos.embed_passages(texts))
+    np.save(folder / f"{video['id']}.npy", videos.embed_passages(video["title"], texts))
     lines = ",\n".join(json.dumps(line, ensure_ascii=False) for line in video["lines"])
     about = {key: value for key, value in video.items() if key != "lines"}
     head = json.dumps(about, ensure_ascii=False, indent=0)[:-2]

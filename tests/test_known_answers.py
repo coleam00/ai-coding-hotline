@@ -24,7 +24,7 @@ def index() -> Videos:
         ("What is Jev?", "Cl3OWig5hkk", 0, 175),
         ("Fable effort level", "fLjGgbW0Ki8", 675, 850),
         ("PR factory", "r5iPi8RL7A8", 585, 730),
-        ("Obsidian", "qIWB1yMsqRo", 205, 295),
+        ("Obsidian", "jYMhDEzNAN0", 375, 455),
         ("step.run durable execution", "doT2Ngir3KA", 575, 670),
         ("Whisper transcription", "a90pZ1DSyls", 670, 760),
         ("Bun rewritten from Zig to Rust", "r5iPi8RL7A8", 540, 595),
@@ -34,9 +34,17 @@ def index() -> Videos:
         ("keep my agent from reading the env file", "0q0UbO4oqgQ", 715, 805),
         ("a leaked API key could cost me a lot", "0q0UbO4oqgQ", 595, 645),
         ("he plays chess to avoid switching tasks", "zj1TJlP7c9Y", 450, 535),
-        ("a model that decides things but writes no text", "Cl3OWig5hkk", 85, 175),
+        ("a model that decides things but writes no text", "bA8WeHYmJko", 165, 250),
         ("Are open models good enough for long jobs?", "RYIV5E2Xq60", 215, 390),
         ("grading agents like a football quarterback", "LUknbl8bMIQ", 1090, 1180),
+        # Older videos.
+        ("how do I send easy requests to a cheaper model", "ZzRCrhA3JUQ", 84, 200),
+        ("Why is Bubble's pricing unpredictable?", "rbVp40BIBBs", 117, 260),
+        ("the Bolt.new fork becoming official with StackBlitz", "p8BTuuTr5iU", 15, 110),
+        # Live streams.
+        ("Can my agent harness use my Claude subscription?", "63HbCXbc0gM", 1840, 1930),
+        ("Fable 5 compared to Mythos 5", "CrLMktzEzmM", 225, 345),
+        ("Is a computer science degree worth it?", "jSDLMYZAfac", 1085, 1190),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:

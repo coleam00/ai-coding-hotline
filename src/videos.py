@@ -21,8 +21,13 @@ KNOWLEDGE = Path(__file__).parent.parent / "knowledge"
 
 MODEL = "BAAI/bge-small-en-v1.5"
 PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
+# How much of its video's title each passage's vector carries. Enough to tell what a loose
+# passage is about. More made the passages of a video look alike, and hid the right one.
+TITLE_WEIGHT = 0.15
 # What stored vectors were made with. A refresh embeds everything again when it changes.
-EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages"
+EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
+# The model was trained to find passages for questions that start like this.
+QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 HITS = 5
 HITS_PER_VIDEO = 2
@@ -67,14 +72,13 @@ def _model(threads: int):
     return TextEmbedding(MODEL, threads=threads)
 
 
-def embed_passages(texts: list[str]) -> np.ndarray:
-    # Without the title: it made every passage of a video look alike, and hid the right one.
-    vectors = _model(threads=4).embed(texts, batch_size=32)
-    return np.array(list(vectors), dtype=np.float16)
+def embed_passages(title: str, texts: list[str]) -> np.ndarray:
+    about, *vectors = _model(threads=4).embed([title, *texts], batch_size=32)
+    return (np.array(vectors) + TITLE_WEIGHT * about).astype(np.float16)
 
 
 def embed_query(query: str) -> np.ndarray:
-    return next(iter(_model(threads=2).query_embed([query])))
+    return next(iter(_model(threads=2).query_embed([QUERY_PREFIX + query])))
 
 
 def spoken_moment(seconds: float) -> str:

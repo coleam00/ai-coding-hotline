@@ -1,12 +1,12 @@
 {
-  "refreshed_at": "2026-12-23T16:01:45+00:00",
+  "refreshed_at": "2026-12-23T16:03:08+00:00",
   "embedding_key": "BAAI/bge-small-en-v1.5, 150-word passages, 0.15 of the title",
   "eligible": 289,
-  "indexed": 272,
+  "indexed": 274,
   "sources": {
     "captions": 44,
     "whisper": 103,
-    "gemini": 125
+    "gemini": 127
   },
   "ineligible": [],
   "missing": [
@@ -24,11 +24,6 @@
       "id": "BGpYeE1dKI8",
       "title": "Pushing My Dark Factory Further with Kimi K2.6: A Codebase That Writes Its Own Code, Live",
       "reason": "no captions, and transcribing it would pass the spending limit"
-    },
-    {
-      "id": "qMnClynCAmM",
-      "title": "The Next Evolution of AI Coding Is Harnesses - Here's How to Build Them",
-      "reason": "no captions, and no usable transcript: its times are wrong"
     },
     {
       "id": "Xg0tNz9pICI",
@@ -59,11 +54,6 @@
       "id": "mNcXue7X8H0",
       "title": "The Ultimate Guide to Local AI and AI Agents (The Future is Here)",
       "reason": "no captions, and transcribing it would pass the spending limit"
-    },
-    {
-      "id": "6zn8vVTeFE0",
-      "title": "Build a ChatGPT Style App for Your n8n AI Agents in MINUTES",
-      "reason": "no captions, and no usable transcript: its times are wrong"
     },
     {
       "id": "mo6JSQdPkYo",

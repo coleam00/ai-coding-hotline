@@ -64,7 +64,7 @@ def channel(monkeypatch):
     monkeypatch.setattr(
         refresh_videos.videos,
         "embed_passages",
-        lambda texts: np.zeros((len(texts), 2)),
+        lambda title, texts: np.zeros((len(texts), 2)),
     )
     return fake
 
@@ -236,7 +236,9 @@ def test_refused_captions_end_as_searchable_moments(
     monkeypatch.setattr(
         refresh_videos.videos,
         "embed_passages",
-        lambda texts: np.array([[i == 8] for i in range(len(texts))], np.float16),
+        lambda title, texts: np.array(
+            [[i == 8] for i in range(len(texts))], np.float16
+        ),
     )
     monkeypatch.setattr(refresh_videos.videos, "embed_query", lambda q: np.ones(1))
     channel.tabs = {"videos": [entry("a")], "streams": [entry("s", duration=900)]}
@@ -395,7 +397,7 @@ def test_changing_the_model_embeds_again_without_fetching(
     monkeypatch.setattr(
         refresh_videos.videos,
         "embed_passages",
-        lambda texts: np.ones((len(texts), 2)),
+        lambda title, texts: np.ones((len(texts), 2)),
     )
     refresh(tmp_path)
 
