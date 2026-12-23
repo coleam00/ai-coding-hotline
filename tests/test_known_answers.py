@@ -60,6 +60,16 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
 
 
+def test_the_workshops_guest_is_told_from_cole(index) -> None:
+    def speakers(start: float) -> list[list[str]]:
+        return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]
+
+    guest = ["Leor Weinstein, a guest"]
+    assert all(heard == guest for heard in speakers(2300))  # His company's agents.
+    assert all(heard == guest for heard in speakers(8550)[:2])  # His community.
+    assert all(heard == ["Cole Medin"] for heard in speakers(5520))
+
+
 def test_every_passage_starts_inside_its_video() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
