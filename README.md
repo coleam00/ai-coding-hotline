@@ -11,8 +11,9 @@ Phone number: **+1 (240) 212-7076** (US, inbound only)
 ## Status
 
 Juno answers calls and talks about AI coding in general. It has **no knowledge base yet**, so it says it
-can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes. Per-caller limits, the
-website, payments and the ledger aren't built.
+can't look up Cole Medin's videos and doesn't guess. Calls end after 10 minutes. The agent records its calls once the
+[call record](#the-call-record) is set up. Per-caller limits, the website, payments and the ledger aren't
+built.
 
 ## Work on it
 
@@ -29,10 +30,51 @@ lk agent deploy                                           # ship to LiveKit Clou
 ```
 
 - `src/agent.py`: Juno's prompt, voice and call handling
+- `src/hotline/`: the call record and the numbers read from it
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
 The Simulations workflow runs the scenarios on every push to `main`, using the `LIVEKIT_URL`,
 `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repo secrets.
+
+## The call record
+
+One Postgres database (Neon, free plan) holds calls, callers, the sources of answers and what visitors do on
+the site. The agent and the site share it. [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the
+tables and what each number means. It never holds a phone number or a caller's words.
+
+```console
+uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run
+uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as JSON
+```
+
+Both commands read `DATABASE_URL` from the environment or `.env.local`.
+
+To set it up:
+
+1. In the Vercel project, under Storage, create a Neon database on the free plan and connect it to the
+   project. That gives the site its `DATABASE_URL`.
+2. Put the same `DATABASE_URL` in `.env.local` and run `hotline.setup_db`.
+3. Make LiveKit name each call's room after the hotline's own number, as `telephony/dispatch-rule.json` does.
+   Deploying the agent doesn't change the live rule, and a rule that names rooms after the caller puts their
+   number in LiveKit's logs. Find the rule's id with `lk sip dispatch list --json`, then run
+   `lk sip dispatch update --id <rule id> --callee call- --randomize`. List the rules again and check that this
+   one shows `dispatchRuleCallee` and still has its trunk and the `ai-coding-hotline` agent.
+4. Make a salt with `python -c "import secrets; print(secrets.token_hex(32))"` and keep a copy somewhere safe.
+5. Give it and `DATABASE_URL` to the deployed agent, which restarts it:
+   `lk agent update-secrets --secrets "DATABASE_URL=..." --secrets "CALLER_HASH_SALT=..."`
+
+| Setting | Agent | Site | What it is |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | yes | yes | Neon's connection string. Secret. |
+| `CALLER_HASH_SALT` | yes | no | Mixed into the hash that stands in for a phone number. Secret. If it changes, every past phone caller looks new. |
+
+Without either setting the agent still takes calls. It logs that they aren't recorded.
+
+- **Who counts:** phone callers, and browser callers whose LiveKit token carries the participant attribute
+  `hotline.browser_id`, a random UUID the site keeps in the browser. Simulations, local runs and LiveKit's
+  Agent Console don't count.
+- **Time to first audio** runs from the caller joining the room to the first audio leaving the agent. It leaves
+  out the ringing before that and the network on the way to the caller.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).
