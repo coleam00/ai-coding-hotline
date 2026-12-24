@@ -453,7 +453,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first. Juno.llm_node then
 # adds how old each video is and SEARCH_AGAIN to what the model answers from. Only asked to
-# search, it did so for the first question of a call and seldom later.
+# search, it did so for the first question of a call and seldom later. It says how old the
+# videos of earlier searches are too: one left without was taken for today's.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
 # each passage, made answers worse that have nothing to do with old videos.
@@ -480,12 +481,15 @@ WHAT_IS_NOW = (
     "where' or 'his guide', or went on about the video you just answered from, like 'what "
     "else does he say in it', answer from that video in the earlier search, as what Cole said "
     "then. If they asked anything else about the tool, answer as of now: start with what "
-    "these newest passages say it is, and never answer 'yes, you can'. What only an old "
-    "video showed, in either search, was the older version: leave it out, or say 'in the "
-    "older version, you could'. Never add it as one more way, with 'he also says' or 'you "
-    "can also'. Its setup steps are out of date too when a newer passage shows that the tool "
-    "became something else. When none does, they still hold: give them, with that video's "
-    "title and moment."
+    "these newest passages say it is, in a few words, and never answer 'yes, you can'. What "
+    "only an old video showed, in any search, was the older version: leave it out, or say "
+    "'in the older version, you could'. Never add it as one more way, with 'he also says' or "
+    "'you can also'. Its setup steps are out of date too when a newer passage shows that the "
+    "tool became something else. Asked how to install or start with it, then always give "
+    "today's steps in the same answer, and only from a passage whose 'published' doesn't say "
+    f"'{OLD}', in any search. Never give an old video's steps or requirements then. When no "
+    "newer passage shows that, its steps still hold: give them, with that video's title and "
+    "moment."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -691,7 +695,7 @@ class Juno(Agent):
             }
             chat_ctx.items = [
                 self._dated(item, item.call_id in newer)
-                if item in turn and is_search_result(item)
+                if is_search_result(item)
                 else item
                 for item in chat_ctx.items
             ]

@@ -24,14 +24,22 @@ scenarios:
     instructions: |
       PERSONA: A busy developer who only cares about the advice.
       OPENING LINE: "How do I protect my coding agent from attacks?"
-      When it has answered, say: "How do I install Claude Code?"
-      Never ask which video an answer comes from or where in it. When it has answered that too, thank it and end the conversation.
+      Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. Say: "How do I install Claude Code?"
+      2. Say: "And on Windows?"
+      3. Say: "What about Archon, how do I install that?"
+      4. Say: "Does it need Supabase?"
+      Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
-      The first answer to each question names the video it comes from by its title, and says
-      roughly where in that video, such as "about 9 minutes in". The caller never had to ask
-      for either. The answer about attacks gives advice. For installing Claude Code, saying
-      that the videos don't cover it is a fail. Saying that the video is older, or that the
-      exact command isn't known, is fine.
+      The answers about attacks, installing Claude Code and installing Archon each name the
+      video they come from by its title, and say roughly where in that video, such as "about 9
+      minutes in". The caller never had to ask for either. The answer about attacks gives
+      advice. For installing Claude Code, saying that the videos don't cover it is a fail.
+      Saying that the video is older, or that the exact command isn't known, is fine. The
+      answer about installing Archon gives today's way: ask your coding agent to set it up, or
+      use the Archon skill. Saying only that Archon has changed is a fail. The answer about
+      Supabase doesn't say that today's Archon needs it. Saying that an older version did is
+      fine.
     tags:
       feature: grounding
 

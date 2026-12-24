@@ -467,8 +467,11 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert searched == [asked[0], *checked, asked[1], *checked]
     lookup = ["function_call", "function_call_output"]
     assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
-    # A turn without a check has no trace of one. With it there, other answers got worse.
-    assert (OLD in model.answered_from[-1]) == bool(newer)
+    # It says how old every passage is, also those of earlier turns: an old one left without
+    # was given as today's. A turn without a check has no trace of one, or it got worse.
+    shown = model.answered_from[-1]
+    assert (OLD in shown) == bool(newer)
+    assert shown.count('"published"') == (shown.count(HIT["text"]) if newer else 0)
 
 
 @pytest.mark.parametrize(
@@ -476,8 +479,6 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     [
         (["Do agents test themselves?"], 1),
         (["Do agents test themselves?", "How does it work?"], 2),  # Still about it.
-        # A caller names a tool once. Forgetting it let last year's features be confirmed.
-        (["Do agents test themselves?", *["How does it work?"] * 4], 5),
         (["How long can I talk?"], 0),  # Only the search brought up the old video.
     ],
 )
@@ -495,7 +496,8 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
 async def test_the_check_knows_the_tool_a_caller_named_long_before(
     monkeypatch, voice
 ) -> None:
-    """Reading only the last turns, it took "it" for another tool in long calls."""
+    """A caller names a tool once. Reading only the last turns, the check took "it" for
+    another tool, and last year's features were confirmed."""
 
     class NumberedLLM(CheckingLLM):
         """Each answer can be told from the others."""
