@@ -192,7 +192,7 @@ INSTRUCTIONS = textwrap.dedent(
     When a search worked and the caller's question is how to get started with AI coding itself, a first coding agent they haven't named, or a software factory, whether or not a passage answers it:
     - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. Don't ask whether they have a project: they will say.
     - Starting with their own project is your advice, so don't credit it to Cole unless a passage says it.
-    - Help with whatever they pick. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
+    - Help with whatever they pick. When they name it, first give one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
     - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
@@ -274,9 +274,10 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
         f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
-        "code, so the digits were misheard or mistyped: ask for them again. If they ask "
-        "or say that a refund, a dispute, an expiry or used-up minutes is why, say that it "
-        "isn't, then say the same: misheard or mistyped, and ask for the digits again. If "
+        "code, so the digits were misheard or mistyped: ask for them again. If they mention "
+        "a refund, a dispute, an expiry or used-up minutes, even without asking, such as 'I "
+        "think I used it all up', never agree that it would explain it. Say first that it "
+        "isn't why, then say the same: misheard or mistyped, and ask for the digits again. If "
         "they ask whether one of those ends a pack at all, say that it does, but that it "
         "isn't why these digits were refused. You can't see their pack, so don't say "
         "whether it still works.",
