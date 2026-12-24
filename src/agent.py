@@ -687,15 +687,17 @@ class Juno(Agent):
         return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
 
     def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
-        """Whether the last search found an old video, and the caller has lately named
-        something in the title of one. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question."""
+        """Whether the last search found an old video, and the caller has named something
+        in the title of one found lately. More than half of the videos are old, so most
+        searches find some that have nothing to do with the question.
+
+        Named at any time in the call: a caller names a tool once and then says "it"."""
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
         lately = said[said.index(last_messages(said)[0]) :]
         named = {
             word
-            for item in lately
+            for item in said
             if item.type == "message" and item.role == "user"
             for word in topic_words(item.text_content or "")
         }

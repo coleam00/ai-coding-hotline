@@ -367,12 +367,13 @@ class SilentJuno(agent.Juno):
 
 
 class CheckingLLM(TaggedLLM):
-    """Searches for `query` when it has to search, and else answers. Without a query it
-    gets stuck when it has to search, and calls nothing."""
+    """Searches for `query` when it has to search, inside `video_id` if there is one, and
+    else answers. Without a query it gets stuck when it has to search, and calls nothing."""
 
-    def __init__(self, query: str | None) -> None:
+    def __init__(self, query: str | None, video_id: str | None = None) -> None:
         super().__init__()
         self.query = query
+        self.video_id = video_id
         self.checked_from: list[str] = []
         self.answered_from: list[str] = []
         self.answering = asyncio.Event()
@@ -407,7 +408,9 @@ class CheckStream(llm.LLMStream):
             return
         call = llm.FunctionToolCall(
             name="search_videos",
-            arguments=json.dumps({"query": self._llm.query}),
+            arguments=json.dumps(
+                {"query": self._llm.query, "video_id": self._llm.video_id}
+            ),
             call_id=f"check_{len(self._llm.checked_from)}",
         )
         delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
@@ -473,6 +476,8 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     [
         (["Do agents test themselves?"], 1),
         (["Do agents test themselves?", "How does it work?"], 2),  # Still about it.
+        # A caller names a tool once. Forgetting it let last year's features be confirmed.
+        (["Do agents test themselves?", *["How does it work?"] * 4], 5),
         (["How long can I talk?"], 0),  # Only the search brought up the old video.
     ],
 )
@@ -493,10 +498,14 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     """A search for "What else does he say in it?" doesn't find that video. Without its
     video_id Juno answered from another one."""
     videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: [
-        HIT | {"video_id": "asked" if query == "his agents video" else "old"}
-    ]
-    model = CheckingLLM(None)
+    inside = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        inside.append(video_id)
+        return [HIT | {"video_id": "asked" if query == "his agents video" else "old"}]
+
+    videos.search = search
+    model = CheckingLLM("what else he says", video_id="asked")
     await ask(
         monkeypatch,
         voice,
@@ -507,6 +516,8 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     )
 
     assert "asked" in model.checked_from[-1]
+    # Each question's own search, and after the follow-up's, the one inside that video.
+    assert inside == [None, None, "asked"]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
