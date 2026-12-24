@@ -17,6 +17,7 @@ from livekit.agents import (
     llm,
     tts,
 )
+from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.agents.voice import io
 
 import agent
@@ -24,6 +25,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
+from videos import OLD
 
 
 def granted(grant=None) -> CallTime:
@@ -188,6 +190,9 @@ def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
+        published=lambda video_id: (
+            f"2025-08, {OLD}" if video_id == "old" else "2026-05"
+        ),
     )
 
 
@@ -359,6 +364,160 @@ class SilentJuno(agent.Juno):
         async for _ in text:
             pass
         yield rtc.AudioFrame.create(24000, 1, 240)
+
+
+class CheckingLLM(TaggedLLM):
+    """Searches for `query` when it has to search, inside `video_id` if there is one, and
+    else answers. Without a query it gets stuck when it has to search, and calls nothing."""
+
+    def __init__(self, query: str | None, video_id: str | None = None) -> None:
+        super().__init__()
+        self.query = query
+        self.video_id = video_id
+        self.checked_from: list[str] = []
+        self.answered_from: list[str] = []
+        self.answering = asyncio.Event()
+
+    def chat(
+        self,
+        *,
+        chat_ctx,
+        tools=None,
+        tool_choice=None,
+        conn_options=DEFAULT_API_CONNECT_OPTIONS,
+        **_,
+    ):
+        shown = str(chat_ctx.to_dict())
+        if not isinstance(tool_choice, dict):
+            self.answered_from.append(shown)
+            self.answering.set()
+            return super().chat(
+                chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
+            )
+        self.checked_from.append(shown)
+        return CheckStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+
+
+class CheckStream(llm.LLMStream):
+    async def _run(self) -> None:
+        # The caller doesn't wait for the check, so the answer has started by now.
+        await self._llm.answering.wait()
+        if self._llm.query is None:
+            return
+        call = llm.FunctionToolCall(
+            name="search_videos",
+            arguments=json.dumps(
+                {"query": self._llm.query, "video_id": self._llm.video_id}
+            ),
+            call_id=f"check_{len(self._llm.checked_from)}",
+        )
+        delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
+        self._event_ch.send_nowait(llm.ChatChunk(id=call.call_id, delta=delta))
+
+
+async def ask(monkeypatch, voice, videos, model, *questions: str) -> list[list[str]]:
+    """Ask Juno each question in one call. Returns what happened in each turn."""
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+    turns = []
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        await session.start(QuietJuno(videos))
+        for words in questions:
+            result = await asyncio.wait_for(session.run(user_input=words), timeout=10)
+            turns.append([event.type for event in result.events])
+    return turns
+
+
+@pytest.mark.parametrize("query", [f"{agent.NEW_VERSION} Archon", "manage tasks", None])
+@pytest.mark.parametrize("old", [None, 0, 2])
+async def test_an_old_passage_makes_juno_check_before_answering(
+    monkeypatch, voice, old, query
+) -> None:
+    """Left to decide, the model told callers that last year's features still work, mostly
+    in answers after the first. An old passage counts wherever it is, and only the first
+    search is checked, or a call would go on searching."""
+    passages = [HIT | {"video_id": str(i)} for i in range(3)]
+    if old is not None:
+        passages[old]["video_id"] = "old"
+    videos = videos_returning_hit()
+    searched = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        searched.append(query)
+        return passages
+
+    videos.search = search
+    model = CheckingLLM(query)
+    asked = ["Can agents test themselves?", "Do they need my help too?"]
+    turns = await ask(monkeypatch, voice, videos, model, *asked)
+
+    assert len(model.checked_from) == (0 if old is None else 2)
+    # What the passages say isn't needed to choose a search, and is slow to read.
+    assert not any(HIT["text"] in shown for shown in model.checked_from)
+    # Asking the same again finds more passages that don't answer, so it isn't searched.
+    newer = old is not None and query and agent.NEW_VERSION in query
+    checked = [query] if newer else []
+    assert searched == [asked[0], *checked, asked[1], *checked]
+    lookup = ["function_call", "function_call_output"]
+    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
+    # A turn without a check has no trace of one. With it there, other answers got worse.
+    assert (OLD in model.answered_from[-1]) == bool(newer)
+
+
+@pytest.mark.parametrize(
+    ("questions", "checks"),
+    [
+        (["Do agents test themselves?"], 1),
+        (["Do agents test themselves?", "How does it work?"], 2),  # Still about it.
+        # A caller names a tool once. Forgetting it let last year's features be confirmed.
+        (["Do agents test themselves?", *["How does it work?"] * 4], 5),
+        (["How long can I talk?"], 0),  # Only the search brought up the old video.
+    ],
+)
+async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
+    monkeypatch, voice, questions, checks
+) -> None:
+    videos = videos_returning_hit()
+    videos.search = lambda *_: [HIT | {"video_id": "old"}]
+    model = CheckingLLM(None)
+    await ask(monkeypatch, voice, videos, model, *questions)
+
+    assert len(model.checked_from) == checks
+
+
+async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
+    monkeypatch, voice
+) -> None:
+    """A search for "What else does he say in it?" doesn't find that video. Without its
+    video_id Juno answered from another one."""
+    videos = videos_returning_hit()
+    inside = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        inside.append(video_id)
+        return [HIT | {"video_id": "asked" if query == "his agents video" else "old"}]
+
+    videos.search = search
+    model = CheckingLLM("what else he says", video_id="asked")
+    await ask(
+        monkeypatch,
+        voice,
+        videos,
+        model,
+        "his agents video",
+        "What else does he say in it?",
+    )
+
+    assert "asked" in model.checked_from[-1]
+    # Each question's own search, and after the follow-up's, the one inside that video.
+    assert inside == [None, None, "asked"]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(

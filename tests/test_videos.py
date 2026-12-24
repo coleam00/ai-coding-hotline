@@ -150,6 +150,21 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "archon", published="2024-12-01"),
+        video("recent", "archon", published="2025-03-01"),
+        video("new", "archon", published="2026-01-01"),
+    )
+
+    assert [found.published(id_) for id_ in ("old", "recent", "new")] == [
+        "2024-12, an old video",
+        "2025-03",
+        "2026-01",
+    ]
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)

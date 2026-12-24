@@ -8,6 +8,7 @@ import json
 
 import pytest
 
+from agent import NEW_VERSION
 from videos import KNOWLEDGE, Videos, passages
 
 FILES = sorted((KNOWLEDGE / "videos").glob("*.json"))
@@ -59,6 +60,28 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
     found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
+
+
+def test_the_new_version_of_a_tool_is_found(index) -> None:
+    """What Juno searches for when a first search finds old videos. Those of 2025 describe
+    another Archon, one that managed knowledge and tasks."""
+    hits = index.search(f"{NEW_VERSION} Archon")
+
+    assert index.published(hits[0]["video_id"]) == "2026-04"
+    assert any("shifted from the old Archon" in hit["text"] for hit in hits)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What was Cole's video about where he built an AI agent that builds other agents?",
+        "What did Cole say in his video about an AI agent that builds other agents?",
+        "What did Cole say in the video where he built an AI agent that builds other agents?",
+    ],
+)
+def test_an_old_video_is_found_by_what_it_was_about(index, question) -> None:
+    """Ranking older videos lower hid it."""
+    assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
 
 
 @pytest.mark.parametrize(
