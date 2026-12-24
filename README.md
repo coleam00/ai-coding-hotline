@@ -108,8 +108,14 @@ LiveKit's Scale plan.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
-  real calls. If that explains every failure, the check waits a minute and runs them once more. If it happens again,
-  it ends with `QUOTA, not a scenario failure`: run it again later, with fewer runs going.
+  real calls.
+- **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
+  they all pass, and fails if one fails twice. The end of its output names both kinds, so that scenarios which fail at
+  random can be fixed. If every scenario that failed again was refused both times, it ends with
+  `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
+  the check fails without a rerun.
+- **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
+  output of a check that passed.
 
 ## The call record
 
