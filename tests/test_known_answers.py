@@ -83,6 +83,13 @@ def test_search_finds_what_archon_is_now(index, question) -> None:
     ), [(hit["title"], hit["moment"]) for hit in hits]
 
 
+def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
+    """Counting age for more than AGE_LIMIT_YEARS hid it behind newer videos."""
+    question = "What was Cole's video about where he built an AI agent that builds other agents?"
+
+    assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
+
+
 def test_the_workshops_guest_is_told_from_cole(index) -> None:
     def speakers(start: float) -> list[list[str]]:
         return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]

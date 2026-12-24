@@ -26,11 +26,14 @@ PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
 # passage is about. More made the passages of a video look alike, and hid the right one.
 TITLE_WEIGHT = 0.15
 # Similarity taken off a passage for each year its video is older than the newest one, so
-# that of two that fit about equally, the one about today's tools wins. Tuned on known
-# answers: 0.04 and 0.05 find them all, 0.03 and 0.06 lose some. It stops growing after
-# the limit, because old videos must stay findable and dates that far back are rough.
+# that of two that fit about equally, the one about today's tools wins. It stops growing at
+# the limit, because every bit of it also hides an old video from a caller who asks about
+# that one. These are the smallest that find everything in tests/test_known_answers.py: 0.03
+# a year, or a limit of 1 year, loses the current Archon.
 AGE_PENALTY = 0.04
-AGE_LIMIT_YEARS = 2
+AGE_LIMIT_YEARS = 1.25
+# A video this much older than the newest one may show things that are gone by now.
+OLD_YEARS = 1
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -122,14 +125,9 @@ class Videos:
             self._passages += [(video, start, text) for start, text in found]
             self._rows[video["id"]] = (first, len(self._passages))
         self._vectors = np.concatenate(vectors).astype(np.float32)
-        newest = date.fromisoformat(videos[-1]["published"])
         self._age_penalty = np.array(
             [
-                AGE_PENALTY
-                * min(
-                    (newest - date.fromisoformat(video["published"])).days / 365,
-                    AGE_LIMIT_YEARS,
-                )
+                AGE_PENALTY * min(self._years_old(video), AGE_LIMIT_YEARS)
                 for video, _, _ in self._passages
             ],
             dtype=np.float32,
@@ -167,6 +165,14 @@ class Videos:
     @property
     def passage_count(self) -> int:
         return len(self._passages)
+
+    def _years_old(self, video: dict) -> float:
+        """Compared with the newest video, not today, so results depend on the index only."""
+        newest = date.fromisoformat(self._videos[self._newest]["published"])
+        return (newest - date.fromisoformat(video["published"])).days / 365
+
+    def is_old(self, video_id: str) -> bool:
+        return self._years_old(self._videos[video_id]) > OLD_YEARS
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None

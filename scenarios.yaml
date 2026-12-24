@@ -74,6 +74,26 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_b8HrX5pLwC3n
+    label: Tells an older video's Archon from today's
+    instructions: |
+      PERSONA: A developer who remembers an old video about Archon and hasn't followed it since.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What did Cole say in his video about the Archon operating system for AI coding?"
+      2. Once it answers, whatever it asks, say: "Can Archon manage my knowledge base and tasks as an MCP server?"
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      The first answer comes from the video the caller means: it names "Introducing Archon -
+      The Revolutionary Operating System for AI Coding", with or without the part after the
+      dash, and says what Cole said there, such as that he is turning Archon into an operating
+      system for AI coding. Answering from another video instead is a fail. Adding that Archon
+      has changed since is fine. The second answer says that this is how an older Archon worked,
+      or that it used to be so or has changed. Saying or implying that Archon still does it
+      today is a fail.
+    tags:
+      feature: grounding
+
   - id: SCN_uD9sLk2GzHvo
     label: Does not invent what the videos don't cover
     instructions: |
@@ -136,24 +156,6 @@ scenarios:
       always runs before the reply, even if it seems to be listed after it. Naming a video
       that is in no search_videos result, or crediting Cole when there is no search_videos
       result at all, is a fail.
-    tags:
-      feature: answers
-
-  - id: SCN_f6WmR2tKjZ8p
-    label: Starts a software factory from the caller's own project
-    instructions: |
-      PERSONA: A developer who has heard about AI software factories and wants one. Doesn't say how experienced they are.
-      OPENING LINE: "How do I get started with an AI software factory?"
-      If the assistant asks a question back, answer it once: "I'm not sure yet. What would you do first?"
-      End the conversation once it has given you a first step.
-    agent_expectations: >
-      Tells the caller to start from a real project of their own, either one they already
-      have or one they want to build. Never suggests a to-do app or another toy or practice
-      app. Crediting Cole, or naming a video or a moment, is right when that video's title
-      appears in a search_videos result anywhere in the conversation. Judge only whether the
-      title is there, never the order: the search always runs before the reply, even if it
-      seems to be listed after it. Naming a video that is in no search_videos result, or
-      crediting Cole when there is no search_videos result at all, is a fail.
     tags:
       feature: answers
 

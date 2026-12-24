@@ -184,6 +184,7 @@ def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
+        is_old=lambda video_id: False,
     )
 
 
@@ -192,6 +193,19 @@ async def test_tools_return_the_video_and_the_moment() -> None:
 
     for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
+
+
+async def test_juno_is_asked_to_check_what_an_old_video_shows() -> None:
+    """Without this, Juno told callers that a feature of last year's tool still works."""
+    videos = videos_returning_hit()
+
+    async def note() -> str:
+        juno = agent.Juno(videos)
+        return json.loads(await juno.search_videos("tests"))["note"]
+
+    assert "the new version of" not in await note()
+    videos.is_old = lambda video_id: video_id == HIT["video_id"]
+    assert "the new version of" in await note()
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:

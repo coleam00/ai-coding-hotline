@@ -126,6 +126,21 @@ def test_a_passage_says_roughly_when_its_video_came_out(monkeypatch) -> None:
     assert found.search("archon")[0]["published"] == "2025-08"
 
 
+def test_a_video_is_old_a_year_after_the_newest_one(monkeypatch) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "archon", published="2024-12-01"),
+        video("recent", "archon", published="2025-03-01"),
+        video("new", "archon", published="2026-01-01"),
+    )
+
+    assert [found.is_old(id_) for id_ in ("old", "recent", "new")] == [
+        True,
+        False,
+        False,
+    ]
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)
