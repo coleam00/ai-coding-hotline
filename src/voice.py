@@ -40,6 +40,9 @@ CHECK_MODEL = "fishaudio/s2-pro"
 
 RECORDINGS_FOLDER = Path(__file__).parent / "recordings"
 SAMPLE_RATE = 24000  # Of the recordings, which are mono and 16-bit.
+# At the start of a recording. A phone line can swallow the first moment of a call, and
+# the first word with it.
+LEAD_SECONDS = 0.4
 
 
 def tts_for(model: str) -> inference.TTS:
@@ -171,7 +174,9 @@ async def record(text: str) -> Path:
         file.setnchannels(1)
         file.setsampwidth(2)
         file.setframerate(SAMPLE_RATE)
-        file.writeframes(audio.data)
+        file.writeframes(
+            bytes(2 * round(SAMPLE_RATE * LEAD_SECONDS)) + bytes(audio.data)
+        )
     return path
 
 

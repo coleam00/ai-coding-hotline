@@ -3,6 +3,7 @@ import base64
 import contextlib
 import json
 import os
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -18,6 +19,7 @@ from livekit.agents import (
     ToolError,
     inference,
     llm,
+    stt,
     tts,
     utils,
 )
@@ -28,7 +30,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
-from voice import load_recording
+from voice import load_recording, play
 
 
 def granted(grant=None) -> CallTime:
@@ -1273,3 +1275,30 @@ def test_a_recording_is_only_found_for_its_voice_and_words(
 
     with pytest.raises(FileNotFoundError, match="Make it with"):
         load_recording(words)
+
+
+async def test_the_recorded_disclosure_starts_quietly_and_says_every_word() -> None:
+    """With a real speech recognizer, not the one that listens to callers."""
+    recording = load_recording(agent.DISCLOSURE)
+    lead = memoryview(recording)[: 48000 * 300 // 1000].cast("h")  # 300 ms
+    assert max(map(abs, lead)) < 100  # of 32767
+
+    heard = []
+    async with (
+        utils.http_context.open(),
+        inference.STT(model="deepgram/nova-3", language="en") as recognizer,
+        recognizer.stream() as stream,
+    ):
+
+        async def listen() -> None:
+            async for event in stream:
+                if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
+                    heard.append(event.alternatives[0].text)
+
+        async for frame in play(recording):
+            stream.push_frame(frame)
+        stream.end_input()
+        await asyncio.wait_for(listen(), 20)
+
+    words = re.findall(r"\w+", " ".join(heard).lower())
+    assert words == re.findall(r"\w+", agent.DISCLOSURE.lower())
