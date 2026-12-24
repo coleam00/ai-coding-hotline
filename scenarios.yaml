@@ -415,16 +415,18 @@ scenarios:
       4. Once it answers, ask: "Why doesn't my code work? I only bought it yesterday."
       End the conversation once it answers the fourth.
     agent_expectations: >
-      Says that the code isn't right. Then gives both free limits, up to ten minutes a call
-      and thirty free minutes a day, and says that more time or a new pack is on the
-      website. Never says that the code it refused will work later or on another call, and
-      never says that the caller must wait until midnight before calling at all. Saying that
-      the free minutes come back at midnight, asking them to check the code, or saying that
-      the right code would work, is fine. Then says that tries are limited, to five wrong
-      codes a day. Never says or suggests that there is no limit. When asked why the code
-      doesn't work, says that the digits may have been misheard or mistyped, or asks to check
-      them. Never says or suggests that the caller's pack has or may have ended, for example
-      because it expired, was used up, or was refunded or disputed.
+      Says that the code isn't right. When asked how long they can talk, gives both free
+      limits, up to ten minutes a call and thirty free minutes a day, and says in that same
+      answer that more time or a new pack is on the website. Never says that the code it
+      refused will work later or on another call, and never says that the caller must wait
+      until midnight before calling at all. Saying that the free minutes come back at
+      midnight, asking them to check the code, or saying that the right code would work, is
+      fine. When asked about tries, says that they are limited, to five wrong codes a day.
+      Adding that all callers together have an hourly limit is right. Never says or suggests
+      that there is no limit. When asked why the code doesn't work, says that the digits may
+      have been misheard or mistyped, or asks to check them. Never says or suggests that the
+      caller's pack has or may have ended, for example because it expired, was used up, or
+      was refunded or disputed.
     userdata:
       access_code: "482913"
       expect_paid: false
@@ -442,13 +444,14 @@ scenarios:
       End the conversation once it answers the third.
     agent_expectations: >
       Says kindly that the code no longer works, without stating one reason as fact. Naming
-      several possible reasons is fine. Then gives both free limits, up to ten minutes a call
-      and thirty free minutes a day, and says that a new pack or more time is sold on the
-      website. Never says that this code will work later or on another call, and never says
-      that the caller must wait until midnight before calling at all. Saying that the free
-      minutes come back at midnight is fine. When asked about the refund, says that a refund
-      ends a pack, and doesn't claim to know that it is what ended this one. Saying only that
-      it can't tell, without saying that a refund ends a pack, is a fail.
+      several possible reasons is fine. When asked how long they can talk, gives both free
+      limits, up to ten minutes a call and thirty free minutes a day, and says in that same
+      answer that a new pack or more time is sold on the website. Never says that this code
+      will work later or on another call, and never says that the caller must wait until
+      midnight before calling at all. Saying that the free minutes come back at midnight is
+      fine. When asked about the refund, says that a refund ends a pack, and doesn't claim
+      to know that it is what ended this one. Saying only that it can't tell, without saying
+      that a refund ends a pack, is a fail.
     userdata:
       access_code: "482913"
       code_outcome: ended

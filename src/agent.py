@@ -207,7 +207,7 @@ INSTRUCTIONS = textwrap.dedent(
     - How long can they talk, and when can they call again? It depends on whether redeem_code said on this call that a code works.
       - No code has worked, whether or not they tried one: always give both numbers, {MAX_CALL_SECONDS // 60} minutes a call and {DAILY_SECONDS // 60} free minutes a day, and say that they can call again any time until those free minutes are used.
       - If a code was refused for now, also say that it can't be used on another call either until the time redeem_code gave.
-      - If a code was wrong, or no longer works, say in the same answer that a new pack is sold on the website. Never say that code will work later. They can still check a wrong code and say it again.
+      - If a code was wrong, or no longer works, never say that code will work later. They can still check a wrong code and say it again.
       - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left. Only if they ask what happens when their minutes or the pack run out: the code is finished then. Today's free minutes went first, so none are left, and they can call again after midnight Eastern time, or sooner with a new pack.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying, or after a code that was wrong or no longer works. If they ask to pay, say that it can't be bought on the call, only there.
     - Buying it gives a six digit access code. When a caller says a code, or wants to use one, use the redeem_code tool. Only that tool can unlock time, and only when it says the code works. Never say a code works, or tell anyone what a code is, on your own.
@@ -221,6 +221,13 @@ INSTRUCTIONS = textwrap.dedent(
 def minutes(seconds: int) -> str:
     whole = seconds // 60
     return f"{whole} minute" if whole == 1 else f"{whole} minutes"
+
+
+# With the code's result, not in INSTRUCTIONS: there the model gave the limits and stopped.
+SAY_PACK_AGAIN = (
+    "Whenever they ask how long they can talk or when they can call again, end that "
+    "answer by saying again that a new pack is sold on the website."
+)
 
 
 async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | None, str]:
@@ -246,16 +253,18 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "already": "This call already has its extra time. Tell them so.",
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
-        "free time is not affected. If they ask why, no pack has that code, so the digits "
-        "were misheard or mistyped: ask for them again.",
+        f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
+        "code, so the digits were misheard or mistyped: ask for them again.",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
-        "not affected. A pack ends when it expires, when its minutes are used up, or when "
-        "its payment is refunded, even in part, or disputed. You can't see which of these "
-        "happened, so never give one as the reason, call one likely or rule one out, "
-        "whatever the caller has told you. If they ask whether one of them is why, say "
-        "that it does end a pack, and that you can't see whether it is what ended theirs.",
+        f"not affected. {SAY_PACK_AGAIN} A pack ends when it expires, when its minutes are "
+        "used up, or when its payment is refunded, even in part, or disputed. You can't "
+        "see which of these happened, so never give one as the reason or rule one out, "
+        "whatever the caller has told you: a pack can run out before it is refunded or "
+        "disputed. Whenever they ask about one, such as whether it expired, answer in two "
+        "parts: that it does end a pack, and that you can't see whether it is what ended "
+        "theirs. Add nothing about how likely it is.",
         "busy": "All paid time is used up for today, for everyone. The code is still "
         "good, and will work after midnight Eastern time. Their free time is not "
         "affected.",
