@@ -711,6 +711,7 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
         ("4242 4242 4242 4242", None),
         ("four eight two nine one three", None),
         ("٤٨٢٩١٣", None),
+        ("correct", None),
         ("", None),
     ],
 )
@@ -731,7 +732,7 @@ async def test_only_six_digits_are_checked(digits, checked) -> None:
         assert result is None
         assert "one digit at a time" in instruction
     assert ("card details" in instruction) == (
-        len(digits.replace(" ", "")) > 6 and checked is None
+        len(re.findall("[0-9]", digits)) > 6 and checked is None
     )
 
 
