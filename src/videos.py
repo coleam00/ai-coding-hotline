@@ -147,6 +147,11 @@ def embed_query(query: str) -> np.ndarray:
 PLACE = re.compile(
     r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s[^?.!]*", re.IGNORECASE
 )
+# The name in "winners of the Kiro AI coding hackathon", without its last word.
+NAME = re.compile(
+    r"(\sof\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
+    re.IGNORECASE,
+)
 
 
 def topic_words(query: str) -> list[str]:
@@ -159,8 +164,9 @@ def topic_words(query: str) -> list[str]:
 
 def without_place(query: str) -> str:
     """The query less where it says to look. Inside one video every passage is from there,
-    so naming the event or the video only hid the answer."""
-    rest = PLACE.sub("", query)
+    so naming the event or the video only hid the answer. "Winners of the hackathon" stays:
+    "winners" alone found other prizes."""
+    rest = NAME.sub(r"\1", PLACE.sub("", query))
     return rest if topic_words(rest) else query
 
 
