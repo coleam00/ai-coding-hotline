@@ -35,7 +35,7 @@
 [159.0, "And so I'm going to go through all the code, but don't worry if you don't understand everything."],
 [163.0, "I'm not going to go in super great detail because the main thing here is just to show you quick what I built and then test it and show how powerful 01 is as an AI agent."],
 [172.0, "And so if you download this code from the GitHub repository, you'll have this script right here, which we'll go through all the code for in a bit."],
-[179.0, "You'll also have requirements.text file, so you know all the Python packages that you need to install and what version."],
+[179.0, "You'll also have requirements.txt file, so you know all the Python packages that you need to install and what version."],
 [184.0, "And then also an example environment variable file, so you know exactly how to set up your environment just like mine to run this with no hitch."],
 [192.0, "All right, and with that, we can go ahead and start coding our custom function calling 01 AI agent."],
 [197.0, "I am absolutely stoked for this."],

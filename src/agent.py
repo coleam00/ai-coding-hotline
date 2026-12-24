@@ -52,7 +52,7 @@ from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from speech import speak_commands
-from videos import Videos
+from videos import Videos, correct_names
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
@@ -744,11 +744,20 @@ async def end_call_at_limit(
 
 
 async def check_simulation(ctx: SimulationContext) -> None:
-    """Fail a simulated call that ended with the wrong time, whatever Juno said."""
+    """Fail a simulated call that ended with the wrong time, or in which Juno said a
+    misheard name such as "requirements.text", whatever the judge makes of it."""
+    session = ctx.job_context.primary_session
+    reasons = []
     expected = ctx.userdata().get("expect_paid")
-    grant = ctx.job_context.primary_session.userdata.grant
-    if expected is not None and grant.paid != expected:
-        ctx.fail(f"the call's paid time was {grant.paid}, not {expected}")
+    paid = session.userdata.grant.paid
+    if expected is not None and paid != expected:
+        reasons.append(f"the call's paid time was {paid}, not {expected}")
+    for message in session.history.messages():
+        text = message.text_content or ""
+        if message.role == "assistant" and correct_names(text) != text:
+            reasons.append(f"Juno said a misheard name: {text}")
+    if reasons:
+        ctx.fail("; ".join(reasons))  # Once: only the last reason is kept.
 
 
 @functools.cache
