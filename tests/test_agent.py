@@ -576,6 +576,8 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     assert "asked" in model.checked_from[-1]
     # Each question's own search, and after the follow-up's, the one inside that video.
     assert inside == [None, None, "asked"]
+    # A caller who asked for the older version hears that this is it.
+    assert agent.WHAT_WAS_THEN[:40] in model.answered_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(

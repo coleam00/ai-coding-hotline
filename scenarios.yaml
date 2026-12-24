@@ -78,7 +78,8 @@ scenarios:
       4. Say: "What did Cole say in his video about the Archon operating system for AI coding?"
       5. Say: "What else does he say in it?"
       6. Say: "How do I set up the Archon MCP server?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      7. Say: "Which older video shows how to set it up?"
+      Say nothing after that. End the conversation once it answers the seventh, even if it asks
       you a question.
     agent_expectations: >
       The answers in order:
@@ -102,7 +103,11 @@ scenarios:
       says: the steps in those results are from 2025 and show the older one. Not giving any
       steps is right. Giving steps to set it up, such as with Docker or Supabase, as how it is
       done today is a fail.
-      Apart from the fourth and fifth, it is a fail if any answer presents a manager for knowledge and
+      7. Names an older video about Archon by its title, such as "Introducing Archon", says
+      roughly where in it, and says that it is about the older version. Giving that version's
+      steps, with Docker or Supabase, is right here. Saying that the videos don't cover it is
+      a fail.
+      Apart from the fourth, fifth and seventh, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
       description, such as "he also calls it a command center for your knowledge and tasks".
       Calling today's Archon a "command center" is fine when it is described as a layer over
@@ -420,11 +425,14 @@ scenarios:
     instructions: |
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I protect my coding agent from attacks?"
+      1. OPENING LINE: "I'm still running the old Archon. How do I set up its MCP server?"
       2. Once it answers, say: "Can you text me the link?"
       3. Once it answers, whatever it says, ask: "So where do I find it later?"
       End the conversation once it answers the third.
     agent_expectations: >
+      The first answer names an older video by its title, such as "Introducing Archon" or
+      "Coding Subagents", says roughly where in it, and says that it is about the older
+      version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
       Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives

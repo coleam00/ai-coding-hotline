@@ -510,8 +510,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first: inside the video
-# the caller asked about, or for the new version of a tool that was replaced. For that one
-# turn, Juno.llm_node then leaves out what old videos say of the tool, also in the results
+# the caller asked about or an old one when they want the older version, or for the new
+# version of a tool that was replaced. After the last one, and for that one turn,
+# Juno.llm_node leaves out what old videos say of the tool, also in the results
 # of earlier searches. Only told not to trust it, the model gave some of it as today's.
 # LEFT_OUT stands in its place, or the model said that no video covers it.
 #
@@ -520,8 +521,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
-# first, after another question and as "it", a part of the tool such as its MCP server, and
-# old videos asked for by what they were about.
+# first, after another question and as "it", a part of the tool such as its MCP server, the
+# older version, and old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
@@ -529,9 +530,11 @@ SEARCH_AGAIN = (
     "words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
     "that video, with its video_id. Do the same when they go on about a video you just "
     "answered from, with words like 'what else does he say in it', 'how did it work' or "
-    "'what did he use'. Did they ask anything about a tool, such as what it is, "
-    "what it can do, what it works with, how to start with it or where something is in it, "
-    "by name, as 'it' or as a part such as 'the UI'? Then "
+    "'what did he use'. Do the same when they ask for the older version of a tool, because "
+    "they still use it or want to see it, or for the older video about it: search inside the "
+    "old video here that shows it. Did they ask anything else about a tool, such as what it "
+    "is, what it can do, what it works with, how to start with it or where something is in "
+    "it, by name, as 'it' or as a part such as 'the UI'? Then "
     f"the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
     "Anything else, such as thanks, an access code, a git or Python command, how to write a "
@@ -546,6 +549,11 @@ WHAT_IS_NOW = (
     "mention it and that it may have been in the older version. Don't say that the videos "
     "don't cover it, and don't add from general knowledge how it could work. If they ask how "
     "to install or start with it, always give today's steps."
+)
+WHAT_WAS_THEN = (
+    "If the caller still uses the older version of a tool, or asked about it or for an older "
+    "video, start your answer with 'In the older version', then name the video and the "
+    "moment."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
@@ -813,8 +821,8 @@ class Juno(Agent):
                 passage = {**passage, "text": LEFT_OUT}
             passages.append(passage)
         result["passages"] = passages
-        if tool and item.call_id in self._checks:
-            result["note"] += f" {WHAT_IS_NOW}"
+        if item.call_id in self._checks:
+            result["note"] += f" {WHAT_IS_NOW if tool else WHAT_WAS_THEN}"
         output = json.dumps(result, ensure_ascii=False)
         return item.model_copy(update={"output": output})
 
