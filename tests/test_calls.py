@@ -403,3 +403,13 @@ async def test_a_scenario_sets_a_simulated_calls_time_and_code() -> None:
     assert (await call.time.redeem("000000")).outcome == "wrong"
     assert (await call.time.redeem("482913")).outcome == "accepted"
     assert call.time.grant == Grant(MAX, paid=True)
+
+
+@pytest.mark.parametrize("outcome", ["ended", "busy"])
+async def test_a_scenario_can_have_its_code_refused(outcome: str) -> None:
+    scenario = {"access_code": "482913", "code_outcome": outcome}
+    call = start(simulation=SimpleNamespace(userdata=lambda: scenario))
+
+    assert (await call.time.redeem("000000")).outcome == "wrong"
+    assert (await call.time.redeem("482913")).outcome == outcome
+    assert call.time.grant == Grant(MAX)

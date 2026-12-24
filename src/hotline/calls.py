@@ -101,12 +101,18 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
 
 
 def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
-    """Give a simulated call the time and the code in its scenario's `userdata`."""
+    """Give a simulated call the time and the code in its scenario's `userdata`.
+
+    `code_outcome` is the purchases.Outcome of saying `access_code`: "accepted" if left out.
+    """
     free = Grant(scenario.get("free_seconds", max_seconds))
+    outcome = scenario.get("code_outcome", "accepted")
 
     def check_code(code: str) -> Redemption:
         if code != scenario.get("access_code"):
             return Redemption("wrong", free)
+        if outcome != "accepted":
+            return Redemption(outcome, free)
         left = allowance.PACK_SECONDS
         return Redemption(
             "accepted", allowance.with_pack(free, left, max_seconds), left
