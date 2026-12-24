@@ -14,6 +14,7 @@ from livekit.agents import (
     AgentServer,
     AgentSession,
     AgentTask,
+    APIError,
     ConversationItemAddedEvent,
     JobContext,
     JobProcess,
@@ -351,6 +352,9 @@ SEARCH_IS_DOWN = (
     "even with general knowledge."
 )
 
+# Said by code when the model's request fails, because the model can't say it then.
+NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
+
 
 # What the model is told about old and new videos. A video can show a tool as it was a year
 # ago and nothing in it says so. So when the first search of a turn finds an old one,
@@ -593,7 +597,36 @@ class Juno(Agent):
                         "function": {"name": "search_videos"},
                     },
                 )
-        return Agent.default.llm_node(self, chat_ctx, tools, model_settings)
+        return self._answer(chat_ctx, tools, model_settings)
+
+    async def _answer(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ) -> AsyncIterator[llm.ChatChunk | str]:
+        """The model's reply, or an apology when its request still fails after LiveKit's
+        retries. Without one the caller hears nothing."""
+        started = False
+        try:
+            async for chunk in Agent.default.llm_node(
+                self, chat_ctx, tools, model_settings
+            ):
+                delta = getattr(chunk, "delta", None)
+                started = started or bool(delta and (delta.content or delta.tool_calls))
+                yield chunk
+        except APIError as error:
+            if started:
+                raise
+            # LiveKit wraps the last retry's error. Never log its message, which could
+            # repeat what the caller said.
+            cause = error.__cause__ or error
+            logger.error(
+                "the model did not answer: %s %s",
+                type(cause).__name__,
+                getattr(cause, "status_code", ""),
+            )
+            yield NO_ANSWER_MESSAGE
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller
