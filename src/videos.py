@@ -31,20 +31,26 @@ EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the 
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 HITS = 5
-HITS_PER_VIDEO = 2
+HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
-# overall aren't the ones that answer. With fewer, "Which project won?" found the winner
-# and "Who won?" didn't. Tuned on known answers.
+# overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
+# How much the best keyword match adds to its passage's likeness in meaning, which is a
+# cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
+# 0.15 and 0.25 each lost one.
+KEYWORD_WEIGHT = 0.2
+# Only this many keyword matches count. 100 lost answers, and all of them took 8 ms more.
+KEYWORD_ROWS = 300
 # How far a hit's text runs on into the next passage, for an answer that the cut between
 # the two would split.
 RUN_ON_WORDS = 45
 READ_SECONDS = 4 * 60
 
-# Words that carry no topic. Left in, they decide the keyword ranking on their own.
+# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Medin"
+# is one: only videos with a list of speakers have it on every passage of Cole's.
 COMMON_WORDS = frozenset(
     """a about all an and any anything are as at be but by can cole could did do does for
-    from get give had has have he her him his how i if in into is it its just me my no
+    from get give had has have he her him his how i if in into is it its just me medin my no
     not of on or our s say said says should so some t tell than that the their them then
     there they think thinks this to too us use video videos was we were what when where
     which who why will with would you your""".split()  # noqa: SIM905
@@ -128,14 +134,11 @@ class Videos:
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._db.execute(
             "create virtual table passages "
-            "using fts5(title, text, tokenize='porter unicode61')"
+            "using fts5(title, speakers, text, tokenize='porter unicode61')"
         )
         self._db.executemany(
-            "insert into passages(rowid, title, text) values (?, ?, ?)",
-            (
-                (row, video["title"], text)
-                for row, (video, _, text) in enumerate(self._passages)
-            ),
+            "insert into passages(rowid, title, speakers, text) values (?, ?, ?, ?)",
+            map(self._keywords, range(len(self._passages))),
         )
 
     @classmethod
@@ -160,25 +163,26 @@ class Videos:
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
-        """The best passages, at most two from any video, then the best others inside the
-        video of the first one. With `video_id`, the best ones in that video. With
-        `latest`, the best ones in the newest video."""
-        vector = embed_query(query)
+        """The best passages, at most three from any video, then the best others inside the
+        video of the first one. With `video_id`, as many from that video alone. With
+        `latest`, from the newest video alone."""
+        scores = self._scores(query)
         if latest:
             video_id = self._newest
         if video_id:
-            best = self._rank(query, vector, *self._rows_of(video_id))
-            return self._hits(best[:HITS])
+            inside = self._best(scores, *self._rows_of(video_id))
+            return self._hits(inside[: HITS + HITS_INSIDE])
 
         rows, per_video = [], {}
-        for row in self._rank(query, vector, 0, len(self._passages)):
+        for row in self._best(scores, 0, len(self._passages)):
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
                 rows.append(row)
-        rows = rows[:HITS]
+            if len(rows) == HITS:
+                break
         best_video = self._passages[rows[0]][0]["id"]
-        inside = self._rank(query, vector, *self._rows_of(best_video))
+        inside = self._best(scores, *self._rows_of(best_video))
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         return self._hits(rows)
 
@@ -187,26 +191,41 @@ class Videos:
             raise ValueError(f"no video with id {video_id!r}")
         return self._rows[video_id]
 
-    def _rank(self, query: str, vector: np.ndarray, first: int, end: int) -> list[int]:
-        """Rows from `first` up to `end`, best first, by keyword and by meaning."""
-        by_meaning = first + np.argsort(-(self._vectors[first:end] @ vector))[:30]
-        by_keyword = []
-        words = [w for w in re.findall(r"\w+", query.lower()) if w not in COMMON_WORDS]
-        if words:
-            with self._lock:
-                by_keyword = self._db.execute(
-                    "select rowid from passages where passages match ? "
-                    "and rowid >= ? and rowid < ? order by bm25(passages) limit 30",
-                    (" OR ".join(f'"{word}"' for word in words), first, end),
-                ).fetchall()
+    def _keywords(self, row: int) -> tuple[int, str, str, str]:
+        """What keywords find a passage by: its title, who is heard in it, and the words a
+        hit returns, so an answer that starts in the run-on counts too."""
+        _, end = self._spoken(row, run_on=False)
+        text, _ = self._spoken(row, run_on=True)
+        title = self._passages[row][0]["title"]
+        return row, title, ", ".join(self._speakers(row, end)), text
 
-        # Reciprocal rank fusion. The small constant lets a passage that is clearly best
-        # in one ranking win, so rare exact names are found. Tuned on known answers.
-        scores = {}
-        for weight, rows in ((1, by_meaning), (0.7, [row for (row,) in by_keyword])):
-            for rank, row in enumerate(rows):
-                scores[int(row)] = scores.get(int(row), 0) + weight / (5 + rank)
-        return sorted(scores, key=scores.get, reverse=True)
+    def _scores(self, query: str) -> np.ndarray:
+        """How well each passage fits, by meaning and by keyword."""
+        scores = self._vectors @ embed_query(query)
+        # A name with dots in it, such as agents.md, is one word, said with "dot" or not.
+        spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
+        words = [
+            word
+            for word in re.findall(r"\w+(?:\.\w+)*", spoken)
+            if word not in COMMON_WORDS
+        ]
+        if not words:
+            return scores
+        with self._lock:
+            found = self._db.execute(
+                "select rowid, -bm25(passages) from passages where passages match ? "
+                "order by bm25(passages) limit ?",
+                (" OR ".join(f'"{word}"' for word in words), KEYWORD_ROWS),
+            ).fetchall()
+        if found:
+            rows, fits = zip(*found, strict=True)
+            scores[list(rows)] += KEYWORD_WEIGHT * np.array(fits) / fits[0]
+        return scores
+
+    def _best(self, scores: np.ndarray, first: int, end: int) -> list[int]:
+        """Rows from `first` up to `end`, best first."""
+        order = np.argsort(-scores[first:end], kind="stable")
+        return (first + order).tolist()
 
     def read(self, video_id: str, start_seconds: float) -> list[dict]:
         """About four minutes of one video, from the passage before `start_seconds`."""

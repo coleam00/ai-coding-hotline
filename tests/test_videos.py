@@ -81,9 +81,9 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     found = index(monkeypatch, best, *others)
 
     hits = [(hit["video_id"], hit["start_seconds"]) for hit in found.search("archon")]
-    assert hits[:2] == [("a", 0), ("a", 60)]
-    assert {id_ for id_, _ in hits[2:5]} == {"b", "c", "d"}
-    assert hits[5:] == [("a", 120), ("a", 180), ("a", 240), ("a", 300)]
+    assert hits[:3] == [("a", 0), ("a", 60), ("a", 120)]
+    assert len({id_ for id_, _ in hits[3:5]} & {"b", "c", "d"}) == 2
+    assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.
@@ -124,15 +124,43 @@ def test_a_guest_heard_only_where_a_hit_runs_on_is_named(monkeypatch) -> None:
     shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"], [720, "Bo, a guest"]]
     found = index(monkeypatch, shared)
 
-    assert found.search("archon")[0]["speakers"] == ["Cole", "Ada, a guest"]
+    # The passage before matches as well, because it runs on into this one.
+    [hit] = [hit for hit in found.search("archon") if hit["start_seconds"] == 600]
+    assert hit["speakers"] == ["Cole", "Ada, a guest"]
     assert found.read("a", 600)[1]["speakers"] == ["Cole"]
 
 
+def test_a_guests_name_finds_what_the_guest_said(monkeypatch) -> None:
+    shared = video("a", *FILLER, "talk", *FILLER)
+    shared["speakers"] = [[0, "Cole Medin"], [600, "Ada Park, a guest"], [660, "Cole"]]
+    found = index(monkeypatch, video("b", *FILLER), shared)
+
+    assert found.search("What did Ada say?")[0]["start_seconds"] == 600
+
+
+@pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
+def test_a_file_name_is_searched_as_one_word(monkeypatch, query) -> None:
+    others = [video(id_, "agents " * 9, "md agents") for id_ in "bcd"]
+    found = index(monkeypatch, *others, video("a", "agents.md"))
+
+    assert found.search(query)[0]["video_id"] == "a"
+
+
+def test_words_that_a_hit_runs_on_into_find_it(monkeypatch) -> None:
+    found = index(monkeypatch, video("a", *FILLER, "question", "answer"))
+
+    hits = found.search("question answer")
+    assert hits[0]["start_seconds"] == 600
+
+
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
-    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["other"] * 6))
+    # As many passages as an ordinary search returns.
+    found = index(
+        monkeypatch, video("a", *["archon"] * 10), video("b", *["other"] * 10)
+    )
 
     hits = found.search("archon", video_id="b")
-    assert [hit["video_id"] for hit in hits] == ["b"] * 5
+    assert [hit["video_id"] for hit in hits] == ["b"] * 9
     with pytest.raises(ValueError):
         found.search("archon", video_id="nope")
 

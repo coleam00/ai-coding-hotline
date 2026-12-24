@@ -198,6 +198,15 @@ async def test_tools_return_the_video_and_the_moment() -> None:
         assert json.loads(await call)["passages"] == [HIT]
 
 
+async def test_results_say_to_look_inside_the_video_before_giving_up() -> None:
+    note = json.loads(await agent.Juno(videos_returning_hit()).search_videos("x"))[
+        "note"
+    ]
+
+    assert "never say that the videos don't say" in note
+    assert "search_videos again, once, with the video_id" in note
+
+
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
     juno = agent.Juno()
 

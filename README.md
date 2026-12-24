@@ -76,7 +76,7 @@ uv run src/videos.py           # check the index and model, and time the search
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
-  to Cole. A refresh keeps it.
+  to Cole, and a search for the guest's name misses what they said. A refresh keeps it.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
