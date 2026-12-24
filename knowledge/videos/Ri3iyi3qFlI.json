@@ -389,7 +389,7 @@
 [1325.0, "Windsurf is still waiting for it, but in just a little bit here, we'll see it flash"],
 [1330.0, "and then yep, there we go. All right, so now we got the final response from Archon,"],
 [1333.0, "and it's going to take those files and implement them into my IDE here."],
-[1338.0, "So starting with requirements.text, okay, looks pretty good."],
+[1338.0, "So starting with requirements.txt, okay, looks pretty good."],
 [1341.0, "Pyantic AI and httpx, definitely only dependencies that we do need here."],
 [1344.0, "And then we have our agent. Okay, that looks pretty good."],
 [1349.0, "It says the model is none, which I don't like that."],

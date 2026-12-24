@@ -62,7 +62,7 @@ COMMON_WORDS = frozenset(
     which who why will with would you your""".split()  # noqa: SIM905
 )
 
-# Product names that transcripts often mishear, and the right ones. Only spellings that
+# Names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
 # hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
 # ".cloud" is Claude Code's folder when it starts a word or follows one such as "the" or
@@ -82,6 +82,8 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # "text" in small letters only: "the requirements. Text me" is two sentences.
+        (r"\brequirements(?:\. ?| dot )(?-i:text)\b", "requirements.txt"),
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"

@@ -109,7 +109,7 @@
 [589.0, "You can see right here, I just have the skeleton for a main function in my main Python script."],
 [594.0, "And then I have this other blank Python script where we'll be creating all the tools to interact with the n8n."],
 [600.0, "need N8N API endpoints. Also, with all the code in the GitHub repository,"],
-[602.0, "there's also a requirements.text file. So you can see the Python packages and their"],
+[602.0, "there's also a requirements.txt file. So you can see the Python packages and their"],
 [608.0, "versions to have the exact same environment as me. And then also a .env.example"],
 [613.0, "file that you fill out with your own credentials, like things for your your anthropic or"],
 [618.0, "open AI API keys. All of your production N8N webhook URLs that we went over earlier."],
