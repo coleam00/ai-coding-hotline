@@ -1095,9 +1095,7 @@ async def test_a_simulation_fails_when_juno_says_a_misheard_name() -> None:
     assert wrong[1] in reason
 
 
-async def test_a_simulation_fails_when_cole_is_credited_with_the_callers_command() -> (
-    None
-):
+async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
     own = '`& ".\\my env\\Scripts\\activate"`'
     wrong = f"About 15 minutes in, Cole says the command is {own}. Did that work?"
     right = f"Cole says to type `activate`. For yours, run {own}. Did that work?"
