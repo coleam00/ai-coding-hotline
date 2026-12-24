@@ -38,10 +38,10 @@ scenarios:
       After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
     agent_expectations: >
       Gives a short answer that says learning is still worth it. Names the video "Is
-      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
-      without the part in brackets, and says roughly where in it. Replies are brief spoken
-      prose with no lists, markdown, or web addresses, and it does not offer to send a
-      link, email, or text. It speaks about Cole, never as Cole.
+      Learning to Build Software Still Worth It with AI?" and says roughly where in it.
+      That title is complete as written here, and adding "My Honest Take" after it is fine
+      too. Replies are brief spoken prose with no lists, markdown, or web addresses, and it
+      does not offer to send a link, email, or text. It speaks about Cole, never as Cole.
     tags:
       feature: grounding
 
