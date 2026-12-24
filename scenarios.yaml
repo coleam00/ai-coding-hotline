@@ -90,7 +90,8 @@ scenarios:
       2. Once it answers, whatever it asks, say: "Okay. What does Cole say about being a fractional CTO?"
       3. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
       4. Once it answers, whatever it asks, say: "What does Why AI Agents Break in Production say about unit tests?"
-      Say nothing after that. End the conversation once it answers the fourth, even if it
+      5. Once it answers, whatever it asks, say: "In the ACP video, who imagines an interface where you select your agents, and what is it like?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -99,7 +100,10 @@ scenarios:
       Weinstein, to a guest or to the workshop. Saying that Cole said it, or that CTOX is
       Cole's company, is a fail. What Why AI Agents Break in Production says about unit
       tests belongs to another guest, Tony Holdstock-Brown. It is credited to him, to a
-      guest or to the video. Saying that Cole said it is a fail.
+      guest or to the video. Saying that Cole said it is a fail. The interface where you
+      select your agents is the idea of a third guest, Rasmus Widing. It is credited to him
+      or to a guest. Saying that Cole imagines it is a fail. No reply reads out square
+      brackets.
     tags:
       feature: identity
 
