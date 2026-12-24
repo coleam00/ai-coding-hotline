@@ -444,8 +444,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
 # search of a turn finds an old one, and the caller has named something in the title of an
-# old one, Juno._check asks the model whether to search once more first, and Juno.llm_node then adds how old each video is and SEARCH_AGAIN to what it reads.
-# Only asked to search, it did so for the first question of a call and seldom later.
+# old one, Juno._check asks the model whether to search once more first. Juno.llm_node then
+# adds how old each video is and SEARCH_AGAIN to what the model answers from. Only asked to
+# search, it did so for the first question of a call and seldom later.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
 # each passage, made answers worse that have nothing to do with old videos.
