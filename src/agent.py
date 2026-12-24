@@ -623,9 +623,10 @@ class Juno(Agent):
                 "work, also warn the caller what work they lose, such as commits that "
                 "are nowhere else, even if they seem to know. The last name in brackets "
                 "before the words you use is who said them, not the first one in the "
-                "passage and not the person the caller named. If the caller asked about "
-                "one person and the words are someone else's, say first that you couldn't "
-                "find that person saying it.",
+                "passage and not the person the caller named. Cole's name is also on "
+                "viewers' chat messages, which he reads aloud, unmarked, in a live "
+                "stream. If the caller asked about one person and the words are someone "
+                "else's, say first that you couldn't find that person saying it.",
             },
             ensure_ascii=False,
         )
