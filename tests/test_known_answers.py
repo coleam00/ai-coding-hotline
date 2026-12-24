@@ -84,7 +84,7 @@ MAX = "Max Tkacz, a guest"
     ("video_id", "second", "speakers"),
     [
         ("doT2Ngir3KA", 1517, [TONY]),  # Unit tests for agents.
-        ("doT2Ngir3KA", 1, [COLE, TONY]),  # None of the interview is Cole's alone.
+        ("doT2Ngir3KA", 1270, [COLE]),  # Changing agents that are running.
         ("6XgSpFdD3EU", 272, [BRIAN]),
         ("6XgSpFdD3EU", 96, [COLE]),
         ("63HbCXbc0gM", 236, [RAY]),
