@@ -21,6 +21,9 @@ SESSION = "cs_test_a1B2"
 PAYMENT = "pi_1"
 CALLER = Caller("phone:ann", "phone", "phone")
 FREE = Grant(300)
+ENDS_THE_PACK = (
+    "Any refund, even a partial one, or a payment dispute ends the whole pack"
+)
 OURS = {"offer": checkout.OFFER, "environment": "production"}
 KEYS = {
     "STRIPE_SECRET_KEY": "sk_test_1",
@@ -133,12 +136,36 @@ def bought(client):
     return client.get(f"/bought?session_id={SESSION}")
 
 
+def assert_ended(db, client) -> None:
+    """The page and a call both say that the pack has ended."""
+    page = bought(client).text
+    assert "This minute pack has ended" in page
+    for working in (
+        "Good for",
+        "How to use it",
+        'class="code"',
+        'http-equiv="refresh"',
+    ):
+        assert working not in page
+    assert say_code(db).outcome == "ended"
+
+
+def call_on_the_last_five_minutes(db, client) -> record.Call:
+    """An open call, ten minutes in, on a pack with five minutes and five free ones."""
+    notify(client, paid_event())
+    db.execute("update purchases set seconds = 300")
+    call = record.Call(CALLER, datetime.now(timezone.utc) - timedelta(minutes=10))
+    assert say_code(db, call).outcome == "accepted"
+    return call
+
+
 def test_the_offer_shows_both_tiers_and_that_it_is_a_test(client) -> None:
     page = client.get("/pricing").text
 
     for text in ("30 minutes of calls a day", "120 more minutes", "$9", "30 days"):
         assert text in page
     assert "This is a test. No real money is taken" in page
+    assert ENDS_THE_PACK in page
     assert 'action="/checkout"' in page
 
 
@@ -176,6 +203,7 @@ def test_without_test_keys_checkout_is_closed(
     page = client.get("/pricing")
     assert page.status_code == 200
     assert "Checkout isn't open yet." in page.text
+    assert ENDS_THE_PACK in page.text
     assert "<form" not in page.text.lower()
     assert client.post("/checkout").status_code == 503
     assert notify(client, paid_event()).status_code == 503
@@ -212,6 +240,8 @@ def test_the_buyer_sees_the_code_once_stripe_confirms(db, client) -> None:
     page = bought(client)
     [code] = db.execute("select code from purchases").fetchone()
     assert re.search(r'class="code">(\d+)<', page.text)[1] == code
+    assert "Good for 120 minutes" in page.text
+    assert "How to use it" in page.text
     assert 'http-equiv="refresh"' not in page.text
     assert page.headers["Cache-Control"] == "no-store"
     assert page.headers["Referrer-Policy"] == "no-referrer"
@@ -289,6 +319,7 @@ def test_a_refund_or_dispute_ends_the_pack_but_not_what_it_paid_for(
     assert notify(client, event).status_code == 200
 
     assert stripe.lookups == [{"payment_intent": PAYMENT}]
+    assert_ended(db, client)
     assert say_code(db) == purchases.Redemption("ended", FREE)
     assert db.execute("select * from calls").fetchall() == past_calls
 
@@ -350,6 +381,34 @@ def test_a_refund_that_cannot_be_looked_up_yet_is_sent_again(
     assert say_code(db).outcome == "accepted"
     for private in ("sk_test_1", PAYMENT):
         assert private not in caplog.text
+
+
+def test_the_code_page_says_an_expired_pack_has_ended(db, client) -> None:
+    notify(client, paid_event())
+    db.execute("update purchases set expires_at = now() - interval '5 days'")
+
+    assert_ended(db, client)
+
+
+def test_the_code_page_says_a_used_up_pack_has_ended(db, client) -> None:
+    call = call_on_the_last_five_minutes(db, client)
+    assert_ended(db, client)
+
+    call.ended_at = call.started_at + timedelta(minutes=10)
+    record.save_call(call)
+    assert_ended(db, client)
+
+
+def test_the_code_page_shows_the_code_again_when_a_call_leaves_minutes(
+    db, client
+) -> None:
+    call = call_on_the_last_five_minutes(db, client)
+    assert_ended(db, client)
+
+    call.ended_at = call.started_at + timedelta(minutes=6)
+    record.save_call(call)
+    assert 'class="code"' in bought(client).text
+    assert say_code(db).outcome == "accepted"
 
 
 @pytest.mark.parametrize("session", ["", "cs_live_a1", "cs_test_", "cs_test_a'--"])
