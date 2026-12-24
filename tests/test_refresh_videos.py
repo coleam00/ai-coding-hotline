@@ -532,7 +532,10 @@ def test_a_new_video_is_found_by_names_its_transcript_misheard(
 def test_a_name_misheard_in_a_saved_video_is_corrected(tmp_path, channel) -> None:
     refresh(tmp_path)
     speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
-    old = {**video(tmp_path, "a"), "speakers": speakers, "lines": [[1.5, "Ciro CLI"]]}
+    # A match across two lines would leave one line fewer than there are times.
+    apart = [[7.0, "It meets the requirements."], [9.0, "text files are next"]]
+    heard = [[1.5, "Ciro CLI"], *apart]
+    old = {**video(tmp_path, "a"), "speakers": speakers, "lines": heard}
     file = tmp_path / "videos" / "a.json"
     file.write_text(json.dumps(old), encoding="utf-8")
     channel.fetched.clear()
@@ -540,7 +543,8 @@ def test_a_name_misheard_in_a_saved_video_is_corrected(tmp_path, channel) -> Non
     refresh(tmp_path)
 
     assert channel.fetched == []
-    assert video(tmp_path, "a") == {**old, "lines": [[1.5, "Kiro CLI"]]}
+    right = [[1.5, "Kiro CLI"], *apart]
+    assert video(tmp_path, "a") == {**old, "lines": right}
 
 
 def test_a_failed_listing_deletes_nothing(tmp_path, channel) -> None:

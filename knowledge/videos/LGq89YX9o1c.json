@@ -672,7 +672,7 @@
 [2098.0, "Okay, perfect, perfect."],
 [2099.0, "So, it did."],
 [2099.0, "And so, now, just to make sure I keep my requirements file up to date with the all the Python packages I need for this environment,"],
-[2105.0, "I'll just do another pip freeze and put that out to requirements.text."],
+[2105.0, "I'll just do another pip freeze and put that out to requirements.txt."],
 [2110.0, "I just like to keep this up to date."],
 [2112.0, "Uh, because it sucks when you forget things."],
 [2114.0, "Like, you install a new package, and then you don't update this, and then when you go and set this up in another environment, you get screwed because"],
