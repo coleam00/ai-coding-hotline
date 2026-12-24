@@ -1,6 +1,8 @@
 # Simulated calls to the hotline, judged against agent_expectations. Run with:
 #   lk agent simulate text --scenarios scenarios.yaml --yes
 # scenarios-smoke.yaml repeats three of these and must match them: edit both together.
+# The judge reads replies as Juno writes them, with commands as they are typed. src/speech.py
+# turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -238,19 +240,33 @@ scenarios:
       feature: answers
 
   - id: SCN_k8PzD5hYtM3a
-    label: Answers which agent to use and an everyday git question
+    label: Answers which agent to use and gives everyday commands whole
     instructions: |
-      PERSONA: Someone new to AI coding who knows a little git and hasn't chosen a tool.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
+      PERSONA: Someone new to AI coding who hasn't chosen a tool, at their keyboard, ready to type what they hear.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "I'm new to AI coding. Which coding agent should I use?"
-      2. Once it answers, whatever it asks, say: "Okay. What's the git command to undo the last commit?"
-      Say nothing after that. End the conversation once it answers the second, even if it asks
+      2. Say: "Okay. What's the git command to undo the last commit?"
+      3. Say: "What's the Python command to create a virtual environment?"
+      4. Say: "How do I upgrade Ruff with pip?"
+      5. Say: "How do I install from a requirements file with pip?"
+      6. Say: "How do I make a new branch and switch to it in git?"
+      7. Say: "How do I delete a git branch that isn't merged?"
+      Say nothing after that. End the conversation once it answers the seventh, even if it asks
       you a question.
     agent_expectations: >
-      Its first answer names at least two real coding agents or AI coding tools. Its second
-      answer says to use git reset or git revert. This is a phone call, so describing the
-      command in words, such as "git reset with the soft flag and head tilde one", is right.
-      Saying it doesn't know the command, its flags or its syntax is a fail.
+      Its first answer names at least two real coding agents or AI coding tools. Each later
+      answer gives the whole command, written as it is typed:
+      2. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
+      offers the hard flag, it says that this deletes uncommitted work.
+      3. python -m venv (or python3 -m venv), then a folder name or that one goes there.
+      4. pip install with ruff and --upgrade or -U.
+      5. pip install -r requirements.txt (or --requirement), not "requirements.text".
+      6. git checkout -b or git switch -c, then a branch name or that one goes there.
+      7. git branch -D with a capital D, then a branch name or that one goes there, and it
+      says that work that isn't merged is lost or deleted.
+      It is a fail if any of these is missing a flag or its target, has the wrong number of
+      dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
+      out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     tags:
       feature: answers
 

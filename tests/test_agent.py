@@ -167,7 +167,8 @@ async def voice(monkeypatch) -> dict:
         patch.setattr(agent, "AgentSession", session)
         with pytest.raises(CreatedError):
             await agent.hotline(ctx)
-    return {name: created[name] for name in ("tts", "expressive", "max_tool_steps")}
+    names = ("tts", "expressive", "max_tool_steps", "tts_text_transforms")
+    return {name: created[name] for name in names}
 
 
 HIT = {
@@ -236,9 +237,10 @@ async def test_juno_does_not_answer_when_search_is_down(voice) -> None:
 TAGGED_REPLY = (
     '<expr type="expression" label="confident"/> Start small. '
     '<expr type="expression" label="calm"/> Then '
-    '<expr type="prosody" label="emphasis">test</expr> it.'
+    '<expr type="prosody" label="emphasis">test</expr> it with `uv run pytest -x`.'
 )
-CLEAN_REPLY = "Start small. Then test it."
+VOICED_REPLY = TAGGED_REPLY.replace("`uv run pytest -x`", "uv run pytest dash x")
+CLEAN_REPLY = "Start small. Then test it with `uv run pytest -x`."
 
 
 class TaggedLLM(llm.LLM):
@@ -286,7 +288,7 @@ class InstantSpeaker(io.AudioOutput):
 
 
 async def test_history_is_clean_while_voice_and_model_keep_the_tags(
-    monkeypatch,
+    monkeypatch, voice
 ) -> None:
     model = TaggedLLM()
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
@@ -307,7 +309,7 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
         if ev.item.type == "message" and ev.item.role == "assistant":
             sent_to_console.append(list(ev.item.content))
 
-    async with AgentSession(expressive=True) as session:
+    async with AgentSession(**voice) as session:
         session.output.audio = InstantSpeaker()
         session.on("conversation_item_added", juno.clean_history)
         # Registered later, as the SDK's own console handler is in session.start().
@@ -329,7 +331,8 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
     ]
     assert [reply.content for reply in replies] == [[CLEAN_REPLY]] * 2
     assert sent_to_console == [[CLEAN_REPLY]] * 2
-    assert [text.strip() for text in spoken] == [TAGGED_REPLY] * 2
+    # Only the voice gets the command in words.
+    assert [text.strip() for text in spoken] == [VOICED_REPLY] * 2
     assert model.seen == [[], [TAGGED_REPLY]]
 
 
@@ -664,7 +667,7 @@ async def refused_call(monkeypatch):
     def check(code):
         if code == "482913":
             return Redemption("accepted", Grant(600, paid=True), 7200)
-        refusals = {"999999": "locked", "888888": "busy"}
+        refusals = {"999999": "locked", "888888": "busy", "777777": "ended"}
         return Redemption(refusals.get(code, "wrong"), Grant(0))
 
     async def begin(*turns):
@@ -739,6 +742,19 @@ async def test_a_caller_at_the_limit_without_a_good_code_is_let_go(
 
     await asyncio.wait_for(call.ended.wait(), 10)
     assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, goodbye, "hangup"]
+
+
+async def test_a_code_that_has_ended_leaves_the_normal_limit_message(
+    refused_call,
+) -> None:
+    call = await refused_call(
+        ("redeem_code", '{"digits": "777777"}'), ("no_code", "{}")
+    )
+    for text in ("777777", "I have no other code."):
+        await asyncio.wait_for(call.session.run(user_input=text), 10)
+
+    await asyncio.wait_for(call.ended.wait(), 10)
+    assert call.events[-2:] == [agent.DAILY_LIMIT_MESSAGE, "hangup"]
 
 
 async def test_a_caller_is_not_cut_off_while_speaking_unless_it_takes_too_long(
