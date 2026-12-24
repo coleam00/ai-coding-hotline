@@ -5,6 +5,20 @@
 "published": "2026-02-15",
 "duration": 10795,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1151,
+"Cole Medin or the narrator of a demo video Cole plays"
+],
+[
+1228,
+"Cole Medin"
+]
+],
 "lines": [
 [3.0, "Hey, what is up, guys? It is the big day, the reveal of the winners for the Dynamis and"],
 [8.0, "Ciro AI coding hackathon. We'll get into it pretty quick here, but I want to give a little"],

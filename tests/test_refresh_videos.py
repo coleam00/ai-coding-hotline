@@ -14,9 +14,9 @@ from yt_dlp.utils import DownloadError
 
 import refresh_videos
 import transcribe
-from refresh_videos import refresh
+from refresh_videos import guest_signs, refresh
 from transcribe import TranscriptionError
-from videos import Videos, passages
+from videos import KNOWLEDGE, Videos, passages
 
 
 def entry(video_id: str, **extra) -> dict:
@@ -372,8 +372,51 @@ def test_private_and_unfinished_videos_are_left_out(tmp_path, channel) -> None:
     }
 
 
+@pytest.mark.parametrize(
+    "video_id",
+    [
+        "doT2Ngir3KA",
+        "6XgSpFdD3EU",
+        "63HbCXbc0gM",
+        "Mk87sFlUG28",
+        "5gUR55_gbzc",
+        "8pRc_s2VQIo",
+        "BN2ozB7LfvE",
+    ],
+)
+def test_videos_known_to_have_a_guest_look_like_it(video_id) -> None:
+    assert guest_signs(video(KNOWLEDGE, video_id)["lines"])
+
+
+def test_a_sign_of_a_guest_is_timed_and_a_mention_is_not_one() -> None:
+    lines = [[0.0, "Welcome."], [4.5, "Hi, thanks for"], [6.0, "having me on."]]
+
+    assert guest_signs(lines) == [(4.5, "for having me")]
+    assert guest_signs([[0.0, "Rasmus said in the chat that it works"]]) == []
+
+
+def test_a_refresh_points_out_new_videos_with_a_likely_guest(
+    tmp_path, channel, capsys
+) -> None:
+    channel.captions["c"] = [[0.0, "Welcome."], [7.0, "Thanks for having me."]]
+    channel.captions["b"] = RequestBlocked("b")
+    channel.audio["b"] = HTTPError("402 no credit")
+
+    with pytest.raises(HTTPError):
+        refresh(tmp_path)  # Stopped early, but the guest is already saved.
+    assert '  c Title c: "for having me" at 7 s' in capsys.readouterr().out
+
+    channel.audio.clear()
+    refresh(tmp_path)
+    assert "Someone other than Cole" not in capsys.readouterr().out
+
+
 def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) -> None:
     refresh(tmp_path)
+    speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
+    refresh_videos.save(
+        tmp_path / "videos", {**video(tmp_path, "a"), "speakers": speakers}
+    )
     channel.fetched.clear()
     channel.tabs = {**channel.tabs, "videos": [entry("a", title="New title")]}
     refresh(tmp_path)
@@ -381,6 +424,7 @@ def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) ->
     assert channel.fetched == []
     assert saved(tmp_path) == ["a.json", "a.npy", "c.json", "c.npy"]
     assert video(tmp_path, "a")["title"] == "New title"
+    assert video(tmp_path, "a")["speakers"] == speakers
 
 
 def test_a_failed_listing_deletes_nothing(tmp_path, channel) -> None:

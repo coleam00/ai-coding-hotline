@@ -5,6 +5,20 @@
 "published": "2025-01-30",
 "duration": 1179,
 "source": "whisper",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+15.7,
+"Mark Zuckerberg, in a clip Cole plays"
+],
+[
+44.6,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "Recently in an interview, Mark Zuckerberg, the founder of Meta,"],
 [3.1, "made a prediction that in the near future, there are"],

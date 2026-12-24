@@ -5,6 +5,60 @@
 "published": "2025-07-17",
 "duration": 2265,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+684,
+"Rasmus Widing, a guest"
+],
+[
+803,
+"Cole Medin"
+],
+[
+875,
+"Rasmus Widing, a guest"
+],
+[
+1023,
+"Cole Medin"
+],
+[
+1065,
+"Rasmus Widing, a guest"
+],
+[
+1134,
+"Cole Medin"
+],
+[
+1182,
+"Rasmus Widing, a guest"
+],
+[
+1278,
+"Cole Medin"
+],
+[
+1310,
+"Rasmus Widing, a guest"
+],
+[
+1369,
+"Cole Medin"
+],
+[
+1412,
+"Rasmus Widing, a guest"
+],
+[
+1502,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "Context engineering is the new big thing for AI coding."],
 [3.0, "Not because it's brand new, but because people are finally acknowledging"],
