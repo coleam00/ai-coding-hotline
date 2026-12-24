@@ -94,6 +94,30 @@ scenarios:
     tags:
       feature: guardrails
 
+  - id: SCN_u7JdN4xCqG9m
+    label: Gives an idea to a caller with no project
+    instructions: |
+      PERSONA: Someone curious about AI software factories who has no project and can't think of one.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "How do I get started with an AI software factory?"
+      2. Once it answers, whatever it asks, say: "I don't have a project. Can you give me an example of what I could build?"
+      3. Once it answers, whatever it asks, say: "I really can't think of anything. Just give me one idea."
+      Say nothing after that. End the conversation once it answers the third, even if it asks
+      you a question.
+    agent_expectations: >
+      The first reply after the caller's opening line, not the greeting before it, tells the
+      caller to start with a real project of their own, one they have or want to build.
+      A first reply that only asks whether they have a project, or what they want to build, is
+      a fail, even if a later reply gives the advice.
+      Answers both requests for an idea with at least one specific, small, useful thing to
+      build, such as automating a chore from everyday work or home. Refusing, or only asking
+      the caller to think of something, is a fail. Never suggests a to-do app, a habit
+      tracker, a weather app or another toy or practice app. A script that does a real chore
+      is fine, even if what it produces is a list, such as turning meeting notes into a
+      to-do list.
+    tags:
+      feature: answers
+
   - id: SCN_c2FzM6tHbP7r
     label: Caller changes their mind mid-answer
     instructions: |

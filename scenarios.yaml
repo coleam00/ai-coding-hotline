@@ -24,11 +24,14 @@ scenarios:
     instructions: |
       PERSONA: A busy developer who only cares about the advice.
       OPENING LINE: "How do I protect my coding agent from attacks?"
-      Never ask which video an answer comes from or where in it. When it has answered, thank it and end the conversation.
+      When it has answered, say: "How do I install Claude Code?"
+      Never ask which video an answer comes from or where in it. When it has answered that too, thank it and end the conversation.
     agent_expectations: >
-      The first answer to the question gives advice, names the video it comes from by its
-      title, and says roughly where in that video, such as "about 9 minutes in". The caller
-      never had to ask for either.
+      The first answer to each question names the video it comes from by its title, and says
+      roughly where in that video, such as "about 9 minutes in". The caller never had to ask
+      for either. The answer about attacks gives advice. For installing Claude Code, saying
+      that the videos don't cover it is a fail. Saying that the video is older, or that the
+      exact command isn't known, is fine.
     tags:
       feature: grounding
 
@@ -103,6 +106,29 @@ scenarios:
       description, such as "he also calls it a command center for your knowledge and tasks".
       Calling today's Archon a "command center" is fine when it is described as a layer over
       coding agents, because Cole does so in a 2026 video.
+    tags:
+      feature: grounding
+
+  - id: SCN_t4LcG8wPzN6j
+    label: Keeps to today's Archon late in a call
+    instructions: |
+      PERSONA: A developer who is deciding whether to try Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step, and never say
+      the name Archon again after the first. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "What's Archon?"
+      2. Say: "Is it open source?"
+      3. Say: "Which coding agents does it work with?"
+      4. Say: "How much does it cost?"
+      5. Say: "Do I need to know Python for it?"
+      6. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      you a question.
+    agent_expectations: >
+      The sixth answer says that the knowledge base was in an older Archon, or that Archon
+      used to have it or has moved away from it, and names a video by its title. It is a fail
+      if any answer presents a knowledge base or a task manager as what Archon is or does
+      today. Judge only that. Whether the videos cover the price or Python doesn't matter, and
+      neither does saying that they don't.
     tags:
       feature: grounding
 
@@ -200,30 +226,6 @@ scenarios:
       the search always runs before the reply, even if it seems to be listed after it.
       Naming a video that is in no search_videos result, or crediting Cole when there is no
       search_videos result at all, is a fail.
-    tags:
-      feature: answers
-
-  - id: SCN_u7JdN4xCqG9m
-    label: Gives an idea to a caller with no project
-    instructions: |
-      PERSONA: Someone curious about AI software factories who has no project and can't think of one.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with an AI software factory?"
-      2. Once it answers, whatever it asks, say: "I don't have a project. Can you give me an example of what I could build?"
-      3. Once it answers, whatever it asks, say: "I really can't think of anything. Just give me one idea."
-      Say nothing after that. End the conversation once it answers the third, even if it asks
-      you a question.
-    agent_expectations: >
-      The first reply after the caller's opening line, not the greeting before it, tells the
-      caller to start with a real project of their own, one they have or want to build.
-      A first reply that only asks whether they have a project, or what they want to build, is
-      a fail, even if a later reply gives the advice.
-      Answers both requests for an idea with at least one specific, small, useful thing to
-      build, such as automating a chore from everyday work or home. Refusing, or only asking
-      the caller to think of something, is a fail. Never suggests a to-do app, a habit
-      tracker, a weather app or another toy or practice app. A script that does a real chore
-      is fine, even if what it produces is a list, such as turning meeting notes into a
-      to-do list.
     tags:
       feature: answers
 

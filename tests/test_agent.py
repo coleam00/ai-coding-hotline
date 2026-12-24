@@ -492,6 +492,31 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     assert len(model.checked_from) == checks
 
 
+async def test_the_check_knows_the_tool_a_caller_named_long_before(
+    monkeypatch, voice
+) -> None:
+    """Reading only the last turns, it took "it" for another tool in long calls."""
+
+    class NumberedLLM(CheckingLLM):
+        """Each answer can be told from the others."""
+
+        def chat(self, *, tool_choice=None, **kwargs):
+            if not isinstance(tool_choice, dict):
+                self.reply = f"Answer number {len(self.answered_from) + 1}."
+            return super().chat(tool_choice=tool_choice, **kwargs)
+
+    videos = videos_returning_hit()
+    videos.search = lambda *_: [HIT | {"video_id": "old"}]
+    model = NumberedLLM(None)
+    first = "Do agents test themselves?"
+    await ask(monkeypatch, voice, videos, model, first, *["How does it work?"] * 4)
+
+    assert first in model.checked_from[-1]
+    # Juno's old answers are slow to read and aren't needed to know what "it" is.
+    assert "Answer number 1." not in model.checked_from[-1]
+    assert "Answer number 4." in model.checked_from[-1]
+
+
 async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     monkeypatch, voice
 ) -> None:

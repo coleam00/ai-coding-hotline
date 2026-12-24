@@ -481,9 +481,11 @@ WHAT_IS_NOW = (
     "else does he say in it', answer from that video in the earlier search, as what Cole said "
     "then. If they asked anything else about the tool, answer as of now: start with what "
     "these newest passages say it is, and never answer 'yes, you can'. What only an old "
-    "video showed, in either search, was the older version, and so are its setup steps: "
-    "leave it out, or say 'in the older version, you could'. Never add it as one more way, "
-    "with 'he also says' or 'you can also'."
+    "video showed, in either search, was the older version: leave it out, or say 'in the "
+    "older version, you could'. Never add it as one more way, with 'he also says' or 'you "
+    "can also'. Its setup steps are out of date too when a newer passage shows that the tool "
+    "became something else. When none does, they still hold: give them, with that video's "
+    "title and moment."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -496,9 +498,14 @@ def is_search_result(item: llm.ChatItem) -> bool:
     )
 
 
+def caller_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
+    """What the caller said in the whole call. A caller names a tool once and then says
+    "it"."""
+    return [item for item in said if item.type == "message" and item.role == "user"]
+
+
 def last_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
-    """What the caller said now, and in the two turns before it with the answers. Enough to
-    know what "it" is."""
+    """What the caller said now, and in the two turns before it with the answers."""
     return [item for item in said if item.type == "message"][-5:]
 
 
@@ -696,16 +703,13 @@ class Juno(Agent):
     def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
         """Whether the last search found an old video, and the caller has named something
         in the title of one found lately. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question.
-
-        Named at any time in the call: a caller names a tool once and then says "it"."""
+        searches find some that have nothing to do with the question."""
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
         lately = said[said.index(last_messages(said)[0]) :]
         named = {
             word
-            for item in said
-            if item.type == "message" and item.role == "user"
+            for item in caller_messages(said)
             for word in topic_words(item.text_content or "")
         }
         return any(
@@ -789,15 +793,17 @@ class Juno(Agent):
         """The search that the model chooses when asked with SEARCH_AGAIN, or None when
         nothing needs checking.
 
-        It reads only the last few things said and which videos were found meanwhile,
-        because a whole call is much slower to read. "What else does he say in it?" finds
-        other videos than the one it is about, so earlier ones are there too.
+        It reads everything the caller said, or "it" could be taken for the wrong tool late
+        in a call. Of the answers and the videos found it reads only the last few, because a
+        whole call is much slower to read. "What else does he say in it?" finds other videos
+        than the one it is about, so earlier ones are there too.
 
         It has to search, or it seldom did. When it sees no use for that, it sometimes
         writes nothing until its limit, 15 seconds by default, so the limit is low. Free to
         use any tool, it tried a caller's wrong access code again."""
         call, result = said[-2:]
         messages = last_messages(said)
+        earlier_words = [m for m in caller_messages(said) if m not in messages]
         now = self._found([result])
         earlier = self._found(said[said.index(messages[0]) : -2])
         videos = {
@@ -811,7 +817,9 @@ class Juno(Agent):
         calls = []
         try:
             async with self.llm.chat(
-                chat_ctx=llm.ChatContext([*messages, call, found, reminder]),
+                chat_ctx=llm.ChatContext(
+                    [*earlier_words, *messages, call, found, reminder]
+                ),
                 tools=tools,
                 tool_choice={"type": "function", "function": {"name": "search_videos"}},
                 extra_kwargs={"max_completion_tokens": CHECK_TOKENS},
