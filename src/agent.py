@@ -46,7 +46,7 @@ from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from speech import speak_commands
-from videos import OLD, Videos
+from videos import OLD, Videos, topic_words
 
 logger = logging.getLogger("agent")
 
@@ -439,8 +439,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 
 
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
-# search of a turn finds an old one, Juno._check asks the model whether to search once more
-# first, and Juno.llm_node then adds how old each video is and SEARCH_AGAIN to what it reads.
+# search of a turn finds an old one, and the caller has named something in the title of an
+# old one, Juno._check asks the model whether to search once more first, and Juno.llm_node then adds how old each video is and SEARCH_AGAIN to what it reads.
 # Only asked to search, it did so for the first question of a call and seldom later.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
@@ -482,6 +482,12 @@ def is_search_result(item: llm.ChatItem) -> bool:
         and item.name == "search_videos"
         and not item.is_error
     )
+
+
+def last_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
+    """What the caller said now, and in the two turns before it with the answers. Enough to
+    know what "it" is."""
+    return [item for item in said if item.type == "message"][-5:]
 
 
 class Juno(Agent):
@@ -655,11 +661,7 @@ class Juno(Agent):
             for item in chat_ctx.items
             if getattr(item, "call_id", None) not in over
         ]
-        if (
-            first
-            and first is last
-            and any(OLD in video["published"] for video in self._found([first]))
-        ):
+        if first and first is last and self._may_be_old(said):
             return self._check_or_answer(said, chat_ctx, tools, model_settings)
         if checked:
             newer = {
@@ -678,6 +680,25 @@ class Juno(Agent):
             reminder = llm.ChatMessage(role="system", content=[SEARCH_AGAIN])
             chat_ctx.items.insert(chat_ctx.index_by_id(first.id) + 1, reminder)
         return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
+
+    def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
+        """Whether the last search found an old video, and the caller has lately named
+        something in the title of one. More than half of the videos are old, so most
+        searches find some that have nothing to do with the question."""
+        if not any(OLD in video["published"] for video in self._found(said[-1:])):
+            return False
+        lately = said[said.index(last_messages(said)[0]) :]
+        named = {
+            word
+            for item in lately
+            if item.type == "message" and item.role == "user"
+            for word in topic_words(item.text_content or "")
+        }
+        return any(
+            named & set(topic_words(video["title"]))
+            for video in self._found(lately)
+            if OLD in video["published"]
+        )
 
     def _found(self, results: list) -> list[dict]:
         """The videos that searches found, without what they say."""
@@ -762,7 +783,7 @@ class Juno(Agent):
         writes nothing until its limit, 15 seconds by default, so the limit is low. Free to
         use any tool, it tried a caller's wrong access code again."""
         call, result = said[-2:]
-        messages = [item for item in said if item.type == "message"][-5:]
+        messages = last_messages(said)
         now = self._found([result])
         earlier = self._found(said[said.index(messages[0]) : -2])
         videos = {

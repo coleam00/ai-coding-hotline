@@ -452,7 +452,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
 
     videos.search = search
     model = CheckingLLM(query)
-    asked = ["What is Archon?", "Can it manage my tasks too?"]
+    asked = ["Can agents test themselves?", "Do they need my help too?"]
     turns = await ask(monkeypatch, voice, videos, model, *asked)
 
     assert len(model.checked_from) == (0 if old is None else 2)
@@ -468,6 +468,25 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert (OLD in model.answered_from[-1]) == bool(newer)
 
 
+@pytest.mark.parametrize(
+    ("questions", "checks"),
+    [
+        (["Do agents test themselves?"], 1),
+        (["Do agents test themselves?", "How does it work?"], 2),  # Still about it.
+        (["How long can I talk?"], 0),  # Only the search brought up the old video.
+    ],
+)
+async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
+    monkeypatch, voice, questions, checks
+) -> None:
+    videos = videos_returning_hit()
+    videos.search = lambda *_: [HIT | {"video_id": "old"}]
+    model = CheckingLLM(None)
+    await ask(monkeypatch, voice, videos, model, *questions)
+
+    assert len(model.checked_from) == checks
+
+
 async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     monkeypatch, voice
 ) -> None:
@@ -475,11 +494,16 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     video_id Juno answered from another one."""
     videos = videos_returning_hit()
     videos.search = lambda query, latest, video_id: [
-        HIT | {"video_id": "asked" if query == "his video" else "old"}
+        HIT | {"video_id": "asked" if query == "his agents video" else "old"}
     ]
     model = CheckingLLM(None)
     await ask(
-        monkeypatch, voice, videos, model, "his video", "What else does he say in it?"
+        monkeypatch,
+        voice,
+        videos,
+        model,
+        "his agents video",
+        "What else does he say in it?",
     )
 
     assert "asked" in model.checked_from[-1]

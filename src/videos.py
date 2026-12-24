@@ -56,6 +56,10 @@ COMMON_WORDS = frozenset(
 )
 
 
+def topic_words(text: str) -> list[str]:
+    return [w for w in re.findall(r"\w+", text.lower()) if w not in COMMON_WORDS]
+
+
 def passages(lines: list) -> list[tuple[float, str]]:
     """Joins caption lines into passages, each starting when its first line is said.
 
@@ -206,7 +210,7 @@ class Videos:
         """Rows from `first` up to `end`, best first, by keyword and by meaning."""
         by_meaning = first + np.argsort(-(self._vectors[first:end] @ vector))[:30]
         by_keyword = []
-        words = [w for w in re.findall(r"\w+", query.lower()) if w not in COMMON_WORDS]
+        words = topic_words(query)
         if words:
             with self._lock:
                 by_keyword = self._db.execute(
