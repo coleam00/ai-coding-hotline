@@ -49,7 +49,8 @@ UNCLEAR_SPEAKER = "someone in the video, maybe not Cole"
 UNCLEAR_WARNING = (
     f'Nobody knows who says the words after "[{UNCLEAR_SPEAKER}:]". Say '
     f'"{UNCLEAR_SPEAKER}, says" for them, never "Cole says" or a guest\'s name. If the '
-    "caller asks who it was, say that the video doesn't show it."
+    "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
+    "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own.
