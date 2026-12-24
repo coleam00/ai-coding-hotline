@@ -180,7 +180,6 @@ async def voice(monkeypatch) -> dict:
 HIT = {
     "video_id": "abc",
     "title": "Agents That Test Themselves",
-    "published": "2026-05",
     "start_seconds": 725,
     "moment": "about 12 minutes in",
     "text": "Have the agent run the tests itself before it hands the work back.",
@@ -191,6 +190,9 @@ def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
+        published=lambda video_id: (
+            f"2025-08, {OLD}" if video_id == "old" else "2026-05"
+        ),
     )
 
 
@@ -373,6 +375,7 @@ class ObedientLLM(TaggedLLM):
         self.query = query
         self.had_to: list[bool] = []
         self.shown: list[str] = []
+        self.answered_from: list[str] = []
 
     def chat(
         self,
@@ -385,6 +388,7 @@ class ObedientLLM(TaggedLLM):
     ):
         self.had_to.append(isinstance(tool_choice, dict))
         if not self.had_to[-1]:
+            self.answered_from.append(str(chat_ctx.to_dict()))
             return super().chat(
                 chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
             )
@@ -420,7 +424,7 @@ async def test_an_old_passage_makes_juno_search_once_more_before_answering(
     search asks for another, or a call would go on searching."""
     passages = [HIT | {"video_id": str(i)} for i in range(3)]
     if old is not None:
-        passages[old]["published"] = f"2025-08, {OLD}"
+        passages[old]["video_id"] = "old"
     videos = videos_returning_hit()
     searched = []
 
@@ -453,6 +457,9 @@ async def test_an_old_passage_makes_juno_search_once_more_before_answering(
     checks = old is not None and query and agent.NEW_VERSION in query
     checked = [query] if checks else []
     assert searched == [asked[0], *checked, asked[1], *checked]
+    # A turn without a check has no trace of one. With it there, other answers got worse.
+    assert (OLD in model.answered_from[-1]) == bool(checked)
+    assert "Nothing to check" not in model.answered_from[-1]
 
 
 async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed(
@@ -462,9 +469,7 @@ async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed
     video_id Juno answered from another one."""
     videos = videos_returning_hit()
     videos.search = lambda query, latest, video_id: [
-        HIT
-        | {"video_id": "asked" if query == "his video" else "other"}
-        | {"published": f"2025-08, {OLD}"}
+        HIT | {"video_id": "asked" if query == "his video" else "old"}
     ]
     model = ObedientLLM("nothing")
 

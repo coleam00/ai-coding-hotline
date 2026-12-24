@@ -26,9 +26,8 @@ PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
 # How much of its video's title each passage's vector carries. Enough to tell what a loose
 # passage is about. More made the passages of a video look alike, and hid the right one.
 TITLE_WEIGHT = 0.15
-# A video this much older than the newest one may show things that are gone by now, so its
-# passages say that it is old. Compared with the newest video, not with today, so that the
-# answers depend on the index only.
+# A video this much older than the newest one may show things that are gone by now. Compared
+# with the newest video, not with today, so that answers depend on the index only.
 OLD_DAYS = 365
 OLD = "an old video"
 # What stored vectors were made with. A refresh embeds everything again when it changes.
@@ -163,6 +162,16 @@ class Videos:
     def passage_count(self) -> int:
         return len(self._passages)
 
+    def published(self, video_id: str) -> str:
+        """Year and month, and whether that is old. Some dates are rough (see
+        refresh_videos.py): good for telling older from newer, never for saying aloud."""
+        video, newest = self._videos[video_id], self._videos[self._newest]
+        age = date.fromisoformat(newest["published"]) - date.fromisoformat(
+            video["published"]
+        )
+        month = video["published"][:7]
+        return f"{month}, {OLD}" if age.days > OLD_DAYS else month
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
@@ -260,14 +269,6 @@ class Videos:
         """What a search returns. A passage doesn't run on into another of the hits."""
         return [self._hit(row, run_on=row + 1 not in rows) for row in rows]
 
-    def _published(self, video: dict) -> str:
-        """Year and month, and whether that is old. Some dates are rough (see
-        refresh_videos.py): good for telling older from newer, never for saying aloud."""
-        newest = date.fromisoformat(self._videos[self._newest]["published"])
-        age = newest - date.fromisoformat(video["published"])
-        month = video["published"][:7]
-        return f"{month}, {OLD}" if age.days > OLD_DAYS else month
-
     def _hit(self, row: int, run_on: bool = False) -> dict:
         video, start, _ = self._passages[row]
         text, end = self._spoken(row, run_on)
@@ -275,7 +276,6 @@ class Videos:
         return {
             "video_id": video["id"],
             "title": video["title"],
-            "published": self._published(video),
             "is_newest_video": video["id"] == self._newest,
             "start_seconds": int(start),
             "moment": spoken_moment(start),

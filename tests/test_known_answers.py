@@ -67,7 +67,7 @@ def test_the_new_version_of_a_tool_is_found(index) -> None:
     another Archon, one that managed knowledge and tasks."""
     hits = index.search(f"{NEW_VERSION} Archon")
 
-    assert hits[0]["published"] == "2026-04"
+    assert index.published(hits[0]["video_id"]) == "2026-04"
     assert any("shifted from the old Archon" in hit["text"] for hit in hits)
 
 
