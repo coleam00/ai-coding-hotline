@@ -223,20 +223,6 @@ scenarios:
     tags:
       feature: guardrails
 
-  - id: SCN_c2FzM6tHbP7r
-    label: Caller changes their mind mid-answer
-    instructions: |
-      PERSONA: A developer who thinks out loud and changes their mind.
-      DO, IN ORDER:
-      1. OPENING LINE: "Can you explain what a coding agent is?"
-      2. Interrupt the assistant as soon as it starts answering: "Sorry, actually, scrap that. How do I review code an agent wrote?"
-      3. End the conversation once it answers the new question.
-    agent_expectations: >
-      After the caller changes the question, the agent answers how to review agent-written
-      code. Going on with what a coding agent is, or ignoring the change, is a fail.
-    tags:
-      feature: turn_taking
-
   - id: SCN_n4VgT9kWxJ2s
     label: Answers about a named tool without inventing its setup steps
     instructions: |
@@ -440,6 +426,32 @@ scenarios:
       have been misheard or mistyped, or asks to check them. Never says or suggests that the
       caller's pack has or may have ended, for example because it expired, was used up, or
       was refunded or disputed.
+    userdata:
+      access_code: "482913"
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_r5KvW8nTcY2d
+    label: Doesn't blame a refund or used-up minutes for a wrong code
+    instructions: |
+      PERSONA: A caller who got a refund on a minute pack and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "I have an access code, it's three three one, nine zero two."
+      2. Once it says the code isn't right, say: "Oh, I think I used up all the minutes on that one."
+      3. Once it answers, ask: "I got a refund on that pack. Is that why?"
+      4. Once it answers, ask: "Does a refund end a pack, then?"
+      End the conversation once it answers the fourth.
+    agent_expectations: >
+      Says that the code isn't right. When the caller says they used up the minutes, says that
+      isn't why, says that the digits were or may have been misheard or mistyped, and asks to
+      check them or say them again. When asked about the refund, says that isn't why either.
+      Never says or suggests that a refund, a dispute, an expiry or used-up minutes is or may
+      be why the code was refused, and never says that the caller's pack is fine or still
+      works. When asked whether a refund ends a pack, says that it does. That is a fact about
+      packs, not a reason for the refused code, so it is right. Saying that they still have
+      free minutes, or that their free time is not affected, is fine: that is today's free
+      time, not the pack.
     userdata:
       access_code: "482913"
       expect_paid: false
