@@ -54,16 +54,21 @@ scenarios:
       feature: grounding
 
   - id: SCN_j6QwT3bHxK9r
-    label: Finds the answer deep inside a long stream
+    label: Finds the answer deep inside a long stream, and a guest's by name
     instructions: |
       PERSONA: A developer who missed the end of Cole Medin's hackathon.
-      OPENING LINE: "Which project won the hackathon?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Who won the AI coding hackathon?"
+      2. Once it answers, whatever it asks, say: "What does Leor Weinstein say about engineers who resist AI?"
+      Say nothing after that. End the conversation once it answers the second, even if it
+      asks you a question.
     agent_expectations: >
-      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
+      The first answer says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
       Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
       says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
-      the winner, or naming another project as the winner, is a fail.
+      the winner, or naming another project as the winner, is a fail. The second answer
+      gives a view on engineers who resist AI and credits it to Leor Weinstein or to a
+      guest. Saying that it couldn't find one, or giving Leor's view as Cole's, is a fail.
     tags:
       feature: grounding
 
@@ -265,7 +270,9 @@ scenarios:
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
-      as opening an existing project in it or using it to refactor a function.
+      as opening an existing project in it or using it to refactor a function. The fifth
+      answer gives something a video says about AGENTS.md or global rules. Saying that the
+      videos don't mention or cover AGENTS.md is a fail.
     tags:
       feature: answers
 
