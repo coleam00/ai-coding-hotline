@@ -159,27 +159,32 @@ a phone number, a network address or a caller's words.
 
 ```console
 uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run
+uv run python -m hotline.setup_db --check               # say if the live database is behind, change nothing
 uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as JSON
 ```
 
-Both commands read `DATABASE_URL` from the environment or `.env.local`.
+All three read `DATABASE_URL` from the environment or `.env.local`.
 
-**When `schema.sql` changes,** nobody has to update the live database by hand:
+**When `schema.sql` changes,** the live database has to be updated too:
 
 - **What updates it:** `superloop-runtime`, the program that runs the hotline outside this repository. It looks for new
-  commits on `main` about every 10 minutes. When it finds one, it runs `hotline.setup_db` from that commit, then
-  deploys the agent. While that program isn't running, nothing updates the database or reports that it is behind.
-- **The gap:** merging deploys the site at once, so for those few minutes the new site can be using the old database.
-  Pages still work, but if the site writes a column or a kind of event the database doesn't have, those counts are lost
-  and only the site's log says so. A new column can lose every count, not just the new one.
-- **To avoid the gap,** run `hotline.setup_db` from the branch just before merging it. First merge the latest
-  `origin/main` into the branch. Never run it from a branch that is behind `main`: that puts older definitions back, and
-  they stay until the next commit to `main` is deployed.
-- **When it fails,** the agent isn't deployed and an issue is filed, titled
-  `Deploy of <commit> stopped at schema (hotline.setup_db)`. The site is already live, so counts can be lost until this
-  is fixed. From an up-to-date checkout of `main`, run `uv run python -m hotline.setup_db`. If it can't connect, check
-  `DATABASE_URL`. If `schema.sql` is wrong, fix it in a pull request. That commit isn't tried again: the agent is
-  deployed with the next commit to `main`.
+  commits on `main` about every 10 minutes, and runs `hotline.setup_db` from the newest one before it deploys the agent.
+  If that command fails, the agent isn't deployed and an issue is filed, titled
+  `Deploy of <commit> stopped at schema (hotline.setup_db)`.
+- **The gap:** merging deploys the site at once. Until the database is updated, pages still work, but the site can lose
+  every count, and only its log says so.
+- **What checks it, and when:** `hotline.metrics` does, each time someone reads the numbers, as the daily business review
+  does. It still prints them, then exits with an error if the database doesn't match `schema.sql`. Nothing checks it
+  automatically before a merge.
+- **Before merging a change to `schema.sql`:** once it is reviewed, merge the latest `origin/main` into the branch and
+  run `--check` there. If it fails, run `hotline.setup_db` from the branch and merge straight away. This
+  shortens the gap but can't rule it out: a deploy of another commit in between puts `main`'s older definitions back. So
+  run `--check` again after merging, from an up-to-date `main`.
+- **When the check fails:** from an up-to-date checkout of `main`, run `uv run python -m hotline.setup_db`, then
+  `--check` again. If it can't connect, check `DATABASE_URL`. If `schema.sql` is wrong, fix it in a pull request. Counts
+  already lost can't be recovered.
+- **Never run `hotline.setup_db` from a branch that is behind `main`:** it puts older definitions back. A check from
+  `main` notices this.
 - **If you deploy the agent by hand,** run `hotline.setup_db` from the same commit first. An agent that reads a column
   the database doesn't have treats the record as down.
 

@@ -23,6 +23,30 @@ CALL_SECONDS = """greatest(0, least(
     %(max_seconds)s, extract(epoch from calls.ended_at - calls.started_at)
 ))"""
 
+# Every column, rule, index and function in the current schema, as (name, definition).
+SCHEMA_PARTS = """
+select 'column ' || relname || '.' || attname,
+    concat_ws(' ', format_type(atttypid, atttypmod), attnotnull, attidentity,
+              attgenerated, pg_get_expr(adbin, adrelid))
+from pg_class t join pg_attribute on attrelid = t.oid
+left join pg_attrdef on adrelid = t.oid and adnum = attnum
+where relnamespace = current_schema()::regnamespace and relkind = 'r'
+    and attnum > 0 and not attisdropped
+union all
+-- Not-null rules ('n') are part of the columns above.
+select 'rule ' || conname || ' on ' || conrelid::regclass, pg_get_constraintdef(oid)
+from pg_constraint
+where connamespace = current_schema()::regnamespace and contype <> 'n'
+union all
+select 'index ' || relname,
+    replace(pg_get_indexdef(oid), ' ON ' || current_schema() || '.', ' ON ')
+from pg_class where relnamespace = current_schema()::regnamespace and relkind = 'i'
+union all
+select 'function ' || proname || '(' || pg_get_function_identity_arguments(oid) || ')',
+    concat_ws(' ', pg_get_function_result(oid), provolatile, prosrc)
+from pg_proc where pronamespace = current_schema()::regnamespace
+"""
+
 
 @dataclass
 class Call:
@@ -75,6 +99,26 @@ def connect() -> psycopg.Connection:
 def apply_schema() -> None:
     with connect() as conn:
         conn.execute(SCHEMA.read_text(encoding="utf-8"))
+
+
+def schema_differences() -> list[str]:
+    """Name the parts of schema.sql that the database lacks or defines differently.
+
+    Postgres builds schema.sql in a scratch schema that is always rolled back, so this
+    changes nothing, and no page or call waits for it. What only the database has is
+    left out: before a merge it can be ahead of `main`.
+    """
+    with connect() as conn, conn.transaction(force_rollback=True):
+        conn.execute("set local statement_timeout = '10s'")
+        live = dict(conn.execute(SCHEMA_PARTS).fetchall())
+        conn.execute("create schema schema_check")
+        # Alone, or schema.sql would find the live tables and alter those.
+        conn.execute("set local search_path = schema_check")
+        conn.execute(SCHEMA.read_text(encoding="utf-8"))
+        wanted = dict(conn.execute(SCHEMA_PARTS).fetchall())
+    return sorted(
+        name for name, definition in wanted.items() if live.get(name) != definition
+    )
 
 
 def save_call(call: Call) -> None:
