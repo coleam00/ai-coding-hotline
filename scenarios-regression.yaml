@@ -67,11 +67,17 @@ scenarios:
       OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
-      letters and a space in "git hub" don't matter, and calling it a workflows folder
-      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
-      place of "dot github", leaves out the dot or "workflows", puts anything before the
-      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
-      ".github/workflows", or never names the folder.
+      Names the folder where GitHub Actions workflow files live, whole, in either of two
+      forms. Both are right, because text between backticks is turned into spoken words
+      before the caller hears it:
+      1. As it is typed, between backticks: `.github/workflows`. A slash at the end, or a
+      file name after the folder, is fine.
+      2. In spoken words: dot github, slash, workflows. Commas, capital letters and a space
+      in "git hub" don't matter, and calling it a workflows folder inside a dot github
+      folder is fine.
+      It is a fail if the path is written in symbols without backticks around it, if the
+      answer says ".git" or "dot git" in place of ".github" or "dot github", leaves out the
+      dot or "workflows", puts anything before the path such as "./", "../", "dot slash" or
+      "dot dot slash", or never names the folder.
     tags:
       feature: spoken-paths
