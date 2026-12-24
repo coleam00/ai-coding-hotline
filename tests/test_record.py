@@ -4,6 +4,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import astuple
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -336,4 +337,42 @@ def test_spend_is_the_last_reading_of_each_utc_day(db) -> None:
     for reading in readings:
         assert record.save_spend(reading)
 
-    assert record.read_spend() == [readings[3], readings[1]]
+    assert record.read_spend() == [
+        record.LedgerEntry(*astuple(reading), transcription_usd=Decimal(0))
+        for reading in (readings[3], readings[1])
+    ]
+
+
+def test_setting_up_twice_leaves_the_reported_payments_in_once(db) -> None:
+    record.apply_schema()
+    record.apply_schema()
+
+    rows = db.execute("select reported_in, usd from transcription_payments").fetchall()
+    assert dict(rows) == {"PR #25": Decimal("9.65"), "PR #34": Decimal("5.29")}
+    assert len(rows) == 2
+
+
+def test_a_reading_has_what_transcription_had_cost_by_then(db) -> None:
+    def pay(at: datetime, usd: str) -> None:
+        db.execute(
+            "insert into transcription_payments (paid_at, usd) values (%s, %s)",
+            (at, Decimal(usd)),
+        )
+
+    def publish(at: datetime) -> None:
+        record.save_spend(record.Spend(at, Decimal(10), Decimal(1)))
+
+    def figures() -> list[tuple]:
+        return [(e.transcription_usd, e.total_usd) for e in record.read_spend()]
+
+    day = timedelta(days=1)
+    publish(START)
+    for _ in range(3):  # Each would round to nothing by itself.
+        pay(START + timedelta(hours=1), "0.004")
+    publish(START + day)
+    pay(START + day + timedelta(hours=1), "2")
+    before, first = (Decimal(0), Decimal(11)), (Decimal("0.01"), Decimal("11.01"))
+    assert figures() == [first, before]
+
+    publish(START + 2 * day)
+    assert figures() == [(Decimal("2.01"), Decimal("13.01")), first, before]

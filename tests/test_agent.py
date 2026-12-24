@@ -20,6 +20,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
+from videos import OLD
 
 
 def granted(grant=None) -> CallTime:
@@ -174,6 +175,7 @@ async def voice(monkeypatch) -> dict:
 HIT = {
     "video_id": "abc",
     "title": "Agents That Test Themselves",
+    "published": "2026-05",
     "start_seconds": 725,
     "moment": "about 12 minutes in",
     "text": "Have the agent run the tests itself before it hands the work back.",
@@ -184,7 +186,6 @@ def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
-        is_old=lambda video_id: False,
     )
 
 
@@ -195,17 +196,48 @@ async def test_tools_return_the_video_and_the_moment() -> None:
         assert json.loads(await call)["passages"] == [HIT]
 
 
-async def test_juno_is_asked_to_check_what_an_old_video_shows() -> None:
-    """Without this, Juno told callers that a feature of last year's tool still works."""
+@pytest.mark.parametrize("old", [None, 0, 2])
+async def test_an_old_passage_makes_juno_search_again_before_answering(
+    monkeypatch, voice, old
+) -> None:
+    """Left to decide, the model told callers that last year's features still work,
+    mostly in answers after the first. An old passage counts wherever it is."""
+    passages = [HIT | {"video_id": str(i)} for i in range(3)]
+    if old is not None:
+        passages[old]["published"] = f"2025-08, {OLD}"
     videos = videos_returning_hit()
+    videos.search = lambda query, latest, video_id: passages
+    choices = []
 
-    async def note() -> str:
-        juno = agent.Juno(videos)
-        return json.loads(await juno.search_videos("tests"))["note"]
+    class Model(TaggedLLM):
+        def chat(self, *, tool_choice=None, **kwargs):
+            choices.append(tool_choice)
+            return super().chat(**kwargs)
 
-    assert "the new version of" not in await note()
-    videos.is_old = lambda video_id: video_id == HIT["video_id"]
-    assert "the new version of" in await note()
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: Model())
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        await session.start(QuietJuno(videos))
+        for words in ("What is Archon?", "Can it manage my tasks too?"):
+            await asyncio.wait_for(session.run(user_input=words), timeout=10)
+
+    must_search = {"type": "function", "function": {"name": "search_videos"}}
+    assert [choice == must_search for choice in choices] == [old is not None] * 2
+
+
+async def test_the_search_for_the_new_version_does_not_ask_for_another() -> None:
+    videos = videos_returning_hit()
+    videos.search = lambda *_: [HIT | {"published": f"2025-08, {OLD}"}]
+    juno = agent.Juno(videos)
+
+    assert agent.SEARCH_AGAIN in await juno.search_videos("Can it manage my tasks?")
+    for query, video_id in ((f"{agent.NEW_VERSION} Archon", None), ("tasks", "abc")):
+        found = await juno.search_videos(query, video_id=video_id)
+        assert agent.SEARCH_AGAIN not in found
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:

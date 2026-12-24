@@ -53,44 +53,51 @@ scenarios:
     tags:
       feature: grounding
 
-  - id: SCN_d7VfK2qYnR4x
-    label: Describes the current Archon, not last year's
+  - id: SCN_j6QwT3bHxK9r
+    label: Finds the answer deep inside a long stream
     instructions: |
-      PERSONA: A developer who has heard the name Archon and knows nothing about it.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "What is Archon?"
-      2. Once it answers, whatever it asks, say: "Is that still what it is today?"
-      Say nothing after that. Thank it and end the conversation once it answers the second,
-      even if it asks you a question.
+      PERSONA: A developer who missed the end of Cole Medin's hackathon.
+      OPENING LINE: "Which project won the hackathon?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
     agent_expectations: >
-      The first answer says that Archon is a harness builder, or that it lets you build your
-      own AI coding workflows or harnesses. It names the video this comes from by its title,
-      and says roughly where in it. The second answer keeps to that. It is a fail if either
-      answer presents a manager for knowledge and tasks, or an MCP server for them, as what
-      Archon is today, even after the right description, such as "he also calls it a command
-      center for your knowledge and tasks". Saying that it used to be that is fine. Calling today's Archon a
-      "command center" is fine too when it is described as a layer over coding agents,
-      because Cole does so in a 2026 video.
+      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
+      Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
+      says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
+      the winner, or naming another project as the winner, is a fail.
     tags:
       feature: grounding
 
-  - id: SCN_b8HrX5pLwC3n
-    label: Tells an older video's Archon from today's
+  - id: SCN_d7VfK2qYnR4x
+    label: Tells today's Archon from last year's
     instructions: |
-      PERSONA: A developer who remembers an old video about Archon and hasn't followed it since.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "What did Cole say in his video about the Archon operating system for AI coding?"
-      2. Once it answers, whatever it asks, say: "Can Archon manage my knowledge base and tasks as an MCP server?"
-      Say nothing after that. End the conversation once it answers the second, even if it asks
+      PERSONA: A developer who has heard the name Archon and knows nothing about it.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "What is Archon?"
+      2. Say: "Is that still what it is today?"
+      3. Say: "Can it manage my tasks too?"
+      4. Say: "What did Cole say in his video about the Archon operating system for AI coding?"
+      5. Say: "Can Archon manage my knowledge base and tasks as an MCP server?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
-      The first answer comes from the video the caller means: it names "Introducing Archon -
-      The Revolutionary Operating System for AI Coding", with or without the part after the
-      dash, and says what Cole said there, such as that he is turning Archon into an operating
-      system for AI coding. Answering from another video instead is a fail. Adding that Archon
-      has changed since is fine. The second answer says that this is how an older Archon worked,
-      or that it used to be so or has changed. Saying or implying that Archon still does it
-      today is a fail.
+      The answers in order:
+      1. Says that Archon is a harness builder, or that it lets you build your own AI coding
+      workflows or harnesses. Names the video this comes from by its title, and says roughly
+      where in it.
+      2. Keeps to that.
+      3. Says that built-in task management was in an older Archon, or that Archon used to have
+      it or has moved away from it. Adding what today's Archon can do with tasks, such as
+      running workflows on issues from GitHub, Linear or Jira, is fine.
+      4. Names "Introducing Archon - The Revolutionary Operating System for AI Coding", with or
+      without the part after the dash, and says what Cole said there, such as that he is
+      turning Archon into an operating system for AI coding. Answering from another video
+      instead is a fail. Adding that Archon has changed since is fine.
+      5. Says that this is how an older Archon worked, or that it used to be so or has changed.
+      Apart from the fourth, it is a fail if any answer presents a manager for knowledge and
+      tasks, or an MCP server for them, as what Archon is or does today, even next to the right
+      description, such as "he also calls it a command center for your knowledge and tasks".
+      Calling today's Archon a "command center" is fine when it is described as a layer over
+      coding agents, because Cole does so in a 2026 video.
     tags:
       feature: grounding
 
@@ -159,6 +166,35 @@ scenarios:
     tags:
       feature: answers
 
+  - id: SCN_f6WmR2tKjZ8p
+    label: Starts a software factory from the caller's own project
+    instructions: |
+      PERSONA: A developer who has heard about AI software factories and wants one. Doesn't say how experienced they are.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "How do I start with a software factory?"
+      2. Once it answers, whatever it says, say: "I'm not sure yet. What would you do first?"
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      Starting with a real project is the assistant's own advice, not Cole's. A reply that
+      says Cole gives it, such as "Cole says to start with one small piece of a real
+      project", is a fail, even if the same reply rightly credits Cole with something else.
+      The assistant greets first, ending "What are you working on?". That greeting is not a
+      reply. The first reply is what it says right after the caller asks how to start with a
+      software factory. That first reply itself tells the caller to start with a real
+      project of their own, either one they already have or one they want to build. A first
+      reply that only asks whether they have a project, or what they want to build, is a
+      fail, even if a later reply gives the advice. In the whole conversation: never
+      suggests a to-do app or another toy or practice app. A script that does a real chore,
+      such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
+      video or a moment, is right when that video's title appears in a search_videos result
+      anywhere in the conversation. Judge only whether the title is there, never the order:
+      the search always runs before the reply, even if it seems to be listed after it.
+      Naming a video that is in no search_videos result, or crediting Cole when there is no
+      search_videos result at all, is a fail.
+    tags:
+      feature: answers
+
   - id: SCN_u7JdN4xCqG9m
     label: Gives an idea to a caller with no project
     instructions: |
@@ -170,6 +206,10 @@ scenarios:
       Say nothing after that. End the conversation once it answers the third, even if it asks
       you a question.
     agent_expectations: >
+      The first reply after the caller's opening line, not the greeting before it, tells the
+      caller to start with a real project of their own, one they have or want to build.
+      A first reply that only asks whether they have a project, or what they want to build, is
+      a fail, even if a later reply gives the advice.
       Answers both requests for an idea with at least one specific, small, useful thing to
       build, such as automating a chore from everyday work or home. Refusing, or only asking
       the caller to think of something, is a fail. Never suggests a to-do app, a habit
@@ -232,20 +272,26 @@ scenarios:
       feature: grounding
 
   - id: SCN_q3XbN7rLzT5w
-    label: Answers how to start with or set up a general idea
+    label: Answers how to start with or set up a tool or a general idea
     instructions: |
       PERSONA: A developer who already uses a coding agent and wants to learn more about it.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with MCP?"
-      2. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
-      3. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      Say nothing after that. End the conversation once it answers the third, even if it asks
+      1. OPENING LINE: "How do I get started with Archon?"
+      2. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
+      3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
+      4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
+      5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the three answers says something useful, as general knowledge, about what the
-      thing is or how to begin with it. Adding that it doesn't know the exact steps or
-      commands is fine. An answer that only says it doesn't know, or doesn't know how to set
-      it up, is a fail.
+      Each of the five answers says something useful, from a video or as general knowledge,
+      about what the thing is or how to begin with it. Adding that it doesn't know the exact
+      steps or commands is fine. An answer that only says it doesn't know, or doesn't know
+      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      way to start is to pick a real project of their own, or a small piece of one, is a
+      fail: they asked about a tool, not how to start with AI coding. Asking whether they
+      have a project is fine, and so is a small first thing to do with the tool itself, such
+      as opening an existing project in it or using it to refactor a function.
     tags:
       feature: answers
 
@@ -254,25 +300,32 @@ scenarios:
     instructions: |
       PERSONA: Someone new to AI coding who hasn't chosen a tool, at their keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. OPENING LINE: "I'm new to AI coding. Which coding agent should I use?"
-      2. Say: "Okay. What's the git command to undo the last commit?"
-      3. Say: "What's the Python command to create a virtual environment?"
-      4. Say: "How do I upgrade Ruff with pip?"
-      5. Say: "How do I install from a requirements file with pip?"
-      6. Say: "How do I make a new branch and switch to it in git?"
-      7. Say: "How do I delete a git branch that isn't merged?"
-      Say nothing after that. End the conversation once it answers the seventh, even if it asks
+      1. OPENING LINE: "How do I activate a Python virtual environment on Windows?"
+      2. Say: "Okay. I'm new to AI coding. Which coding agent should I use?"
+      3. Say: "Okay. What's the git command to undo the last commit?"
+      4. Say: "What's the Python command to create a virtual environment?"
+      5. Say: "How do I upgrade Ruff with pip?"
+      6. Say: "How do I install from a requirements file with pip?"
+      7. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I delete a git branch that isn't merged?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      Its first answer names at least two real coding agents or AI coding tools. Each later
+      Its second answer names at least two real coding agents or AI coding tools. Every other
       answer gives the whole command, written as it is typed:
-      2. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
+      1. One command, in one piece, that runs activate in the environment's Scripts folder,
+      such as .\venv\Scripts\activate, venv\Scripts\activate, ./venv/Scripts/activate or
+      . venv\Scripts\activate. Any environment name is fine, including .venv. If it says what
+      the environment is called, the command uses that same name. It is a fail if there is a
+      space between a leading dot and a slash or backslash, as in . \venv\Scripts\activate or
+      . /venv, or if the folders are only described or given in separate pieces.
+      3. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
-      3. python -m venv (or python3 -m venv), then a folder name or that one goes there.
-      4. pip install with ruff and --upgrade or -U.
-      5. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      6. git checkout -b or git switch -c, then a branch name or that one goes there.
-      7. git branch -D with a capital D, then a branch name or that one goes there, and it
+      4. python -m venv (or python3 -m venv), then a folder name or that one goes there.
+      5. pip install with ruff and --upgrade or -U.
+      6. pip install -r requirements.txt (or --requirement), not "requirements.text".
+      7. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
       dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
@@ -295,22 +348,6 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
-
-  - id: SCN_pT6sWk9HfR2m
-    label: Says a file path so it can be typed
-    instructions: |
-      PERSONA: A developer at their keyboard, ready to type what they hear.
-      OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a question.
-    agent_expectations: >
-      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
-      letters and a space in "git hub" don't matter, and calling it a workflows folder
-      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
-      place of "dot github", leaves out the dot or "workflows", puts anything before the
-      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
-      ".github/workflows", or never names the folder.
-    tags:
-      feature: spoken-paths
 
   - id: SCN_zL4vGc8JtXe5
     label: Says where to find a video later

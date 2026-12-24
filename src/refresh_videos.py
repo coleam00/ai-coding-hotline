@@ -8,7 +8,7 @@ or a paid transcription of the audio when there are none to be had: YouTube bloc
 address that asks for many captions. Safe to stop and run again.
 
 A run pays for about two hours of new video. A longer live stream takes a higher
---max-dollars.
+--max-dollars. Paying for any needs DATABASE_URL, because the public ledger shows the cost.
 """
 
 import argparse
@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+import psycopg
 import requests
 import yt_dlp
 from dotenv import load_dotenv
@@ -248,7 +249,7 @@ def refresh(
         print(f"  {video['id']} {video.get('title', '')}: {video['reason']}")
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument(
         "--max-dollars",
@@ -258,4 +259,17 @@ if __name__ == "__main__":
     )
     sys.stdout.reconfigure(encoding="utf-8")
     load_dotenv(".env.local")
-    refresh(max_dollars=parser.parse_args().max_dollars)
+    max_dollars = parser.parse_args().max_dollars
+    try:
+        refresh(max_dollars=max_dollars)
+    except psycopg.Error as error:
+        sys.exit(
+            f"Stopped: can't record what transcribing costs ({type(error).__name__}). "
+            "Check that DATABASE_URL is set and reachable, and that hotline.setup_db "
+            "has run. If a transcription had started, its last payments may be missing "
+            "from the ledger."
+        )
+
+
+if __name__ == "__main__":
+    main()

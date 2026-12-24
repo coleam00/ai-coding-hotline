@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Your access code: AI Coding Hotline{% endblock %}
+{% block title %}{{ "Your minute pack has ended" if purchase and purchase.ended else "Your access code" }}: AI Coding Hotline{% endblock %}
 {% block description %}The access code for your minute pack.{% endblock %}
 {% block head %}
 <meta name="robots" content="noindex">
@@ -7,7 +7,14 @@
 {% endblock %}
 {% block body %}
 <main>
-  {% if purchase %}
+  {% if purchase and purchase.ended %}
+  <header>
+    <h1>This minute pack has ended</h1>
+    <p class="lead">Juno won't accept the code {{ purchase.code }}.</p>
+    <p>Calling is still free every day. If you need longer, you can <a href="/pricing">get a new pack</a>.</p>
+    <p class="muted">On a call with this code right now? Check this page again when the call is over.</p>
+  </header>
+  {% elif purchase %}
   <header>
     <h1>Your access code</h1>
     <p class="code">{{ purchase.code }}</p>

@@ -6,6 +6,9 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+from uuid import UUID
+
+import psycopg
 
 from hotline import allowance, record
 from hotline.allowance import Grant
@@ -15,6 +18,9 @@ from hotline.allowance import Grant
 # at most and not for a day.
 CALLER_TRIES_A_DAY = 5
 EVERYONES_TRIES_AN_HOUR = 20
+
+# The seconds of a call that its pack pays for: what goes past the free time.
+PAID_SECONDS = f"greatest(0, {record.CALL_SECONDS} - free_seconds)"
 
 Outcome = Literal[
     "accepted",
@@ -34,6 +40,7 @@ class Purchase:
     code: str
     seconds: int
     expires_at: datetime
+    ended: bool  # As a call would find it now.
 
 
 @dataclass(frozen=True)
@@ -100,12 +107,44 @@ def find(checkout_session_id: str) -> Purchase | None:
         conn.execute("set local statement_timeout = '3s'")
         row = conn.execute(
             """
-            select code, seconds, expires_at
+            select id, code, seconds, expires_at, expires_at <= now()
             from purchases where checkout_session_id = %s
             """,
             (checkout_session_id,),
         ).fetchone()
-    return Purchase(*row) if row else None
+        if row is None:
+            return None
+        purchase_id, code, sold, expires_at, expired = row
+        left = _seconds_left(
+            conn, purchase_id, sold, expired, allowance.MAX_CALL_SECONDS
+        )
+    return Purchase(code, sold, expires_at, ended=left == 0)
+
+
+def _seconds_left(
+    conn: psycopg.Connection,
+    purchase_id: int,
+    sold: int,
+    expired: bool,
+    max_seconds: int,
+    call_id: UUID | None = None,
+) -> int:
+    """The seconds a pack can still give a call, or 0 if the pack has ended.
+
+    This alone decides whether a pack has ended, for a call and for the site. `call_id`
+    is the call that asks, whose own reservation doesn't count.
+    """
+    if expired:
+        return 0
+    [used] = conn.execute(
+        f"""
+        select coalesce(sum({PAID_SECONDS}), 0) from calls
+        where purchase_id = %(purchase)s and id is distinct from %(call)s
+        """,
+        {"purchase": purchase_id, "max_seconds": max_seconds, "call": call_id},
+    ).fetchone()
+    left = int(sold - used)
+    return left if left >= allowance.MIN_CALL_SECONDS else 0
 
 
 def redeem(call: record.Call, code: str, free: Grant, max_seconds: int) -> Redemption:
@@ -145,27 +184,20 @@ def redeem(call: record.Call, code: str, free: Grant, max_seconds: int) -> Redem
             return Redemption("wrong", free)
 
         purchase_id, sold, expired = purchase
-        used, used_today = conn.execute(
+        left = _seconds_left(conn, purchase_id, sold, expired, max_seconds, call.id)
+        if left == 0:
+            return Redemption("ended", free)
+        [used_today] = conn.execute(
             f"""
-            select
-                coalesce(sum(paid) filter (where purchase_id = %(purchase)s), 0),
-                coalesce(sum(paid) filter (where started_at >= %(day)s), 0)
-            from (
-                select purchase_id, started_at,
-                    greatest(0, {record.CALL_SECONDS} - free_seconds) as paid
-                from calls where purchase_id is not null and id <> %(call)s
-            ) as paid_calls
+            select coalesce(sum({PAID_SECONDS}), 0) from calls
+            where purchase_id is not null and started_at >= %(day)s and id <> %(call)s
             """,
             {
-                "purchase": purchase_id,
                 "day": allowance.day_start(call.started_at),
                 "max_seconds": max_seconds,
                 "call": call.id,
             },
         ).fetchone()
-        left = int(sold - used)
-        if expired or left < allowance.MIN_CALL_SECONDS:
-            return Redemption("ended", free)
         left_today = int(allowance.PACKS_DAILY_SECONDS - used_today)
         if left_today < allowance.MIN_CALL_SECONDS:
             return Redemption("busy", free)

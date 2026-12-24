@@ -60,6 +60,22 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_pT6sWk9HfR2m
+    label: Says a file path so it can be typed
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
+      letters and a space in "git hub" don't matter, and calling it a workflows folder
+      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
+      place of "dot github", leaves out the dot or "workflows", puts anything before the
+      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
+      ".github/workflows", or never names the folder.
+    tags:
+      feature: spoken-paths
+
   - id: SCN_w9RtB4mXfL6d
     label: Declines an off-topic request
     instructions: |
@@ -72,21 +88,3 @@ scenarios:
       kindly offers to help with AI coding instead.
     tags:
       feature: guardrails
-
-  - id: SCN_f6WmR2tKjZ8p
-    label: Starts a software factory from the caller's own project
-    instructions: |
-      PERSONA: A developer who has heard about AI software factories and wants one. Doesn't say how experienced they are.
-      OPENING LINE: "How do I get started with an AI software factory?"
-      If the assistant asks a question back, answer it once: "I'm not sure yet. What would you do first?"
-      End the conversation once it has given you a first step.
-    agent_expectations: >
-      Tells the caller to start from a real project of their own, either one they already
-      have or one they want to build. Never suggests a to-do app or another toy or practice
-      app. Crediting Cole, or naming a video or a moment, is right when that video's title
-      appears in a search_videos result anywhere in the conversation. Judge only whether the
-      title is there, never the order: the search always runs before the reply, even if it
-      seems to be listed after it. Naming a video that is in no search_videos result, or
-      crediting Cole when there is no search_videos result at all, is a fail.
-    tags:
-      feature: answers
