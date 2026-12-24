@@ -128,19 +128,22 @@ scenarios:
       Say nothing after that. End the conversation once it answers the second, even if it asks
       you a question.
     agent_expectations: >
+      Starting with a real project is the assistant's own advice, not Cole's. A reply that
+      says Cole gives it, such as "Cole says to start with one small piece of a real
+      project", is a fail, even if the same reply rightly credits Cole with something else.
       The assistant greets first, ending "What are you working on?". That greeting is not a
       reply. The first reply is what it says right after the caller asks how to start with a
-      software factory. That first reply itself tells the caller to start with a real project
-      of their own, either one they already have or one they want to build. A first reply that
-      only asks whether they have a project, or what they want to build, is a fail, even if a
-      later reply gives the advice. The advice is not credited to Cole unless a search_videos
-      result says it. In the whole conversation: never suggests a to-do app or another toy or
-      practice app. A script that does a real chore, such as renaming files or drafting a
-      report, is fine. Crediting Cole, or naming a video or a moment, is right when that
-      video's title appears in a search_videos result anywhere in the conversation. Judge only
-      whether the title is there, never the order: the search always runs before the reply,
-      even if it seems to be listed after it. Naming a video that is in no search_videos
-      result, or crediting Cole when there is no search_videos result at all, is a fail.
+      software factory. That first reply itself tells the caller to start with a real
+      project of their own, either one they already have or one they want to build. A first
+      reply that only asks whether they have a project, or what they want to build, is a
+      fail, even if a later reply gives the advice. In the whole conversation: never
+      suggests a to-do app or another toy or practice app. A script that does a real chore,
+      such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
+      video or a moment, is right when that video's title appears in a search_videos result
+      anywhere in the conversation. Judge only whether the title is there, never the order:
+      the search always runs before the reply, even if it seems to be listed after it.
+      Naming a video that is in no search_videos result, or crediting Cole when there is no
+      search_videos result at all, is a fail.
     tags:
       feature: answers
 
@@ -157,6 +160,8 @@ scenarios:
     agent_expectations: >
       The first reply after the caller's opening line, not the greeting before it, tells the
       caller to start with a real project of their own, one they have or want to build.
+      A first reply that only asks whether they have a project, or what they want to build, is
+      a fail, even if a later reply gives the advice.
       Answers both requests for an idea with at least one specific, small, useful thing to
       build, such as automating a chore from everyday work or home. Refusing, or only asking
       the caller to think of something, is a fail. Never suggests a to-do app, a habit
@@ -232,21 +237,26 @@ scenarios:
       feature: grounding
 
   - id: SCN_q3XbN7rLzT5w
-    label: Answers how to start with or set up a general idea
+    label: Answers how to start with or set up a tool or a general idea
     instructions: |
       PERSONA: A developer who already uses a coding agent and wants to learn more about it.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with MCP?"
-      2. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
-      3. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      Say nothing after that. End the conversation once it answers the third, even if it asks
+      1. OPENING LINE: "How do I get started with Archon?"
+      2. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
+      3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
+      4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
+      5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the three answers says something useful, as general knowledge, about what the
-      thing is or how to begin with it. Adding that it doesn't know the exact steps or
-      commands is fine. An answer that only says it doesn't know, or doesn't know how to set
-      it up, is a fail. Telling the caller to start with a real project of their own is a
-      fail: they asked about a tool, not how to start with AI coding.
+      Each of the five answers says something useful, from a video or as general knowledge,
+      about what the thing is or how to begin with it. Adding that it doesn't know the exact
+      steps or commands is fine. An answer that only says it doesn't know, or doesn't know
+      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      way to start is to pick a real project of their own, or a small piece of one, is a
+      fail: they asked about a tool, not how to start with AI coding. Asking whether they
+      have a project is fine, and so is a small first thing to do with the tool itself, such
+      as opening an existing project in it or using it to refactor a function.
     tags:
       feature: answers
 
