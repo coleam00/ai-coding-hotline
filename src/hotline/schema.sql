@@ -54,7 +54,10 @@ create table if not exists funnel_events (
 -- The kinds of event. Replaced on every run, so that a new kind reaches a live table.
 alter table funnel_events drop constraint if exists funnel_events_kind_check;
 alter table funnel_events add constraint funnel_events_kind_check check (
-    kind in ('visit', 'talk_page_view', 'talk_page_start', 'paywall_view', 'checkout')
+    kind in (
+        'visit', 'answer_page_view', 'talk_page_view', 'talk_page_start', 'paywall_view',
+        'checkout'
+    )
 );
 -- For a visit or a talk_page_view, one word for where the visitor came from. Null on other
 -- kinds, and on rows from before this column existed. Never store the address they came
@@ -135,12 +138,13 @@ on conflict do nothing;
 -- repeat_callers: callers with two or more of those calls. A withheld caller is
 --   distinct on every call, so never a repeat.
 -- repeat_rate: repeat_callers / distinct_callers, or 0 with no callers.
--- visits, talk_page_views, paywall_views: times the home page, /talk and /pricing were
---   opened in production, as sent by a script on the page. These are openings, not
---   people: a reload counts again. A browser that says it is automated
---   (navigator.webdriver) sends none. That misses automated checks that don't say so, and
---   people on the team opening the site. Visits and paywall views from before
---   talk_page_views existed (December 2026) can include our own automated checks.
+-- visits, answer_page_views, talk_page_views, paywall_views: times the home page, any of
+--   the /answers pages, /talk and /pricing were opened in production, as sent by a script
+--   on the page. Which answer it was isn't kept. These are openings, not people: a
+--   reload counts again. A browser that says it is automated (navigator.webdriver) sends
+--   none. That misses automated checks that don't say so, and people on the team opening
+--   the site. Visits and paywall views from before talk_page_views existed (December
+--   2026) can include our own automated checks.
 -- visits_from, talk_page_views_from: those same openings by the word for where the visitor
 --   came from, so each adds up to its total. The word is the label in the link that was
 --   opened (`?from=youtube`), or else it stands for the site the browser says it came from.
@@ -174,6 +178,7 @@ language sql stable as $$
     funnel as (
         select
             count(*) filter (where kind = 'visit') as visits,
+            count(*) filter (where kind = 'answer_page_view') as answer_page_views,
             count(*) filter (where kind = 'talk_page_view') as talk_page_views,
             count(*) filter (where kind = 'talk_page_start') as talk_page_starts,
             count(*) filter (where kind = 'paywall_view') as paywall_views,
@@ -204,6 +209,7 @@ language sql stable as $$
         'repeat_rate', coalesce(round(repeat_callers::numeric / nullif(distinct_callers, 0), 4), 0),
         'visits', visits,
         'visits_from', visits_from,
+        'answer_page_views', answer_page_views,
         'talk_page_views', talk_page_views,
         'talk_page_views_from', talk_page_views_from,
         'talk_page_starts', talk_page_starts,

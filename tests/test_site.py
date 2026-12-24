@@ -174,7 +174,12 @@ def open_page(text: str, path: str, referrer: str = "", automated=False) -> dict
 
 
 VIEWS = pytest.mark.parametrize(
-    ("path", "kind"), [("/visit", "visit"), ("/talk/view", "talk_page_view")]
+    ("path", "kind"),
+    [
+        ("/visit", "visit"),
+        ("/answers/view", "answer_page_view"),
+        ("/talk/view", "talk_page_view"),
+    ],
 )
 
 
@@ -189,7 +194,8 @@ def test_a_view_is_recorded_without_personal_data(
     assert response.status_code == 204
     assert "Set-Cookie" not in response.headers
     rows = db.execute("select kind, session_id, came_from from funnel_events")
-    assert rows.fetchall() == [(kind, None, "unknown")]
+    word = None if kind == "answer_page_view" else "unknown"
+    assert rows.fetchall() == [(kind, None, word)]
 
 
 @VIEWS
@@ -215,7 +221,12 @@ def test_a_view_is_fine_without_the_record(
 
 @pytest.mark.parametrize(
     ("page", "path"),
-    [("/", "/visit"), ("/talk", "/talk/view"), ("/pricing", "/paywall-view")],
+    [
+        ("/", "/visit"),
+        ("/answers/plan-a-feature", "/answers/view"),
+        ("/talk", "/talk/view"),
+        ("/pricing", "/paywall-view"),
+    ],
 )
 def test_a_page_sends_one_view_unless_the_browser_is_automated(
     db, github, client, page, path
@@ -359,7 +370,7 @@ def test_the_front_page_offers_both_calls_then_a_sample(db, github, client) -> N
     ]
     assert "Calls are recorded and handled by an AI." in calls
     question = re.search(r"The question: <strong>(.*?)</strong>", page)[1]
-    assert f"<li>{question}</li>" in page
+    assert f'<li><a href="/answers/plan-a-feature">{question}</a></li>' in page
     assert "not a real call" in page
 
 

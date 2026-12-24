@@ -17,9 +17,9 @@ can't send links, but tells callers who ask that the site lists videos from rece
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
 [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
 its keys are set. The agent records its calls once the [call record](#the-call-record) is set up.
-[The site](#the-site) says how to call, takes calls [in the browser](#calls-in-the-browser) once it is set up for
-them, sells the pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and
-[the ledger](#the-ledger).
+[The site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls
+[in the browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows
+[the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
 ## Work on it
 
@@ -46,8 +46,8 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `scenarios-regression.yaml`: older simulated calls, not run on every change
 - `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, which
-  videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, and the
-  changes and nudges read from GitHub
+  videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, the
+  site's written answers, and the changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -227,9 +227,10 @@ the same: only Cole switches Stripe to live, and that needs a change to the code
 
 ## The site
 
-The home page, [`/talk`](#calls-in-the-browser), [`/videos`](#recent-videos), [`/ledger`](#the-ledger), `/pricing`
-and `/bought` are rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
-project's Root Directory at the top of the repo: the site imports `src/hotline/`.
+The home page, the [answer pages](#answer-pages), [`/talk`](#calls-in-the-browser), [`/videos`](#recent-videos),
+[`/ledger`](#the-ledger), `/pricing` and `/bought` are rendered by `site/app.py` (Flask) and deployed by Vercel on
+every push to `main`. Leave the Vercel project's Root Directory at the top of the repo: the site imports
+`src/hotline/`.
 
 ```console
 uv run --env-file .env.local flask --app site/app.py run
@@ -249,9 +250,10 @@ uv run --env-file .env.local flask --app site/app.py run
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
 - **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
-  `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Starting a call on `/talk` adds a
+  `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
+  `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
   [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
-  none. A row holds its kind and the time. The first two also hold one word for
+  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
   [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
@@ -275,6 +277,19 @@ A home page visit or talk page view keeps one word: `youtube`, `github`, `search
   page's script never sends the first two.
 - **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
   `hotline.setup_db`.
+
+## Answer pages
+
+Each page under `/answers/` answers one question people search for, with a link to the video moment behind every
+point. They live in [`src/hotline/answers.py`](src/hotline/answers.py), and no model runs when one is opened.
+
+- **To add one,** add an `Answer` there. Its page, the home page's link and its line in `/sitemap.xml` follow from it.
+- **The rules:** the question is ours, never one a caller asked. Read each moment in `knowledge/videos/` first: it must
+  support its whole point. Paraphrase, name a guest whose words they are, and never write as Cole.
+- **When a refresh renames or removes a cited video,** `tests/test_answers.py` fails until the answer is fixed. It
+  can't tell whether a moment supports its point, so a reviewer has to read them.
+- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`. A new page of any other kind
+  goes in `PUBLIC_PAGES` in `site/app.py`.
 
 ## Recent videos
 

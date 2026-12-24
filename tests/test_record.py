@@ -29,6 +29,7 @@ EMPTY = {
     "repeat_rate": 0,
     "visits": 0,
     "visits_from": NOWHERE,
+    "answer_page_views": 0,
     "talk_page_views": 0,
     "talk_page_views_from": NOWHERE,
     "talk_page_starts": 0,
@@ -116,12 +117,14 @@ def test_since_excludes_what_came_earlier(db, monkeypatch, tmp_path, capsys) -> 
 
 def test_funnel_events_are_counted_by_kind(db) -> None:
     kinds = ["visit"] * 5 + ["talk_page_view"] * 4 + ["talk_page_start"] * 3
+    kinds += ["answer_page_view"] * 6
     for kind in [*kinds, "paywall_view", "paywall_view", "checkout"]:
         db.execute("insert into funnel_events (kind) values (%s)", (kind,))
 
     assert record.read_metrics(START - timedelta(days=9999)) == EMPTY | {
         "visits": 5,
         "visits_from": NOWHERE | {"unknown": 5},
+        "answer_page_views": 6,
         "talk_page_views": 4,
         "talk_page_views_from": NOWHERE | {"unknown": 4},
         "talk_page_starts": 3,
