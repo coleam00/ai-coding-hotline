@@ -10,6 +10,7 @@ import pytest
 from conftest import turns
 
 from agent import NEW_VERSION
+from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
 FILES = sorted((KNOWLEDGE / "videos").glob("*.json"))
@@ -195,6 +196,20 @@ def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
         ),
         ("What does the word Archon mean?", "0PgB3EQ74OM", 3420, 3495, "Greek term"),
         (
+            "Where do I put my own subagents in Claude Code?",
+            "HJ9VvIG3Rps",
+            400,
+            460,
+            ".claude/agents folder",
+        ),
+        (
+            "Which folder do Claude Code skills go in?",
+            "jYMhDEzNAN0",
+            800,
+            870,
+            ".claude/skills folder",
+        ),
+        (
             "Is cloud code open source?",
             "lK9o5Wu2upU",
             2850,
@@ -321,6 +336,13 @@ def test_the_windows_activation_command_has_no_stray_space(index) -> None:
         if hit["start_seconds"] == 911
     ]
     assert "do ./ and then the name of your virtual environment" in text
+
+
+def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
+    # Fails when MISHEARD grows and the videos aren't saved again.
+    for file in FILES:
+        lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
+        assert correct_lines(lines) == lines, file.name
 
 
 def test_every_passage_starts_inside_its_video() -> None:
