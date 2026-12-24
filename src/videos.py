@@ -36,10 +36,6 @@ HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
 # overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
-# How many of the closest in meaning always come back, in place of some of those. When a
-# question compares two things, the rarer name can fill the results: "subagent" hid every
-# passage that says what a skill is.
-HITS_IN_MEANING = 2
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -184,8 +180,8 @@ class Videos:
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one, then the closest in meaning. With `video_id`, as many from
-        that video alone. With `latest`, from the newest video alone."""
+        video of the first one. The closest in meaning is always among them. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         if latest:
             video_id = self._newest
         if video_id:
@@ -206,13 +202,14 @@ class Videos:
             if len(rows) == HITS:
                 break
         best_video = self._passages[rows[0]][0]["id"]
-        closest = np.argsort(-meaning)[:HITS_IN_MEANING].tolist()
         inside = self._best(scores, *self._rows_of(best_video))
-        chosen = list(dict.fromkeys(rows + closest + inside))[: HITS + HITS_INSIDE]
-        # The closest go last, unless they were coming back anyway.
-        return self._hits(
-            [row for row in dict.fromkeys(rows + inside + closest) if row in chosen]
-        )
+        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        # When a question compares two things, the rarer name can fill the results:
+        # "subagent" hid every passage that says what a skill is.
+        closest = int(np.argmax(meaning))
+        if closest not in rows:
+            rows = [*rows[: HITS + HITS_INSIDE - 1], closest]
+        return self._hits(rows)
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
         if video_id not in self._rows:
