@@ -7,6 +7,7 @@ that the index and the model are really there, and how fast search is:
     uv run src/videos.py
 """
 
+import bisect
 import functools
 import json
 import re
@@ -31,6 +32,13 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 HITS = 5
 HITS_PER_VIDEO = 2
+# Added from inside the best video. It is often the right one while its best passages
+# overall aren't the ones that answer. With fewer, "Which project won?" found the winner
+# and "Who won?" didn't. Tuned on known answers.
+HITS_INSIDE = 4
+# How far a hit's text runs on into the next passage, for an answer that the cut between
+# the two would split.
+RUN_ON_WORDS = 45
 READ_SECONDS = 4 * 60
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own.
@@ -152,22 +160,27 @@ class Videos:
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
-        """The best passages, at most two from any video. With `video_id`, the best ones
-        in that video. With `latest`, the best ones in the newest video."""
+        """The best passages, at most two from any video, then the best others inside the
+        video of the first one. With `video_id`, the best ones in that video. With
+        `latest`, the best ones in the newest video."""
         vector = embed_query(query)
         if latest:
             video_id = self._newest
         if video_id:
             best = self._rank(query, vector, *self._rows_of(video_id))
-            return [self._hit(row) for row in best[:HITS]]
+            return self._hits(best[:HITS])
 
-        hits, per_video = [], {}
+        rows, per_video = [], {}
         for row in self._rank(query, vector, 0, len(self._passages)):
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
-                hits.append(self._hit(row))
-        return hits[:HITS]
+                rows.append(row)
+        rows = rows[:HITS]
+        best_video = self._passages[rows[0]][0]["id"]
+        inside = self._rank(query, vector, *self._rows_of(best_video))
+        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        return self._hits(rows)
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
         if video_id not in self._rows:
@@ -210,22 +223,41 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
-    def _speakers(self, row: int) -> list[str]:
-        """Who is heard in a passage of a video that isn't Cole's alone, else nobody.
+    def _spoken(self, row: int, run_on: bool) -> tuple[str, float]:
+        """The text of a passage, and the second at which that text ends."""
+        video, _, text = self._passages[row]
+        if row + 1 == self._rows[video["id"]][1]:
+            return text, video["duration"]
+        end = self._passages[row + 1][1]
+        if not run_on:
+            return text, end
+        lines, words = video["lines"], []
+        for seconds, line in lines[bisect.bisect_left(lines, [end]) :]:
+            if len(words) >= RUN_ON_WORDS:
+                return " ".join([text, *words]), seconds
+            words += line.split()
+        return " ".join([text, *words]), video["duration"]
+
+    def _speakers(self, row: int, end: float) -> list[str]:
+        """Who is heard from the start of a passage until `end`, in a video that isn't
+        Cole's alone, else nobody.
 
         Such a video's file has `speakers`, written by hand: who speaks from which second.
         """
         video, start, _ = self._passages[row]
-        last = row + 1 == self._rows[video["id"]][1]
-        end = video["duration"] if last else self._passages[row + 1][1]
         turns = video.get("speakers", [])
         heard = [who for since, who in turns if since <= start][-1:]
         heard += [who for since, who in turns if start < since < end]
         return list(dict.fromkeys(heard))
 
-    def _hit(self, row: int) -> dict:
-        video, start, text = self._passages[row]
-        speakers = self._speakers(row)
+    def _hits(self, rows: list[int]) -> list[dict]:
+        """What a search returns. A passage doesn't run on into another of the hits."""
+        return [self._hit(row, run_on=row + 1 not in rows) for row in rows]
+
+    def _hit(self, row: int, run_on: bool = False) -> dict:
+        video, start, _ = self._passages[row]
+        text, end = self._spoken(row, run_on)
+        speakers = self._speakers(row, end)
         return {
             "video_id": video["id"],
             "title": video["title"],
