@@ -20,6 +20,7 @@ ANN = Caller("phone:ann", "phone", "phone")
 BOB = Caller("phone:bob", "phone", "phone")
 WEB = Caller("browser:web", "browser", "browser")
 
+NOWHERE = {"youtube": 0, "github": 0, "search": 0, "other": 0, "unknown": 0}
 EMPTY = {
     "calls": 0,
     "distinct_callers": 0,
@@ -27,8 +28,10 @@ EMPTY = {
     "repeat_callers": 0,
     "repeat_rate": 0,
     "visits": 0,
+    "visits_from": NOWHERE,
     "answer_page_views": 0,
     "talk_page_views": 0,
+    "talk_page_views_from": NOWHERE,
     "talk_page_starts": 0,
     "paywall_views": 0,
     "checkouts": 0,
@@ -97,7 +100,8 @@ def test_since_excludes_what_came_earlier(db, monkeypatch, tmp_path, capsys) -> 
         record.save_call(record.Call(ANN, at, 1000))
         for kind in ("visit", "talk_page_view", "checkout"):
             db.execute(
-                "insert into funnel_events (kind, occurred_at) values (%s, %s)",
+                "insert into funnel_events (kind, came_from, occurred_at)"
+                " values (%s, 'github', %s)",
                 (kind, at),
             )
 
@@ -106,6 +110,8 @@ def test_since_excludes_what_came_earlier(db, monkeypatch, tmp_path, capsys) -> 
     printed = json.loads(capsys.readouterr().out)
     assert (printed["calls"], printed["checkouts"]) == (1, 1)
     assert (printed["visits"], printed["talk_page_views"]) == (1, 1)
+    for counts in (printed["visits_from"], printed["talk_page_views_from"]):
+        assert counts == NOWHERE | {"github": 1}
     assert printed["repeat_callers"] == 0
 
 
@@ -117,15 +123,29 @@ def test_funnel_events_are_counted_by_kind(db) -> None:
 
     assert record.read_metrics(START - timedelta(days=9999)) == EMPTY | {
         "visits": 5,
+        "visits_from": NOWHERE | {"unknown": 5},
         "answer_page_views": 6,
         "talk_page_views": 4,
+        "talk_page_views_from": NOWHERE | {"unknown": 4},
         "talk_page_starts": 3,
         "paywall_views": 2,
         "checkouts": 1,
     }
 
 
-def test_setting_up_again_lets_an_older_table_take_new_kinds(db) -> None:
+def test_only_a_listed_word_for_where_a_visitor_came_from_is_stored(db) -> None:
+    for word in (*NOWHERE, "made up"):
+        record.save_event("visit", word)
+
+    stored = db.execute("select came_from from funnel_events order by id").fetchall()
+    assert [word for (word,) in stored] == [*NOWHERE, "other"]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute(
+            "insert into funnel_events (kind, came_from) values ('visit', 'made up')"
+        )
+
+
+def test_setting_up_again_brings_an_older_table_up_to_date(db) -> None:
     old_rows = [("visit", START), ("checkout", START + timedelta(hours=1))]
     read = "select kind, occurred_at from funnel_events order by id"
     try:
@@ -147,14 +167,22 @@ def test_setting_up_again_lets_an_older_table_take_new_kinds(db) -> None:
                 "insert into funnel_events (kind, occurred_at) values (%s, %s)", row
             )
         with pytest.raises(psycopg.errors.CheckViolation):
-            record.save_event("talk_page_view")
+            db.execute("insert into funnel_events (kind) values ('talk_page_view')")
 
         record.apply_schema()
         record.apply_schema()
 
-        record.save_event("talk_page_view")
-        *kept, (new_kind, _) = db.execute(read).fetchall()
+        record.save_event("talk_page_view", "youtube")
+        record.save_event("visit", "github")
+        *kept, (new_kind, _), _ = db.execute(read).fetchall()
         assert (kept, new_kind) == (old_rows, "talk_page_view")
+        assert record.read_metrics(START) == EMPTY | {
+            "visits": 2,
+            "visits_from": NOWHERE | {"github": 1, "unknown": 1},
+            "talk_page_views": 1,
+            "talk_page_views_from": NOWHERE | {"youtube": 1},
+            "checkouts": 1,
+        }
         with pytest.raises(psycopg.errors.CheckViolation):
             record.save_event("something else")
     finally:
