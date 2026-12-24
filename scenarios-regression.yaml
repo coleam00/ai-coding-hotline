@@ -1,5 +1,5 @@
 # Older scenarios moved out of scenarios.yaml, which holds at most 25. Not run on every change. Run with:
-#   lk agent simulate text --scenarios scenarios-regression.yaml --yes
+#   lk agent simulate text --scenarios scenarios-regression.yaml --concurrency 5 --yes
 id: SCNG_Rg4nVx8KpT2m
 name: AI Coding Hotline regression
 scenarios:
