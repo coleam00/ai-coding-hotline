@@ -36,6 +36,10 @@ HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
 # overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
+# How many of the closest in meaning always come back, in place of some of those. When a
+# question compares two things, the rarer name can fill the results: "subagent" hid every
+# passage that says what a skill is.
+HITS_IN_MEANING = 2
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -179,18 +183,20 @@ class Videos:
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
-        """The best passages, at most three from any video, then the best others inside the
-        video of the first one. With `video_id`, as many from that video alone. With
-        `latest`, from the newest video alone."""
+        """The best passages, at most three from any video, then the closest in meaning, then
+        the best others inside the video of the first one. With `video_id`, as many from
+        that video alone. With `latest`, from the newest video alone."""
         if latest:
             video_id = self._newest
         if video_id:
             first, end = self._rows_of(video_id)
             query = without_title(query, self._videos[video_id]["title"])
-            inside = self._best(self._scores(query), first, end)
+            scores = self._meaning(query) + self._keyword(query)
+            inside = self._best(scores, first, end)
             return self._hits(inside[: HITS + HITS_INSIDE])
 
-        scores = self._scores(query)
+        meaning = self._meaning(query)
+        scores = meaning + self._keyword(query)
         rows, per_video = [], {}
         for row in self._best(scores, 0, len(self._passages)):
             video_id = self._passages[row][0]["id"]
@@ -200,9 +206,10 @@ class Videos:
             if len(rows) == HITS:
                 break
         best_video = self._passages[rows[0]][0]["id"]
+        closest = np.argsort(-meaning)[:HITS_IN_MEANING].tolist()
         inside = self._best(scores, *self._rows_of(best_video))
-        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
-        return self._hits(rows)
+        rows = list(dict.fromkeys(rows + closest + inside))
+        return self._hits(rows[: HITS + HITS_INSIDE])
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
         if video_id not in self._rows:
@@ -217,9 +224,13 @@ class Videos:
         title = self._passages[row][0]["title"]
         return row, title, ", ".join(self._speakers(row, end)), text
 
-    def _scores(self, query: str) -> np.ndarray:
-        """How well each passage fits, by meaning and by keyword."""
-        scores = self._vectors @ embed_query(query)
+    def _meaning(self, query: str) -> np.ndarray:
+        """How close each passage is to the query in meaning."""
+        return self._vectors @ embed_query(query)
+
+    def _keyword(self, query: str) -> np.ndarray:
+        """What the query's words add to each passage's score."""
+        scores = np.zeros(len(self._passages), dtype=np.float32)
         # A name with dots in it, such as agents.md, is one word, said with "dot" or not.
         spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
         words = [
@@ -237,7 +248,7 @@ class Videos:
             ).fetchall()
         if found:
             rows, fits = zip(*found, strict=True)
-            scores[list(rows)] += KEYWORD_WEIGHT * np.array(fits) / fits[0]
+            scores[list(rows)] = KEYWORD_WEIGHT * np.array(fits) / fits[0]
         return scores
 
     def _best(self, scores: np.ndarray, first: int, end: int) -> list[int]:

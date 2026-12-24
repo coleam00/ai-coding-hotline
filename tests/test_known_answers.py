@@ -284,6 +284,37 @@ def test_searching_inside_the_right_video_names_the_winner(index, question) -> N
     assert any("Jamal" in hit["text"] for hit in hits)
 
 
+SUBAGENT_VIDEO = [("HJ9VvIG3Rps", 0), ("HJ9VvIG3Rps", 319), ("HJ9VvIG3Rps", 417)]
+
+
+# Each side lists the passages that say what that thing is or what it is for.
+@pytest.mark.parametrize(
+    ("question", "skill", "subagent"),
+    [
+        (
+            "What's the difference between a skill and a subagent?",
+            [("efRIrLXoOVA", 966)],
+            SUBAGENT_VIDEO,
+        ),
+        (
+            "difference between skills and subagents",
+            [("efRIrLXoOVA", 966)],
+            SUBAGENT_VIDEO,
+        ),
+        (
+            "What's the difference between a skill and a sub agent?",
+            [("6XgSpFdD3EU", 1247)],
+            [("mHBk8Z7Exag", 1369), ("-1K_ZWDKpU0", 671)],
+        ),
+    ],
+)
+def test_a_comparison_finds_both_sides(index, question, skill, subagent) -> None:
+    found = {(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)}
+
+    assert found & set(skill), found
+    assert found & set(subagent), found
+
+
 def test_the_workshops_guest_is_told_from_cole(index) -> None:
     def speakers(start: float) -> list[list[str]]:
         return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]
