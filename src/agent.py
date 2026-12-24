@@ -850,9 +850,9 @@ class Juno(Agent):
             for item in items
             if has_passages(item)
         }
-        if call_id not in results:  # The search failed.
-            return items, ""
-        checked, opening = results[call_id], ""
+        # Without passages when that search failed. The earlier results are still there.
+        checked = results.get(call_id, {"passages": [], "note": ""})
+        opening = ""
         if tool := self._checks[call_id]:
             for result in results.values():
                 for passage in result["passages"]:

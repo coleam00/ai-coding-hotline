@@ -631,6 +631,24 @@ async def test_an_answer_from_an_old_video_of_a_replaced_tool_says_so(
     assert (agent.GO_ON[:40] in model.answered_from[-1]) == is_older
 
 
+async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
+    monkeypatch, voice
+) -> None:
+    videos = videos_returning_hit()
+
+    def search(query, latest, video_id) -> list[dict]:
+        if agent.NEW_VERSION in query:
+            raise RuntimeError("no videos")
+        return [HIT | {"video_id": "old", "text": "Archon in 2025"}]
+
+    videos.search = search
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, "Do agents run in Archon?")
+
+    assert agent.LEFT_OUT in model.answered_from[-1]
+    assert "Archon in 2025" not in model.answered_from[-1]
+
+
 def text_chunk(text: str) -> llm.ChatChunk:
     return llm.ChatChunk(
         id="reply", delta=llm.ChoiceDelta(role="assistant", content=text)
