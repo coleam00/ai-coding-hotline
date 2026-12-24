@@ -1,5 +1,6 @@
 import json
 import sys
+from dataclasses import astuple
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -64,10 +65,18 @@ def test_the_page_shows_the_exports_figures_and_nothing_private(
 
 
 def test_publishing_twice_changes_nothing(db, publish, capsys) -> None:
+    db.execute(
+        "insert into transcription_payments (paid_at, usd) values (%s, 14.94)",
+        (EARLIER,),
+    )
     publish(export())
+    before = record.read_spend()
     publish(export())
 
     assert len(stored(db)) == 1
+    assert record.read_spend() == before
+    assert before[0].transcription_usd == Decimal("14.94")
+    assert before[0].total_usd == Decimal("59.69")
     assert "already published" in capsys.readouterr().out
 
 
@@ -114,7 +123,7 @@ def test_a_damaged_export_is_refused_and_the_last_figures_stay(
     assert stopped.value.code.startswith("Nothing was published")
     assert "98761" not in stopped.value.code
     assert capsys.readouterr().out == ""
-    assert record.read_spend() == [PUBLISHED]
+    assert stored(db) == [astuple(PUBLISHED)]
 
 
 @pytest.mark.parametrize(
