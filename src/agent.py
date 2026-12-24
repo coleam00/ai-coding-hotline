@@ -6,6 +6,7 @@ import re
 import textwrap
 import time
 from collections.abc import AsyncIterable, AsyncIterator
+from types import SimpleNamespace
 
 from dotenv import load_dotenv
 from livekit import rtc
@@ -35,6 +36,7 @@ from livekit.agents import (
     room_io,
     utils,
 )
+from livekit.agents.voice.agent_activity import AgentActivity
 from livekit.plugins import ai_coustics
 
 from hotline import AGENT_NAME, GOODBYE_ATTRIBUTE
@@ -50,7 +52,7 @@ from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from speech import speak_commands
-from videos import Videos
+from videos import Videos, correct_names
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
@@ -211,7 +213,7 @@ INSTRUCTIONS = textwrap.dedent(
     When a search worked and the caller's question is how to get started with AI coding itself, a first coding agent they haven't named, or a software factory, whether or not a passage answers it:
     - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. Don't ask whether they have a project: they will say.
     - Starting with their own project is your advice, so don't credit it to Cole unless a passage says it.
-    - Help with whatever they pick. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
+    - Help with whatever they pick. When they name it, first give one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
     - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
@@ -348,6 +350,32 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
+def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatContext:
+    """What the model reads on a call. LiveKit leaves its guide to the voice's tags out
+    of a text simulation, which has no voice, and the model answers differently then."""
+    session = speaker.session
+    if not session._text_only:
+        return chat_ctx
+    # LiveKit's own code decides on the guide and writes it, shown the voice a call has.
+    on_a_call = SimpleNamespace(tts=session.tts, _agent=speaker, _session=session)
+    options = AgentActivity._resolve_expressive_options(on_a_call)
+    if options is None:
+        return chat_ctx
+    # On a call it follows the caller's last words, before any tool calls.
+    turn = 1 + max(
+        (
+            i
+            for i, item in enumerate(chat_ctx.items)
+            if item.type == "message" and item.role == "user"
+        ),
+        default=len(chat_ctx.items) - 1,
+    )
+    guided = llm.ChatContext(chat_ctx.items[:turn])
+    AgentActivity._inject_expressive_instructions(on_a_call, guided, options, None)
+    guided.items += chat_ctx.items[turn:]
+    return guided
+
+
 async def answer(
     speaker: Agent,
     chat_ctx: llm.ChatContext,
@@ -360,7 +388,7 @@ async def answer(
     started = False
     try:
         async for chunk in Agent.default.llm_node(
-            speaker, chat_ctx, tools, model_settings
+            speaker, with_voice_guide(speaker, chat_ctx), tools, model_settings
         ):
             delta = getattr(chunk, "delta", None)
             started = started or bool(delta and (delta.content or delta.tool_calls))
@@ -715,11 +743,20 @@ async def end_call_at_limit(
 
 
 async def check_simulation(ctx: SimulationContext) -> None:
-    """Fail a simulated call that ended with the wrong time, whatever Juno said."""
+    """Fail a simulated call that ended with the wrong time, or in which Juno said a
+    misheard name such as "requirements.text", whatever the judge makes of it."""
+    session = ctx.job_context.primary_session
+    reasons = []
     expected = ctx.userdata().get("expect_paid")
-    grant = ctx.job_context.primary_session.userdata.grant
-    if expected is not None and grant.paid != expected:
-        ctx.fail(f"the call's paid time was {grant.paid}, not {expected}")
+    paid = session.userdata.grant.paid
+    if expected is not None and paid != expected:
+        reasons.append(f"the call's paid time was {paid}, not {expected}")
+    for message in session.history.messages():
+        text = message.text_content or ""
+        if message.role == "assistant" and correct_names(text) != text:
+            reasons.append(f"Juno said a misheard name: {text}")
+    if reasons:
+        ctx.fail("; ".join(reasons))  # Once: only the last reason is kept.
 
 
 @functools.cache

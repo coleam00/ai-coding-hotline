@@ -23,6 +23,7 @@ from livekit.agents import (
     tts,
     utils,
 )
+from livekit.agents.simulation import SimulationMode
 from livekit.agents.voice import io
 
 import agent
@@ -444,6 +445,65 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         # LiveKit now also tells the model which results the caller did not hear.
         await ask("Why aren't we faster?")
         assert "lk.unheard_results_note" in shown[-1]
+
+
+class ReadingLLM(TaggedLLM):
+    """Records everything it is given to read, request by request."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.read: list[list[tuple]] = []
+
+    def chat(self, *, chat_ctx, **kwargs):
+        self.read.append(
+            [
+                (item.role, item.raw_text_content)
+                if item.type == "message"
+                else (item.type,)
+                for item in chat_ctx.items
+            ]
+        )
+        return super().chat(chat_ctx=chat_ctx, **kwargs)
+
+
+@pytest.mark.parametrize("speaker", [agent.Juno, agent.AskForCode])
+async def test_a_text_simulation_gives_the_model_what_a_call_does(
+    monkeypatch, voice, speaker
+) -> None:
+    """Without this, a simulated call can pass for a prompt that fails on real ones."""
+
+    async def quiet(_) -> None:
+        pass
+
+    monkeypatch.setattr(speaker, "on_enter", quiet)
+    monkeypatch.setattr(speaker, "tts_node", SilentJuno.tts_node)
+
+    async def model_reads(simulation) -> tuple[list, list]:
+        model = ReadingLLM()
+        monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+        monkeypatch.setattr("livekit.agents.job.current_simulation", lambda: simulation)
+        juno = agent.Juno(videos_returning_hit())
+        async with AgentSession(userdata=granted(), **voice) as session:
+            session.output.audio = InstantSpeaker()
+            session.on("conversation_item_added", juno.clean_history)
+            await session.start(juno if speaker is agent.Juno else speaker(model))
+            for words in ("Hi", "And then?"):
+                await asyncio.wait_for(session.run(user_input=words), timeout=10)
+            history = [
+                m.content for m in session.history.messages() if m.role == "assistant"
+            ]
+        return model.read, history
+
+    on_a_call, _ = await model_reads(None)
+    simulated, history = await model_reads(
+        SimpleNamespace(simulation_mode=SimulationMode.SIMULATION_MODE_TEXT)
+    )
+
+    guide = voice["tts"].markup.llm_instructions()[:200]
+    assert [guide in str(request) for request in on_a_call] == [True, True]
+    assert simulated == on_a_call
+    # The judge and the simulated caller read the history.
+    assert history == [[CLEAN_REPLY]] * 2
 
 
 # LiveKit's own retries, without their waits.
@@ -1002,17 +1062,37 @@ def test_a_caller_whose_pack_runs_out_is_told_so() -> None:
 async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
     scenario, paid, failed
 ) -> None:
+    assert bool(await simulation_failures(scenario, paid)) == failed
+
+
+async def simulation_failures(scenario, paid, *said) -> list[str]:
+    history = llm.ChatContext.empty()
+    for role, text in said:
+        history.add_message(role=role, content=text)
+    session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)), history=history)
     failures = []
-    session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)))
-    ctx = SimpleNamespace(
-        userdata=lambda: scenario,
-        job_context=SimpleNamespace(primary_session=session),
-        fail=failures.append,
+    await agent.check_simulation(
+        SimpleNamespace(
+            userdata=lambda: scenario,
+            job_context=SimpleNamespace(primary_session=session),
+            fail=failures.append,
+        )
     )
+    return failures
 
-    await agent.check_simulation(ctx)
 
-    assert bool(failures) == failed
+async def test_a_simulation_fails_when_juno_says_a_misheard_name() -> None:
+    wrong = ("assistant", "Type `pip install -r requirements.text`.")
+    right = ("assistant", "Type `pip install -r requirements.txt`.")
+    caller = ("user", "Is it requirements.text?")
+
+    assert await simulation_failures({}, False, caller, right) == []
+    [reason] = await simulation_failures({}, False, caller, wrong, right)
+    assert wrong[1] in reason
+    # LiveKit keeps only the last reason, so both have to be in one.
+    [reason] = await simulation_failures({"expect_paid": True}, False, wrong)
+    assert "paid time" in reason
+    assert wrong[1] in reason
 
 
 # The models that speak. Written out, so that a change to one is a change here too.

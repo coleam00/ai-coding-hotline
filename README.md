@@ -83,9 +83,10 @@ uv run src/videos.py           # check the index and model, and time the search
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
   says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole. A refresh
   keeps it.
-- Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
-  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is Claude Code's `.claude` folder,
-  often heard as `.cloud`. After you add to the list, the next refresh corrects the videos already saved. List only
+- Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
+  Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
+  Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
+  videos already saved. A simulated call fails when Juno says a listed spelling, whatever the judge writes. List only
   spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
@@ -102,6 +103,9 @@ when started by hand. It uses the `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_
 Simulations and real calls share the same limits: 6 million tokens and 1,000 requests a minute for each model, on
 LiveKit's Scale plan.
 
+- **Juno's model reads what it reads on a call.** On calls LiveKit adds a guide to the voice's tags, which changes how
+  Juno answers. It leaves the guide out of text simulations, because they have no voice, so `src/agent.py` puts it
+  back. A passing run still doesn't show how the voice sounds, or whether Juno hears a caller correctly.
 - **What the factory may use:** up to 75% of either limit, which is 4.5 million tokens or 750 requests a minute.
   LiveKit marks text simulations as
   [low priority](https://docs.livekit.io/agents/models/inference/#low-priority-requests). Past 75% it slows them down
@@ -109,6 +113,8 @@ LiveKit's Scale plan.
 - **What one run uses:** Juno made 81 requests and used about 780,000 tokens, all within one minute. That is 13% of
   the token limit and 8% of the request limit. It was measured on December 23, 2026, with 25 scenarios and LiveKit's
   default of 15 at once. It leaves out the simulated caller and the judge, whose use we couldn't measure.
+  Since then each of Juno's requests also carries the voice guide (above), about 5,700 characters. We estimate that as
+  1,400 more tokens a request, or about 15% more per run.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
