@@ -172,7 +172,10 @@ a call. The numbers live in [`src/hotline/allowance.py`](src/hotline/allowance.p
   hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour. Juno
   tells a refused caller which of the two it was and when a code can work again.
 - **Refunds:** a refund, even a partial one, or a dispute ends the pack for good. Winning the dispute doesn't bring
-  it back. Minutes already used stay counted, and a call already under way keeps the time it was given.
+  it back. Minutes already used stay counted, and a call already under way keeps the time it was given. `/pricing`
+  says what ends a pack before the purchase.
+- **Once a pack has ended,** by a refund, a dispute, its date or its last minute, `/bought` says so, by the same rule
+  a call uses. It gives no reason, because the database doesn't keep one.
 - **While it is a test,** a pack costs the buyer nothing and the hotline real money, so all packs together get 5
   hours of calls a day, about $15. Revisit that ceiling before going live.
 - **What is kept of a code:** the database has it, and our logs don't. LiveKit's transcripts, recordings and tool
