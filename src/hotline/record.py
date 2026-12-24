@@ -36,15 +36,22 @@ class Call:
 
 @dataclass(frozen=True)
 class Spend:
-    """What the hotline had cost, in total, by the time `at`."""
+    """The running totals that an export publishes, as they were at the time `at`."""
 
     at: datetime
     factory_usd: Decimal
     livekit_estimate_usd: Decimal
 
+
+@dataclass(frozen=True)
+class LedgerEntry(Spend):
+    """Everything the hotline had cost by the time `at`."""
+
+    transcription_usd: Decimal
+
     @property
     def total_usd(self) -> Decimal:
-        return self.factory_usd + self.livekit_estimate_usd
+        return self.factory_usd + self.livekit_estimate_usd + self.transcription_usd
 
 
 class SpendRefusedError(ValueError):
@@ -261,19 +268,45 @@ def save_spend(spend: Spend, correction: bool = False) -> bool:
     return True
 
 
-def read_spend() -> list[Spend]:
+def check_transcription_payments() -> None:
+    """Raise psycopg.Error if a payment for a transcription couldn't be saved now."""
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        conn.execute("select from transcription_payments limit 1")
+
+
+def save_transcription_payment(payment_id: uuid.UUID, usd: float) -> None:
+    """Save what one request cost. Saving the same id again changes nothing."""
+    with connect() as conn:
+        conn.execute("set local statement_timeout = '3s'")
+        conn.execute(
+            """
+            insert into transcription_payments (id, usd) values (%s, %s)
+            on conflict (id) do nothing
+            """,
+            (payment_id, usd),
+        )
+
+
+def read_spend() -> list[LedgerEntry]:
     """Return the last reading of each UTC day, newest first, with times in UTC.
 
     The first is the current figure. An empty list means nothing has been published.
+    Each has what had been paid for transcription by its own time, so a payment made
+    since the last reading shows up with the next one.
     """
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
         rows = conn.execute(
             """
             select distinct on ((at at time zone 'UTC')::date)
-                at, factory_usd, livekit_estimate_usd
+                at, factory_usd, livekit_estimate_usd,
+                (
+                    select coalesce(round(sum(usd), 2), 0)
+                    from transcription_payments where paid_at <= spend_snapshots.at
+                )
             from spend_snapshots
             order by (at at time zone 'UTC')::date desc, at desc
             """
         ).fetchall()
-    return [Spend(at.astimezone(timezone.utc), *figures) for at, *figures in rows]
+    return [LedgerEntry(at.astimezone(timezone.utc), *figures) for at, *figures in rows]

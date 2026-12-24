@@ -417,18 +417,23 @@ def test_the_ledger_shows_the_last_figures_and_each_days_running_total(
     save_spend(datetime(2026, 12, 21, 23, 59, tzinfo=timezone.utc), "900.10", "1.05")
     save_spend(datetime(2026, 12, 22, 8, tzinfo=timezone.utc), "1000", "2")
     save_spend(datetime(2026, 12, 22, 9, 5, tzinfo=timezone.utc), "1234.5", "3.25")
+    db.execute(
+        "insert into transcription_payments (paid_at, usd) values (%s, 14.94)",
+        (datetime(2026, 12, 22, 7, tzinfo=timezone.utc),),
+    )
 
     page = client.get("/ledger").text
 
     assert scoreboard(page) == {
         "AI factory's model use, at API prices": "$1,234.50",
         "LiveKit (estimate)": "$3.25",
-        "Total, including the estimate": "$1,237.75",
+        "Transcribing the videos, money paid": "$14.94",
+        "Total, including the estimate": "$1,252.69",
     }
     assert "Last updated 22 December 2026, 09:05 UTC" in page
     assert re.findall(r"<td>(.*?)</td>", page) == [
-        *("22 December 2026", "$1,234.50", "$3.25", "$1,237.75"),
-        *("21 December 2026", "$900.10", "$1.05", "$901.15"),
+        *("22 December 2026", "$1,234.50", "$3.25", "$14.94", "$1,252.69"),
+        *("21 December 2026", "$900.10", "$1.05", "$0.00", "$901.15"),
     ]
 
 

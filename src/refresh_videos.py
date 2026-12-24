@@ -8,12 +8,13 @@ or a paid transcription of the audio when there are none to be had: YouTube bloc
 address that asks for many captions. Safe to stop and run again.
 
 A run pays for about two hours of new video. A longer live stream takes a higher
---max-dollars.
+--max-dollars. Paying for any needs DATABASE_URL, because the public ledger shows the cost.
 """
 
 import argparse
 import json
 import random
+import re
 import subprocess
 import sys
 import time
@@ -22,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+import psycopg
 import requests
 import yt_dlp
 from dotenv import load_dotenv
@@ -43,6 +45,15 @@ SOURCES = ("captions", "whisper", "gemini")
 
 SECONDS_BETWEEN_FETCHES = 10
 MAX_DOLLARS = 0.2  # For one run. About two hours of video.
+
+# What gets said when someone other than Cole is in a video, or in a clip he plays. Some
+# videos with only Cole match too: a wasted look costs less than a missed guest.
+GUEST_PHRASES = re.compile(
+    r"\b(?:for having (?:me|us)|introduce (?:yourself|himself|herself)|interview with"
+    r"|(?:special|my|a) guest|have you on|(?:thanks|back to you),? cole"
+    r"|(?:check out|play|watch) this clip)\b",
+    re.IGNORECASE,
+)
 
 
 def list_tab(tab: str) -> list[dict]:
@@ -126,6 +137,19 @@ def fetch_transcription(video: dict, bills: list[float], max_dollars: float) -> 
     return {"source": "gemini", "published": published, "lines": lines}
 
 
+def guest_signs(lines: list) -> list[tuple[float, str]]:
+    """Phrases that suggest someone other than Cole speaks, and when each is said. Only
+    a hint: whoever reads the transcript decides, and writes the video's `speakers`."""
+    text, starts = "", []
+    for seconds, words in lines:
+        starts.append((len(text), seconds))
+        text += f"{words} "
+    return [
+        (max(start for start in starts if start[0] <= found.start())[1], found.group())
+        for found in GUEST_PHRASES.finditer(text)
+    ]
+
+
 def save(folder: Path, video: dict) -> None:
     """The vectors go first: a video counts as saved once its .json is there."""
     texts = [text for _, text in videos.passages(video["lines"])]
@@ -205,6 +229,7 @@ def refresh(
     waiting.sort(key=lambda video: video["duration"])
     print(f"{len(eligible)} eligible videos, {len(waiting)} to fetch", flush=True)
     failed, bills, blocked = {}, [], False
+    likely_guests = []
     try:
         for i, video in enumerate(waiting):
             if i and not blocked:
@@ -235,9 +260,19 @@ def refresh(
                 continue
             save(folder, {**video, **text})
             print(f"saved {video['id']} {video['title']}", flush=True)
+            if signs := guest_signs(text["lines"]):
+                likely_guests.append((video, signs))
     finally:
         report = write_report(knowledge, eligible, ineligible, failed)
         print(f"transcriptions cost ${sum(bills):.4f}", flush=True)
+        if likely_guests:
+            print(
+                "Someone other than Cole may speak in these new videos. Read them and add "
+                "`speakers` (see the README). Until then Juno credits every word to Cole:"
+            )
+        for video, signs in likely_guests:
+            heard = ", ".join(f'"{words}" at {at:g} s' for at, words in signs[:3])
+            print(f"  {video['id']} {video['title']}: {heard}", flush=True)
 
     print(
         f"{len(waiting) - len(failed)} new, "
@@ -248,7 +283,7 @@ def refresh(
         print(f"  {video['id']} {video.get('title', '')}: {video['reason']}")
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument(
         "--max-dollars",
@@ -258,4 +293,17 @@ if __name__ == "__main__":
     )
     sys.stdout.reconfigure(encoding="utf-8")
     load_dotenv(".env.local")
-    refresh(max_dollars=parser.parse_args().max_dollars)
+    max_dollars = parser.parse_args().max_dollars
+    try:
+        refresh(max_dollars=max_dollars)
+    except psycopg.Error as error:
+        sys.exit(
+            f"Stopped: can't record what transcribing costs ({type(error).__name__}). "
+            "Check that DATABASE_URL is set and reachable, and that hotline.setup_db "
+            "has run. If a transcription had started, its last payments may be missing "
+            "from the ledger."
+        )
+
+
+if __name__ == "__main__":
+    main()

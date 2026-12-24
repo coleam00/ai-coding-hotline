@@ -1,8 +1,10 @@
 import json
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import numpy as np
+import psycopg
 import pytest
 from requests import HTTPError, Timeout
 from youtube_transcript_api import (
@@ -14,9 +16,10 @@ from yt_dlp.utils import DownloadError
 
 import refresh_videos
 import transcribe
-from refresh_videos import refresh
+from hotline import record
+from refresh_videos import guest_signs, refresh
 from transcribe import TranscriptionError
-from videos import Videos, passages
+from videos import KNOWLEDGE, Videos, passages
 
 
 def entry(video_id: str, **extra) -> dict:
@@ -204,9 +207,10 @@ def test_the_spending_limit_leaves_out_the_longest_videos(tmp_path, channel) -> 
 
 
 @pytest.fixture
-def audio(monkeypatch):
+def audio(db, monkeypatch):
     """Audio of `seconds`, with only the download, ffmpeg and the model faked. The model
-    gives `replies` in turn: text, a whole reply, or an exception."""
+    gives `replies` in turn: text, a whole reply, or an exception. Payments go to `db`,
+    never to a real record that .env.local names."""
     fake = SimpleNamespace(seconds=[600], replies=[], asked=[], folders=[])
 
     def download(video_id: str, folder) -> tuple:
@@ -327,6 +331,75 @@ def test_the_spending_limit_stops_a_video_partway(audio) -> None:
     assert sum(bills) == pytest.approx(0.02)
 
 
+def payments(db) -> list[float]:
+    rows = db.execute("select usd from transcription_payments order by paid_at")
+    return [float(usd) for (usd,) in rows]
+
+
+def test_a_rejected_transcript_and_its_retry_are_both_recorded(db, audio) -> None:
+    unbilled = {"error": {"message": "busy"}}
+    audio.replies = [CUT_OFF | {"usage": {"cost": 0.02}}, unbilled, spoken(0, 600)]
+
+    transcribe.transcribe("a", "Title", [], 1)
+
+    assert payments(db) == [0.02, 0.01]
+
+
+def test_a_run_that_stops_partway_has_recorded_what_it_paid(
+    tmp_path, db, channel, audio, monkeypatch
+) -> None:
+    audio.seconds = [600, 600]
+    refused = HTTPError(response=SimpleNamespace(status_code=401))
+    audio.replies = [spoken(0, 600), refused]
+    monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
+    channel.captions["a"] = RequestBlocked("a")
+
+    with pytest.raises(HTTPError):
+        refresh(tmp_path, max_dollars=1)
+
+    assert payments(db) == [0.01]
+
+
+def test_a_payment_saved_twice_counts_once(db, audio, monkeypatch) -> None:
+    save, tries = record.save_transcription_payment, []
+
+    def lose_the_first_answer(*payment) -> None:
+        save(*payment)
+        tries.append(payment)
+        if len(tries) == 1:
+            raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(record, "save_transcription_payment", lose_the_first_answer)
+    audio.replies = [spoken(0, 600)]
+
+    transcribe.transcribe("a", "Title", [], 1)
+
+    assert len(tries) == 2
+    assert len(audio.asked) == 1  # Only the save is tried again, not the paid request.
+    assert payments(db) == [0.01]
+
+
+def test_only_a_paid_transcription_needs_the_record(
+    tmp_path, channel, audio, monkeypatch
+) -> None:
+    # Malformed, because only then does psycopg's message repeat the password.
+    monkeypatch.setenv("DATABASE_URL", "postgres//u:hunter2@h/db")
+    monkeypatch.chdir(tmp_path)  # Away from any real .env.local.
+    monkeypatch.setattr(sys, "argv", ["refresh_videos.py"])
+    monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
+    monkeypatch.setattr(
+        refresh_videos, "refresh", lambda max_dollars: refresh(tmp_path, max_dollars)
+    )
+    channel.captions["b"] = RequestBlocked("b")
+
+    with pytest.raises(SystemExit, match="can't record") as stopped:
+        refresh_videos.main()
+
+    assert "hunter2" not in stopped.value.code
+    assert report(tmp_path)["indexed"] == 1
+    assert audio.folders == audio.asked == []
+
+
 def test_audio_is_split_without_a_sliver_at_the_end(tmp_path, monkeypatch) -> None:
     second = transcribe.BYTES_PER_SECOND
 
@@ -372,8 +445,51 @@ def test_private_and_unfinished_videos_are_left_out(tmp_path, channel) -> None:
     }
 
 
+@pytest.mark.parametrize(
+    "video_id",
+    [
+        "doT2Ngir3KA",
+        "6XgSpFdD3EU",
+        "63HbCXbc0gM",
+        "Mk87sFlUG28",
+        "5gUR55_gbzc",
+        "8pRc_s2VQIo",
+        "BN2ozB7LfvE",
+    ],
+)
+def test_videos_known_to_have_a_guest_look_like_it(video_id) -> None:
+    assert guest_signs(video(KNOWLEDGE, video_id)["lines"])
+
+
+def test_a_sign_of_a_guest_is_timed_and_a_mention_is_not_one() -> None:
+    lines = [[0.0, "Welcome."], [4.5, "Hi, thanks for"], [6.0, "having me on."]]
+
+    assert guest_signs(lines) == [(4.5, "for having me")]
+    assert guest_signs([[0.0, "Rasmus said in the chat that it works"]]) == []
+
+
+def test_a_refresh_points_out_new_videos_with_a_likely_guest(
+    tmp_path, channel, capsys
+) -> None:
+    channel.captions["c"] = [[0.0, "Welcome."], [7.0, "Thanks for having me."]]
+    channel.captions["b"] = RequestBlocked("b")
+    channel.audio["b"] = HTTPError("402 no credit")
+
+    with pytest.raises(HTTPError):
+        refresh(tmp_path)  # Stopped early, but the guest is already saved.
+    assert '  c Title c: "for having me" at 7 s' in capsys.readouterr().out
+
+    channel.audio.clear()
+    refresh(tmp_path)
+    assert "Someone other than Cole" not in capsys.readouterr().out
+
+
 def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) -> None:
     refresh(tmp_path)
+    speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
+    refresh_videos.save(
+        tmp_path / "videos", {**video(tmp_path, "a"), "speakers": speakers}
+    )
     channel.fetched.clear()
     channel.tabs = {**channel.tabs, "videos": [entry("a", title="New title")]}
     refresh(tmp_path)
@@ -381,6 +497,7 @@ def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) ->
     assert channel.fetched == []
     assert saved(tmp_path) == ["a.json", "a.npy", "c.json", "c.npy"]
     assert video(tmp_path, "a")["title"] == "New title"
+    assert video(tmp_path, "a")["speakers"] == speakers
 
 
 def test_a_failed_listing_deletes_nothing(tmp_path, channel) -> None:

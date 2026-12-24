@@ -5,6 +5,20 @@
 "published": "2025-02-24",
 "duration": 1108,
 "source": "whisper",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+180.2,
+"an Anthropic engineer, in a clip Cole plays"
+],
+[
+222.2,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "These days everyone is putting an LLM into any program"],
 [3.0, "and calling it an agent, but it is not that"],

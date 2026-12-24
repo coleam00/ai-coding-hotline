@@ -1,7 +1,8 @@
 """Turns a video's audio into timed lines, for videos whose captions can't be fetched.
 
-The audio goes to a speech-capable model on OpenRouter, which is paid. Runs when the videos
-are refreshed, never inside the agent. Needs OPENROUTER_API_KEY, ffmpeg and node.
+The audio goes to a speech-capable model on OpenRouter, which is paid. Each payment is saved
+in the shared record, for the public ledger. Runs when the videos are refreshed, never inside
+the agent. Needs OPENROUTER_API_KEY, DATABASE_URL, ffmpeg and node.
 """
 
 import base64
@@ -10,14 +11,18 @@ import re
 import subprocess
 import tempfile
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from itertools import pairwise
 from pathlib import Path
 
+import psycopg
 import requests
 import yt_dlp
 from yt_dlp.networking.impersonate import ImpersonateTarget
+
+from hotline import record
 
 MODEL = "google/gemini-3.5-flash-lite"
 DOLLARS_PER_HOUR = 0.09  # Of audio. Measured on videos where nobody stops talking.
@@ -134,12 +139,23 @@ def read_reply(reply: dict, seconds: float) -> list[list]:
     return to_lines(choice["message"]["content"] or "", seconds)
 
 
+def save_payment(dollars: float) -> None:
+    payment_id = uuid.uuid4()  # The same on every try, so that it can't count twice.
+    for attempt in range(TRIES):
+        time.sleep(RETRY_SECONDS * attempt)
+        try:
+            return record.save_transcription_payment(payment_id, dollars)
+        except psycopg.OperationalError:
+            if attempt == TRIES - 1:
+                raise
+
+
 def transcribe_chunk(
     chunk: bytes, title: str, bills: list[float], max_dollars: float
 ) -> list[list]:
     """Raises TranscriptionError when no try gives a usable transcript, or once `bills`
-    has reached `max_dollars`. What would fail every chunk, such as a refused key or no
-    connection, comes through as it is."""
+    has reached `max_dollars`. What would fail every chunk, such as a refused key, no
+    connection or a payment that can't be saved, comes through as it is."""
     seconds = len(chunk) / BYTES_PER_SECOND
     for attempt in range(TRIES):
         last = attempt == TRIES - 1
@@ -149,7 +165,10 @@ def transcribe_chunk(
         try:
             # Asked the same way again, the model makes the same mistake again.
             reply = ask_model(chunk, title, temperature=0.3 * attempt)
-            bills.append(reply.get("usage", {}).get("cost", 0))
+            cost = reply.get("usage", {}).get("cost") or 0
+            bills.append(cost)
+            if cost > 0:
+                save_payment(cost)
             lines = read_reply(reply, seconds)
             # The model may skip minutes of speech. A silence is real if it keeps hearing it.
             if last or longest_silence(lines, seconds) <= LONG_SILENCE_SECONDS:
@@ -169,7 +188,11 @@ def transcribe(
     Adds what each request cost, in dollars, to `bills`, whether or not it was of use.
     Asks for nothing more once they reach `max_dollars`, but up to REQUESTS_AT_ONCE requests
     already sent can still be billed.
+
+    Each payment is also saved in the shared record. Raises psycopg.Error when it can't be
+    used, before anything is paid for if that is already so at the start.
     """
+    record.check_transcription_payments()
     with tempfile.TemporaryDirectory() as folder:
         audio, published = download_audio(video_id, Path(folder))
         chunks = split(audio)
