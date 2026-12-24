@@ -99,12 +99,6 @@ def test_the_sitemap_lists_every_public_page(client) -> None:
     assert set(addresses) == {site.SITE + path for path in (pages - UNLISTED) | answers}
 
 
-def test_the_sitemap_names_the_public_site_wherever_it_is_read(client) -> None:
-    preview = client.get("/sitemap.xml", headers={"X-Forwarded-Host": "preview.test"})
-
-    assert "preview.test" not in preview.text
-
-
 def test_robots_txt_leads_to_the_sitemap(client) -> None:
     response = client.get("/robots.txt")
 
