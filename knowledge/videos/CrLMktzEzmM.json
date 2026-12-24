@@ -5,6 +5,372 @@
 "published": "2026-06-13",
 "duration": 4875,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+135,
+"a viewer in the chat"
+],
+[
+137,
+"Cole Medin"
+],
+[
+147,
+"a viewer in the chat"
+],
+[
+148,
+"Cole Medin"
+],
+[
+671,
+"a viewer in the chat"
+],
+[
+676,
+"Cole Medin"
+],
+[
+708,
+"a viewer in the chat"
+],
+[
+711,
+"Cole Medin"
+],
+[
+848,
+"a viewer in the chat"
+],
+[
+854,
+"Cole Medin"
+],
+[
+869,
+"a viewer in the chat"
+],
+[
+880,
+"Cole Medin"
+],
+[
+950,
+"a viewer in the chat"
+],
+[
+955,
+"Cole Medin"
+],
+[
+1023,
+"a viewer in the chat"
+],
+[
+1025,
+"Cole Medin"
+],
+[
+1059,
+"a viewer in the chat"
+],
+[
+1070,
+"Cole Medin"
+],
+[
+1113,
+"a viewer in the chat"
+],
+[
+1116,
+"Cole Medin"
+],
+[
+1135,
+"a viewer in the chat"
+],
+[
+1138,
+"Cole Medin"
+],
+[
+1241,
+"a viewer in the chat"
+],
+[
+1246,
+"Cole Medin"
+],
+[
+2213,
+"a viewer in the chat"
+],
+[
+2219,
+"Cole Medin"
+],
+[
+2716,
+"a viewer in the chat"
+],
+[
+2720,
+"Cole Medin"
+],
+[
+2736,
+"a viewer in the chat"
+],
+[
+2743,
+"Cole Medin"
+],
+[
+2751,
+"a viewer in the chat"
+],
+[
+2757,
+"Cole Medin"
+],
+[
+2766,
+"a viewer in the chat"
+],
+[
+2767,
+"Cole Medin"
+],
+[
+2768,
+"a viewer in the chat"
+],
+[
+2774,
+"Cole Medin"
+],
+[
+2783,
+"a viewer in the chat"
+],
+[
+2793,
+"Cole Medin"
+],
+[
+2826,
+"a viewer in the chat"
+],
+[
+2831,
+"Cole Medin"
+],
+[
+2849,
+"a viewer in the chat"
+],
+[
+2860,
+"Cole Medin"
+],
+[
+2897,
+"a viewer in the chat"
+],
+[
+2901,
+"Cole Medin"
+],
+[
+2932,
+"a viewer in the chat"
+],
+[
+2936,
+"Cole Medin"
+],
+[
+2942,
+"a viewer in the chat"
+],
+[
+2945,
+"Cole Medin"
+],
+[
+3007,
+"a viewer in the chat"
+],
+[
+3013,
+"Cole Medin"
+],
+[
+3076,
+"a viewer in the chat"
+],
+[
+3084,
+"Cole Medin"
+],
+[
+3101,
+"a viewer in the chat"
+],
+[
+3103,
+"Cole Medin"
+],
+[
+3109,
+"a viewer in the chat"
+],
+[
+3113,
+"Cole Medin"
+],
+[
+3195,
+"a viewer in the chat"
+],
+[
+3205,
+"Cole Medin"
+],
+[
+3431,
+"a viewer in the chat"
+],
+[
+3443,
+"Cole Medin"
+],
+[
+3556,
+"a viewer in the chat"
+],
+[
+3557,
+"Cole Medin"
+],
+[
+3561,
+"a viewer in the chat"
+],
+[
+3565,
+"Cole Medin"
+],
+[
+3575,
+"a viewer in the chat"
+],
+[
+3576,
+"Cole Medin"
+],
+[
+3955,
+"a viewer in the chat"
+],
+[
+3968,
+"Cole Medin"
+],
+[
+4164,
+"a viewer in the chat"
+],
+[
+4166,
+"Cole Medin"
+],
+[
+4172,
+"a viewer in the chat"
+],
+[
+4183,
+"Cole Medin"
+],
+[
+4336,
+"a viewer in the chat"
+],
+[
+4340,
+"Cole Medin"
+],
+[
+4356,
+"a viewer in the chat"
+],
+[
+4359,
+"Cole Medin"
+],
+[
+4422,
+"a viewer in the chat"
+],
+[
+4426,
+"Cole Medin"
+],
+[
+4511,
+"a viewer in the chat"
+],
+[
+4513,
+"Cole Medin"
+],
+[
+4516,
+"a viewer in the chat"
+],
+[
+4518,
+"Cole Medin"
+],
+[
+4571,
+"a viewer in the chat"
+],
+[
+4573,
+"Cole Medin"
+],
+[
+4575,
+"a viewer in the chat"
+],
+[
+4581,
+"Cole Medin"
+],
+[
+4621,
+"a viewer in the chat"
+],
+[
+4624,
+"Cole Medin"
+],
+[
+4696,
+"a viewer in the chat"
+],
+[
+4703,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "So at this point, you've probably heard the news."],
 [3.0, "You'll have to be living under a rock if you haven't already."],
@@ -210,14 +576,16 @@
 [662.0, "stuff. Uh there's a lot of comments in the chat. So I'm going to take a break here from"],
 [666.0, "reading through this to see what you guys have to say. Um,"],
 [671.0, "Jupiter says generating so much sludge with Fable."],
-[675.0, "Come back. I know. I wish it I wish we had it still. I was having fun with it."],
+[675.0, "Come back."],
+[676.0, "I know. I wish it I wish we had it still. I was having fun with it."],
 [681.0, "Yeah. Um, Leonard thinks it'll come back."],
 [683.0, "I do think it will. I think Anthropic will find some way to like comply with the requirement"],
 [689.0, "here of like it only being for the US citizens, which even that by itself is like kind"],
 [694.0, "of I don't know. That that's very controversial."],
 [697.0, "Having a model that's only available for a certain country. Um, cuz like imagine"],
 [702.0, "yeah, I don't know. I I just I don't agree with that. Uh anyway,"],
-[708.0, "um, Remy said I heard Amazon kick this off. They claim there was a jailbreak. So,"],
+[708.0, "um, Remy said I heard Amazon kick this off. They claim there was a jailbreak."],
+[711.0, "So,"],
 [712.0, "in my research that I did this morning, my second brain did actually find this claim that"],
 [718.0, "it's Amazon's fault. But then it dug deeper"],
 [721.0, "and uh I don't think there's actually merit to that. Because and I unfortunately I can't"],
@@ -248,13 +616,15 @@
 [838.0, "is is like open-ended problems, not really code review. I mean, it it does good with"],
 [842.0, "code review, but not like that much better than than uh Opus or GPT."],
 [848.0, "All right. Open AI will release a new one soon. Anthropic"],
-[852.0, "will catch up, or a government will reverse the decision. If that right, if there's"],
+[852.0, "will catch up, or a government will reverse the decision."],
+[854.0, "If that right, if there's"],
 [856.0, "a president said, it's just going to reverse everything. Or oh no, sorry, you mean like"],
 [861.0, "it'll reverse the decision to ban. I mean, maybe. I I don't know. I really don't know at"],
 [864.0, "this point what's going to happen. But yeah, it's certainly a possibility."],
 [869.0, "All right. Uh, but this is stupid. If something is available"],
 [873.0, "to everyone in any region, uh then if someone wants, it won't take long to get it and no"],
-[878.0, "amount of laws will stop them. I agree. I mean, I think that's why Anthropic decided"],
+[878.0, "amount of laws will stop them."],
+[880.0, "I agree. I mean, I think that's why Anthropic decided"],
 [884.0, "to just shut it down entirely at least right now is because, yeah, like there's there's"],
 [889.0, "not really a way, like if someone if there's a will, there's a way, right? Like if the model's"],
 [893.0, "available to someone, there's going to be a way for everyone to get access to it technically."],
@@ -270,7 +640,8 @@
 [942.0, "just no way to fully protect that, I feel like."],
 [946.0, "All right."],
 [950.0, "Uh, you're keen to accept US government control, but if China does the same with their companies,"],
-[953.0, "you guys scream that it's interference. Yeah, I I think there's definitely a little bit"],
+[953.0, "you guys scream that it's interference."],
+[955.0, "Yeah, I I think there's definitely a little bit"],
 [957.0, "of a hypocrite a lot of hypocrisy there. I agree."],
 [961.0, "Yeah, like I'm not trying to defend Anthropic or the US government or anything here. Like"],
 [965.0, "I said, I think it's really just purely negative connotation for what's happening."],
@@ -286,7 +657,8 @@
 [1017.0, "diplomatic way that I want to put it."],
 [1019.0, "Yeah."],
 [1022.0, "All right."],
-[1023.0, "Uh you bet the government flip flops on this. There's a chance."],
+[1023.0, "Uh you bet the government flip flops on this."],
+[1025.0, "There's a chance."],
 [1027.0, "I feel like, yeah, there's just they're going to get so much pushback from this. Like"],
 [1033.0, "no one likes this decision. Anthropic, of course they don't like it. We wanted to"],
 [1038.0, "keep using Fable. Like yeah, no no one is happy with this."],
@@ -296,7 +668,8 @@
 [1057.0, "All right."],
 [1059.0, "Um, one can say this about uh one can say about this issue what everyone desires, but all"],
 [1064.0, "the threads out there, they picked the reason of vulnerabilities, which is actually not dreamed"],
-[1069.0, "up. Yeah, I mean, there's definitely validity."],
+[1069.0, "up."],
+[1070.0, "Yeah, I mean, there's definitely validity."],
 [1073.0, "Like having these powerful models in the wrong hands, there is a lot of inherent risk,"],
 [1078.0, "100%."],
 [1080.0, "Um, I just think where the validity is questioned here is um is there really a jailbreak for"],
@@ -306,7 +679,8 @@
 [1101.0, "was exaggerated when it really was something other models could find."],
 [1106.0, "So, I don't know. Curious if you guys believe this or not, too, but"],
 [1111.0, "all right."],
-[1113.0, "First live event with Cole, live YouTube, awesome stuff. I appreciate it, Patrick."],
+[1113.0, "First live event with Cole, live YouTube, awesome stuff."],
+[1116.0, "I appreciate it, Patrick."],
 [1117.0, "Thanks for being here. Yeah, it's a very ad hoc live stream because I definitely was"],
 [1122.0, "just planning on playing around with Fable, but uh yeah, I'm I'm enjoying this."],
 [1127.0, "How are they going to verify eligibility? There's not a good way, too. Yeah, it's"],
@@ -338,7 +712,8 @@
 [1232.0, "the ethics a ton. Um because like that's important, right?"],
 [1235.0, "But like I don't want that to be my brand or anything."],
 [1241.0, "Um yeah, Anthropic should do something about pricing. Only reason I"],
-[1243.0, "didn't use it yet is because of the $50 mountain which um"],
+[1243.0, "didn't use it yet is because of the $50 mountain"],
+[1246.0, "which um"],
 [1247.0, "yeah referring to the $50 for every 1 million output tokens."],
 [1251.0, "It is insanely expensive. So, actually let's use this as a"],
 [1255.0, "a segue here to go into the stats for the models. So,"],
@@ -818,7 +1193,9 @@
 [2757.0, "Yeah, just like go to the go to the far end of not even trying to bring it back and just let the outrage happen."],
 [2761.0, "Maybe that is the solution."],
 [2764.0, "Oh, man."],
-[2766.0, "Either this is a marketing IPO stunt, it definitely could be, or the government now wants to introduce identity verification before accessing AI models going forward."],
+[2766.0, "Either this is a marketing IPO stunt,"],
+[2767.0, "it definitely could be,"],
+[2768.0, "or the government now wants to introduce identity verification before accessing AI models going forward."],
 [2774.0, "Man, that sounds complicated."],
 [2775.0, "I don't know how they'd be able to pull that off, but it's possible."],
 [2778.0, "Yeah."],
@@ -1411,7 +1788,8 @@
 [4504.0, "I mean, the cost of living is just crazy right now."],
 [4508.0, "Oh, man."],
 [4509.0, "Yeah."],
-[4511.0, "Health costs would have to saturate, yep, yep."],
+[4511.0, "Health costs would have to saturate,"],
+[4513.0, "yep, yep."],
 [4516.0, "5K in the US is nothing now."],
 [4518.0, "Well, 5K not taxed is is decent for a living,"],
 [4522.0, "as long as you're you don't have too many dependents."],

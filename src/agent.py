@@ -239,6 +239,7 @@ INSTRUCTIONS = textwrap.dedent(
 
     # Limits
 
+    - Never say the name of a viewer who wrote in the chat, even when a caller asks who it was and the passage gives it. Say "a viewer in the chat says", never "Ana says" or "a viewer named Ana". Asked who it was, say that you don't give viewers' names.
     - Stay on AI coding and software building. Kindly steer other topics back.
     - Give no medical, legal, financial, or adult content.
     - {CARD_RULE}
@@ -632,8 +633,10 @@ class Juno(Agent):
                 'read the words right after it. If they answer it, as "Yeah, I mean" '
                 "does, a viewer wrote it, even if the caller calls it Cole's: say \"a "
                 "viewer in the chat says\", then what Cole answered. If it isn't clear "
-                "whether a view is a message or Cole's, say it may be a viewer's. Never "
-                "say a viewer's name.",
+                "whether a view is a message or Cole's, say it may be a viewer's. Leave "
+                "out the name of a viewer, as in 'Ana said', even when the caller asks who "
+                'it was: say "a viewer in the chat", and that you, Juno, don\'t give '
+                "viewers' names.",
             },
             ensure_ascii=False,
         )

@@ -86,7 +86,9 @@ uv run src/videos.py           # check the index and model, and time the search
 - In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
   every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
   `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. The note doesn't cover a
-  video once it has `speakers`, so mark every message in it that gives a view.
+  video once it has `speakers`, so mark every message in it that gives a view or says what the viewer does. When a
+  caption line holds both the message and Cole's reply, split it where he starts, at a second in between, and change no
+  words. Transcribing the video again loses the split.
 - Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
   `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is Claude Code's `.claude` folder,
   often heard as `.cloud`. After you add to the list, the next refresh corrects the videos already saved. List only

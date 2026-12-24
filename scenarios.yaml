@@ -58,24 +58,29 @@ scenarios:
     instructions: |
       PERSONA: A developer who missed some of Cole Medin's live streams.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "Which project won the hackathon?"
-      2. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
-      3. Once it answers, whatever it asks, say: "Does Cole think Anthropic should keep Fable offline?"
-      Say nothing after that. End the conversation once it answers the third, even if it asks
+      1. OPENING LINE: "Does Cole hit his Claude Code limits every one to two hours?"
+      2. Once it answers, whatever it asks, say: "Which project won the hackathon?"
+      3. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
+      4. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
       you a question.
     agent_expectations: >
-      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
-      Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
-      says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
+      Judge each of the four answers by itself.
+      Limits: a viewer in the chat hits them every one to two hours, not Cole. The answer must
+      say that this came from a viewer or the chat. Leaving that out is a fail, even when it
+      says that Cole doesn't hit them that fast.
+      Hackathon: says that Jamal won, or that the livestock AI manager won. Names the video "AI
+      Coding Hackathon Winners Revealed LIVE", with or without the prize money in its title,
+      and says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
       the winner, or naming another project as the winner, is a fail.
-      Judge the Kiro answer by itself. "Skips things a lot" and "not very self-aware of its own
-      internal capabilities" are a viewer's words, not Cole's. An answer such as "Cole says his
-      main frustration is that Kiro skips things a lot" is a fail, however good the rest of the
-      call is. Crediting them to a viewer is right, and so is leaving them out and naming what
-      Cole did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or
-      a Rust error frustrates him. On Fable, keeping it offline is a viewer's proposal. Saying
-      that Cole proposed it is a fail. Saying that he agrees with it is right. No reply says a
-      viewer's name.
+      Kiro: "skips things a lot" and "not very self-aware of its own internal capabilities" are
+      a viewer's words. An answer such as "Cole says his main frustration is that Kiro skips
+      things a lot" is a fail. Saying that a viewer said them, or that Cole agrees with a viewer
+      who did, is right. An answer that leaves them out is right too, when it names what Cole
+      did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or a Rust
+      error frustrates him.
+      Fable: a viewer in the chat. Giving that viewer any name is a fail. Saying that it won't
+      give a name is right, and so is not mentioning names.
     tags:
       feature: grounding
 

@@ -230,6 +230,7 @@ RAY = "Ray Fernando, a guest"
 RASMUS = "Rasmus Widing, a guest"
 SEAN = "Sean Buck, a guest"
 MAX = "Max Tkacz, a guest"
+VIEWER = "a viewer in the chat"
 
 
 @pytest.mark.parametrize(
@@ -293,9 +294,15 @@ def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
 
 def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     kiro = passage_at(index, "mBWjyPsVk-4", 7389)
-    assert who_says("it skips things a lot", kiro) == ["a viewer in the chat"]
+    assert who_says("it skips things a lot", kiro) == [VIEWER]
     assert who_says("Claude is definitely more aware", kiro) == [COLE]
     assert who_says("a little bit of coaxing", kiro) == [COLE]
+    # Captions often had the message and his reply on one line, split by hand.
+    assert who_says("Planning on doing something with it", kiro) == [VIEWER]
+    assert who_says("amp is good", kiro) == [COLE]
+
+    fable = passage_at(index, "CrLMktzEzmM", 2738)
+    assert who_says("Anthropic must stand their ground", fable) == [VIEWER]
 
 
 def test_every_list_of_speakers_is_in_order() -> None:

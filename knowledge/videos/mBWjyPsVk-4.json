@@ -11,11 +11,35 @@
 "Cole Medin"
 ],
 [
+284,
+"a viewer in the chat"
+],
+[
+287,
+"Cole Medin"
+],
+[
+361,
+"a viewer in the chat"
+],
+[
+364,
+"Cole Medin"
+],
+[
 476,
 "a viewer in the chat"
 ],
 [
 481,
+"Cole Medin"
+],
+[
+980,
+"a viewer in the chat"
+],
+[
+986,
 "Cole Medin"
 ],
 [
@@ -40,6 +64,14 @@
 ],
 [
 1792,
+"Cole Medin"
+],
+[
+2618,
+"a viewer in the chat"
+],
+[
+2619,
 "Cole Medin"
 ],
 [
@@ -91,11 +123,51 @@
 "Cole Medin"
 ],
 [
+7370,
+"a viewer in the chat"
+],
+[
+7372,
+"Cole Medin"
+],
+[
+7382,
+"a viewer in the chat"
+],
+[
+7385,
+"Cole Medin"
+],
+[
 7389,
 "a viewer in the chat"
 ],
 [
 7396,
+"Cole Medin"
+],
+[
+7422,
+"a viewer in the chat"
+],
+[
+7424,
+"Cole Medin"
+],
+[
+7425,
+"a viewer in the chat"
+],
+[
+7429,
+"Cole Medin"
+],
+[
+7436,
+"a viewer in the chat"
+],
+[
+7440,
 "Cole Medin"
 ],
 [
@@ -112,6 +184,14 @@
 ],
 [
 7675,
+"Cole Medin"
+],
+[
+7701,
+"a viewer in the chat"
+],
+[
+7707,
 "Cole Medin"
 ],
 [
@@ -163,6 +243,30 @@
 "Cole Medin"
 ],
 [
+8400,
+"a viewer in the chat"
+],
+[
+8402,
+"Cole Medin"
+],
+[
+8473,
+"a viewer in the chat"
+],
+[
+8475,
+"Cole Medin"
+],
+[
+8764,
+"a viewer in the chat"
+],
+[
+8767,
+"Cole Medin"
+],
+[
 9488,
 "a viewer in the chat"
 ],
@@ -184,6 +288,46 @@
 ],
 [
 9568,
+"Cole Medin"
+],
+[
+9720,
+"a viewer in the chat"
+],
+[
+9723,
+"Cole Medin"
+],
+[
+9974,
+"a viewer in the chat"
+],
+[
+9976,
+"Cole Medin"
+],
+[
+10202,
+"a viewer in the chat"
+],
+[
+10205,
+"Cole Medin"
+],
+[
+10216,
+"a viewer in the chat"
+],
+[
+10218,
+"Cole Medin"
+],
+[
+10231,
+"a viewer in the chat"
+],
+[
+10232,
 "Cole Medin"
 ],
 [
@@ -829,7 +973,8 @@
 [2600.0, "So, I want to define all the contexts up front and then split it into reasonable-sized features to build out the codebase throughout different iterations."],
 [2609.0, "I don't want my coding agent to try to build the entire thing at once, or it'll be completely overwhelmed."],
 [2617.0, "All right."],
-[2618.0, "So long, OMG. I told you, I told you, when I want to do a brain dump, like you got to be able to like just spew all your thoughts."],
+[2618.0, "So long, OMG."],
+[2619.0, "I told you, I told you, when I want to do a brain dump, like you got to be able to like just spew all your thoughts."],
 [2624.0, "Like that's the that's the beauty of using Aquavox."],
 [2628.0, "Is there an MCP to control Obsidian and debug?"],
 [2632.0, "There is there actually are a couple of Obsidian MCP servers."],
@@ -2270,19 +2415,25 @@
 [7352.0, "So I'll come back to that in a second here."],
 [7356.0, "But I'll just kind of come back and see it, work on the live kit voice agent implementation."],
 [7364.0, "All right. Let's see what else we got in the chat here."],
-[7370.0, "Quite excited about amp recently. Yeah, amp is definitely another big player in the AI coding space."],
+[7370.0, "Quite excited about amp recently."],
+[7372.0, "Yeah, amp is definitely another big player in the AI coding space."],
 [7377.0, "Um, good one to pay attention to. Yeah."],
-[7382.0, "Planning on doing something with it after the Kiro series. Okay, very cool. Yeah, yeah, amp is good."],
+[7382.0, "Planning on doing something with it after the Kiro series."],
+[7385.0, "Okay, very cool. Yeah, yeah, amp is good."],
 [7389.0, "All right. Um, main frustration with Kiro, it skips things a lot, not very self-aware of its own internal capabilities."],
 [7396.0, "Yeah, I mean Claude is definitely more aware and like it does things more end-to-end without like coming back to you."],
 [7402.0, "Uh like what you guys saw earlier, I think, and Russell said this when I was um hitting that issue where like it didn't do the end-to-end testing,"],
 [7408.0, "so I had to tell it to do so. And once I told it, like it did great and it validated things very well,"],
 [7414.0, "but it still took a little bit of coaxing to get to that point."],
-[7422.0, "Drop by with the like, I appreciate it using Claude with Blender, Lovable, uh, UE5 creating a demo today."],
+[7422.0, "Drop by with the like,"],
+[7424.0, "I appreciate it"],
+[7425.0, "using Claude with Blender, Lovable, uh, UE5 creating a demo today."],
 [7429.0, "That's very cool. I'd be curious. I don't I mean you said you're dropping by."],
 [7432.0, "I don't know if you're still here, but I'd be interested in what you're building with that."],
-[7435.0, "That's cool. Uh, play right is a huge download."],
-[7438.0, "Let's put it in every VNV. Yeah, that's one of the problems with play right."],
+[7435.0, "That's cool."],
+[7436.0, "Uh, play right is a huge download."],
+[7438.0, "Let's put it in every VNV."],
+[7440.0, "Yeah, that's one of the problems with play right."],
 [7443.0, "It's bloated, not just in the context it uses when your agent is invoking it, but also just having it as a dependency."],
 [7450.0, "Um, which I mean, the Vercel browser agent does actually use Vercel under the hood."],
 [7455.0, "It's more of like an agentic layer on top, so you still have the dependency."],
@@ -2544,7 +2695,8 @@
 [8388.0, "Uh, could you clarify what you mean by yesterday's one?"],
 [8394.0, "All I'll come back to you if you reply again to that."],
 [8400.0, "Still waiting"],
-[8400.0, "the uh claiming of credits to resume for the hackathon. I know, I thought"],
+[8400.0, "the uh claiming of credits to resume for the hackathon."],
+[8402.0, "I know, I thought"],
 [8404.0, "I was hoping we'd have more codes yesterday, but uh I didn't get them in time."],
 [8409.0, "So, the person that I'm working with from the Kiro team, they aren't the"],
 [8412.0, "ones that like have the permission to make the codes. I mean, you you know how"],
@@ -2562,7 +2714,8 @@
 [8459.0, "and fill out all the form. Hopefully, those code new codes will be available"],
 [8463.0, "because all the other ones were used up. Uh so, we're just waiting for more."],
 [8466.0, "Uh, but there'll be more hopefully soon here."],
-[8473.0, "Sip empty, break, refill, resume. Uh, yes, it is empty."],
+[8473.0, "Sip empty, break, refill, resume."],
+[8475.0, "Uh, yes, it is empty."],
 [8478.0, "Maybe you can hear it. So, I probably will take a break to fill my water in a second here."],
 [8484.0, "Will the project judging be live streamed? So, not the actual judging"],
 [8489.0, "cuz that's going to take a lot of work. To like cuz cuz I I want to, you know,"],
@@ -2629,7 +2782,8 @@
 [8747.0, "as well. Just making it like the best resource on the internet for learning how to work"],
 [8752.0, "effectively with AI coding assistants."],
 [8759.0, "So, all right. Go back to the chat here. Um,"],
-[8764.0, "self-correcting loop is Cole's AGI. Good that Matthew Berman has not seen it yet. I"],
+[8764.0, "self-correcting loop is Cole's AGI. Good that Matthew Berman has not seen it yet."],
+[8767.0, "I"],
 [8768.0, "mean, I don't mind if he sees it yet. I want the world to know of that that this is the"],
 [8773.0, "most important thing in working with coding agents is being able to correct these issues."],
 [8776.0, "Like I'll literally show you guys an example of this right now before we do the manual"],
@@ -2875,7 +3029,8 @@
 [9693.0, "MCP, focusing especially on any excaldraw diagrams, excaldraw"],
 [9699.0, "diagrams, where I talk about MCP."],
 [9711.0, "I think, uh,"],
-[9717.0, "I don't think this this model's working. Model name not correct."],
+[9717.0, "I don't think this this model's working."],
+[9720.0, "Model name not correct."],
 [9723.0, "Oh, it ignored Oh, I'm sorry. I I moved on without reading your guys' message in the chat."],
 [9730.0, "Um, what happened? Oh, yeah, yeah, yeah. Okay, okay."],
 [9735.0, "What did it so What did it do?"],
@@ -2938,7 +3093,8 @@
 [9966.0, "And it found like some other really weird file, too. So, yeah, there's a lot more I can"],
 [9970.0, "do. And I might do that. That'd be fun."],
 [9973.0, "So, yeah."],
-[9974.0, "It's awesome, just super expensive. Yeah, that'd be another thing to optimize for this"],
+[9974.0, "It's awesome, just super expensive."],
+[9976.0, "Yeah, that'd be another thing to optimize for this"],
 [9978.0, "pipeline is not relying on GPT real-time because it's expensive, so finding a better"],
 [9983.0, "like deep gram model for uh, text to speech or I mean speech to text, um, that's something"],
 [9988.0, "else for a text to speech as well."],
@@ -3006,12 +3162,14 @@
 [10205.0, "Um, oh yeah, true. I guess like it'd have to be something quite different anyway."],
 [10208.0, "I'm building the whole like front end and stuff. It just I didn't really design this to be an Obsidian plugin at all."],
 [10213.0, "It's just a separate application to run."],
-[10216.0, "Third party Obsidian plugins are inherently dangerous. It is true."],
+[10216.0, "Third party Obsidian plugins are inherently dangerous."],
+[10218.0, "It is true."],
 [10219.0, "Yep, very true."],
 [10222.0, "All right. And yeah, by the way, I have the link up here."],
 [10225.0, "I put the link to the voice agent if you want to check it out."],
 [10227.0, "I'm making one more commit here."],
-[10231.0, "This is amazing. I appreciate it."],
+[10231.0, "This is amazing."],
+[10232.0, "I appreciate it."],
 [10233.0, "Yeah, we did it."],
 [10236.0, "We did it."],
 [10241.0, "Um, I came late to the stream."],
