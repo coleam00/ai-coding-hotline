@@ -23,6 +23,7 @@ from livekit.agents import (
     tts,
     utils,
 )
+from livekit.agents.simulation import SimulationMode
 from livekit.agents.voice import io
 
 import agent
@@ -446,6 +447,65 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         assert "lk.unheard_results_note" in shown[-1]
 
 
+class ReadingLLM(TaggedLLM):
+    """Records everything it is given to read, request by request."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.read: list[list[tuple]] = []
+
+    def chat(self, *, chat_ctx, **kwargs):
+        self.read.append(
+            [
+                (item.role, item.raw_text_content)
+                if item.type == "message"
+                else (item.type,)
+                for item in chat_ctx.items
+            ]
+        )
+        return super().chat(chat_ctx=chat_ctx, **kwargs)
+
+
+@pytest.mark.parametrize("speaker", [agent.Juno, agent.AskForCode])
+async def test_a_text_simulation_gives_the_model_what_a_call_does(
+    monkeypatch, voice, speaker
+) -> None:
+    """Without this, a simulated call can pass for a prompt that fails on real ones."""
+
+    async def quiet(_) -> None:
+        pass
+
+    monkeypatch.setattr(speaker, "on_enter", quiet)
+    monkeypatch.setattr(speaker, "tts_node", SilentJuno.tts_node)
+
+    async def model_reads(simulation) -> tuple[list, list]:
+        model = ReadingLLM()
+        monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+        monkeypatch.setattr("livekit.agents.job.current_simulation", lambda: simulation)
+        juno = agent.Juno(videos_returning_hit())
+        async with AgentSession(userdata=granted(), **voice) as session:
+            session.output.audio = InstantSpeaker()
+            session.on("conversation_item_added", juno.clean_history)
+            await session.start(juno if speaker is agent.Juno else speaker(model))
+            for words in ("Hi", "And then?"):
+                await asyncio.wait_for(session.run(user_input=words), timeout=10)
+            history = [
+                m.content for m in session.history.messages() if m.role == "assistant"
+            ]
+        return model.read, history
+
+    on_a_call, _ = await model_reads(None)
+    simulated, history = await model_reads(
+        SimpleNamespace(simulation_mode=SimulationMode.SIMULATION_MODE_TEXT)
+    )
+
+    guide = voice["tts"].markup.llm_instructions()[:200]
+    assert [guide in str(request) for request in on_a_call] == [True, True]
+    assert simulated == on_a_call
+    # The judge and the simulated caller read the history.
+    assert history == [[CLEAN_REPLY]] * 2
+
+
 # LiveKit's own retries, without their waits.
 RETRIES = SessionConnectOptions(
     llm_conn_options=APIConnectOptions(max_retry=1, retry_interval=0)
@@ -711,6 +771,7 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
         ("4242 4242 4242 4242", None),
         ("four eight two nine one three", None),
         ("٤٨٢٩١٣", None),
+        ("correct", None),
         ("", None),
     ],
 )
@@ -731,7 +792,7 @@ async def test_only_six_digits_are_checked(digits, checked) -> None:
         assert result is None
         assert "one digit at a time" in instruction
     assert ("card details" in instruction) == (
-        len(digits.replace(" ", "")) > 6 and checked is None
+        len(re.findall("[0-9]", digits)) > 6 and checked is None
     )
 
 

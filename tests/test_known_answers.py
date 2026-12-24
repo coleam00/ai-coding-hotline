@@ -7,6 +7,7 @@ import itertools
 import json
 
 import pytest
+from conftest import turns
 
 from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
@@ -172,6 +173,20 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
         ),
         ("What does the word Archon mean?", "0PgB3EQ74OM", 3420, 3495, "Greek term"),
         (
+            "Where do I put my own subagents in Claude Code?",
+            "HJ9VvIG3Rps",
+            400,
+            460,
+            ".claude/agents folder",
+        ),
+        (
+            "Which folder do Claude Code skills go in?",
+            "jYMhDEzNAN0",
+            800,
+            870,
+            ".claude/skills folder",
+        ),
+        (
             "Is cloud code open source?",
             "lK9o5Wu2upU",
             2850,
@@ -193,9 +208,14 @@ def test_search_returns_the_part_that_answers(
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
 
+def names(hit: dict) -> list[str]:
+    """Everyone heard in a result, once each."""
+    return list(dict.fromkeys(who for who, _ in turns(hit["text"])))
+
+
 def test_the_workshops_guest_is_told_from_cole(index) -> None:
     def speakers(start: float) -> list[list[str]]:
-        return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]
+        return [names(hit) for hit in index.read("OcTMwjqje5Q", start)]
 
     guest = ["Leor Weinstein, a guest"]
     assert all(heard == guest for heard in speakers(2300))  # His company's agents.
@@ -233,10 +253,42 @@ MAX = "Max Tkacz, a guest"
     ],
 )
 def test_other_speakers_are_told_from_cole(index, video_id, second, speakers) -> None:
-    read = index.read(video_id, second)
-    passage = [hit for hit in read if hit["start_seconds"] <= second][-1]
+    assert names(passage_at(index, video_id, second)) == speakers
 
-    assert passage["speakers"] == speakers
+
+def passage_at(index: Videos, video_id: str, second: int) -> dict:
+    read = index.read(video_id, second)
+    return [hit for hit in read if hit["start_seconds"] <= second][-1]
+
+
+def who_says(phrase: str, hit: dict) -> list[str]:
+    return [who for who, words in turns(hit["text"]) if phrase in words]
+
+
+def test_words_are_credited_where_cole_and_a_guest_share_a_passage(index) -> None:
+    acp = passage_at(index, "5gUR55_gbzc", 1212)
+    assert who_says("build this out with Archon", acp) == [COLE]
+    assert who_says("imagine an interface here", acp) == [RASMUS]
+
+    stream = passage_at(index, "63HbCXbc0gM", 3908)
+    assert who_says("what about rate limits", stream) == [RAY]
+    assert who_says("I have not hit a rate limit", stream) == [COLE]
+
+
+def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
+    question = (
+        "In the ACP video, who imagines an interface where you select your agents, "
+        "and what is it like?"
+    )
+    [hit] = [
+        hit
+        for hit in index.search(question)
+        if (hit["video_id"], hit["start_seconds"]) == ("5gUR55_gbzc", 972)
+    ]
+    assert who_says("thanks for having me again", hit) == [RASMUS]
+    # Cole's until then: the passage's own words end before Rasmus speaks.
+    assert names(hit) == [COLE, RASMUS]
+    assert names(passage_at(index, "5gUR55_gbzc", 972)) == [COLE]
 
 
 def test_every_list_of_speakers_is_in_order() -> None:
@@ -263,10 +315,11 @@ def test_the_windows_activation_command_has_no_stray_space(index) -> None:
     assert "do ./ and then the name of your virtual environment" in text
 
 
-def test_no_saved_video_holds_a_name_known_to_be_misheard() -> None:
+def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
+    # Fails when MISHEARD grows and the videos aren't saved again.
     for file in FILES:
         lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
-        assert lines == correct_lines(lines), f"{file.name}: refresh the videos"
+        assert correct_lines(lines) == lines, file.name
 
 
 def test_every_passage_starts_inside_its_video() -> None:
