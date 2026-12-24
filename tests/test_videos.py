@@ -74,16 +74,16 @@ def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
     assert index(monkeypatch, video("a", "one")).search("what is it?")
 
 
-def test_the_best_video_gets_two_more_hits_after_the_varied_ones(monkeypatch) -> None:
+def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -> None:
     # Fewer mentions rank lower, so the best passages are the first ones of "a".
-    best = video("a", *["archon " * count for count in (9, 8, 7, 6, 5)])
+    best = video("a", *["archon " * count for count in (9, 8, 7, 6, 5, 4, 3)])
     others = [video(id_, "archon", "other") for id_ in "bcd"]
     found = index(monkeypatch, best, *others)
 
     hits = [(hit["video_id"], hit["start_seconds"]) for hit in found.search("archon")]
     assert hits[:2] == [("a", 0), ("a", 60)]
     assert {id_ for id_, _ in hits[2:5]} == {"b", "c", "d"}
-    assert hits[5:] == [("a", 120), ("a", 180)]
+    assert hits[5:] == [("a", 120), ("a", 180), ("a", 240), ("a", 300)]
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.

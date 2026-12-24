@@ -33,8 +33,9 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 HITS = 5
 HITS_PER_VIDEO = 2
 # Added from inside the best video. It is often the right one while its best passages
-# overall aren't the ones that answer.
-HITS_INSIDE = 2
+# overall aren't the ones that answer. With fewer, "Which project won?" found the winner
+# and "Who won?" didn't. Tuned on known answers.
+HITS_INSIDE = 4
 # How far a hit's text runs on into the next passage, for an answer that the cut between
 # the two would split.
 RUN_ON_WORDS = 45
