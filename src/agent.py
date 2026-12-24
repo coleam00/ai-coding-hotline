@@ -268,9 +268,11 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "again if they have one, and say that a new pack is sold on the website. Their "
         f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
         "code, so the digits were misheard or mistyped: ask for them again. If they ask "
-        "whether a refund, a dispute, an expiry or used-up minutes is why, say that it "
-        "isn't, then say the same: misheard or mistyped, and ask for the digits again. "
-        "You can't see their pack, so don't say whether it still works.",
+        "or say that a refund, a dispute, an expiry or used-up minutes is why, say that it "
+        "isn't, then say the same: misheard or mistyped, and ask for the digits again. If "
+        "they ask whether one of those ends a pack at all, say that it does, but that it "
+        "isn't why these digits were refused. You can't see their pack, so don't say "
+        "whether it still works.",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
