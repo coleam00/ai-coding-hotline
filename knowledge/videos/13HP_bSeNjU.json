@@ -107,7 +107,7 @@
 [287.0, "And that is the raw power of LLMs is just simply not"],
 [290.0, "exploding anymore like it was the last couple of years."],
 [293.0, "I mean, yeah, the benchmarks are still getting more and more impressive,"],
-[297.0, "like with Gemini 3 and Cloud Opus 4.5."],
+[297.0, "like with Gemini 3 and Claude Opus 4.5."],
 [300.0, "But really, it's the layer around our LLMs, what we build"],
 [304.0, "on top of our agents that is making the difference here."],
 [308.0, "The reasoning, memory systems, prompting techniques, tool optimization,"],
