@@ -146,9 +146,9 @@ TRIES_RULE = (
 ENDED_RULE = (
     "A code stops working for good when its pack expires, when its minutes are used up, "
     "or when its payment is refunded, even in part, or disputed. You can't see which of "
-    "these happened, so never give one as the reason. If a caller asks whether one of "
-    "them is why, say that it does end a pack, and that you can't see whether it is what "
-    "ended theirs."
+    "these happened, so never give one as the reason, call one likely or rule one out, "
+    "whatever the caller has told you. If they ask whether one of them is why, say that "
+    "it does end a pack, and that you can't see whether it is what ended theirs."
 )
 
 
