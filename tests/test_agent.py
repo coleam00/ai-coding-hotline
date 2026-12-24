@@ -383,7 +383,7 @@ class ObedientLLM(TaggedLLM):
         conn_options=DEFAULT_API_CONNECT_OPTIONS,
         **_,
     ):
-        self.had_to.append(tool_choice == "required")
+        self.had_to.append(isinstance(tool_choice, dict))
         if not self.had_to[-1]:
             return super().chat(
                 chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
