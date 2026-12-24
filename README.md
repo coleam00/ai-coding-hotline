@@ -35,7 +35,7 @@ lk agent deploy                                                           # ship
 ```
 
 - `src/agent.py`: Juno's prompt, tools and call handling
-- `src/voice.py`: Juno's voice, its backup, and [what happens when neither connects](#the-voice)
+- `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
 - `src/recordings/`: the two lines that play without a connection
 - `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
@@ -124,12 +124,14 @@ its peak use: both are on the Usage and limits page in LiveKit Cloud.
 - **Three models, one stock voice.** Callers hear `fishaudio/s3-pro`. When it fails before a line has started, the
   backup, `fishaudio/s2.1-pro`, says that line. The debugger, the console, the tests and audio simulations use
   `fishaudio/s2-pro`, so they take none of the callers' connections. Text simulations use no voice at all.
+- **No other voice steps in.** LiveKit's own fallback would switch to another company's voice, which may read Juno's
+  expression tags aloud, so it is turned off.
 - **Stop a debugger session when you are done** (`lk agent debugger stop`). Even a text one holds a voice connection,
   until it is stopped or has been idle for 30 minutes. With `--audio` it also speaks the caller's side, through a model
   we haven't checked.
 - **An agent run with `lk agent dev` uses the callers' models,** because LiveKit treats its calls as real ones.
-- **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model connects for
-  a later line, Juno plays a second recording that asks the caller to call back, and hangs up.
+- **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model works for a
+  later line, Juno plays a second recording that asks the caller to call back, and hangs up.
 - **When the main voice, the stock voice or either sentence changes,** the agent and the tests stop with the command
   that makes the missing recording: `uv run src/voice.py "<exact words>"`. Listen to the new file, commit it and
   delete the old one.

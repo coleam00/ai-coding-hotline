@@ -63,7 +63,7 @@ hide_private_details()
 DISCLOSURE = "This call is recorded and handled by an AI."
 GREETING = "Hi, I'm Juno, and this is the AI Coding Hotline. What are you working on?"
 
-# Said before hanging up on a caller when no voice can connect.
+# Said before hanging up on a caller when no voice works.
 NO_VOICE_MESSAGE = (
     "Sorry, I can't talk right now. Please call back in a few minutes. Goodbye."
 )
@@ -673,7 +673,7 @@ async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
     """End the call when its time or the maximum call length runs out, or at once when no
-    voice can connect.
+    voice works.
 
     Follows the grant, which an access code can raise during the call.
     """
@@ -681,7 +681,7 @@ async def end_call_at_limit(
     while True:
         call_time.changed.clear()
         if call_time.over:
-            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice could connect")
+            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice works")
             return
         grant = call_time.grant
         if grant and not grant.seconds:

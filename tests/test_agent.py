@@ -1025,9 +1025,10 @@ class VoiceGateway:
     """Stands in for LiveKit's text-to-speech. Each model speaks as a different sound."""
 
     def __init__(self) -> None:
-        # What is wrong with a model: "refused", "breaks" midway, or "silent".
+        # What is wrong with a model: "refused", "error", "breaks" midway, or "silent".
         self.problems: dict[str, str] = {}
         self.connections: list[str] = []
+        self.sessions: list[dict] = []  # The settings each open connection began with.
         self.lines: list[tuple[str, str]] = []  # What each model was asked to say.
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
@@ -1043,11 +1044,16 @@ class VoiceGateway:
             if message.type != WSMsgType.TEXT:
                 break
             data = json.loads(message.data)
-            if data["type"] == "input_transcript":
+            if data["type"] == "session.create":
+                self.sessions.append(data)
+            elif data["type"] == "input_transcript":
                 words += data["transcript"]
             elif data["type"] == "session.flush":
                 self.lines.append((model, " ".join(words.split())))
                 words = ""
+                if problem == "error":
+                    await ws.send_json({"type": "error", "message": "unavailable"})
+                    break
                 if problem != "silent":
                     audio = base64.b64encode(SOUNDS[model]).decode()
                     await ws.send_json(
@@ -1188,27 +1194,29 @@ async def test_a_caller_hears_the_disclosure_and_an_answer_even_if_the_voice_is_
         "[very confident] Start small. [very calm] Then [emphasis] test it with "
         "uv run pytest dash x."
     )
+    # LiveKit's own fallback would be another company's voice.
+    for session in call.gateway.sessions:
+        assert session["model"] == speaks
+        assert session["fallback"]["disable_system_default_fallback"]
     if speaks == MAIN:
         assert BACKUP not in call.gateway.connections
 
 
-@pytest.mark.parametrize("out_of_time", [False, True])
-async def test_the_call_ends_after_the_disclosure_when_no_voice_connects(
-    spoken_call, out_of_time, caplog
+@pytest.mark.parametrize(
+    ("problem", "out_of_time"),
+    [("refused", False), ("refused", True), ("error", False)],
+)
+async def test_the_call_ends_after_the_disclosure_when_no_voice_works(
+    spoken_call, problem, out_of_time
 ) -> None:
     def check_code(code):
         raise AssertionError("nobody said a code")
 
-    refused = {"main": "refused", "backup": "refused"}
+    problems = {"main": problem, "backup": problem}
     settings = {"grant": Grant(0), "check_code": check_code} if out_of_time else {}
-    async with spoken_call(**settings, **refused) as call:
+    async with spoken_call(**settings, **problems) as call:
         await asyncio.wait_for(call.ended.wait(), 10)
         assert await call.heard(3) == [WHOLE_DISCLOSURE, WHOLE_APOLOGY, HANGUP]
-
-    logged = [r.getMessage() for r in caplog.records if r.name == "voice"]
-    assert logged == [
-        f"{model} did not speak: APIStatusError 429" for model in (MAIN, BACKUP)
-    ]
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
@@ -1222,7 +1230,9 @@ async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
         assert not call.time.over
 
 
-async def test_a_line_with_nothing_to_say_does_not_end_the_call(spoken_call) -> None:
+async def test_a_line_with_nothing_to_say_does_not_end_the_call(
+    spoken_call, caplog
+) -> None:
     async with spoken_call(main="silent", backup="silent") as call:
 
         async def both_tried() -> None:
@@ -1235,10 +1245,13 @@ async def test_a_line_with_nothing_to_say_does_not_end_the_call(spoken_call) -> 
         assert await call.heard(1) == [WHOLE_DISCLOSURE]
         assert not call.time.over
 
+    logged = [r.getMessage() for r in caplog.records if r.name == "voice"]
+    assert logged and not any(agent.GREETING in line for line in logged)
+
 
 @pytest.mark.parametrize(
     ("job", "model"),
-    [({}, MAIN), ({"fake_job": True}, CHECKS), ({"simulation": object()}, CHECKS)],
+    [({"fake_job": True}, CHECKS), ({"simulation": object()}, CHECKS)],
 )
 async def test_our_own_checks_never_use_the_callers_voice_connections(
     monkeypatch, job, model

@@ -1,4 +1,4 @@
-"""Juno's voice: the models it speaks with, and what happens when none of them connects.
+"""Juno's voice: the models it speaks with, and what happens when none of them works.
 
 LiveKit refuses a new connection to a voice model that is already at its limit, and limits
 each model separately. So a line falls back to a second model, and the lines a caller must
@@ -19,10 +19,8 @@ from dotenv import load_dotenv
 from livekit import rtc
 from livekit.agents import (
     Agent,
-    APIConnectionError,
     APIConnectOptions,
     APIError,
-    APIStatusError,
     ModelSettings,
     inference,
     utils,
@@ -44,9 +42,14 @@ RECORDINGS_FOLDER = Path(__file__).parent / "recordings"
 SAMPLE_RATE = 24000  # Of the recordings, which are mono and 16-bit.
 
 
-def tts_for(model: str, **options) -> inference.TTS:
+def tts_for(model: str) -> inference.TTS:
     return inference.TTS(
-        model=model, voice=VOICE, language="en", sample_rate=SAMPLE_RATE, **options
+        model=model,
+        voice=VOICE,
+        language="en",
+        sample_rate=SAMPLE_RATE,
+        # LiveKit's own fallback is another company's voice, which may read tags aloud.
+        disable_system_default_fallback=True,
     )
 
 
@@ -55,7 +58,7 @@ async def speak(
 ) -> AsyncIterator[rtc.AudioFrame]:
     """The line in Juno's voice, from the backup model when the main one fails.
 
-    Ends the call when neither connects. The session's userdata must be its CallTime.
+    Ends the call when neither works. The session's userdata must be its CallTime.
     """
     started = False
     # Read by a task of its own. LiveKit cancels its reader when the main voice fails, and
@@ -87,10 +90,10 @@ async def speak(
                 yield frame
         except APIError as error:
             _log_failure(BACKUP_MODEL, error)
-            # LiveKit raises a plain APIError for a line with nothing to pronounce, which
-            # is no reason to hang up.
-            unreachable = isinstance(error, (APIConnectionError, APIStatusError))
-            if unreachable and not started:
+            # A line with nothing to pronounce is no reason to hang up. LiveKit raises a
+            # plain APIError for it, as for an error its server reports, but without a body.
+            nothing_to_say = type(error) is APIError and error.body is None
+            if not started and not nothing_to_say:
                 speaker.session.userdata.end_now()
             raise
     finally:
@@ -157,8 +160,7 @@ async def play(recording: bytes) -> AsyncIterator[rtc.AudioFrame]:
 
 async def record(text: str) -> Path:
     async with utils.http_context.open():
-        # Otherwise LiveKit may answer with another voice when this one fails.
-        tts = tts_for(MODEL, disable_system_default_fallback=True)
+        tts = tts_for(MODEL)
         try:
             audio = await tts.synthesize(text).collect()
         finally:
