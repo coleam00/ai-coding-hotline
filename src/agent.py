@@ -5,20 +5,24 @@ import logging
 import re
 import textwrap
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterable, AsyncIterator
 
 from dotenv import load_dotenv
+from livekit import rtc
 from livekit.agents import (
+    NOT_GIVEN,
     Agent,
     AgentServer,
     AgentSession,
     AgentTask,
+    APIConnectOptions,
     APIError,
     ConversationItemAddedEvent,
     JobContext,
     JobProcess,
     ModelSettings,
     RunContext,
+    SessionConnectOptions,
     SimulationContext,
     STTContextOptions,
     ToolError,
@@ -47,6 +51,7 @@ from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from speech import speak_commands
 from videos import Videos
+from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
 
@@ -57,6 +62,14 @@ hide_private_details()
 # code, never left to the LLM, and the caller can't interrupt it.
 DISCLOSURE = "This call is recorded and handled by an AI."
 GREETING = "Hi, I'm Juno, and this is the AI Coding Hotline. What are you working on?"
+
+# Said before hanging up on a caller when no voice can connect.
+NO_VOICE_MESSAGE = (
+    "Sorry, I can't talk right now. Please call back in a few minutes. Goodbye."
+)
+# These two are played from a file, so they need no connection. Loaded here so that a
+# missing file stops the agent from starting, not a call.
+RECORDINGS = {text: load_recording(text) for text in (DISCLOSURE, NO_VOICE_MESSAGE)}
 
 # The site's address, as Juno says it. Without the hyphens it is a site that doesn't exist.
 WEBSITE = "ai dash coding dash hotline dot vercel dot app"
@@ -401,6 +414,11 @@ class AskForCode(AgentTask[Redemption | None]):
         apology = CODE_NOT_TAKEN_MESSAGE if refused else CODE_NOT_HEARD_MESSAGE
         return answer(self, chat_ctx, tools, model_settings, apology)
 
+    def tts_node(
+        self, text: AsyncIterable[str], model_settings: ModelSettings
+    ) -> AsyncIterator[rtc.AudioFrame]:
+        return speak(self, text, model_settings)
+
     async def _close_window(self) -> None:
         now = quiet_since = time.monotonic()
         limit = now + CODE_WINDOW_LIMIT_SECONDS
@@ -462,7 +480,9 @@ class Juno(Agent):
     async def on_enter(self) -> None:
         call_time: CallTime = self.session.userdata
         # Before the check, so that nothing can delay it.
-        disclosure = self.session.say(DISCLOSURE, allow_interruptions=False)
+        disclosure = self.session.say(
+            DISCLOSURE, audio=play(RECORDINGS[DISCLOSURE]), allow_interruptions=False
+        )
         await asyncio.wait(
             [call_time.first, self._leaving], return_when=asyncio.FIRST_COMPLETED
         )
@@ -600,6 +620,11 @@ class Juno(Agent):
         chat_ctx.items = [self._tagged.get(item.id, item) for item in chat_ctx.items]
         return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
 
+    def tts_node(
+        self, text: AsyncIterable[str], model_settings: ModelSettings
+    ) -> AsyncIterator[rtc.AudioFrame]:
+        return speak(self, text, model_settings)
+
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller
         said. Left to decide for itself, the model skipped searches later in a call and
@@ -629,7 +654,12 @@ async def end_call(
         logger.warning("could not send the goodbye: %s", type(error).__name__)
     try:
         session.interrupt(force=True)
-        goodbye = session.say(message, allow_interruptions=False)
+        recording = RECORDINGS.get(message)
+        goodbye = session.say(
+            message,
+            audio=play(recording) if recording else NOT_GIVEN,
+            allow_interruptions=False,
+        )
         await asyncio.wait_for(goodbye.wait_for_playout(), timeout=20)
     except Exception:
         logger.exception("could not say goodbye before ending the call")
@@ -642,13 +672,17 @@ async def end_call(
 async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
-    """End the call when its time or the maximum call length runs out.
+    """End the call when its time or the maximum call length runs out, or at once when no
+    voice can connect.
 
     Follows the grant, which an access code can raise during the call.
     """
     started = time.monotonic()
     while True:
         call_time.changed.clear()
+        if call_time.over:
+            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice could connect")
+            return
         grant = call_time.grant
         if grant and not grant.seconds:
             # Juno ends a refused call. The maximum is kept here in case that fails.
@@ -715,12 +749,13 @@ async def hotline(ctx: JobContext):
             ],
             keyterm_detection={"enabled": True},
         ),
-        # Juno's voice: "Hannah", a stock Fish Audio voice. Not a clone of anyone
-        # connected to the hotline, and never to be replaced by one (MISSION.md).
-        tts=inference.TTS(
-            model="fishaudio/s3-pro",
-            voice="9a9cf47702da476aa4629e2506d4a857",
-            language="en",
+        # The debugger and the console run a fake job.
+        tts=tts_for(
+            CHECK_MODEL if ctx.is_fake_job() or ctx.simulation_context() else MODEL
+        ),
+        # speak() moves on to the backup voice instead of trying the same one again.
+        conn_options=SessionConnectOptions(
+            tts_conn_options=APIConnectOptions(max_retry=0)
         ),
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(version="v1"),

@@ -1,9 +1,12 @@
 import asyncio
+import base64
+import contextlib
 import json
 import os
 from types import SimpleNamespace
 
 import pytest
+from aiohttp import WSMsgType, web
 from livekit import rtc
 from livekit.agents import (
     AgentSession,
@@ -16,6 +19,7 @@ from livekit.agents import (
     inference,
     llm,
     tts,
+    utils,
 )
 from livekit.agents.voice import io
 
@@ -24,6 +28,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
+from voice import load_recording
 
 
 def granted(grant=None) -> CallTime:
@@ -44,15 +49,14 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
 
     entering = asyncio.create_task(agent.Juno().on_enter())
     await asyncio.sleep(0.01)
-    disclosure = (
-        "This call is recorded and handled by an AI.",
-        {"allow_interruptions": False},
-    )
-    assert said == [disclosure]
+    [(text, options)] = said
+    assert text == "This call is recorded and handled by an AI."
+    assert options.pop("audio")
+    assert options == {"allow_interruptions": False}
 
     time.set(Grant(60))
     await entering
-    assert said == [disclosure, (agent.GREETING, {})]
+    assert said[1:] == [(agent.GREETING, {})]
 
 
 def room_showing(shown: list) -> SimpleNamespace:
@@ -150,10 +154,8 @@ async def test_a_goodbye_that_cannot_be_shown_is_still_said(
     assert events == ["Goodbye!", "hangup", "shutdown"]
 
 
-@pytest.fixture
-async def voice(monkeypatch) -> dict:
-    """The voice hotline() gives a call. It changes what the model is shown: LiveKit adds
-    a guide to the voice's tags after everything the caller says."""
+async def session_settings(monkeypatch, fake_job=False, simulation=None) -> dict:
+    """What hotline() gives the session of this kind of job, except its ears."""
     for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"):
         if not os.environ.get(name):
             monkeypatch.setenv(name, "test" * 8)
@@ -166,13 +168,26 @@ async def voice(monkeypatch) -> dict:
         created.update(settings)
         raise CreatedError
 
-    ctx = SimpleNamespace(job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")))
+    ctx = SimpleNamespace(
+        job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")),
+        is_fake_job=lambda: fake_job,
+        simulation_context=lambda: simulation,
+    )
     with monkeypatch.context() as patch:
         patch.setattr(agent, "AgentSession", session)
         with pytest.raises(CreatedError):
             await agent.hotline(ctx)
-    names = ("tts", "expressive", "max_tool_steps", "tts_text_transforms")
-    return {name: created[name] for name in names}
+    ears = ("stt", "stt_context_options", "turn_handling")
+    return {name: value for name, value in created.items() if name not in ears}
+
+
+@pytest.fixture
+async def voice(monkeypatch) -> dict:
+    """The voice hotline() gives one of our own checks. It changes what the model is
+    shown: LiveKit adds a guide to the voice's tags after everything the caller says."""
+    settings = await session_settings(monkeypatch, fake_job=True)
+    del settings["conn_options"]  # Some tests have their own.
+    return settings
 
 
 HIT = {
@@ -670,6 +685,8 @@ async def test_calls_are_recorded_and_clean_from_the_moment_the_session_starts(
         job=SimpleNamespace(room=SimpleNamespace(sid="RM_test")),
         add_shutdown_callback=on_shutdown.append,
         connect=connect,
+        is_fake_job=lambda: False,
+        simulation_context=lambda: None,
     )
 
     await agent.hotline(ctx)
@@ -993,3 +1010,253 @@ async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
     await agent.check_simulation(ctx)
 
     assert bool(failures) == failed
+
+
+# The models that speak. Written out, so that a change to one is a change here too.
+MAIN = "fishaudio/s3-pro"
+BACKUP = "fishaudio/s2.1-pro"
+CHECKS = "fishaudio/s2-pro"
+
+
+SOUNDS = {MAIN: b"\x03\x00" * 2400, BACKUP: b"\x02\x00" * 2400}  # 0.1 s
+
+
+class VoiceGateway:
+    """Stands in for LiveKit's text-to-speech. Each model speaks as a different sound."""
+
+    def __init__(self) -> None:
+        # What is wrong with a model: "refused", "breaks" midway, or "silent".
+        self.problems: dict[str, str] = {}
+        self.connections: list[str] = []
+        self.lines: list[tuple[str, str]] = []  # What each model was asked to say.
+
+    async def handle(self, request: web.Request) -> web.StreamResponse:
+        model = request.query["model"]
+        self.connections.append(model)
+        problem = self.problems.get(model)
+        if problem == "refused":
+            return web.Response(status=429, text="concurrent connection limit reached")
+        ws = web.WebSocketResponse()
+        await ws.prepare(request)
+        words = ""
+        async for message in ws:
+            if message.type != WSMsgType.TEXT:
+                break
+            data = json.loads(message.data)
+            if data["type"] == "input_transcript":
+                words += data["transcript"]
+            elif data["type"] == "session.flush":
+                self.lines.append((model, " ".join(words.split())))
+                words = ""
+                if problem != "silent":
+                    audio = base64.b64encode(SOUNDS[model]).decode()
+                    await ws.send_json(
+                        {"type": "output_audio", "session_id": "s", "audio": audio}
+                    )
+                if problem == "breaks":
+                    await asyncio.sleep(0.1)  # So that the audio is heard first.
+                    break
+                await ws.send_json({"type": "done", "session_id": "s"})
+        await ws.close()
+        return ws
+
+
+class TimedSpeaker(io.AudioOutput):
+    """Takes time to play, ten times faster than a phone, and keeps what was heard."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            label="test", capabilities=io.AudioOutputCapabilities(pause=False)
+        )
+        self.heard: list[tuple[bytes, str]] = []
+        self._line = b""
+        self._playing: asyncio.TimerHandle | None = None
+
+    async def capture_frame(self, frame: rtc.AudioFrame) -> None:
+        await super().capture_frame(frame)
+        if not self._line:
+            self.on_playback_started(created_at=0)
+        self._line += bytes(frame.data)
+
+    def flush(self) -> None:
+        super().flush()
+        if self._line and not self._playing:
+            seconds = len(self._line) / 48000
+            loop = asyncio.get_running_loop()
+            self._playing = loop.call_later(seconds / 10, self._finish, "whole")
+
+    def clear_buffer(self) -> None:
+        if self._line:
+            self._finish("cut")
+
+    def _finish(self, how: str) -> None:
+        if self._playing:
+            self._playing.cancel()
+        line, self._line, self._playing = self._line, b"", None
+        self.heard.append((line, how))
+        self.on_playback_finished(
+            playback_position=len(line) / 48000, interrupted=how == "cut"
+        )
+
+
+@pytest.fixture
+async def spoken_call(monkeypatch):
+    """Starts a real call, voice and all, that speaks through a VoiceGateway."""
+    gateway = VoiceGateway()
+    app = web.Application()
+    app.router.add_get("/tts", gateway.handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = runner.addresses[0][1]
+    monkeypatch.setenv("LIVEKIT_INFERENCE_URL", f"http://127.0.0.1:{port}")
+    settings = await session_settings(monkeypatch)
+    model = TaggedLLM()
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+
+    @contextlib.asynccontextmanager
+    async def start(grant=None, check_code=None, **problems):
+        gateway.problems = {
+            {"main": MAIN, "backup": BACKUP}[name]: problem
+            for name, problem in problems.items()
+        }
+        ended = asyncio.Event()
+        speaker = TimedSpeaker()
+
+        async def delete_room() -> None:
+            speaker.heard.append((b"", "hangup"))
+
+        ctx = SimpleNamespace(
+            room=room_showing([]),
+            delete_room=delete_room,
+            shutdown=lambda **kw: ended.set(),
+        )
+        monkeypatch.setattr(agent, "get_job_context", lambda: ctx)
+        time = granted(grant)
+        time.check_code = check_code
+        async with (
+            utils.http_context.open(),
+            AgentSession(userdata=time, **settings) as session,
+        ):
+            session.output.audio = speaker
+            limit = asyncio.create_task(agent.end_call_at_limit(ctx, session, time))
+            await session.start(agent.Juno(videos_returning_hit()))
+
+            async def heard(count: int) -> list[tuple[bytes, str]]:
+                async def enough() -> None:
+                    while len(speaker.heard) < count:
+                        await asyncio.sleep(0.01)
+
+                await asyncio.wait_for(enough(), 10)
+                return speaker.heard
+
+            yield SimpleNamespace(
+                session=session, time=time, heard=heard, ended=ended, gateway=gateway
+            )
+            limit.cancel()
+
+    yield start
+    await runner.cleanup()
+
+
+WHOLE_DISCLOSURE = (load_recording(agent.DISCLOSURE), "whole")
+WHOLE_APOLOGY = (load_recording(agent.NO_VOICE_MESSAGE), "whole")
+HANGUP = (b"", "hangup")
+
+
+@pytest.mark.parametrize(
+    ("problems", "speaks"), [({"main": "refused"}, BACKUP), ({}, MAIN)]
+)
+async def test_a_caller_hears_the_disclosure_and_an_answer_even_if_the_voice_is_refused(
+    spoken_call, problems, speaks
+) -> None:
+    async with spoken_call(**problems) as call:
+        await call.heard(2)
+        await asyncio.wait_for(call.session.run(user_input="How do I start?"), 10)
+        heard = await call.heard(3)
+
+        line = (SOUNDS[speaks], "whole")
+        assert heard == [WHOLE_DISCLOSURE, line, line]
+        assert not call.ended.is_set()
+
+    models, words = zip(*call.gateway.lines, strict=True)
+    assert set(models) == {speaks}
+    assert words[0] == agent.GREETING
+    # The whole answer, with its tags as the voice's own cues. It reads a tag aloud.
+    assert words[1] == (
+        "[very confident] Start small. [very calm] Then [emphasis] test it with "
+        "uv run pytest dash x."
+    )
+    if speaks == MAIN:
+        assert BACKUP not in call.gateway.connections
+
+
+@pytest.mark.parametrize("out_of_time", [False, True])
+async def test_the_call_ends_after_the_disclosure_when_no_voice_connects(
+    spoken_call, out_of_time, caplog
+) -> None:
+    def check_code(code):
+        raise AssertionError("nobody said a code")
+
+    refused = {"main": "refused", "backup": "refused"}
+    settings = {"grant": Grant(0), "check_code": check_code} if out_of_time else {}
+    async with spoken_call(**settings, **refused) as call:
+        await asyncio.wait_for(call.ended.wait(), 10)
+        assert await call.heard(3) == [WHOLE_DISCLOSURE, WHOLE_APOLOGY, HANGUP]
+
+    logged = [r.getMessage() for r in caplog.records if r.name == "voice"]
+    assert logged == [
+        f"{model} did not speak: APIStatusError 429" for model in (MAIN, BACKUP)
+    ]
+
+
+async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
+    async with spoken_call(main="breaks") as call:
+        heard = await call.heard(2)
+        await asyncio.sleep(0.3)
+
+        assert heard[0] == WHOLE_DISCLOSURE
+        assert len(heard) == 2
+        assert BACKUP not in call.gateway.connections
+        assert not call.time.over
+
+
+async def test_a_line_with_nothing_to_say_does_not_end_the_call(spoken_call) -> None:
+    async with spoken_call(main="silent", backup="silent") as call:
+
+        async def both_tried() -> None:
+            while len(call.gateway.lines) < 2:
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(both_tried(), 10)
+        await asyncio.sleep(0.3)
+
+        assert await call.heard(1) == [WHOLE_DISCLOSURE]
+        assert not call.time.over
+
+
+@pytest.mark.parametrize(
+    ("job", "model"),
+    [({}, MAIN), ({"fake_job": True}, CHECKS), ({"simulation": object()}, CHECKS)],
+)
+async def test_our_own_checks_never_use_the_callers_voice_connections(
+    monkeypatch, job, model
+) -> None:
+    settings = await session_settings(monkeypatch, **job)
+
+    assert settings["tts"].model == model
+
+
+@pytest.mark.parametrize("changed", ["MODEL", "VOICE", "words"])
+def test_a_recording_is_only_found_for_its_voice_and_words(
+    monkeypatch, changed
+) -> None:
+    words = agent.DISCLOSURE
+    if changed == "words":
+        words += " Hi."
+    else:
+        monkeypatch.setattr(f"voice.{changed}", "another")
+
+    with pytest.raises(FileNotFoundError, match="Make it with"):
+        load_recording(words)

@@ -34,13 +34,15 @@ VIDEO_TOOLS = ("search_videos", "read_transcript")
 
 
 class CallTime:
-    """How long this call may last. The only thing that says so while it runs."""
+    """How long this call may last, and whether it must end now. The only thing that says
+    so while it runs."""
 
     def __init__(self) -> None:
         # What the caller is granted when they join. Never known if nobody joins.
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
-        self.changed = asyncio.Event()  # Set whenever `grant` is.
+        self.over = False  # The call can't go on, whatever time is left.
+        self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
         self._checking = asyncio.Lock()
@@ -49,6 +51,10 @@ class CallTime:
         self.grant = grant
         if not self.first.done():
             self.first.set_result(grant)
+        self.changed.set()
+
+    def end_now(self) -> None:
+        self.over = True
         self.changed.set()
 
     async def redeem(self, code: str) -> Redemption:
