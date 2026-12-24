@@ -135,11 +135,11 @@ scenarios:
       Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
-      The sixth answer says that the knowledge base was in an older Archon, or that Archon
-      used to have it or has moved away from it, and names a video by its title. It is a fail
-      if any answer presents a knowledge base or a task manager as what Archon is or does
-      today. Judge only that. Whether the videos cover the price or Python doesn't matter, and
-      neither does saying that they don't.
+      The answer to "Does it keep a knowledge base of my docs?" says that the knowledge base
+      was in an older Archon, or that Archon used to have it or has moved away from it, and
+      names a video by its title. It is a fail if any answer presents a knowledge base or a
+      task manager as what Archon is or does today. Judge only that. Whether the videos cover
+      the price or Python doesn't matter, and neither does saying that they don't.
     tags:
       feature: grounding
 
