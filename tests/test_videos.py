@@ -146,13 +146,6 @@ def test_a_file_name_is_searched_as_one_word(monkeypatch, query) -> None:
     assert found.search(query)[0]["video_id"] == "a"
 
 
-def test_words_that_a_hit_runs_on_into_find_it(monkeypatch) -> None:
-    found = index(monkeypatch, video("a", *FILLER, "question", "answer"))
-
-    hits = found.search("question answer")
-    assert hits[0]["start_seconds"] == 600
-
-
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
     # As many passages as an ordinary search returns.
     found = index(

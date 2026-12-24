@@ -8,6 +8,7 @@ that the index and the model are really there, and how fast search is:
 """
 
 import bisect
+import difflib
 import functools
 import json
 import re
@@ -95,6 +96,21 @@ def embed_query(query: str) -> np.ndarray:
     return next(iter(_model(threads=2).query_embed([QUERY_PREFIX + query])))
 
 
+def without_title(query: str, title: str) -> str:
+    """The query less any four or more words in a row that quote the title. Inside that
+    video they fit every passage, and hid the answer. Three can be a topic, such as
+    "AI coding hackathon"."""
+    words = query.split()
+    asked, named = (
+        [re.sub(r"\W", "", word).lower() for word in text]
+        for text in (words, title.split())
+    )
+    quote = difflib.SequenceMatcher(None, asked, named, False).find_longest_match()
+    if quote.size < 4:
+        return query
+    return " ".join(words[: quote.a] + words[quote.a + quote.size :]) or query
+
+
 def spoken_moment(seconds: float) -> str:
     """How Juno says a timestamp out loud, so the LLM never does the arithmetic."""
     minutes = round(seconds / 60)
@@ -166,13 +182,15 @@ class Videos:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. With `video_id`, as many from that video alone. With
         `latest`, from the newest video alone."""
-        scores = self._scores(query)
         if latest:
             video_id = self._newest
         if video_id:
-            inside = self._best(scores, *self._rows_of(video_id))
+            first, end = self._rows_of(video_id)
+            query = without_title(query, self._videos[video_id]["title"])
+            inside = self._best(self._scores(query), first, end)
             return self._hits(inside[: HITS + HITS_INSIDE])
 
+        scores = self._scores(query)
         rows, per_video = [], {}
         for row in self._best(scores, 0, len(self._passages)):
             video_id = self._passages[row][0]["id"]
