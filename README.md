@@ -80,8 +80,9 @@ uv run src/videos.py           # check the index and model, and time the search
   how many videos are eligible, how many are indexed, and why any are missing.
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
-  changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
-  to Cole. A refresh keeps it.
+  changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
+  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole. A refresh
+  keeps it.
 - Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
   `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
   corrects the videos already saved. List only spellings that mean nothing else in these videos.

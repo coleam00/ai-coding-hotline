@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import urllib.error
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,6 +9,15 @@ import psycopg
 import pytest
 
 from hotline import changes, record
+
+
+def turns(text: str) -> list[tuple[str, str]]:
+    """Who says which words of a search result: a (name, words) for each name in it."""
+    before, *parts = re.split(r"\[([^\]]+):\] ", text)
+    assert before == "", "words before the first name"
+    return [
+        (who, words.strip()) for who, words in zip(parts[::2], parts[1::2], strict=True)
+    ]
 
 
 @pytest.fixture(scope="session")

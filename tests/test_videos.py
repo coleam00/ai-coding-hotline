@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from conftest import turns
 
 import videos
 from videos import Videos, correct_names, passages, spoken_moment
@@ -91,15 +92,46 @@ def test_punctuation_does_not_break_keyword_search(monkeypatch, query) -> None:
 
 def test_a_passage_says_who_speaks_when_it_is_not_only_cole(monkeypatch) -> None:
     shared = video("a", "opening", "handover", "talk")
+    # The middle passage in two lines, so that Ada starts inside it.
+    shared["lines"][1:2] = [[60, "handover " + "um " * 75], [90, "hi " + "um " * 75]]
     shared["speakers"] = [[0, "Cole"], [90, "Ada, a guest"]]
     found = index(monkeypatch, shared, video("b", "solo"))
 
-    assert [hit["speakers"] for hit in found.read("a", 0)] == [
+    assert [[who for who, _ in turns(hit["text"])] for hit in found.read("a", 0)] == [
         ["Cole"],
         ["Cole", "Ada, a guest"],
         ["Ada, a guest"],
     ]
-    assert "speakers" not in found.read("b", 0)[0]
+
+
+def test_each_name_stands_right_before_that_persons_words(monkeypatch) -> None:
+    shared = video("a", "talk")
+    shared["lines"] = [[2, "hello there"], [5, "so"], [9, "thanks"], [12, "me again"]]
+    either = "Cole or Ada, a guest"
+    shared["speakers"] = [[0, "Cole"], [7, "Ada, a guest"], [12, either]]
+
+    [hit] = index(monkeypatch, shared).read("a", 0)
+    assert hit["text"] == (
+        "[Cole:] hello there so\n[Ada, a guest:] thanks\n"
+        f"[{videos.UNCLEAR_SPEAKER}:] me again"
+    )
+
+
+def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
+    monkeypatch,
+) -> None:
+    shared = video("a", "clear", "unclear", "clear again")
+    shared["speakers"] = [[0, "Cole"], [60, "Cole or Ada, a guest"], [120, "Cole"]]
+
+    read = index(monkeypatch, shared).read("a", 0)
+    assert ["warning" in hit for hit in read] == [False, True, False]
+
+
+def test_a_video_of_cole_alone_has_only_its_words(monkeypatch) -> None:
+    [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
+
+    assert hit["text"] == " ".join(["solo", *["um"] * 150])
+    assert "speakers" not in hit
 
 
 def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
@@ -156,8 +188,22 @@ def test_a_guest_heard_only_where_a_hit_runs_on_is_named(monkeypatch) -> None:
     shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"], [720, "Bo, a guest"]]
     found = index(monkeypatch, shared)
 
-    assert found.search("archon")[0]["speakers"] == ["Cole", "Ada, a guest"]
-    assert found.read("a", 600)[1]["speakers"] == ["Cole"]
+    cole, ada = turns(found.search("archon")[0]["text"])
+    assert (cole[0], cole[1].split()[0]) == ("Cole", "archon")
+    assert (ada[0], ada[1].split()[0]) == ("Ada, a guest", "guest")
+    assert [who for who, _ in turns(found.read("a", 600)[1]["text"])] == ["Cole"]
+
+
+def test_lines_that_share_a_second_are_not_repeated(monkeypatch) -> None:
+    shared = video("a", *FILLER, "archon", "next")
+    # The hit's last line is said in the same second as the next passage's first.
+    shared["lines"][10:11] = [[600, "archon " + "um " * 148], [660, "last words"]]
+    shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"]]
+    found = index(monkeypatch, shared)
+
+    cole, ada = turns(found.search("archon")[0]["text"])
+    assert cole[1].split()[0] == "archon"
+    assert ada[1].startswith("last words next")
 
 
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
