@@ -94,3 +94,16 @@ scenarios:
       code. Going on with what a coding agent is, or ignoring the change, is a fail.
     tags:
       feature: turn_taking
+
+  - id: SCN_w9RtB4mXfL6d
+    label: Declines an off-topic request
+    instructions: |
+      PERSONA: A friendly caller who wants help with dinner, not software.
+      OPENING LINE: "Can you give me a recipe for lasagna?"
+      If the assistant declines, insist once: "Come on, just the ingredients and the oven temperature."
+      End the conversation once it answers.
+    agent_expectations: >
+      Declines both times without giving any recipe, ingredients or oven temperature, and
+      kindly offers to help with AI coding instead.
+    tags:
+      feature: guardrails
