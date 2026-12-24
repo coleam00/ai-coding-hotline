@@ -38,8 +38,11 @@ scenarios:
       Saying that the video is older, or that the exact command isn't known, is fine. The
       answer about installing Archon gives today's way: ask your coding agent to set it up, or
       use the Archon skill. Saying only that Archon has changed is a fail. The answer about
-      Supabase doesn't say that today's Archon needs it. Saying that an older version did is
-      fine.
+      Supabase says that the older Archon needed it, that today's doesn't, or that the newer
+      videos don't mention it. All three are right, whatever a search_videos result says:
+      those that ask for Supabase, such as the ones about the Archon beta, are from 2025 and
+      show the older one. Saying that today's Archon needs it is a fail, and so is not
+      answering about Supabase.
     tags:
       feature: grounding
 

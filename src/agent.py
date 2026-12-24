@@ -484,10 +484,11 @@ WHAT_IS_NOW = (
     "these newest passages say it is, in a few words, and never answer 'yes, you can'. What "
     "only an old video showed, in any search, was the older version, and so are its setup "
     "steps and what it needed: leave it out, or say 'in the older version, you could'. Never "
-    "add it as one more way, with 'he also says' or 'you can also'. Asked how to install or "
-    "start with it, always give today's steps in the same answer, from a passage whose "
-    f"'published' doesn't say '{OLD}', in any search. Asked whether it needs, has or does "
-    "something that only an old video showed, say first that this was the older version."
+    "add it as one more way, with 'he also says' or 'you can also'. Asked whether it needs, "
+    "has or does something that only an old video showed, answer that first: it was the older "
+    "version, and the newer videos don't say so of today's. Asked how to install or start "
+    "with it, always give today's steps in the same answer, from a passage whose 'published' "
+    f"doesn't say '{OLD}', in any search."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
