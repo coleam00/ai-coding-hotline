@@ -114,7 +114,8 @@ async def test_a_call_is_recorded_without_the_number(db, salt, audio_first) -> N
     rows = db.execute(
         "select channel, started_at, first_audio_ms, ended_at > started_at from calls"
     ).fetchall()
-    assert rows == [("phone", JOINED, 1250, True)]
+    # The disclosure's recording opens with 0.4 seconds of silence.
+    assert rows == [("phone", JOINED, 1650, True)]
     stored = db.execute(
         "select calls::text || callers::text from calls join callers "
         "on callers.id = caller_id"

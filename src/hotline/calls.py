@@ -22,6 +22,7 @@ from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
 from hotline.sources import used_in
+from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
 
@@ -34,13 +35,15 @@ VIDEO_TOOLS = ("search_videos", "read_transcript")
 
 
 class CallTime:
-    """How long this call may last. The only thing that says so while it runs."""
+    """How long this call may last, and whether it must end now. The only thing that says
+    so while it runs."""
 
     def __init__(self) -> None:
         # What the caller is granted when they join. Never known if nobody joins.
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
-        self.changed = asyncio.Event()  # Set whenever `grant` is.
+        self.over = False  # The call can't go on, whatever time is left.
+        self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
         self._checking = asyncio.Lock()
@@ -49,6 +52,10 @@ class CallTime:
         self.grant = grant
         if not self.first.done():
             self.first.set_result(grant)
+        self.changed.set()
+
+    def end_now(self) -> None:
+        self.over = True
         self.changed.set()
 
     async def redeem(self, code: str) -> Redemption:
@@ -88,8 +95,9 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
     can't delay the first words or break a call.
 
     The time to first audio runs from the caller joining the room to the first audio
-    leaving the agent. It includes starting the agent, and leaves out the ringing before
-    the room and the network on the way to the caller's ear.
+    leaving the agent, past the silence that opens the disclosure's recording. It includes
+    starting the agent, and leaves out the ringing before the room and the network on the
+    way to the caller's ear.
     """
     time = CallTime()
     try:
@@ -216,7 +224,7 @@ def _record_call(
     def on_agent_state(event: AgentStateChangedEvent) -> None:
         nonlocal first_audio_at
         if first_audio_at is None and event.new_state == "speaking":
-            first_audio_at = event.created_at
+            first_audio_at = event.created_at + LEAD_SECONDS
             save_first_audio()
 
     # These two log only the class name of an error. Its message could repeat what was said.
