@@ -8,7 +8,6 @@ that the index and the model are really there, and how fast search is:
 """
 
 import bisect
-import difflib
 import functools
 import json
 import re
@@ -96,19 +95,25 @@ def embed_query(query: str) -> np.ndarray:
     return next(iter(_model(threads=2).query_embed([QUERY_PREFIX + query])))
 
 
-def without_title(query: str, title: str) -> str:
-    """The query less any four or more words in a row that quote the title. Inside that
-    video they fit every passage, and hid the answer. Three can be a topic, such as
-    "AI coding hackathon"."""
-    words = query.split()
-    asked, named = (
-        [re.sub(r"\W", "", word).lower() for word in text]
-        for text in (words, title.split())
-    )
-    quote = difflib.SequenceMatcher(None, asked, named, False).find_longest_match()
-    if quote.size < 4:
-        return query
-    return " ".join(words[: quote.a] + words[quote.a + quote.size :]) or query
+# Where a question says to look, such as "in the Kiro hackathon".
+PLACE = re.compile(
+    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s[^?.!]*", re.IGNORECASE
+)
+
+
+def topic_words(query: str) -> list[str]:
+    """The words that keywords search for. A name with dots in it, such as agents.md, is
+    one word, said with "dot" or not."""
+    spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
+    words = re.findall(r"\w+(?:\.\w+)*", spoken)
+    return [word for word in words if word not in COMMON_WORDS]
+
+
+def without_place(query: str) -> str:
+    """The query less where it says to look. Inside one video every passage is from there,
+    so naming the event or the video only hid the answer."""
+    rest = PLACE.sub("", query)
+    return rest if topic_words(rest) else query
 
 
 def spoken_moment(seconds: float) -> str:
@@ -186,7 +191,7 @@ class Videos:
             video_id = self._newest
         if video_id:
             first, end = self._rows_of(video_id)
-            query = without_title(query, self._videos[video_id]["title"])
+            query = without_place(query)
             scores = self._meaning(query) + self._keyword(query)
             inside = self._best(scores, first, end)
             return self._hits(inside[: HITS + HITS_INSIDE])
@@ -231,13 +236,7 @@ class Videos:
     def _keyword(self, query: str) -> np.ndarray:
         """What the query's words add to each passage's score."""
         scores = np.zeros(len(self._passages), dtype=np.float32)
-        # A name with dots in it, such as agents.md, is one word, said with "dot" or not.
-        spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
-        words = [
-            word
-            for word in re.findall(r"\w+(?:\.\w+)*", spoken)
-            if word not in COMMON_WORDS
-        ]
+        words = topic_words(query)
         if not words:
             return scores
         with self._lock:

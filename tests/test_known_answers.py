@@ -274,14 +274,16 @@ def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
         "Who got first place in the hackathon?",
         "Who came first in the hackathon?",
         "Who took first place in the Kiro hackathon?",
-        # As Juno words it, quoting the title.
+        # As Juno words it.
+        "Who won first place in the Kiro AI coding hackathon?",
         "Who won first place in the AI Coding Hackathon Winners Revealed LIVE video?",
     ],
 )
 def test_searching_inside_the_right_video_names_the_winner(index, question) -> None:
     hits = index.search(question, video_id="-4U_SbjS41M")
 
-    assert any("Jamal" in hit["text"] for hit in hits)
+    # Where Cole announces him, not where he congratulates him later.
+    assert any("Jamal" in hit["text"] for hit in hits if hit["start_seconds"] < 3100)
 
 
 SUBAGENT_VIDEO = [("HJ9VvIG3Rps", 0), ("HJ9VvIG3Rps", 319), ("HJ9VvIG3Rps", 417)]
