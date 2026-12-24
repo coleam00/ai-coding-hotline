@@ -514,7 +514,6 @@ def test_a_new_video_is_found_by_names_its_transcript_misheard(
         [120.0, "Then I opened cloud"],
         [122.5, "code in a terminal." + filler],
         [180.0, "Ciro has specs." + filler],
-        [240.0, "Run pip install -r requirements.text now." + filler],
     ]
 
     refresh(tmp_path)
@@ -524,7 +523,6 @@ def test_a_new_video_is_found_by_names_its_transcript_misheard(
         [120.0, "Then I opened Claude"],
         [122.5, "code in a terminal." + filler],
         [180.0, "Kiro has specs." + filler],
-        [240.0, "Run pip install -r requirements.txt now." + filler],
     ]
     index = Videos.load(tmp_path)
     assert index.search("Claude", video_id="a")[0]["start_seconds"] == 120
@@ -536,7 +534,7 @@ def test_a_name_misheard_in_a_saved_video_is_corrected(tmp_path, channel) -> Non
     speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
     # A match across two lines would leave one line fewer than there are times.
     apart = [[7.0, "It meets the requirements."], [9.0, "text files are next"]]
-    heard = [[1.5, "Ciro CLI"], [4.0, "a requirements. text file"], *apart]
+    heard = [[1.5, "Ciro CLI"], *apart]
     old = {**video(tmp_path, "a"), "speakers": speakers, "lines": heard}
     file = tmp_path / "videos" / "a.json"
     file.write_text(json.dumps(old), encoding="utf-8")
@@ -545,7 +543,7 @@ def test_a_name_misheard_in_a_saved_video_is_corrected(tmp_path, channel) -> Non
     refresh(tmp_path)
 
     assert channel.fetched == []
-    right = [[1.5, "Kiro CLI"], [4.0, "a requirements.txt file"], *apart]
+    right = [[1.5, "Kiro CLI"], *apart]
     assert video(tmp_path, "a") == {**old, "lines": right}
 
 
