@@ -211,7 +211,7 @@ def videos_returning_hit() -> SimpleNamespace:
         published=lambda video_id: (
             f"2025-08, {OLD}" if video_id == "old" else "2026-05"
         ),
-        replaced=lambda name: "Archon" if "archon" in name else "",
+        replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
     )
 
 
@@ -436,12 +436,21 @@ class CheckStream(llm.LLMStream):
         self._event_ch.send_nowait(llm.ChatChunk(id=call.call_id, delta=delta))
 
 
-async def ask(monkeypatch, voice, videos, model, *questions: str) -> list[list[str]]:
-    """Ask Juno each question in one call. Returns what happened in each turn."""
+async def ask(
+    monkeypatch, voice, videos, model, *questions: str, spoken: list[str] | None = None
+) -> list[list[str]]:
+    """Ask Juno each question in one call. Returns what happened in each turn, and adds
+    what the voice is given to `spoken`."""
 
     class QuietJuno(SilentJuno):
         async def on_enter(self) -> None:
             pass
+
+        async def tts_node(self, text, model_settings):
+            words = "".join([chunk async for chunk in text])
+            if spoken is not None:
+                spoken.append(words)
+            yield rtc.AudioFrame.create(24000, 1, 240)
 
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
     turns = []
@@ -576,8 +585,124 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     assert "asked" in model.checked_from[-1]
     # Each question's own search, and after the follow-up's, the one inside that video.
     assert inside == [None, None, "asked"]
-    # A caller who asked for the older version hears that this is it.
-    assert agent.WHAT_WAS_THEN[:40] in model.answered_from[-1]
+
+
+IS_OLDER = agent.OLDER.format(tool="Archon")
+
+
+@pytest.mark.parametrize(
+    ("question", "title", "video_id", "query", "is_older"),
+    [
+        # Whether the model marks its answer is not up to the model.
+        ("Do agents run in Archon?", HIT["title"], "old", "how", True),
+        # A caller can describe the video without naming the tool.
+        ("Do agents test themselves?", "The Archon Agents", "old", "how", True),
+        ("Do agents test themselves?", HIT["title"], "old", "how", False),
+        ("Do agents run in Archon?", HIT["title"], "newer", "how", False),
+        (
+            "Do agents run in Archon?",
+            HIT["title"],
+            None,
+            f"{agent.NEW_VERSION} Archon",
+            False,
+        ),
+    ],
+)
+async def test_an_answer_from_an_old_video_of_a_replaced_tool_says_so(
+    monkeypatch, voice, question, title, video_id, query, is_older
+) -> None:
+    """In the reply itself, so that later turns read a marked answer. Unmarked, the model
+    gave its own older answer as today's."""
+    videos = videos_returning_hit()
+    about = "Archon" if "Archon" in question else "It"
+    hit = HIT | {"title": title, "text": f"{about} runs the tests."}
+    videos.search = lambda _query, _latest, inside: [
+        hit | {"video_id": inside or "old"}
+    ]
+    model = CheckingLLM(query, video_id=video_id)
+    spoken = []
+    await ask(monkeypatch, voice, videos, model, question, "And then?", spoken=spoken)
+
+    assert len(model.checked_from) == 2
+    opening = f"{IS_OLDER} " if is_older else ""
+    assert [text.strip() for text in spoken] == [f"{opening}{VOICED_REPLY}"] * 2
+    # A later turn's answer is written from the marked one.
+    assert model.seen[-1] == [f"{opening}{TAGGED_REPLY}"]
+    assert (agent.GO_ON[:40] in model.answered_from[-1]) == is_older
+
+
+def text_chunk(text: str) -> llm.ChatChunk:
+    return llm.ChatChunk(
+        id="reply", delta=llm.ChoiceDelta(role="assistant", content=text)
+    )
+
+
+async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
+    call = llm.FunctionToolCall(name="read_transcript", arguments="{}", call_id="read")
+    reading = llm.ChatChunk(
+        id="reply", delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
+    )
+
+    async def heard(*chunks: llm.ChatChunk | str) -> list[llm.ChatChunk | str]:
+        async def reply():
+            for chunk in chunks:
+                yield chunk
+
+        return [chunk async for chunk in agent.starting_with(IS_OLDER, reply())]
+
+    blank, first, second = text_chunk("\n"), text_chunk("Start"), text_chunk(" small.")
+    assert await heard(blank, reading) == [blank, reading]
+    assert await heard(agent.NO_ANSWER_MESSAGE) == [agent.NO_ANSWER_MESSAGE]
+    assert await heard(first, second) == [f"{IS_OLDER} ", first, second]
+
+
+@pytest.mark.parametrize("speaks_first", [False, True])
+async def test_an_answer_that_reads_on_first_says_once_that_it_is_older(
+    monkeypatch, voice, speaks_first
+) -> None:
+    class ReadingOnLLM(CheckingLLM):
+        """Reads on in the old video before it answers, perhaps with a few words first."""
+
+        def chat(self, *, tool_choice=None, **kwargs):
+            stream = super().chat(tool_choice=tool_choice, **kwargs)
+            # The first answer is dropped for the check, and the second reads on.
+            if isinstance(tool_choice, dict) or len(self.answered_from) != 2:
+                return stream
+            read = {"video_id": "old", "start_seconds": 725}
+            call = llm.FunctionToolCall(
+                name="read_transcript", arguments=json.dumps(read), call_id="read"
+            )
+            return ReadOnStream(
+                self,
+                call,
+                chat_ctx=kwargs["chat_ctx"],
+                tools=kwargs["tools"],
+                conn_options=DEFAULT_API_CONNECT_OPTIONS,
+            )
+
+    class ReadOnStream(llm.LLMStream):
+        def __init__(self, model, call, **kwargs) -> None:
+            self.call = call
+            super().__init__(model, **kwargs)
+
+        async def _run(self) -> None:
+            if speaks_first:
+                self._event_ch.send_nowait(text_chunk("Let me look."))
+            delta = llm.ChoiceDelta(role="assistant", tool_calls=[self.call])
+            self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
+
+    videos = videos_returning_hit()
+    model = ReadingOnLLM("how", video_id="old")
+    spoken = []
+    question = "Do agents run in Archon?"
+    videos.search = lambda *_: [HIT | {"video_id": "old", "text": "Archon runs them."}]
+    turns = await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+
+    assert turns[0].count("function_call") == 3
+    before = ["Let me look."] if speaks_first else []
+    said = [*before, VOICED_REPLY]
+    said[0] = f"{IS_OLDER} {said[0]}"
+    assert [text.strip() for text in spoken if text.strip()] == said
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(

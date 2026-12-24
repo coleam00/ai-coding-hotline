@@ -77,7 +77,7 @@ def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
     tools = ["Claude Code", "Codex", "Cursor", "n8n", "MCP server", "Open WebUI"]
 
     assert [tool for tool in tools if index.replaced(tool)] == []
-    assert index.replaced("Archon MCP server") == "Archon"
+    assert index.replaced("Archon MCP server") == ["Archon"]
 
 
 def test_an_old_video_is_found_by_what_it_was_about(index) -> None:

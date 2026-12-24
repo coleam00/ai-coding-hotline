@@ -30,6 +30,8 @@ TITLE_WEIGHT = 0.15
 # with the newest video, not with today, so that answers depend on the index only.
 OLD_DAYS = 365
 OLD = "an old video"
+# How a video names a tool that was replaced: the words after it that have a capital.
+OLD_TOOL = re.compile(r"\b(?i:the old|old version of)\s+([A-Z]\w*(?:\s+[A-Z]\w*)*)")
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -192,6 +194,7 @@ class Videos:
                 (video, lines[first][0], first, end) for first, end in found
             ]
             self._rows[video["id"]] = (start, len(self._passages))
+        self._replaced = self._find_replaced()
         self._vectors = np.concatenate(vectors).astype(np.float32)
 
         searched = (
@@ -239,24 +242,31 @@ class Videos:
         month = video["published"][:7]
         return f"{month}, {OLD}" if age.days > OLD_DAYS else month
 
-    def replaced(self, name: str) -> str:
-        """The tool that `name` starts with, when what old videos show of it is gone, or "".
+    def replaced(self, text: str) -> list[str]:
+        """The tools that `text` names, by name or by a part such as "Archon MCP server",
+        when what old videos show of them is gone."""
+        text = correct_names(text)
+        return [
+            tool
+            for tool in self._replaced
+            if re.search(rf"\b{tool}\b", text, re.IGNORECASE)
+        ]
 
-        `name` can go on with a part of the tool, as in "Archon MCP server". A tool was
-        replaced when videos that aren't old call it "the old" one or speak of its "old
-        version". One such video can mean something else, so it takes two."""
-        words = re.findall(r"\w+", correct_names(name))
-        for end in range(1, len(words) + 1):
-            tool = " ".join(words[:end])
-            with self._lock:
-                rows = self._db.execute(
-                    "select rowid from passages where passages match ?",
-                    (f'text : ("the old {tool}" OR "old version of {tool}")',),
-                ).fetchall()
-            videos = {self._passages[row][0]["id"] for (row,) in rows}
-            if sum(OLD not in self.published(id_) for id_ in videos) > 1:
-                return tool
-        return ""
+    def _find_replaced(self) -> list[str]:
+        """The tools that videos which aren't old call "the old" one, or speak of the "old
+        version" of. One such video can mean something else, so it takes two. Only names
+        with a capital count, or "the old way" would make "way" a tool."""
+        videos = {}
+        for video_id, video in self._videos.items():
+            if OLD in self.published(video_id):
+                continue
+            words = " ".join(text for _, text in video["lines"])
+            for name in OLD_TOOL.findall(words):
+                parts = name.split()
+                # "The old Archon MCP server" is also about Archon.
+                for end in range(1, len(parts) + 1):
+                    videos.setdefault(" ".join(parts[:end]), set()).add(video_id)
+        return [tool for tool, found_in in videos.items() if len(found_in) > 1]
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None

@@ -13,9 +13,10 @@ The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/
 
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
 covers it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old
-Archon", or about a part of one, Juno goes by the newer ones. Asked for the older version, Juno answers from an
-older video, but doesn't always say that this is the older version. Asked about a particular video, old or new,
-Juno answers from that one. When the videos don't cover a question, Juno says so and doesn't guess. Juno
+Archon", or about a part of one, Juno goes by the newer ones. Asked for the older version, or about a particular
+video, Juno searches again inside that video. When the video is old and shows a tool that was replaced, code starts
+the answer with "This is about the older version of Archon." An answer that needed no such second search doesn't get
+that sentence. When the videos don't cover a question, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
 [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
