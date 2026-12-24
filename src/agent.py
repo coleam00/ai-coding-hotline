@@ -512,9 +512,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # old one, Juno._check asks the model whether to search once more first: inside the video
 # the caller asked about or an old one when they want the older version, or for the new
 # version of a tool that was replaced. After the last one, and for that one turn,
-# Juno.llm_node leaves out what old videos say of the tool, also in the results
-# of earlier searches. Only told not to trust it, the model gave some of it as today's.
-# LEFT_OUT stands in its place, or the model said that no video covers it.
+# Juno.llm_node leaves out what old videos say of the tool, also in the results of earlier
+# searches. Only told not to trust it, the model gave some of it as today's. LEFT_OUT
+# stands in its place, or the model said that no video covers it.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
 # each passage, made answers worse that have nothing to do with old videos.
