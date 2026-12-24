@@ -143,13 +143,11 @@ def embed_query(query: str) -> np.ndarray:
     return next(iter(_model(threads=2).query_embed([QUERY_PREFIX + query])))
 
 
-# Where a question says to look, such as "in the Kiro hackathon".
+# Where a question says to look: "in the Kiro hackathon", or the name in "winners of the
+# Kiro AI coding hackathon" up to its last word. Without that word, "winners" found others.
 PLACE = re.compile(
-    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s[^?.!]*", re.IGNORECASE
-)
-# The name in "winners of the Kiro AI coding hackathon", without its last word.
-NAME = re.compile(
-    r"(\sof\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
+    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s[^?.!]*"
+    r"|(?P<of>\s+of\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
     re.IGNORECASE,
 )
 
@@ -162,11 +160,15 @@ def topic_words(query: str) -> list[str]:
     return [word for word in words if word not in COMMON_WORDS]
 
 
-def without_place(query: str) -> str:
-    """The query less where it says to look. Inside one video every passage is from there,
-    so naming the event or the video only hid the answer. "Winners of the hackathon" stays:
-    "winners" alone found other prizes."""
-    rest = NAME.sub(r"\1", PLACE.sub("", query))
+def without_place(query: str, title: str) -> str:
+    """The query less where it says to look, if that shares a word with the title of the
+    video searched. Every passage is from there, so naming it only hid the answer."""
+    named = set(topic_words(title))
+
+    def cut(place: re.Match) -> str:
+        return place["of"] or "" if named & set(topic_words(place[0])) else place[0]
+
+    rest = PLACE.sub(cut, query)
     return rest if topic_words(rest) else query
 
 
@@ -253,7 +255,7 @@ class Videos:
             video_id = self._newest
         if video_id:
             first, end = self._rows_of(video_id)
-            query = without_place(query)
+            query = without_place(query, self._videos[video_id]["title"])
             scores = self._meaning(query) + self._keyword(query)
             inside = self._best(scores, first, end)
             return self._hits(inside[: HITS + HITS_INSIDE])

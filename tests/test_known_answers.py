@@ -326,6 +326,15 @@ def test_searching_inside_the_right_video_names_the_winner(index, question) -> N
     assert any("Jamal" in hit["text"] for hit in hits if hit["start_seconds"] < 3100)
 
 
+def test_searching_inside_a_video_keeps_the_topic(index) -> None:
+    # "In the ..." can be what the question is about, and not where to look.
+    hits = index.search(
+        "What happened in the logistics company story?", video_id="OcTMwjqje5Q"
+    )
+
+    assert 2165 in [hit["start_seconds"] for hit in hits]
+
+
 SUBAGENT_VIDEO = [("HJ9VvIG3Rps", 0), ("HJ9VvIG3Rps", 319), ("HJ9VvIG3Rps", 417)]
 
 
