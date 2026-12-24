@@ -81,8 +81,12 @@ uv run src/videos.py           # check the index and model, and time the search
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
-  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole. A refresh
-  keeps it.
+  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole, except the
+  chat messages below. A refresh keeps it.
+- In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
+  every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
+  `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. The note doesn't cover a
+  video once it has `speakers`, so mark every message in it that gives a view.
 - Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
   `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is Claude Code's `.claude` folder,
   often heard as `.cloud`. After you add to the list, the next refresh corrects the videos already saved. List only

@@ -291,6 +291,13 @@ def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
     assert names(passage_at(index, "5gUR55_gbzc", 972)) == [COLE]
 
 
+def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
+    kiro = passage_at(index, "mBWjyPsVk-4", 7389)
+    assert who_says("it skips things a lot", kiro) == ["a viewer in the chat"]
+    assert who_says("Claude is definitely more aware", kiro) == [COLE]
+    assert who_says("a little bit of coaxing", kiro) == [COLE]
+
+
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
