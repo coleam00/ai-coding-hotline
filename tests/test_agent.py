@@ -194,50 +194,8 @@ async def test_tools_return_the_video_and_the_moment() -> None:
 
     for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
-
-
-@pytest.mark.parametrize("old", [None, 0, 2])
-async def test_an_old_passage_makes_juno_search_again_before_answering(
-    monkeypatch, voice, old
-) -> None:
-    """Left to decide, the model told callers that last year's features still work,
-    mostly in answers after the first. An old passage counts wherever it is."""
-    passages = [HIT | {"video_id": str(i)} for i in range(3)]
-    if old is not None:
-        passages[old]["published"] = f"2025-08, {OLD}"
-    videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: passages
-    choices = []
-
-    class Model(TaggedLLM):
-        def chat(self, *, tool_choice=None, **kwargs):
-            choices.append(tool_choice)
-            return super().chat(**kwargs)
-
-    class QuietJuno(SilentJuno):
-        async def on_enter(self) -> None:
-            pass
-
-    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: Model())
-    async with AgentSession(**voice) as session:
-        session.output.audio = InstantSpeaker()
-        await session.start(QuietJuno(videos))
-        for words in ("What is Archon?", "Can it manage my tasks too?"):
-            await asyncio.wait_for(session.run(user_input=words), timeout=10)
-
-    must_search = {"type": "function", "function": {"name": "search_videos"}}
-    assert [choice == must_search for choice in choices] == [old is not None] * 2
-
-
-async def test_the_search_for_the_new_version_does_not_ask_for_another() -> None:
-    videos = videos_returning_hit()
-    videos.search = lambda *_: [HIT | {"published": f"2025-08, {OLD}"}]
-    juno = agent.Juno(videos)
-
-    assert agent.SEARCH_AGAIN in await juno.search_videos("Can it manage my tasks?")
-    for query, video_id in ((f"{agent.NEW_VERSION} Archon", None), ("tasks", "abc")):
-        found = await juno.search_videos(query, video_id=video_id)
-        assert agent.SEARCH_AGAIN not in found
+    # The call record reads this result like any other.
+    assert json.loads(await juno.search_videos(""))["passages"] == []
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
@@ -401,6 +359,68 @@ class SilentJuno(agent.Juno):
         async for _ in text:
             pass
         yield rtc.AudioFrame.create(24000, 1, 240)
+
+
+class ObedientLLM(TaggedLLM):
+    """Calls the tool it has to call with `query`, and answers when it is free to."""
+
+    def __init__(self, query: str) -> None:
+        super().__init__()
+        self.query = query
+        self.had_to: list[bool] = []
+
+    def chat(self, *, chat_ctx, tools=None, tool_choice=None, conn_options=None, **_):
+        self.had_to.append(isinstance(tool_choice, dict))
+        if not self.had_to[-1]:
+            return super().chat(
+                chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
+            )
+        # What the passages say isn't needed to choose a search, and is slow to read.
+        assert HIT["text"] not in str(chat_ctx.to_dict())
+        return ToolCallStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+
+
+class ToolCallStream(llm.LLMStream):
+    async def _run(self) -> None:
+        call = llm.FunctionToolCall(
+            name="search_videos",
+            arguments=json.dumps({"query": self._llm.query}),
+            call_id=f"again_{len(self._llm.had_to)}",
+        )
+        # The real one can say a few words first, which puts a message before the call.
+        delta = llm.ChoiceDelta(role="assistant", content="Hmm. ", tool_calls=[call])
+        self._event_ch.send_nowait(llm.ChatChunk(id=call.call_id, delta=delta))
+
+
+@pytest.mark.parametrize("query", [f"{agent.NEW_VERSION} Archon", "manage tasks", ""])
+@pytest.mark.parametrize("old", [None, 0, 2])
+async def test_an_old_passage_makes_juno_search_once_more_before_answering(
+    monkeypatch, voice, old, query
+) -> None:
+    """Left to decide, the model told callers that last year's features still work, mostly
+    in answers after the first. An old passage counts wherever it is, and only the first
+    search asks for another, or a call would go on searching."""
+    passages = [HIT | {"video_id": str(i)} for i in range(3)]
+    if old is not None:
+        passages[old]["published"] = f"2025-08, {OLD}"
+    videos = videos_returning_hit()
+    videos.search = lambda query, latest, video_id: passages
+    model = ObedientLLM(query)
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        await session.start(QuietJuno(videos))
+        for words in ("What is Archon?", "Can it manage my tasks too?"):
+            await asyncio.wait_for(session.run(user_input=words), timeout=10)
+
+    assert model.had_to == ([False] if old is None else [True, False]) * 2
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(

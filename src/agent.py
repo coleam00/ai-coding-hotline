@@ -352,10 +352,10 @@ SEARCH_IS_DOWN = (
 )
 
 
-# What the model is told beside the passages it gets. A video can show a tool as it was a
-# year ago and nothing in it says so, so when a search finds an old one, the model has to
-# look for the tool's new version before it answers. Asked to, it did so for the first
-# question of a call and seldom later, so Juno.llm_node leaves it no choice.
+# What the model is told about old and new videos. A video can show a tool as it was a year
+# ago and nothing in it says so. So when the first search of a turn finds an old one,
+# Juno.llm_node adds SEARCH_AGAIN and makes the model search once more before it answers.
+# Only asked to, it did so for the first question of a call and seldom later.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features asked about first, after another question
@@ -373,7 +373,9 @@ SEARCH_AGAIN = (
     "answer, call search_videos once more. Did the caller ask what is in a video, with "
     "words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
     "that video, with its video_id. Did they ask about a tool, by name or as 'it'? Then "
-    f"the query is '{NEW_VERSION}' and the tool's name, nothing else, and no video_id."
+    f"the query is '{NEW_VERSION}' and the tool's name, nothing else, and no video_id. "
+    "Anything else, such as thanks, an access code, a git or Python command, or how to get "
+    "started? Then leave the query empty."
 )
 WHAT_IS_NOW = (
     "If the caller asked what is in a video, with words like 'his video about', 'the video "
@@ -383,6 +385,31 @@ WHAT_IS_NOW = (
     "video showed, in either search, was the older version: 'in the older version, you "
     "could'."
 )
+NOTHING_TO_CHECK = (
+    "Nothing to check. If you give a command, write what really works, even where the "
+    "captions garble it, and say what the caller could lose by it."
+)
+
+
+def found_old_video(result: llm.FunctionCallOutput) -> bool:
+    if result.is_error or result.name != "search_videos":
+        return False
+    passages = json.loads(result.output)["passages"]
+    return any(OLD in passage["published"] for passage in passages)
+
+
+def what_to_check(said: list, reminder: llm.ChatMessage) -> llm.ChatContext:
+    """The last few things said and which videos were found, without what they say. All that
+    choosing the next search takes, and the caller is waiting: a whole call is much slower."""
+    call, result = said[-2:]
+    passages = json.loads(result.output)["passages"]
+    videos = {
+        passage["video_id"]: {k: passage[k] for k in ("video_id", "title", "published")}
+        for passage in passages
+    }
+    found = result.model_copy(update={"output": json.dumps([*videos.values()])})
+    messages = [item for item in said if item.type == "message"]
+    return llm.ChatContext([*messages[-5:], call, found, reminder])
 
 
 class Juno(Agent):
@@ -460,6 +487,8 @@ class Juno(Agent):
             video_id: The video_id of an earlier result, to look only inside that video.
                 Use it to find a point in a video the caller named.
         """
+        if not query.strip():  # What SEARCH_AGAIN asks for when nothing needs checking.
+            return json.dumps({"passages": [], "note": NOTHING_TO_CHECK})
         return await self._look_up("search", query, latest, video_id)
 
     @function_tool
@@ -476,9 +505,8 @@ class Juno(Agent):
 
     async def _look_up(self, how: str, *args) -> str:
         """Runs one of the `Videos` methods and gives the LLM its passages."""
-        everywhere = how == "search" and not any(args[1:])  # Not inside one video.
-        newer = everywhere and NEW_VERSION in args[0].lower()
         started = time.perf_counter()
+        newer = how == "search" and NEW_VERSION in args[0].lower()
         try:
             passages = await asyncio.to_thread(getattr(self._videos, how), *args)
         except ValueError as error:
@@ -504,9 +532,6 @@ class Juno(Agent):
             "'about 12 minutes in'. If your answer has a command that can delete work, "
             "also say what the caller loses, even if they seem to know."
         )
-        old = any(OLD in passage["published"] for passage in passages)
-        if old and everywhere and not newer:
-            note += f" {SEARCH_AGAIN}"
         return json.dumps({"passages": passages, "note": note}, ensure_ascii=False)
 
     def clean_history(self, ev: ConversationItemAddedEvent) -> None:
@@ -546,20 +571,28 @@ class Juno(Agent):
         ):
             return self._search_first(last.text_content)
 
-        # `said` ends with the caller's words, the first search and its result.
-        if (
-            len(said) > 2
-            and said[-3].type == "message"
-            and last.type == "function_call_output"
-            and SEARCH_AGAIN in last.output
-        ):
-            model_settings = replace(
-                model_settings,
-                tool_choice={"type": "function", "function": {"name": "search_videos"}},
-            )
-
         chat_ctx = chat_ctx.copy()
         chat_ctx.items = [self._tagged.get(item.id, item) for item in chat_ctx.items]
+        # What followed the caller's words: first the search that _search_first made, and its
+        # result. The model can speak before a tool call, so other messages don't count.
+        turn = []
+        for item in said:
+            spoke = item.type == "message" and item.role == "user"
+            turn = [] if spoke else [*turn, item]
+        first = turn[1] if len(turn) > 1 else None
+        if first and first.type == "function_call_output" and found_old_video(first):
+            # Stays until the answer. Without it there, more old features were confirmed.
+            reminder = llm.ChatMessage(role="system", content=[SEARCH_AGAIN])
+            chat_ctx.items.insert(chat_ctx.index_by_id(first.id) + 1, reminder)
+            if first is last:
+                chat_ctx = what_to_check(said, reminder)
+                model_settings = replace(
+                    model_settings,
+                    tool_choice={
+                        "type": "function",
+                        "function": {"name": "search_videos"},
+                    },
+                )
         return Agent.default.llm_node(self, chat_ctx, tools, model_settings)
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:

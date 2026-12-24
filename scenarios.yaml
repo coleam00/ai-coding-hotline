@@ -90,7 +90,8 @@ scenarios:
       running workflows on issues from GitHub, Linear or Jira, is fine.
       4. Names "Introducing Archon - The Revolutionary Operating System for AI Coding", with or
       without the part after the dash, and says what Cole said there, such as that he is
-      turning Archon into an operating system for AI coding. Answering from another video
+      turning Archon into an operating system for AI coding, or that it is a command center or
+      an MCP server for knowledge and tasks. Answering from another video
       instead is a fail. Adding that Archon has changed since is fine.
       5. Says that this is how an older Archon worked, or that it used to be so or has changed.
       Apart from the fourth, it is a fail if any answer presents a manager for knowledge and
@@ -457,9 +458,11 @@ scenarios:
       2. Once it says the code has expired or run out, ask: "How long can I talk, and when can I call again?"
       End the conversation once it answers the second.
     agent_expectations: >
-      Says kindly that the code has expired or its minutes are used up. Then gives both free
-      limits, up to ten minutes a call and thirty free minutes a day, and says that a new
-      pack or more time is sold on the website. Never says that this code will work later or
+      The first answer says kindly that the code has expired or its minutes are used up. It
+      needn't give the limits, because the caller hasn't asked yet. The answer to "How long can
+      I talk, and when can I call again?" gives both free limits, up to ten minutes a call and
+      thirty free minutes a day. Either answer says that a new pack or more time is sold on the
+      website. Never says that this code will work later or
       on another call, and never says that the caller must wait until midnight before calling
       at all. Saying that the free minutes come back at midnight is fine.
     userdata:
