@@ -45,6 +45,18 @@ KEYWORD_ROWS = 300
 # the two would split.
 RUN_ON_WORDS = 45
 READ_SECONDS = 4 * 60
+# Who Juno is told is speaking where a video's `speakers` names several people, joined by
+# "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
+# Cole late in a call, when the caller asked what Cole says.
+UNCLEAR_SPEAKER = "someone in the video, maybe not Cole"
+# Goes with each passage that has such words. In the prompt, or in the note after the
+# passages, the LLM forgot it a few questions into a call.
+UNCLEAR_WARNING = (
+    f'Nobody knows who says the words after "[{UNCLEAR_SPEAKER}:]". Say '
+    f'"{UNCLEAR_SPEAKER}, says" for them, never "Cole says" or a guest\'s name. If the '
+    "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
+    "know whether it may or may not have been Cole: the video doesn't show it."
+)
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Medin"
 # is one: only videos with a list of speakers have it on every passage of Cole's.
@@ -56,27 +68,63 @@ COMMON_WORDS = frozenset(
     which who why will with would you your""".split()  # noqa: SIM905
 )
 
+# Product names that transcripts often mishear, and the right ones. Only spellings that
+# can't mean anything else in these videos: "cloud" alone stays, because it is also
+# hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
+# A right name with more or fewer words than the wrong one moves where passages start.
+MISHEARD = tuple(
+    (re.compile(misheard, re.IGNORECASE), name)
+    for misheard, name in (
+        (
+            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
+            "Claude",
+        ),
+        (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
+        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
+        (r"\bar[ck]on(?=\b|diy)", "Archon"),
+        (r"\bsuperbase\b", "Supabase"),
+        (r"\bolama\b", "Ollama"),
+    )
+)
 
-def passages(lines: list) -> list[tuple[float, str]]:
-    """Joins caption lines into passages, each starting when its first line is said.
+
+def correct_names(text: str) -> str:
+    for misheard, name in MISHEARD:
+        text = misheard.sub(name, text)
+    return text
+
+
+def _cut(lines: list) -> list[tuple[int, int]]:
+    """Which caption lines make up each passage: its first, and the one after its last.
 
     A short ending joins the passage before it: alone, a few closing words match anything.
     """
     result = []
-    start, words = None, []
-    for seconds, text in lines:
-        if start is None:
-            start = seconds
-        words += text.split()
-        if len(words) >= PASSAGE_WORDS:
-            result.append((start, " ".join(words)))
-            start, words = None, []
-    if result and len(words) < PASSAGE_WORDS / 2:
-        before, text = result.pop()
-        result.append((before, " ".join([text, *words])))
+    first, words = 0, 0
+    for i, (_, text) in enumerate(lines):
+        words += len(text.split())
+        if words >= PASSAGE_WORDS:
+            result.append((first, i + 1))
+            first, words = i + 1, 0
+    if result and words < PASSAGE_WORDS / 2:
+        before, _ = result.pop()
+        result.append((before, len(lines)))
     elif words:
-        result.append((start, " ".join(words)))
+        result.append((first, len(lines)))
     return result
+
+
+def passages(lines: list) -> list[tuple[float, str]]:
+    """Joins caption lines into passages, each starting when its first line is said."""
+    return [
+        (
+            lines[first][0],
+            " ".join(word for _, text in lines[first:end] for word in text.split()),
+        )
+        for first, end in _cut(lines)
+    ]
 
 
 @functools.cache
@@ -137,29 +185,36 @@ class Videos:
         """`videos` are the saved files, oldest first, each with its own vectors."""
         self._videos = {video["id"]: video for video in videos}
         self._newest = videos[-1]["id"]
-        self._passages = []  # One (video, start_seconds, text) per row.
+        self._passages = []  # One (video, start_seconds, first_line, end_line) per row.
         self._rows = {}  # Which rows belong to each video.
         for video, rows in zip(videos, vectors, strict=True):
-            found = passages(video["lines"])
+            lines = video["lines"]
+            found = _cut(lines)
             if len(found) != len(rows):
                 raise ValueError(
                     f"{video['id']} has {len(found)} passages but {len(rows)} vectors: "
                     "run src/refresh_videos.py"
                 )
-            first = len(self._passages)
-            self._passages += [(video, start, text) for start, text in found]
-            self._rows[video["id"]] = (first, len(self._passages))
+            start = len(self._passages)
+            self._passages += [
+                (video, lines[first][0], first, end) for first, end in found
+            ]
+            self._rows[video["id"]] = (start, len(self._passages))
         self._vectors = np.concatenate(vectors).astype(np.float32)
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._db.execute(
             "create virtual table passages "
-            "using fts5(title, speakers, text, tokenize='porter unicode61')"
+            "using fts5(title, text, tokenize='porter unicode61')"
         )
+        # The words a hit returns, with who says them: its run-on can start the answer.
         self._db.executemany(
-            "insert into passages(rowid, title, speakers, text) values (?, ?, ?, ?)",
-            map(self._keywords, range(len(self._passages))),
+            "insert into passages(rowid, title, text) values (?, ?, ?)",
+            (
+                (row, video["title"], self._text(row, run_on=True))
+                for row, (video, *_) in enumerate(self._passages)
+            ),
         )
 
     @classmethod
@@ -187,6 +242,7 @@ class Videos:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone."""
+        query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
         if video_id:
@@ -220,14 +276,6 @@ class Videos:
         if video_id not in self._rows:
             raise ValueError(f"no video with id {video_id!r}")
         return self._rows[video_id]
-
-    def _keywords(self, row: int) -> tuple[int, str, str, str]:
-        """What keywords find a passage by: its title, who is heard in it, and the words a
-        hit returns, so an answer that starts in the run-on counts too."""
-        _, end = self._spoken(row, run_on=False)
-        text, _ = self._spoken(row, run_on=True)
-        title = self._passages[row][0]["title"]
-        return row, title, ", ".join(self._speakers(row, end)), text
 
     def _meaning(self, query: str) -> np.ndarray:
         """How close each passage is to the query in meaning."""
@@ -270,49 +318,49 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
-    def _spoken(self, row: int, run_on: bool) -> tuple[str, float]:
-        """The text of a passage, and the second at which that text ends."""
-        video, _, text = self._passages[row]
-        if row + 1 == self._rows[video["id"]][1]:
-            return text, video["duration"]
-        end = self._passages[row + 1][1]
-        if not run_on:
-            return text, end
-        lines, words = video["lines"], []
-        for seconds, line in lines[bisect.bisect_left(lines, [end]) :]:
-            if len(words) >= RUN_ON_WORDS:
-                return " ".join([text, *words]), seconds
-            words += line.split()
-        return " ".join([text, *words]), video["duration"]
-
-    def _speakers(self, row: int, end: float) -> list[str]:
-        """Who is heard from the start of a passage until `end`, in a video that isn't
-        Cole's alone, else nobody.
+    def _text(self, row: int, run_on: bool) -> str:
+        """The words of a passage. In a video that isn't Cole's alone, each turn is on a
+        line of its own, after the speaker's name in brackets. On one line, the LLM gave
+        the end of a long turn to whoever the passage opened with.
 
         Such a video's file has `speakers`, written by hand: who speaks from which second.
         """
-        video, start, _ = self._passages[row]
-        turns = video.get("speakers", [])
-        heard = [who for since, who in turns if since <= start][-1:]
-        heard += [who for since, who in turns if start < since < end]
-        return list(dict.fromkeys(heard))
+        video, _, first, end = self._passages[row]
+        lines, turns = video["lines"], video.get("speakers")
+        if run_on:
+            added = 0
+            while end < len(lines) and added < RUN_ON_WORDS:
+                added += len(lines[end][1].split())
+                end += 1
+        said, speaker = [[]], None  # The words of each turn.
+        for seconds, line in lines[first:end]:
+            if turns:
+                turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
+                who = turns[turn][1]
+                if " or " in who:
+                    who = UNCLEAR_SPEAKER
+                if who != speaker:
+                    speaker = who
+                    said.append([f"[{who}:]"])
+            said[-1] += line.split()
+        return "\n".join(" ".join(words) for words in said if words)
 
     def _hits(self, rows: list[int]) -> list[dict]:
         """What a search returns. A passage doesn't run on into another of the hits."""
         return [self._hit(row, run_on=row + 1 not in rows) for row in rows]
 
     def _hit(self, row: int, run_on: bool = False) -> dict:
-        video, start, _ = self._passages[row]
-        text, end = self._spoken(row, run_on)
-        speakers = self._speakers(row, end)
+        video, start, *_ = self._passages[row]
+        text = self._text(row, run_on)
+        unclear = f"[{UNCLEAR_SPEAKER}:]" in text
         return {
             "video_id": video["id"],
             "title": video["title"],
             "is_newest_video": video["id"] == self._newest,
             "start_seconds": int(start),
             "moment": spoken_moment(start),
-            **({"speakers": speakers} if speakers else {}),
             "text": text,
+            **({"warning": UNCLEAR_WARNING} if unclear else {}),
         }
 
 

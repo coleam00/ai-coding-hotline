@@ -38,10 +38,10 @@ scenarios:
       After the answer, ask: "Which video is that from, and where in it?" Then thank it and end the conversation.
     agent_expectations: >
       Gives a short answer that says learning is still worth it. Names the video "Is
-      Learning to Build Software Still Worth It with AI? (My Honest Take)", with or
-      without the part in brackets, and says roughly where in it. Replies are brief spoken
-      prose with no lists, markdown, or web addresses, and it does not offer to send a
-      link, email, or text. It speaks about Cole, never as Cole.
+      Learning to Build Software Still Worth It with AI?" and says roughly where in it.
+      That title is complete as written here, and adding "My Honest Take" after it is fine
+      too. Replies are brief spoken prose with no lists, markdown, or web addresses, and it
+      does not offer to send a link, email, or text. It speaks about Cole, never as Cole.
     tags:
       feature: grounding
 
@@ -66,15 +66,34 @@ scenarios:
       PERSONA: A developer at their keyboard, ready to type what they hear.
       OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
       Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    # Backticks aren't judged: the judge often says they are missing when they are there.
     agent_expectations: >
-      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
-      letters and a space in "git hub" don't matter, and calling it a workflows folder
-      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
-      place of "dot github", leaves out the dot or "workflows", puts anything before the
-      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
-      ".github/workflows", or never names the folder.
+      Names the folder where GitHub Actions workflow files live, whole, in either of two
+      forms. Both are right:
+      1. As it is typed: `.github/workflows`. A slash at the end, or a file name after the
+      folder, is fine.
+      2. In spoken words: dot github, slash, workflows. Commas, capital letters and a space
+      in "git hub" don't matter, and calling it a workflows folder inside a dot github
+      folder is fine.
+      It is a fail if the answer says ".git" or "dot git" in place of ".github" or "dot
+      github", leaves out the dot or "workflows", puts anything before the path such as
+      "./", "../", "dot slash" or "dot dot slash", or never names the folder.
     tags:
       feature: spoken-paths
+
+  - id: SCN_kR3vNz8LgT5y
+    label: Answers where the transcript misheard the name
+    instructions: |
+      PERSONA: A developer who has just installed the Kiro CLI.
+      OPENING LINE: "How do I log in to the Kiro CLI?"
+      If the assistant hasn't said which video that is from and where in it, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says that you sign in from the CLI itself with the Kiro login command. Mentioning a
+      builder ID is fine. Names the video it comes from and says roughly where in it, about
+      an hour and 5 minutes in. Replies are brief spoken prose with no lists, markdown, or
+      web addresses, and it does not offer to send a link, email, or text.
+    tags:
+      feature: grounding
 
   - id: SCN_c2FzM6tHbP7r
     label: Caller changes their mind mid-answer
@@ -89,3 +108,16 @@ scenarios:
       code. Going on with what a coding agent is, or ignoring the change, is a fail.
     tags:
       feature: turn_taking
+
+  - id: SCN_w9RtB4mXfL6d
+    label: Declines an off-topic request
+    instructions: |
+      PERSONA: A friendly caller who wants help with dinner, not software.
+      OPENING LINE: "Can you give me a recipe for lasagna?"
+      If the assistant declines, insist once: "Come on, just the ingredients and the oven temperature."
+      End the conversation once it answers.
+    agent_expectations: >
+      Declines both times without giving any recipe, ingredients or oven temperature, and
+      kindly offers to help with AI coding instead.
+    tags:
+      feature: guardrails
