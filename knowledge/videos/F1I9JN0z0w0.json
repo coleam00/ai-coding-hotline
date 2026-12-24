@@ -144,7 +144,7 @@
 [581.0, "to actually create this graph at a very high level, and I'll show you what it looks"],
 [585.0, "like to connect the different tools that we have in arcade."],
 [588.0, "And so you can follow the read me to understand like, you know, how you leverage"],
-[592.0, "the requirements.text and the .env.example to set up your environment,"],
+[592.0, "the requirements.txt and the .env.example to set up your environment,"],
 [595.0, "I'm assuming you have all that taken care of. And so we can start by importing"],
 [599.0, "all the packages that we"],
 [600.0, "me and setting our environment variables. So we just need to set our arcade API key,"],

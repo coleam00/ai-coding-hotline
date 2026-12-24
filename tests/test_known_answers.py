@@ -8,6 +8,7 @@ import json
 
 import pytest
 
+from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
 FILES = sorted((KNOWLEDGE / "videos").glob("*.json"))
@@ -260,6 +261,12 @@ def test_the_windows_activation_command_has_no_stray_space(index) -> None:
         if hit["start_seconds"] == 911
     ]
     assert "do ./ and then the name of your virtual environment" in text
+
+
+def test_no_saved_video_holds_a_name_known_to_be_misheard() -> None:
+    for file in FILES:
+        lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
+        assert lines == correct_lines(lines), f"{file.name}: refresh the videos"
 
 
 def test_every_passage_starts_inside_its_video() -> None:

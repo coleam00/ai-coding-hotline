@@ -982,14 +982,34 @@ def test_a_caller_whose_pack_runs_out_is_told_so() -> None:
 async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
     scenario, paid, failed
 ) -> None:
+    assert bool(await simulation_failures(scenario, paid)) == failed
+
+
+async def simulation_failures(scenario, paid, *said) -> list[str]:
+    history = llm.ChatContext.empty()
+    for role, text in said:
+        history.add_message(role=role, content=text)
+    session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)), history=history)
     failures = []
-    session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)))
-    ctx = SimpleNamespace(
-        userdata=lambda: scenario,
-        job_context=SimpleNamespace(primary_session=session),
-        fail=failures.append,
+    await agent.check_simulation(
+        SimpleNamespace(
+            userdata=lambda: scenario,
+            job_context=SimpleNamespace(primary_session=session),
+            fail=failures.append,
+        )
     )
+    return failures
 
-    await agent.check_simulation(ctx)
 
-    assert bool(failures) == failed
+async def test_a_simulation_fails_when_juno_says_a_misheard_name() -> None:
+    wrong = ("assistant", "Type `pip install -r requirements.text`.")
+    right = ("assistant", "Type `pip install -r requirements.txt`.")
+    caller = ("user", "Is it requirements.text?")
+
+    assert await simulation_failures({}, False, caller, right) == []
+    [reason] = await simulation_failures({}, False, caller, wrong, right)
+    assert wrong[1] in reason
+    # LiveKit keeps only the last reason, so both have to be in one.
+    [reason] = await simulation_failures({"expect_paid": True}, False, wrong)
+    assert "paid time" in reason
+    assert wrong[1] in reason

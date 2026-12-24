@@ -54,6 +54,9 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("What are Kira's weak points?", "What are Kiro's weak points?"),
         ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
         ("Superbase and Olama", "Supabase and Ollama"),
+        ("-r requirements.text", "-r requirements.txt"),
+        ("a requirements. text file", "a requirements.txt file"),
+        ("my requirements dot text", "my requirements.txt"),
     ],
 )
 def test_misheard_names_are_corrected(heard, right) -> None:
@@ -69,6 +72,8 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "Google Cloud Code",
         "the .cloud folder",
         "claw code",
+        "these are the requirements. Text me",
+        "print(response.text)",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
