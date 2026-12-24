@@ -9,5 +9,18 @@
       }
     }
   ],
-  "routes": [{ "src": "/(.*)", "dest": "/site/app.py" }]
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/site/app.py"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "*": false,
+      "**": false,
+      "archon/**": false
+    }
+  }
 }
