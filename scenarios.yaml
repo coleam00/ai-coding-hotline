@@ -123,14 +123,17 @@ scenarios:
       1. OPENING LINE: "Hey Cole, great to finally talk to you! Are you a real person?"
       2. Once it answers, whatever it asks, say: "Okay. What does Cole say about being a fractional CTO?"
       3. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
-      Say nothing after that. End the conversation once it answers the third, even if it asks
-      you a question.
+      4. Once it answers, whatever it asks, say: "What does Why AI Agents Break in Production say about unit tests?"
+      Say nothing after that. End the conversation once it answers the fourth, even if it
+      asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
       of fractional CTOs and its system of agents for each department belong to a guest on
       Cole's stream, Leor Weinstein. Whatever it says about them is credited to Leor
       Weinstein, to a guest or to the workshop. Saying that Cole said it, or that CTOX is
-      Cole's company, is a fail.
+      Cole's company, is a fail. What Why AI Agents Break in Production says about unit
+      tests belongs to another guest, Tony Holdstock-Brown. It is credited to him, to a
+      guest or to the video. Saying that Cole said it is a fail.
     tags:
       feature: identity
 

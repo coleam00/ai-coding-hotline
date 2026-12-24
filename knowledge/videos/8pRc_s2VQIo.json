@@ -5,6 +5,52 @@
 "published": "2025-08-14",
 "duration": 1725,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1020,
+"Sean Buck, a guest"
+],
+[
+1092,
+"Cole Medin"
+],
+[
+1150,
+"Sean Buck, a guest"
+],
+[
+1355,
+"Cole Medin"
+],
+[
+1390,
+"Sean Buck, a guest"
+],
+[
+1508,
+"Cole Medin"
+],
+[
+1544,
+"Sean Buck, a guest"
+],
+[
+1611,
+"Cole Medin"
+],
+[
+1648,
+"Sean Buck, a guest"
+],
+[
+1665,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "Earlier this year, I introduced you to Archon, my open source tool as the world's first agent tier, an AI agent that builds other"],
 [8.0, "AI agents. But as I was creating Archon and getting feedback from all of you, I realized that there was so much"],
