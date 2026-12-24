@@ -29,9 +29,9 @@ Copy `.env.example` to `.env.local` and fill it in (never commit it).
 uv sync
 uv run pytest
 uv run ruff check && uv run ruff format --check
-lk agent console                                          # talk to it
-lk agent simulate text --scenarios scenarios.yaml --yes   # simulated calls
-lk agent deploy                                           # ship to LiveKit Cloud
+lk agent console                                                          # talk to it
+lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simulated calls
+lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
 - `src/agent.py`: Juno's prompt, voice, tools and call handling
@@ -86,8 +86,30 @@ uv run src/videos.py           # check the index and model, and time the search
 
 ## Simulations
 
-The Simulations workflow runs the scenarios on every push to `main`, using the `LIVEKIT_URL`,
-`LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repo secrets.
+The factory runs `scenarios.yaml` on every change before it merges. The Simulations workflow runs it too, but only
+when started by hand. It uses the `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repo secrets.
+
+Simulations and real calls share the same limits: 6 million tokens and 1,000 requests a minute for each model, on
+LiveKit's Scale plan.
+
+- **What the factory may use:** up to 75% of either limit, which is 4.5 million tokens or 750 requests a minute.
+  LiveKit marks text simulations as
+  [low priority](https://docs.livekit.io/agents/models/inference/#low-priority-requests). Past 75% it slows them down
+  or refuses them, and keeps the rest for real calls. Audio simulations aren't marked, so they compete with real calls.
+- **What one run uses:** Juno made 81 requests and used about 780,000 tokens, all within one minute. That is 13% of
+  the token limit and 8% of the request limit. It was measured on December 23, 2026, with 25 scenarios and LiveKit's
+  default of 15 at once. It leaves out the simulated caller and the judge, whose use we couldn't measure.
+- **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
+  minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
+  limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
+- **Runs at the same time still add up.** Nothing in this repo limits how many overlap, so the cap lowers the risk
+  to real calls but doesn't remove it. On December 23, before the cap, the project reached 5.9 million tokens in a
+  minute, which left real calls almost nothing.
+- **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
+  marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
+- **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
+  real calls. If that explains every failure, the check waits a minute and runs them once more. If it happens again,
+  it ends with `QUOTA, not a scenario failure`: run it again later, with fewer runs going.
 
 ## The call record
 
