@@ -213,11 +213,28 @@ def start_browser_call(network: str, at: datetime) -> str | None:
     return limit
 
 
-def save_event(kind: str) -> None:
-    """Write that a visitor did something on the site. schema.sql lists the kinds."""
+def save_event(kind: str, came_from: str | None = None) -> None:
+    """Write that a visitor did something on the site.
+
+    schema.sql lists the kinds, and the words for where a visitor came from. Any other
+    word is written as `other`, so a visitor can't put text of their own in the record.
+    """
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
-        conn.execute("insert into funnel_events (kind) values (%s)", (kind,))
+        conn.execute(
+            """
+            insert into funnel_events (kind, came_from) values (
+                %(kind)s,
+                case
+                    when %(came_from)s::text is null
+                        or %(came_from)s = any(came_from_words())
+                    then %(came_from)s
+                    else 'other'
+                end
+            )
+            """,
+            {"kind": kind, "came_from": came_from},
+        )
 
 
 def read_metrics(since: datetime) -> dict:

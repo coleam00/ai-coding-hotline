@@ -2,6 +2,8 @@ import html
 import json
 import logging
 import re
+import struct
+import subprocess
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -136,8 +138,48 @@ def test_nothing_else_in_the_record_reaches_the_page(db, github, client) -> None
         assert private not in page
 
 
+# Stands in for a browser that opens a page: runs the scripts that say where the visitor
+# came from, and prints what they send and where the home page's talk link then goes.
+BROWSER = """
+const { scripts, url, referrer, automated } = JSON.parse(require("fs").readFileSync(0));
+const sent = [];
+const link = { href: "/talk" };
+const page = require("vm").createContext({
+  URLSearchParams,
+  location: new URL(url),
+  document: { referrer, querySelector: () => link },
+  navigator: { webdriver: automated, sendBeacon: (...beacon) => sent.push(beacon) },
+});
+for (const script of scripts) require("vm").runInContext(script, page);
+console.log(JSON.stringify({ sent, talk_link: link.href }));
+"""
+
+
+def open_page(text: str, path: str, referrer: str = "", automated=False) -> dict:
+    scripts = re.findall(r"<script>(.*?)</script>", text, re.DOTALL)
+    visit = {
+        "scripts": [script for script in scripts if "cameFrom" in script],
+        "url": site.SITE + path,
+        "referrer": referrer,
+        "automated": automated,
+    }
+    done = subprocess.run(
+        ["node", "-e", BROWSER],
+        input=json.dumps(visit),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
 VIEWS = pytest.mark.parametrize(
-    ("path", "kind"), [("/visit", "visit"), ("/talk/view", "talk_page_view")]
+    ("path", "kind"),
+    [
+        ("/visit", "visit"),
+        ("/answers/view", "answer_page_view"),
+        ("/talk/view", "talk_page_view"),
+    ],
 )
 
 
@@ -151,8 +193,9 @@ def test_a_view_is_recorded_without_personal_data(
 
     assert response.status_code == 204
     assert "Set-Cookie" not in response.headers
-    rows = db.execute("select kind, session_id from funnel_events").fetchall()
-    assert rows == [(kind, None)]
+    rows = db.execute("select kind, session_id, came_from from funnel_events")
+    word = None if kind == "answer_page_view" else "unknown"
+    assert rows.fetchall() == [(kind, None, word)]
 
 
 @VIEWS
@@ -178,7 +221,12 @@ def test_a_view_is_fine_without_the_record(
 
 @pytest.mark.parametrize(
     ("page", "path"),
-    [("/", "/visit"), ("/talk", "/talk/view"), ("/pricing", "/paywall-view")],
+    [
+        ("/", "/visit"),
+        ("/answers/plan-a-feature", "/answers/view"),
+        ("/talk", "/talk/view"),
+        ("/pricing", "/paywall-view"),
+    ],
 )
 def test_a_page_sends_one_view_unless_the_browser_is_automated(
     db, github, client, page, path
@@ -186,7 +234,64 @@ def test_a_page_sends_one_view_unless_the_browser_is_automated(
     text = client.get(page).text
 
     assert text.count("sendBeacon") == 1
-    assert f'if (!navigator.webdriver) navigator.sendBeacon("{path}")' in text
+    assert open_page(text, page)["sent"] == [[path, "unknown"]]
+    assert open_page(text, page, automated=True)["sent"] == []
+
+
+@pytest.mark.parametrize(
+    ("query", "referrer", "word"),
+    [
+        ("?from=youtube", "", "youtube"),
+        ("?from=github", "https://www.youtube.com/", "github"),
+        ("?from=<b>made up</b>", "", "other"),
+        ("?from=", "", "unknown"),
+        ("", "", "unknown"),
+        ("", f"{site.SITE}/pricing", "unknown"),
+        ("", "https://www.youtube.com/", "youtube"),
+        ("", "android-app://com.google.android.youtube/", "youtube"),
+        ("", "https://github.com/coleam00", "github"),
+        ("", "https://www.google.co.uk/search?q=a+secret", "search"),
+        ("", "https://duckduckgo.com/", "search"),
+        ("", "https://mail.google.com/", "other"),
+        ("", "https://notgithub.com/", "other"),
+    ],
+)
+def test_where_a_visitor_came_from_is_kept_as_one_word_up_to_the_talk_page(
+    db, github, client, monkeypatch, query, referrer, word
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+    home = open_page(client.get("/").text, f"/{query}", referrer)
+    talk = open_page(client.get("/talk").text, home["talk_link"], f"{site.SITE}/")
+
+    assert "secret" not in str(home)
+    for path, body in home["sent"] + talk["sent"]:
+        assert client.post(path, data=body).status_code == 204
+    rows = db.execute("select kind, came_from from funnel_events order by id")
+    assert rows.fetchall() == [("visit", word), ("talk_page_view", word)]
+
+
+@pytest.mark.parametrize("page", ["/", "/talk", "/pricing"])
+def test_a_shared_link_has_a_preview(db, github, client, page) -> None:
+    text = client.get(page).text
+    tags = dict(
+        re.findall(
+            r'<meta (?:property|name)="((?:og|twitter):.*?)" content="(.*?)">', text
+        )
+    )
+
+    assert tags["og:title"] == re.search(r"<title>(.+?)</title>", text)[1]
+    description = re.search(r'<meta name="description" content="(.+?)">', text)[1]
+    assert tags["og:description"] == description
+    assert tags["twitter:card"] == "summary_large_image"
+    # Some sites send clicks to this address, which would lose a link's label.
+    assert "og:url" not in tags
+
+    assert tags["og:image"].startswith("https://ai-coding-hotline.vercel.app/")
+    image = client.get(tags["og:image"].removeprefix(site.SITE))
+    assert (image.status_code, image.mimetype) == (200, "image/png")
+    size = (int(tags["og:image:width"]), int(tags["og:image:height"]))
+    assert struct.unpack(">II", image.data[16:24]) == size
 
 
 @pytest.mark.parametrize("page", ["/videos", "/ledger"])
@@ -265,7 +370,7 @@ def test_the_front_page_offers_both_calls_then_a_sample(db, github, client) -> N
     ]
     assert "Calls are recorded and handled by an AI." in calls
     question = re.search(r"The question: <strong>(.*?)</strong>", page)[1]
-    assert f"<li>{question}</li>" in page
+    assert f'<li><a href="/answers/plan-a-feature">{question}</a></li>' in page
     assert "not a real call" in page
 
 

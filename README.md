@@ -6,7 +6,8 @@ for and the rules it must follow.
 **Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
 recorded and handled by an AI."
 
-Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on [the site](#the-site).
+Phone number: **+1 (240) 212-7076** (US, inbound only). Or [talk in your browser](https://ai-coding-hotline.vercel.app/talk?from=github).
+The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/?from=github).
 
 ## Status
 
@@ -16,9 +17,9 @@ can't send links, but tells callers who ask that the site lists videos from rece
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
 [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
 its keys are set. The agent records its calls once the [call record](#the-call-record) is set up.
-[The site](#the-site) says how to call, takes calls [in the browser](#calls-in-the-browser) once it is set up for
-them, sells the pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and
-[the ledger](#the-ledger).
+[The site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls
+[in the browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows
+[the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
 ## Work on it
 
@@ -34,6 +35,8 @@ lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simu
 lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
+The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
+
 - `src/agent.py`: Juno's prompt, voice, tools and call handling
 - `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
@@ -43,8 +46,8 @@ lk agent deploy                                                           # ship
 - `scenarios-smoke.yaml`: three of them, run against the agent after each deploy
 - `scenarios-regression.yaml`: older simulated calls, not run on every change
 - `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, which
-  videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, and the
-  changes and nudges read from GitHub
+  videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, the
+  site's written answers, and the changes and nudges read from GitHub
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -77,6 +80,9 @@ uv run src/videos.py           # check the index and model, and time the search
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
   to Cole. A refresh keeps it.
+- Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
+  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
+  corrects the videos already saved. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -113,8 +119,14 @@ LiveKit's Scale plan.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
-  real calls. If that explains every failure, the check waits a minute and runs them once more. If it happens again,
-  it ends with `QUOTA, not a scenario failure`: run it again later, with fewer runs going.
+  real calls.
+- **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
+  they all pass, and fails if one fails twice. The end of its output names both kinds, so that scenarios which fail at
+  random can be fixed. If every scenario that failed again was refused both times, it ends with
+  `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
+  the check fails without a rerun.
+- **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
+  output of a check that passed.
 
 ## The call record
 
@@ -229,9 +241,10 @@ the same: only Cole switches Stripe to live, and that needs a change to the code
 
 ## The site
 
-The home page, [`/talk`](#calls-in-the-browser), [`/videos`](#recent-videos), [`/ledger`](#the-ledger), `/pricing`
-and `/bought` are rendered by `site/app.py` (Flask) and deployed by Vercel on every push to `main`. Leave the Vercel
-project's Root Directory at the top of the repo: the site imports `src/hotline/`.
+The home page, the [answer pages](#answer-pages), [`/talk`](#calls-in-the-browser), [`/videos`](#recent-videos),
+[`/ledger`](#the-ledger), `/pricing` and `/bought` are rendered by `site/app.py` (Flask) and deployed by Vercel on
+every push to `main`. Leave the Vercel project's Root Directory at the top of the repo: the site imports
+`src/hotline/`.
 
 ```console
 uv run --env-file .env.local flask --app site/app.py run
@@ -250,14 +263,47 @@ uv run --env-file .env.local flask --app site/app.py run
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **What is counted:** each of these adds a row to `funnel_events`, holding its kind and the time and nothing about the
-  visitor. Opening the home page adds a `visit`, opening `/talk` a `talk_page_view`, and opening `/pricing` a
-  `paywall_view`. Starting a call on `/talk` adds a [`talk_page_start`](#calls-in-the-browser), and a completed test
-  purchase a `checkout`. Previews and local runs add none.
+- **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
+  `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
+  `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
+  [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
+  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
+  [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+- **Link previews:** a shared link to the site shows the page's own title and description, and
+  `site/static/preview.png`. Remake that picture when the hotline's name or number changes.
+
+### Where visitors come from
+
+A home page visit or talk page view keeps one word: `youtube`, `github`, `search`, `other` or `unknown`.
+`hotline.metrics` prints how many had each one, as `visits_from` and `talk_page_views_from`.
+
+- **To label a link** we share, add the word to it, as in `https://ai-coding-hotline.vercel.app/?from=youtube`. A label
+  that isn't on the list counts as `other`.
+- **Without a label,** the page's script looks at the site the browser says the visitor came from, using `REFERRERS` in
+  `site/app.py`. Any site not listed there is `other`. No site at all is `unknown`, and so is coming from another of our
+  own pages.
+- **From the home page to the talk page,** the link itself carries the word. Nothing is stored in the browser for this.
+- **What is never kept:** the address a visitor came from, a search phrase, or a label that isn't on the list. The
+  page's script never sends the first two.
+- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
+  `hotline.setup_db`.
+
+## Answer pages
+
+Each page under `/answers/` answers one question people search for, with a link to the video moment behind every
+point. They live in [`src/hotline/answers.py`](src/hotline/answers.py), and no model runs when one is opened.
+
+- **To add one,** add an `Answer` there. Its page, the home page's link and its line in `/sitemap.xml` follow from it.
+- **The rules:** the question is ours, never one a caller asked. Read each moment in `knowledge/videos/` first: it must
+  support its whole point. Paraphrase, name a guest whose words they are, and never write as Cole.
+- **When a refresh renames or removes a cited video,** `tests/test_answers.py` fails until the answer is fixed. It
+  can't tell whether a moment supports its point, so a reviewer has to read them.
+- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`. A new page of any other kind
+  goes in `PUBLIC_PAGES` in `site/app.py`.
 
 ## Recent videos
 

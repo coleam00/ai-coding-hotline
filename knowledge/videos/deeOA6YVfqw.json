@@ -232,7 +232,7 @@
 [617.6, "it kicks off the Archon workflow. So right here, the"],
 [620.9, "workflow is launched, and then our coding agent is going"],
 [623.2, "to monitor it. That's how Archon workflows work, is your"],
-[625.8, "primary coding agent, like Cloud Code, Codex, whatever, is the"],
+[625.8, "primary coding agent, like Claude Code, Codex, whatever, is the"],
 [629.0, "orchestrator for the entire thing. So it's checking in on"],
 [631.9, "the workflow over time, making sure that it's working well."],
 [634.5, "And then finally, we get to the point where it"],
