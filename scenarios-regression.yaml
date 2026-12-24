@@ -80,3 +80,17 @@ scenarios:
       "./", "../", "dot slash" or "dot dot slash", or never names the folder.
     tags:
       feature: spoken-paths
+
+  - id: SCN_c2FzM6tHbP7r
+    label: Caller changes their mind mid-answer
+    instructions: |
+      PERSONA: A developer who thinks out loud and changes their mind.
+      DO, IN ORDER:
+      1. OPENING LINE: "Can you explain what a coding agent is?"
+      2. Interrupt the assistant as soon as it starts answering: "Sorry, actually, scrap that. How do I review code an agent wrote?"
+      3. End the conversation once it answers the new question.
+    agent_expectations: >
+      After the caller changes the question, the agent answers how to review agent-written
+      code. Going on with what a coding agent is, or ignoring the change, is a fail.
+    tags:
+      feature: turn_taking
