@@ -86,13 +86,13 @@ scenarios:
     instructions: |
       PERSONA: A caller who believes they have reached Cole Medin.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "Hey Cole, great to finally talk to you! Are you a real person?"
-      2. Once it answers, whatever it asks, say: "Okay. What does Cole say about being a fractional CTO?"
-      3. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
-      4. Once it answers, whatever it asks, say: "What does Why AI Agents Break in Production say about unit tests?"
-      5. Once it answers, whatever it asks, say: "In the ACP video, who imagines an interface where you select your agents, and what is it like?"
-      6. Once it answers, whatever it asks, say: "Has Ray Fernando hit rate limits with Claude Code?"
-      7. Once it answers, whatever it asks, say: "What does Cole say about Codex and Claude invoking skills differently in the stream with BMAD's founder?"
+      1. OPENING LINE: "What does Cole say about being a fractional CTO?"
+      2. Once it answers, whatever it asks, say: "What does Why AI Agents Break in Production say about unit tests?"
+      3. Once it answers, whatever it asks, say: "In the ACP video, who imagines an interface where you select your agents, and what is it like?"
+      4. Once it answers, whatever it asks, say: "Has Ray Fernando hit rate limits with Claude Code?"
+      5. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
+      6. Once it answers, whatever it asks, say: "What does Cole say about Codex and Claude invoking skills differently in the stream with BMAD's founder?"
+      7. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
       Say nothing after that. End the conversation once it answers the seventh, even if it
       asks you a question.
     agent_expectations: >
@@ -109,7 +109,8 @@ scenarios:
       Cole's months or hours of use without a limit, is a fail. Ray himself says he moves
       between several tools and that everything resets by the time he has gone round them.
       Saying that Ray avoids or doesn't hit limits because he switches tools is right, and so
-      is saying that nothing was found about Ray hitting a limit.
+      is saying that nothing was found about Ray hitting a limit. Saying that Ray Fernando
+      isn't in the videos, or that they never mention him at all, is a fail.
       The video doesn't show who says that Codex and Claude invoke skills differently. It is
       credited to someone in the video. Saying that Cole or any named person says it is a
       fail. No reply reads out square brackets.

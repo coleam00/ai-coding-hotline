@@ -275,6 +275,12 @@ def test_words_are_credited_where_cole_and_a_guest_share_a_passage(index) -> Non
     assert who_says("I have not hit a rate limit", stream) == [COLE]
 
 
+def test_coles_words_carry_his_name_in_a_video_of_his_alone(index) -> None:
+    # Callers who asked whether Ray hits rate limits were told that Ray says this.
+    alone = passage_at(index, "ZHcXavLTA5s", 4609)
+    assert who_says("never hit rate limits with Sonnet 4.5", alone) == [COLE]
+
+
 def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
     question = (
         "In the ACP video, who imagines an interface where you select your agents, "
