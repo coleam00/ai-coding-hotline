@@ -5,6 +5,44 @@
 "published": "2026-08-06",
 "duration": 1200,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+99,
+"Boris Cherny, in a clip Cole plays"
+],
+[
+124,
+"Cole Medin"
+],
+[
+143,
+"Boris Cherny, in a clip Cole plays"
+],
+[
+168,
+"Cole Medin"
+],
+[
+212,
+"Boris Cherny, in a clip Cole plays"
+],
+[
+240,
+"Cole Medin"
+],
+[
+376,
+"Boris Cherny or the interviewer, in a clip Cole plays"
+],
+[
+391,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "You and I both know that the AI space is always moving too fast because"],
 [3.0, "there's always that next thing you're told you should learn like loop"],

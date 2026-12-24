@@ -3,6 +3,7 @@
 The windows were chosen by reading the transcripts, not by copying what search returned.
 """
 
+import itertools
 import json
 
 import pytest
@@ -161,6 +162,56 @@ def test_the_workshops_guest_is_told_from_cole(index) -> None:
     assert all(heard == guest for heard in speakers(2300))  # His company's agents.
     assert all(heard == guest for heard in speakers(8550)[:2])  # His community.
     assert all(heard == ["Cole Medin"] for heard in speakers(5520))
+
+
+COLE = "Cole Medin"
+TONY = "Tony Holdstock-Brown, a guest"
+BRIAN = "Brian Madison, a guest"
+RAY = "Ray Fernando, a guest"
+RASMUS = "Rasmus Widing, a guest"
+SEAN = "Sean Buck, a guest"
+MAX = "Max Tkacz, a guest"
+
+
+@pytest.mark.parametrize(
+    ("video_id", "second", "speakers"),
+    [
+        ("doT2Ngir3KA", 1517, [TONY]),  # Unit tests for agents.
+        ("doT2Ngir3KA", 1270, [COLE]),  # Changing agents that are running.
+        ("6XgSpFdD3EU", 272, [BRIAN]),
+        ("6XgSpFdD3EU", 96, [COLE]),
+        ("63HbCXbc0gM", 236, [RAY]),
+        ("63HbCXbc0gM", 102, [COLE]),
+        ("Mk87sFlUG28", 908, [RASMUS]),
+        ("Mk87sFlUG28", 1554, [COLE]),
+        ("5gUR55_gbzc", 1070, [RASMUS]),
+        ("5gUR55_gbzc", 1300, [COLE]),
+        ("8pRc_s2VQIo", 1163, [SEAN]),
+        ("8pRc_s2VQIo", 1676, [COLE]),
+        ("BN2ozB7LfvE", 598, [MAX]),
+        ("BN2ozB7LfvE", 769, [COLE]),
+        ("VnyGs43eiAA", 84, [COLE, "Boris Cherny, in a clip Cole plays"]),
+    ],
+)
+def test_other_speakers_are_told_from_cole(index, video_id, second, speakers) -> None:
+    read = index.read(video_id, second)
+    passage = [hit for hit in read if hit["start_seconds"] <= second][-1]
+
+    assert passage["speakers"] == speakers
+
+
+def test_every_list_of_speakers_is_in_order() -> None:
+    for file in FILES:
+        video = json.loads(file.read_text(encoding="utf-8"))
+        if "speakers" not in video:
+            continue
+        starts = [since for since, _ in video["speakers"]]
+        names = [who for _, who in video["speakers"]]
+        assert starts[0] == 0, file.name
+        assert starts == sorted(set(starts)), file.name
+        assert starts[-1] < video["duration"], file.name
+        assert all(names), file.name
+        assert all(a != b for a, b in itertools.pairwise(names)), file.name
 
 
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:
