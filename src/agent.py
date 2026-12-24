@@ -6,7 +6,6 @@ import re
 import textwrap
 import time
 from collections.abc import AsyncIterator
-from dataclasses import replace
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -427,7 +426,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 
 # What the model is told about old and new videos. A video can show a tool as it was a year
 # ago and nothing in it says so. So when the first search of a turn finds an old one,
-# Juno.llm_node adds SEARCH_AGAIN and makes the model search once more before it answers.
+# Juno.llm_node adds SEARCH_AGAIN and Juno._check has the model search once more first.
 # Only asked to, it did so for the first question of a call and seldom later.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
@@ -447,10 +446,11 @@ SEARCH_AGAIN = (
     "words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
     "that video, with its video_id. Do the same when they go on about a video you just "
     "answered from, with words like 'what else does he say in it', 'how did it work' or "
-    "'what did he use'. Did they ask what a tool is or can do, by name or as 'it'? Then "
+    "'what did he use'. Did they ask anything about a tool, such as what it is, "
+    "what it can do, what it works with or how to start with it, by name or as 'it'? Then "
     f"the query is '{NEW_VERSION}' and the tool's name, nothing else, and no video_id. "
-    "Anything else, such as thanks, an access code, a git or Python command, or how to get "
-    "started? Then leave the query empty."
+    "Anything else, such as thanks, an access code, a git or Python command, how to write a "
+    "file, or how to start with AI coding itself? Then the query is 'nothing'."
 )
 WHAT_IS_NOW = (
     "If the caller asked what is in a video, with words like 'his video about', 'the video "
@@ -458,13 +458,28 @@ WHAT_IS_NOW = (
     "else does he say in it', answer from that video in the earlier search, as what Cole said "
     "then. If they asked anything else about the tool, answer as of now: start with what "
     "these newest passages say it is, and never answer 'yes, you can'. What only an old "
-    "video showed, in either search, was the older version: 'in the older version, you "
-    "could'."
+    "video showed, in either search, was the older version, and so are its setup steps: "
+    "leave it out, or say 'in the older version, you could'."
 )
+CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 NOTHING_TO_CHECK = (
-    "Nothing to check. If you give a command, write what really works, even where the "
+    "Nothing to check. If no passage answers a question about programming or an AI coding "
+    "tool, don't offer something else from the videos instead: say that they don't cover it, "
+    "then answer with general knowledge. If you give a command, write what really works, even where the "
     "captions garble it, and say what the caller could lose by it."
 )
+
+
+def search_call(query: str) -> llm.ChatChunk:
+    """What the model would send to search for `query`."""
+    call = llm.FunctionToolCall(
+        name="search_videos",
+        arguments=json.dumps({"query": query}),
+        call_id=utils.shortuuid("call_"),
+    )
+    return llm.ChatChunk(
+        id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
+    )
 
 
 def found_old_video(result: llm.FunctionCallOutput) -> bool:
@@ -516,6 +531,8 @@ class Juno(Agent):
         # for the TTS: people and judges read the history without them, but the model has
         # to keep seeing its own tags or it stops writing them and the voice goes flat.
         self._tagged: dict[str, llm.ChatMessage] = {}
+        # Whether the next search is the one that SEARCH_AGAIN asked for.
+        self._checking = False
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
     async def on_enter(self) -> None:
@@ -578,7 +595,11 @@ class Juno(Agent):
             video_id: The video_id of an earlier result, to look only inside that video.
                 Use it to find a point in a video the caller named.
         """
-        if not query.strip():  # What SEARCH_AGAIN asks for when nothing needs checking.
+        checking, self._checking = self._checking, False
+        # Any other query is 'nothing', or the same question again. That finds passages
+        # which led the answer away from what was asked. Telling the model not to ask again
+        # doesn't work: it has to search, so it got stuck and the caller heard nothing.
+        if checking and not (latest or video_id or NEW_VERSION in query.lower()):
             return json.dumps({"passages": [], "note": NOTHING_TO_CHECK})
         return await self._look_up("search", query, latest, video_id)
 
@@ -653,6 +674,7 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
+            self._checking = False
             return self._search_first(last.text_content)
 
         said = all_said(chat_ctx)
@@ -670,28 +692,41 @@ class Juno(Agent):
             reminder = llm.ChatMessage(role="system", content=[SEARCH_AGAIN])
             chat_ctx.items.insert(chat_ctx.index_by_id(first.id) + 1, reminder)
             if first is last:
-                chat_ctx = what_to_check(said, reminder)
-                model_settings = replace(
-                    model_settings,
-                    tool_choice={
-                        "type": "function",
-                        "function": {"name": "search_videos"},
-                    },
-                )
+                return self._check(what_to_check(said, reminder), tools)
         return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
+
+    async def _check(
+        self, chat_ctx: llm.ChatContext, tools: list[llm.Tool]
+    ) -> AsyncIterator[llm.ChatChunk]:
+        """Has the model choose the search that SEARCH_AGAIN asks for, or redeem_code for
+        an access code. It can get stuck when it has to call a tool and sees no use for one:
+        then it writes nothing until its limit, 15 seconds by default. So the limit is low,
+        and without a call there is nothing to check."""
+        called = False
+        try:
+            async with self.llm.chat(
+                chat_ctx=chat_ctx,
+                tools=tools,
+                tool_choice="required",
+                extra_kwargs={"max_completion_tokens": CHECK_TOKENS},
+            ) as stream:
+                async for chunk in stream:
+                    for call in chunk.delta.tool_calls if chunk.delta else ():
+                        called = True
+                        self._checking = call.name == "search_videos"
+                    yield chunk
+        except APIError as error:
+            # The answer comes next, and apologizes if the model still can't be reached.
+            logger.warning("could not check: %s", type(error).__name__)
+        if not called:
+            self._checking = True
+            yield search_call("nothing")
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller
         said. Left to decide for itself, the model skipped searches later in a call and
         answered from memory. This takes milliseconds, and its own choice took a request."""
-        call = llm.FunctionToolCall(
-            name="search_videos",
-            arguments=json.dumps({"query": words}),
-            call_id=utils.shortuuid("call_"),
-        )
-        yield llm.ChatChunk(
-            id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
-        )
+        yield search_call(words)
 
 
 async def end_call(

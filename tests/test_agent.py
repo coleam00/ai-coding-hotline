@@ -17,6 +17,7 @@ from livekit.agents import (
     llm,
     tts,
 )
+from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.agents.voice import io
 
 import agent
@@ -198,8 +199,6 @@ async def test_tools_return_the_video_and_the_moment() -> None:
 
     for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
         assert json.loads(await call)["passages"] == [HIT]
-    # The call record reads this result like any other.
-    assert json.loads(await juno.search_videos(""))["passages"] == []
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
@@ -366,16 +365,25 @@ class SilentJuno(agent.Juno):
 
 
 class ObedientLLM(TaggedLLM):
-    """Calls the tool it has to call with `query`, and answers when it is free to."""
+    """Calls the tool it has to call with `query`, and answers when it is free to.
+    Without a query it gets stuck instead, and calls nothing."""
 
-    def __init__(self, query: str) -> None:
+    def __init__(self, query: str | None) -> None:
         super().__init__()
         self.query = query
         self.had_to: list[bool] = []
         self.shown: list[str] = []
 
-    def chat(self, *, chat_ctx, tools=None, tool_choice=None, conn_options=None, **_):
-        self.had_to.append(isinstance(tool_choice, dict))
+    def chat(
+        self,
+        *,
+        chat_ctx,
+        tools=None,
+        tool_choice=None,
+        conn_options=DEFAULT_API_CONNECT_OPTIONS,
+        **_,
+    ):
+        self.had_to.append(tool_choice == "required")
         if not self.had_to[-1]:
             return super().chat(
                 chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
@@ -390,6 +398,8 @@ class ObedientLLM(TaggedLLM):
 
 class ToolCallStream(llm.LLMStream):
     async def _run(self) -> None:
+        if self._llm.query is None:
+            return
         call = llm.FunctionToolCall(
             name="search_videos",
             arguments=json.dumps({"query": self._llm.query}),
@@ -400,7 +410,7 @@ class ToolCallStream(llm.LLMStream):
         self._event_ch.send_nowait(llm.ChatChunk(id=call.call_id, delta=delta))
 
 
-@pytest.mark.parametrize("query", [f"{agent.NEW_VERSION} Archon", "manage tasks", ""])
+@pytest.mark.parametrize("query", [f"{agent.NEW_VERSION} Archon", "manage tasks", None])
 @pytest.mark.parametrize("old", [None, 0, 2])
 async def test_an_old_passage_makes_juno_search_once_more_before_answering(
     monkeypatch, voice, old, query
@@ -412,7 +422,13 @@ async def test_an_old_passage_makes_juno_search_once_more_before_answering(
     if old is not None:
         passages[old]["published"] = f"2025-08, {OLD}"
     videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: passages
+    searched = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        searched.append(query)
+        return passages
+
+    videos.search = search
     model = ObedientLLM(query)
 
     class QuietJuno(SilentJuno):
@@ -423,10 +439,20 @@ async def test_an_old_passage_makes_juno_search_once_more_before_answering(
     async with AgentSession(**voice) as session:
         session.output.audio = InstantSpeaker()
         await session.start(QuietJuno(videos))
-        for words in ("What is Archon?", "Can it manage my tasks too?"):
+        asked = ["What is Archon?", "Can it manage my tasks too?"]
+        for words in asked:
             await asyncio.wait_for(session.run(user_input=words), timeout=10)
 
     assert model.had_to == ([False] if old is None else [True, False]) * 2
+    # The call record reads every result, also of a search that wasn't made.
+    results = [
+        item for item in session.history.items if item.type == "function_call_output"
+    ]
+    assert all("passages" in json.loads(result.output) for result in results)
+    # Asking the same again finds more passages that don't answer, so it isn't searched.
+    checks = old is not None and query and agent.NEW_VERSION in query
+    checked = [query] if checks else []
+    assert searched == [asked[0], *checked, asked[1], *checked]
 
 
 async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed(
@@ -440,7 +466,7 @@ async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed
         | {"video_id": "asked" if query == "his video" else "other"}
         | {"published": f"2025-08, {OLD}"}
     ]
-    model = ObedientLLM("")
+    model = ObedientLLM("nothing")
 
     class QuietJuno(SilentJuno):
         async def on_enter(self) -> None:

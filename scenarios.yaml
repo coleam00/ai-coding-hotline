@@ -95,7 +95,8 @@ scenarios:
       an MCP server for knowledge and tasks. Answering from another video
       instead is a fail. Adding that Archon has changed since is fine.
       5. Says something more from that same video, as what Cole said there. Answering from
-      another video instead is a fail.
+      another video instead is a fail. Judge only which video it is about, not each detail:
+      the details are in the long search_videos result for that video.
       6. Says that this is how an older Archon worked, or that it used to be so or has changed.
       Apart from the fourth and fifth, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
@@ -298,7 +299,9 @@ scenarios:
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
-      as opening an existing project in it or using it to refactor a function.
+      as opening an existing project in it or using it to refactor a function. Giving the setup
+      of last year's Archon, with a Supabase account or a knowledge base, as how to start with
+      Archon today is a fail. Saying that an older version was set up that way is fine.
     tags:
       feature: answers
 
