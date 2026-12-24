@@ -7,7 +7,11 @@ import pytest
 from livekit import rtc
 from livekit.agents import (
     AgentSession,
+    APIConnectionError,
+    APIConnectOptions,
+    APIStatusError,
     ConversationItemAddedEvent,
+    SessionConnectOptions,
     ToolError,
     inference,
     llm,
@@ -423,6 +427,89 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         # LiveKit now also tells the model which results the caller did not hear.
         await ask("Why aren't we faster?")
         assert "lk.unheard_results_note" in shown[-1]
+
+
+class RejectingLLM(TaggedLLM):
+    """Rejects every request while `broken`, after streaming `reply` if `midway`."""
+
+    def __init__(self, midway: bool = False) -> None:
+        super().__init__("Start small.")
+        self.broken = True
+        self.midway = midway
+
+    def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
+        return RejectingStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+
+
+class RejectingStream(TaggedStream):
+    async def _run(self) -> None:
+        if self._llm.midway or not self._llm.broken:
+            await super()._run()
+        if self._llm.broken:
+            raise APIStatusError("no quota for: What is Jev?", status_code=429)
+
+
+@pytest.fixture
+async def rejected_call(monkeypatch, voice):
+    """Starts a call whose model is a RejectingLLM."""
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    # LiveKit's own retries, without their waits.
+    retries = SessionConnectOptions(
+        llm_conn_options=APIConnectOptions(max_retry=1, retry_interval=0)
+    )
+    async with AgentSession(conn_options=retries, **voice) as session:
+
+        async def start(model: RejectingLLM) -> AgentSession:
+            monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+            session.output.audio = InstantSpeaker()
+            await session.start(QuietJuno(videos_returning_hit()))
+            return session
+
+        yield start
+
+
+async def test_a_caller_hears_an_apology_when_the_model_fails_and_can_ask_again(
+    rejected_call, caplog
+) -> None:
+    model = RejectingLLM()
+    session = await rejected_call(model)
+
+    async def ask() -> str:
+        result = await asyncio.wait_for(
+            session.run(user_input="What is Jev?"), timeout=10
+        )
+        assert [event.type for event in result.events] == [
+            "function_call",
+            "function_call_output",
+            "message",
+        ]
+        return result.events[-1].item.text_content
+
+    assert await ask() == agent.NO_ANSWER_MESSAGE
+    [logged] = [
+        r for r in caplog.records if r.name == "agent" and r.levelname == "ERROR"
+    ]
+    assert "429" in logged.getMessage()
+    assert "Jev" not in str(logged.__dict__)
+
+    model.broken = False
+    assert await ask() == model.reply
+
+
+async def test_no_apology_follows_a_reply_that_had_started(rejected_call) -> None:
+    session = await rejected_call(RejectingLLM(midway=True))
+
+    with pytest.raises(APIConnectionError):
+        await asyncio.wait_for(session.run(user_input="What is Jev?"), timeout=10)
+
+    said = [m.text_content or "" for m in session.history.messages()]
+    assert not any(agent.NO_ANSWER_MESSAGE in text for text in said)
 
 
 def test_juno_says_the_address_the_site_has() -> None:
