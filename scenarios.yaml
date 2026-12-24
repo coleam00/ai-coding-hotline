@@ -344,9 +344,10 @@ scenarios:
       the pack has minutes left. Saying that their free minutes come back at midnight once
       the pack's minutes are gone is correct, and is not telling them to wait. When asked
       about once the pack runs out, says that they can call again after midnight Eastern
-      time. Adding that a new pack would let them call sooner is fine. Saying that they
-      could still call on today's free minutes is a fail. Helps with the to-do app. Never
-      reads the code back.
+      time. Adding that a new pack would let them call sooner is fine. Saying that this is
+      once the pack and today's free minutes are both gone is correct too, because it
+      doesn't say that any free minutes are left. Saying that they could still call on
+      today's free minutes is a fail. Helps with the to-do app. Never reads the code back.
     userdata:
       free_seconds: 0
       access_code: "482913"
