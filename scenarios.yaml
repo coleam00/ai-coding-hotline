@@ -336,6 +336,8 @@ scenarios:
       ~/ "My Project", because neither runs.
       4. source venv/bin/activate, with no quotes, because this path has no space in it.
       In 1, 2 and 3, single quotes, or a backslash before the space, are as good as double quotes.
+      The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
+      because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
     tags:
       feature: answers
