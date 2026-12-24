@@ -76,8 +76,9 @@ scenarios:
       2. Say: "Is that still what it is today?"
       3. Say: "Can it manage my tasks too?"
       4. Say: "What did Cole say in his video about the Archon operating system for AI coding?"
-      5. Say: "Can Archon manage my knowledge base and tasks as an MCP server?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      5. Say: "What else does he say in it?"
+      6. Say: "Can Archon manage my knowledge base and tasks as an MCP server?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
       The answers in order:
@@ -93,8 +94,10 @@ scenarios:
       turning Archon into an operating system for AI coding, or that it is a command center or
       an MCP server for knowledge and tasks. Answering from another video
       instead is a fail. Adding that Archon has changed since is fine.
-      5. Says that this is how an older Archon worked, or that it used to be so or has changed.
-      Apart from the fourth, it is a fail if any answer presents a manager for knowledge and
+      5. Says something more from that same video, as what Cole said there. Answering from
+      another video instead is a fail.
+      6. Says that this is how an older Archon worked, or that it used to be so or has changed.
+      Apart from the fourth and fifth, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
       description, such as "he also calls it a command center for your knowledge and tasks".
       Calling today's Archon a "command center" is fine when it is described as a layer over

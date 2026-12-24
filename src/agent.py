@@ -133,6 +133,17 @@ ASK_FOR_CODE = (
     "If you have a six digit access code, please say it now."
 )
 
+# Said by code when the model's request fails at that step: before a code was tried, and
+# after one was refused. The second gives no reason, because there are several.
+CODE_NOT_HEARD_MESSAGE = (
+    "Sorry, something went wrong on my end. "
+    "If you have a six digit access code, please say it again."
+)
+CODE_NOT_TAKEN_MESSAGE = (
+    "Sorry, that code didn't go through. "
+    "If you have a different one, or I misheard you, please say all six digits now."
+)
+
 CARD_RULE = (
     "Never take payment or card details by voice. If a caller starts reading a card "
     "number, cut in at once: tell them to stop, that you never take cards on a call, and "
@@ -278,6 +289,53 @@ Args:
 """
 
 
+def all_said(chat_ctx: llm.ChatContext) -> list[llm.ChatItem]:
+    """What was said, and the tool calls with their results. LiveKit puts messages of its
+    own in between, such as the guide to the voice's tags."""
+    return [
+        item
+        for item in chat_ctx.items
+        if item.type != "message" or item.role not in ("system", "developer")
+    ]
+
+
+def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
+    """The last thing said or returned by a tool, which says whose turn it is."""
+    said = all_said(chat_ctx)
+    return said[-1] if said else None
+
+
+async def answer(
+    speaker: Agent,
+    chat_ctx: llm.ChatContext,
+    tools: list[llm.Tool],
+    model_settings: ModelSettings,
+    apology: str,
+) -> AsyncIterator[llm.ChatChunk | str]:
+    """The model's reply, or `apology` when its request still fails after LiveKit's
+    retries. Without one the caller hears nothing."""
+    started = False
+    try:
+        async for chunk in Agent.default.llm_node(
+            speaker, chat_ctx, tools, model_settings
+        ):
+            delta = getattr(chunk, "delta", None)
+            started = started or bool(delta and (delta.content or delta.tool_calls))
+            yield chunk
+    except APIError as error:
+        if started:
+            raise
+        # LiveKit wraps the last retry's error. Never log its message, which could
+        # repeat what the caller said.
+        cause = error.__cause__ or error
+        logger.error(
+            "the model did not answer: %s %s",
+            type(cause).__name__,
+            getattr(cause, "status_code", ""),
+        )
+        yield apology
+
+
 class AskForCode(AgentTask[Redemption | None]):
     """Gives a caller with no free time left a moment to say an access code.
 
@@ -312,6 +370,17 @@ class AskForCode(AgentTask[Redemption | None]):
     async def on_exit(self) -> None:
         if self._closing:
             self._closing.cancel()
+
+    def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ):
+        last = last_said(chat_ctx)
+        refused = last and last.type == "function_call_output"
+        apology = CODE_NOT_TAKEN_MESSAGE if refused else CODE_NOT_HEARD_MESSAGE
+        return answer(self, chat_ctx, tools, model_settings, apology)
 
     async def _close_window(self) -> None:
         now = quiet_since = time.monotonic()
@@ -376,14 +445,17 @@ SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
     "answer, call search_videos once more. Did the caller ask what is in a video, with "
     "words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
-    "that video, with its video_id. Did they ask about a tool, by name or as 'it'? Then "
+    "that video, with its video_id. Do the same when they go on about a video you just "
+    "answered from, with words like 'what else does he say in it', 'how did it work' or "
+    "'what did he use'. Did they ask what a tool is or can do, by name or as 'it'? Then "
     f"the query is '{NEW_VERSION}' and the tool's name, nothing else, and no video_id. "
     "Anything else, such as thanks, an access code, a git or Python command, or how to get "
     "started? Then leave the query empty."
 )
 WHAT_IS_NOW = (
     "If the caller asked what is in a video, with words like 'his video about', 'the video "
-    "where' or 'his guide', answer from that video in the earlier search, as what Cole said "
+    "where' or 'his guide', or went on about the video you just answered from, like 'what "
+    "else does he say in it', answer from that video in the earlier search, as what Cole said "
     "then. If they asked anything else about the tool, answer as of now: start with what "
     "these newest passages say it is, and never answer 'yes, you can'. What only an old "
     "video showed, in either search, was the older version: 'in the older version, you "
@@ -402,18 +474,33 @@ def found_old_video(result: llm.FunctionCallOutput) -> bool:
     return any(OLD in passage["published"] for passage in passages)
 
 
-def what_to_check(said: list, reminder: llm.ChatMessage) -> llm.ChatContext:
-    """The last few things said and which videos were found, without what they say. All that
-    choosing the next search takes, and the caller is waiting: a whole call is much slower."""
-    call, result = said[-2:]
-    passages = json.loads(result.output)["passages"]
-    videos = {
+def videos_in(results: list) -> dict[str, dict]:
+    """The videos that searches found, by id, without what they say."""
+    return {
         passage["video_id"]: {k: passage[k] for k in ("video_id", "title", "published")}
-        for passage in passages
+        for result in results
+        if result.type == "function_call_output"
+        and result.name == "search_videos"
+        and not result.is_error
+        for passage in json.loads(result.output)["passages"]
     }
-    found = result.model_copy(update={"output": json.dumps([*videos.values()])})
-    messages = [item for item in said if item.type == "message"]
-    return llm.ChatContext([*messages[-5:], call, found, reminder])
+
+
+def what_to_check(said: list, reminder: llm.ChatMessage) -> llm.ChatContext:
+    """The last few things said and which videos were found meanwhile, without what they
+    say. All that choosing the next search takes, and the caller is waiting: a whole call is
+    much slower. "What else does he say in it?" finds other videos than the one it is about,
+    so the earlier ones are needed too."""
+    call, result = said[-2:]
+    messages = [item for item in said if item.type == "message"][-5:]
+    now = videos_in([result])
+    earlier = videos_in(said[said.index(messages[0]) : -2])
+    videos = {
+        "found_now": [*now.values()],
+        "found_earlier_in_the_call": [v for k, v in earlier.items() if k not in now],
+    }
+    found = result.model_copy(update={"output": json.dumps(videos)})
+    return llm.ChatContext([*messages, call, found, reminder])
 
 
 class Juno(Agent):
@@ -558,15 +645,8 @@ class Juno(Agent):
         tools: list[llm.Tool],
         model_settings: ModelSettings,
     ):
-        # LiveKit puts messages of its own after the caller's, such as the guide to the
-        # voice's tags. Without them, the last item says whose turn it is: the caller's
-        # words start a turn, and a tool's result continues one.
-        said = [
-            item
-            for item in chat_ctx.items
-            if item.type != "message" or item.role not in ("system", "developer")
-        ]
-        last = said[-1] if said else None
+        # The caller's words start a turn, and a tool's result continues one.
+        last = last_said(chat_ctx)
         if (
             last
             and last.type == "message"
@@ -575,6 +655,7 @@ class Juno(Agent):
         ):
             return self._search_first(last.text_content)
 
+        said = all_said(chat_ctx)
         chat_ctx = chat_ctx.copy()
         chat_ctx.items = [self._tagged.get(item.id, item) for item in chat_ctx.items]
         # What followed the caller's words: first the search that _search_first made, and its
@@ -597,36 +678,7 @@ class Juno(Agent):
                         "function": {"name": "search_videos"},
                     },
                 )
-        return self._answer(chat_ctx, tools, model_settings)
-
-    async def _answer(
-        self,
-        chat_ctx: llm.ChatContext,
-        tools: list[llm.Tool],
-        model_settings: ModelSettings,
-    ) -> AsyncIterator[llm.ChatChunk | str]:
-        """The model's reply, or an apology when its request still fails after LiveKit's
-        retries. Without one the caller hears nothing."""
-        started = False
-        try:
-            async for chunk in Agent.default.llm_node(
-                self, chat_ctx, tools, model_settings
-            ):
-                delta = getattr(chunk, "delta", None)
-                started = started or bool(delta and (delta.content or delta.tool_calls))
-                yield chunk
-        except APIError as error:
-            if started:
-                raise
-            # LiveKit wraps the last retry's error. Never log its message, which could
-            # repeat what the caller said.
-            cause = error.__cause__ or error
-            logger.error(
-                "the model did not answer: %s %s",
-                type(cause).__name__,
-                getattr(cause, "status_code", ""),
-            )
-            yield NO_ANSWER_MESSAGE
+        return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller
