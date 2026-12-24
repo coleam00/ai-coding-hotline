@@ -1,6 +1,7 @@
 """Prints the hotline's numbers: `uv run python -m hotline.metrics --since <date>`.
 
-schema.sql defines what each number means.
+schema.sql defines what each number means. After the numbers, this exits with an error if
+the database doesn't match schema.sql, because then some may not have been counted.
 """
 
 import argparse
@@ -11,7 +12,7 @@ from datetime import datetime, timezone
 import psycopg
 from dotenv import load_dotenv
 
-from hotline import record
+from hotline import record, setup_db
 
 
 def iso_date(text: str) -> datetime:
@@ -40,6 +41,7 @@ def main() -> None:
             "DATABASE_URL is set and reachable, and that hotline.setup_db has run."
         )
     print(json.dumps(metrics, indent=2))
+    setup_db.check()
 
 
 if __name__ == "__main__":

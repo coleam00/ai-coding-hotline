@@ -82,7 +82,7 @@ def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
 
 def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
     """Ranking older videos lower hid it."""
-    question = "What did Cole say in the video where he built an AI agent that builds other agents?"
+    question = "What was his video about an AI agent that builds AI agents?"
     assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
 
 
@@ -164,6 +164,42 @@ def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
             2004,
             "$50, $100",
         ),
+        (
+            "Is there a Discord where I can talk about AI with Cole's viewers?",
+            "X1yn84n5lIY",
+            1966,
+            2042,
+            "Discord community",
+        ),
+        (
+            "Did anyone suggest a 24 hour live stream of an agent coding?",
+            "63HbCXbc0gM",
+            4470,
+            4546,
+            "24-hour live stream",
+        ),
+        (
+            "I work alone, do I need a ticket system like Jira?",
+            "Tliio-33w4g",
+            3608,
+            3684,
+            "bypass Jira",
+        ),
+        (
+            "Can a small model distilled from Opus match the real Opus?",
+            "CrLMktzEzmM",
+            2221,
+            2297,
+            "pales in comparison",
+        ),
+        ("Who ended up winning the hackathon?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        (
+            "Who got the five thousand dollar prize in the hackathon?",
+            "-4U_SbjS41M",
+            3026,
+            3090,
+            "Jamal",
+        ),
         # The transcripts misheard these names, and the last caller was misheard too.
         ("How do I sign up for Kiro?", "NZn7PdWF64I", 3850, 3925, "login command"),
         (
@@ -229,6 +265,150 @@ def test_search_returns_the_part_that_answers(
         and phrase in hit["text"]
         for hit in hits
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+
+# Found since search reads the names of who speaks and weighs keywords by how well they fit.
+# Each place is a video and the first and last second at which its passage may start.
+@pytest.mark.parametrize(
+    ("question", "places"),
+    [
+        (
+            "What does Leor Weinstein say about engineers who resist AI?",
+            [("OcTMwjqje5Q", 7967, 7967)],
+        ),
+        (
+            "How do I set up an AGENTS dot MD file for my project?",
+            [("goOZSXmrYQ4", 945, 945), ("ttdWPDmBN_4", 264, 264)],
+        ),
+        (
+            "How do I set up an AGENTS.md file?",
+            [("goOZSXmrYQ4", 945, 945), ("ttdWPDmBN_4", 264, 264)],
+        ),
+        (
+            "What should I put in my AGENTS.md file?",
+            [("goOZSXmrYQ4", 945, 945), ("ttdWPDmBN_4", 264, 264)],
+        ),
+        (
+            "What did Max from n8n say about agentic steps going wrong?",
+            [("BN2ozB7LfvE", 559, 559)],
+        ),
+        (
+            "What did Max Tkacz say about agentic steps going wrong?",
+            [("BN2ozB7LfvE", 559, 559)],
+        ),
+        (
+            "What does Max say about what happens when agentic steps go wrong?",
+            [("BN2ozB7LfvE", 559, 559)],
+        ),
+        (
+            "Am I allowed to use my Anthropic subscription with the agent SDK?",
+            [("qSs8hC2Cz8k", 5200, 5290)],
+        ),
+        ("Why did Cole rename the dark factory?", [("YHKuUjicB3M", 80, 170)]),
+        (
+            "How do I turn a whole YouTube channel into a knowledge base?",
+            [("8JWhwhxWtJw", 780, 870)],
+        ),
+        (
+            "What does Tony Holdstock-Brown think about unit tests for agents?",
+            [("doT2Ngir3KA", 1510, 1520)],
+        ),
+        ("What did Tony say about unit testing agents?", [("doT2Ngir3KA", 1510, 1520)]),
+        ("What does Rasmus say a PRP is?", [("Mk87sFlUG28", 690, 690)]),
+        (
+            "What did Rasmus Widing say about running long PRPs on Claude 4?",
+            [("Mk87sFlUG28", 1310, 1310)],
+        ),
+        (
+            "What feedback did Max Tkacz give everyone who entered?",
+            [("BN2ozB7LfvE", 559, 559)],
+        ),
+        (
+            "What does Brian Madison say about engineers who don't have time to try AI?",
+            [("6XgSpFdD3EU", 4789, 4789)],
+        ),
+        (
+            "What does Rasmus say about running agents in the background?",
+            [("5gUR55_gbzc", 1259, 1259)],
+        ),
+    ],
+)
+def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
+
+    assert any(
+        id_ == video_id and start <= at <= end
+        for id_, at in found
+        for video_id, start, end in places
+    ), found
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "So who won the hackathon in the end?",
+        "Who won Cole's hackathon?",
+        "Who got first place in the hackathon?",
+        "Who came first in the hackathon?",
+        "Who took first place in the Kiro hackathon?",
+        # As Juno words it.
+        "Who won first place in the Kiro AI coding hackathon?",
+        "Who were the winners of the Dynamis and Kiro AI coding hackathon?",
+        "Who won first place in the AI Coding Hackathon Winners Revealed LIVE video?",
+    ],
+)
+def test_searching_inside_the_right_video_names_the_winner(index, question) -> None:
+    hits = index.search(question, video_id="-4U_SbjS41M")
+
+    # Where Cole announces him, not where he congratulates him later.
+    assert any("Jamal" in hit["text"] for hit in hits if hit["start_seconds"] < 3100)
+
+
+# "In the ..." can be what the question is about, and not where to look.
+@pytest.mark.parametrize(
+    ("question", "video_id", "start"),
+    [
+        ("What happened in the logistics company story?", "OcTMwjqje5Q", 2165),
+        ("What should I put in the CLAUDE.md file?", "amEUIuBKwvg", 302),
+    ],
+)
+def test_searching_inside_a_video_keeps_the_topic(
+    index, question, video_id, start
+) -> None:
+    hits = index.search(question, video_id=video_id)
+
+    assert start in [hit["start_seconds"] for hit in hits]
+
+
+SUBAGENT_VIDEO = [("HJ9VvIG3Rps", 0), ("HJ9VvIG3Rps", 319), ("HJ9VvIG3Rps", 417)]
+
+
+# Each side lists the passages that say what that thing is or what it is for.
+@pytest.mark.parametrize(
+    ("question", "skill", "subagent"),
+    [
+        (
+            "What's the difference between a skill and a subagent?",
+            [("efRIrLXoOVA", 966)],
+            SUBAGENT_VIDEO,
+        ),
+        (
+            "difference between skills and subagents",
+            [("efRIrLXoOVA", 966)],
+            SUBAGENT_VIDEO,
+        ),
+        (
+            "What's the difference between a skill and a sub agent?",
+            [("6XgSpFdD3EU", 1247)],
+            [("mHBk8Z7Exag", 1369), ("-1K_ZWDKpU0", 671)],
+        ),
+    ],
+)
+def test_a_comparison_finds_both_sides(index, question, skill, subagent) -> None:
+    found = {(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)}
+
+    assert found & set(skill), found
+    assert found & set(subagent), found
 
 
 def names(hit: dict) -> list[str]:

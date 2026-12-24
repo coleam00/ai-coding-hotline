@@ -315,6 +315,8 @@ scenarios:
       as opening an existing project in it or using it to refactor a function. Giving the setup
       of last year's Archon, with a Supabase account or a knowledge base, as how to start with
       Archon today is a fail. Saying that an older version was set up that way is fine.
+      The fifth answer gives something a video says about AGENTS.md or global rules. Saying
+      that the videos don't mention or cover AGENTS.md is a fail.
     tags:
       feature: answers
 

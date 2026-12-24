@@ -161,9 +161,9 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     found = index(monkeypatch, best, *others)
 
     hits = [(hit["video_id"], hit["start_seconds"]) for hit in found.search("archon")]
-    assert hits[:2] == [("a", 0), ("a", 60)]
-    assert {id_ for id_, _ in hits[2:5]} == {"b", "c", "d"}
-    assert hits[5:] == [("a", 120), ("a", 180), ("a", 240), ("a", 300)]
+    assert hits[:3] == [("a", 0), ("a", 60), ("a", 120)]
+    assert len({id_ for id_, _ in hits[3:5]} & {"b", "c", "d"}) == 2
+    assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.
@@ -204,7 +204,9 @@ def test_a_guest_heard_only_where_a_hit_runs_on_is_named(monkeypatch) -> None:
     shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"], [720, "Bo, a guest"]]
     found = index(monkeypatch, shared)
 
-    cole, ada = turns(found.search("archon")[0]["text"])
+    # The passage before matches as well, because it runs on into this one.
+    [hit] = [hit for hit in found.search("archon") if hit["start_seconds"] == 600]
+    cole, ada = turns(hit["text"])
     assert (cole[0], cole[1].split()[0]) == ("Cole", "archon")
     assert (ada[0], ada[1].split()[0]) == ("Ada, a guest", "guest")
     assert [who for who, _ in turns(found.read("a", 600)[1]["text"])] == ["Cole"]
@@ -217,16 +219,36 @@ def test_lines_that_share_a_second_are_not_repeated(monkeypatch) -> None:
     shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"]]
     found = index(monkeypatch, shared)
 
-    cole, ada = turns(found.search("archon")[0]["text"])
+    [hit] = [hit for hit in found.search("archon") if hit["start_seconds"] == 600]
+    cole, ada = turns(hit["text"])
     assert cole[1].split()[0] == "archon"
     assert ada[1].startswith("last words next")
 
 
+def test_a_guests_name_finds_what_the_guest_said(monkeypatch) -> None:
+    shared = video("a", *FILLER, "talk", *FILLER)
+    shared["speakers"] = [[0, "Cole Medin"], [600, "Ada Park, a guest"], [660, "Cole"]]
+    found = index(monkeypatch, video("b", *FILLER), shared)
+
+    assert found.search("What did Ada say?")[0]["start_seconds"] == 600
+
+
+@pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
+def test_a_file_name_is_searched_as_one_word(monkeypatch, query) -> None:
+    others = [video(id_, "agents " * 9, "md agents") for id_ in "bcd"]
+    found = index(monkeypatch, *others, video("a", "agents.md"))
+
+    assert found.search(query)[0]["video_id"] == "a"
+
+
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
-    found = index(monkeypatch, video("a", *["archon"] * 6), video("b", *["other"] * 6))
+    # As many passages as an ordinary search returns.
+    found = index(
+        monkeypatch, video("a", *["archon"] * 10), video("b", *["other"] * 10)
+    )
 
     hits = found.search("archon", video_id="b")
-    assert [hit["video_id"] for hit in hits] == ["b"] * 5
+    assert [hit["video_id"] for hit in hits] == ["b"] * 9
     with pytest.raises(ValueError):
         found.search("archon", video_id="nope")
 
