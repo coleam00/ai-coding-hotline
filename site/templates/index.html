@@ -3,16 +3,12 @@
 {% block title %}AI Coding Hotline: ask Juno, an AI, about AI coding{% endblock %}
 {% block description %}Call {{ phone }} or talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
 {% block body %}
-{% set sample_question = "How do I plan a feature before I hand it to a coding agent?" %}
+{% set sample_question = answers["plan-a-feature"].question %}
 <main>
   <header>
     <h1>AI Coding Hotline</h1>
     <p class="lead">Stuck or curious about AI coding? Ask Juno, an AI you talk to like a colleague, by phone or in your browser.</p>
-    <div class="cta">
-      <a class="call" href="/talk">Talk in your browser</a>
-      <a class="call" href="{{ phone_link }}">{{ phone }}</a>
-      <p class="notice">Calls are recorded and handled by an AI.</p>
-    </div>
+    {% include "_call.html" %}
   </header>
 
   <section>
@@ -26,12 +22,12 @@
 
   <section>
     <h2>What to ask</h2>
+    <p>Ask Juno any of these. The linked ones also have a short written answer.</p>
     <ul>
-      <li>{{ sample_question }}</li>
-      <li>What belongs in the instructions file Claude Code reads?</li>
-      <li>How can I check code an agent wrote without reading every line?</li>
+      {% for answer in answers.values() %}
+      <li><a href="{{ url_for('answer', slug=answer.slug) }}">{{ answer.question }}</a></li>
+      {% endfor %}
       <li>What is Archon for, and when would I want something like it?</li>
-      <li>What is an AI software factory, and where would I start?</li>
     </ul>
   </section>
 
