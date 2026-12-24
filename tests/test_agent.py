@@ -224,6 +224,31 @@ async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
             await call
 
 
+async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
+    outcomes = {"331902": "wrong", "482913": "ended", "482914": "accepted"}
+    call = SimpleNamespace(userdata=granted())
+    call.userdata.check_code = lambda code: Redemption(
+        outcomes[code], Grant(600), pack_seconds_left=600
+    )
+    juno = agent.Juno(videos_returning_hit())
+
+    async def reminded() -> list[bool]:
+        results = [
+            await juno.search_videos("tests"),
+            await juno.read_transcript("abc", 725),
+        ]
+        return [json.loads(r)["note"].endswith(agent.WHY_WRONG) for r in results]
+
+    assert await reminded() == [False, False]
+    for ended_or_accepted in ("482913", "482914"):
+        assert agent.WHY_WRONG in await juno.redeem_code(call, "331902")
+        assert await reminded() == [True, True]
+        await juno.redeem_code(call, "33190")  # Too short, so nothing was checked.
+        assert await reminded() == [True, True]
+        await juno.redeem_code(call, ended_or_accepted)
+        assert await reminded() == [False, False]
+
+
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
     def fail() -> None:
         raise FileNotFoundError("no videos")

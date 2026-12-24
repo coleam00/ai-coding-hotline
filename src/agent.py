@@ -269,6 +269,15 @@ SAY_PACK_AGAIN = (
     "Whenever they ask how long they can talk or when they can call again, end that "
     "answer by saying again that a new pack is sold on the website."
 )
+# hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
+WHY_WRONG = (
+    "If they ask why, no pack has that code, so the digits were misheard or mistyped: ask "
+    "for them again. If they bring up used-up minutes, a refund, a dispute or an expiry, "
+    'even as a guess, your first words are "That isn\'t why." Then say the same: misheard '
+    "or mistyped, and ask for the digits again. Only if they ask whether one of those ends "
+    "a pack, say yes, it does, but it isn't why these digits were refused. You can't see "
+    "their pack, so don't say whether it still works."
+)
 
 
 async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | None, str]:
@@ -294,16 +303,9 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "accepted": "The code works. Tell them so, and that their pack has "
         f"{minutes(result.pack_seconds_left)} left, then carry on with the call.",
         "already": "This call already has its extra time. Tell them so.",
-        # hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
-        f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
-        "code, so the digits were misheard or mistyped: ask for them again. If they bring "
-        "up used-up minutes, a refund, a dispute or an expiry, even as a guess, your first "
-        'words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
-        "the digits again. Only if they ask whether one of those ends a pack, say yes, it "
-        "does, but it isn't why these digits were refused. You can't see their pack, so "
-        "don't say whether it still works.",
+        f"free time is not affected. {SAY_PACK_AGAIN} {WHY_WRONG}",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
@@ -507,6 +509,7 @@ class Juno(Agent):
 
     def __init__(self, videos: Videos | None = None) -> None:
         self._videos = videos
+        self._code_was_wrong = False
         super().__init__(
             llm=inference.LLM(model="google/gemma-4-31b-it"),
             instructions=INSTRUCTIONS,
@@ -556,7 +559,10 @@ class Juno(Agent):
 
     @function_tool(description=REDEEM_CODE)
     async def redeem_code(self, ctx: RunContext[CallTime], digits: str) -> str:
-        return (await check_code(ctx.userdata, digits))[1]
+        result, instruction = await check_code(ctx.userdata, digits)
+        if result:  # None when nothing was checked.
+            self._code_was_wrong = result.outcome == "wrong"
+        return instruction
 
     async def on_exit(self) -> None:
         # The session can't close until on_enter returns, and if nobody ever joined the
@@ -626,7 +632,14 @@ class Juno(Agent):
                 "with names, the last name before the words you use is who said them, not "
                 "the first one in the passage and not the person the caller named. If the "
                 "caller asked about one person and the words are someone else's, say first "
-                "that you couldn't find that person saying it.",
+                "that you couldn't find that person saying it."
+                # Every turn starts with a search. With only its passages before the
+                # reply, Juno agreed with callers who gave a reason of their own.
+                + (
+                    f" About the code that was refused: {WHY_WRONG}"
+                    if self._code_was_wrong
+                    else ""
+                ),
             },
             ensure_ascii=False,
         )
