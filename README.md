@@ -180,8 +180,7 @@ works as it does when the record [can't be used](#the-daily-limit).
   `hotline.browser_id`, a random UUID the site keeps in the browser. Simulations, local runs and LiveKit's
   Agent Console don't count.
 - **Time to first audio** runs from the caller joining the room to the first audio leaving the agent. It leaves
-  out the ringing before that, the 0.4 seconds of silence that open the [disclosure's recording](#the-voice), and the
-  network on the way to the caller.
+  out the ringing before that and the network on the way to the caller.
 
 ## The daily limit
 

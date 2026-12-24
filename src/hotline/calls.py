@@ -22,6 +22,7 @@ from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
 from hotline.sources import used_in
+from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
 
@@ -94,8 +95,9 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
     can't delay the first words or break a call.
 
     The time to first audio runs from the caller joining the room to the first audio
-    leaving the agent. It includes starting the agent, and leaves out the ringing before
-    the room and the network on the way to the caller's ear.
+    leaving the agent, past the silence that opens the disclosure's recording. It includes
+    starting the agent, and leaves out the ringing before the room and the network on the
+    way to the caller's ear.
     """
     time = CallTime()
     try:
@@ -222,7 +224,7 @@ def _record_call(
     def on_agent_state(event: AgentStateChangedEvent) -> None:
         nonlocal first_audio_at
         if first_audio_at is None and event.new_state == "speaking":
-            first_audio_at = event.created_at
+            first_audio_at = event.created_at + LEAD_SECONDS
             save_first_audio()
 
     # These two log only the class name of an error. Its message could repeat what was said.
