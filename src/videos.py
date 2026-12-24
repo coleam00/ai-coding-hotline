@@ -44,6 +44,13 @@ READ_SECONDS = 4 * 60
 # "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
 # Cole late in a call, when the caller asked what Cole says.
 UNCLEAR_SPEAKER = "someone in the video, maybe not Cole"
+# Goes with each passage that has such words. In the prompt, or in the note after the
+# passages, the LLM forgot it a few questions into a call.
+UNCLEAR_WARNING = (
+    f'Nobody knows who says the words after "[{UNCLEAR_SPEAKER}:]". Say '
+    f'"{UNCLEAR_SPEAKER}, says" for them, never "Cole says" or a guest\'s name. If the '
+    "caller asks who it was, say that the video doesn't show it."
+)
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own.
 COMMON_WORDS = frozenset(
@@ -274,13 +281,16 @@ class Videos:
 
     def _hit(self, row: int, run_on: bool = False) -> dict:
         video, start, *_ = self._passages[row]
+        text = self._text(row, run_on)
+        unclear = f"[{UNCLEAR_SPEAKER}:]" in text
         return {
             "video_id": video["id"],
             "title": video["title"],
             "is_newest_video": video["id"] == self._newest,
             "start_seconds": int(start),
             "moment": spoken_moment(start),
-            "text": self._text(row, run_on),
+            "text": text,
+            **({"warning": UNCLEAR_WARNING} if unclear else {}),
         }
 
 

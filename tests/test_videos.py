@@ -85,6 +85,16 @@ def test_each_name_stands_right_before_that_persons_words(monkeypatch) -> None:
     )
 
 
+def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
+    monkeypatch,
+) -> None:
+    shared = video("a", "clear", "unclear", "clear again")
+    shared["speakers"] = [[0, "Cole"], [60, "Cole or Ada, a guest"], [120, "Cole"]]
+
+    read = index(monkeypatch, shared).read("a", 0)
+    assert ["warning" in hit for hit in read] == [False, True, False]
+
+
 def test_a_video_of_cole_alone_has_only_its_words(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
