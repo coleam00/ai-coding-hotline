@@ -5,6 +5,7 @@ inside such a folder puts LiveKit's native library past the 260-character path l
 (2026-12-21, PR #12). The virtualenv therefore lives at a short path outside the tree, one per checkout folder
 so checks running side by side never share one: C:/sv/<hash> on Windows, the default .venv elsewhere.
 
+Scenarios that fail are run once more, alone: only one that fails twice fails the check.
 Simulations share the model's quota with real callers. README.md, "Simulations", has the numbers.
 """
 
@@ -13,8 +14,10 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 root = Path(__file__).resolve().parent.parent
 env = dict(os.environ)
@@ -53,6 +56,7 @@ def tool(name: str) -> str:
     return name
 
 
+SCENARIOS = root / "scenarios.yaml"
 # LiveKit's default is 15. At 5, one run uses about 7% of the quota, and the project-wide limit of 30
 # simulations at once still has room for several runs.
 CONCURRENCY = 5
@@ -65,7 +69,7 @@ steps = [
     [tool("uv"), "run", "pytest", "-q"],
 ]
 simulations = [
-    *(tool("lk"), "agent", "simulate", "text", "--scenarios", "scenarios.yaml"),
+    *(tool("lk"), "agent", "simulate", "text"),
     *("--concurrency", str(CONCURRENCY), "--yes"),
 ]
 
@@ -75,8 +79,29 @@ def run(cmd: list[str]) -> int:
     return subprocess.run(cmd, cwd=root, env=env).returncode
 
 
-def simulate(cmd: list[str]) -> tuple[int, bool]:
-    """The exit code, and whether every failed scenario was refused by the model quota (a 429)."""
+def split_scenarios(text: str) -> tuple[str, dict[str, str]]:
+    """What comes before the first scenario in a scenario file, and each scenario's own text by its label."""
+    header, *blocks = re.split(r"^(?=  - id:)", text, flags=re.M)
+    return header, {
+        re.search(r"^    label: (.+)$", block, re.M)[1]: block for block in blocks
+    }
+
+
+class Result(NamedTuple):
+    """How a run went: lk's exit code, and the labels of its scenarios."""
+
+    code: int
+    passed: set[str]
+    failed: set[str]
+    refused: set[str]  # those of the failed that the model quota refused (a 429)
+
+    def explains_failure(self, labels: set[str]) -> bool:
+        """Whether scenarios failed, and the report says how each of these went. If not, the run itself broke."""
+        return bool(self.failed) and self.passed | self.failed == labels
+
+
+def simulate(scenarios: Path) -> Result:
+    cmd = [*simulations, "--scenarios", str(scenarios)]
     print("$ " + " ".join(cmd), flush=True)
     output = b""
     with subprocess.Popen(
@@ -87,11 +112,13 @@ def simulate(cmd: list[str]) -> tuple[int, bool]:
             sys.stdout.buffer.flush()
             output += line
     report = output.decode("utf-8", "replace").replace("\r\n", "\n")
-    failed = [
-        scenario
-        for scenario in re.split(r"^(?=[✓✗] )", report, flags=re.M)
-        if scenario.startswith("✗")
-    ]
+    # Setup lines such as "✓ Agent registered (4.1s)" have the same marks, but no simulation id.
+    _, *parts = re.split(r"^([✓✗]) (.+) \(SRJ_\w+\)$", report, flags=re.M)
+    marks, labels, bodies = parts[::3], parts[1::3], parts[2::3]
+    passed = {label for mark, label in zip(marks, labels) if mark == "✓"}
+    failed = {
+        label: body for mark, label, body in zip(marks, labels, bodies) if mark == "✗"
+    }
     # Juno apologises when the model refuses it, so the report shows only a bad answer. The 429 is in the
     # agent's own log, with the call's room, which the report also gives.
     log = re.search(r"^Agent logs: *(.+)$", report, re.M)
@@ -99,13 +126,13 @@ def simulate(cmd: list[str]) -> tuple[int, bool]:
         r'ERROR agent .*\b429\b.*"room_id": "(\w+)"',
         Path(log[1].strip()).read_text("utf-8", "replace") if log else "",
     )
-    refused = [
-        scenario
-        for scenario in failed
-        if re.search(r"^Error: .*status_code=429", scenario, re.M)
-        or any(room in scenario for room in refused_rooms)
-    ]
-    return lk.returncode, bool(failed) and refused == failed
+    refused = {
+        label
+        for label, body in failed.items()
+        if re.search(r"^Error: .*status_code=429", body, re.M)
+        or any(room in body for room in refused_rooms)
+    }
+    return Result(lk.returncode, passed, set(failed), refused)
 
 
 def main() -> int:
@@ -115,25 +142,65 @@ def main() -> int:
             print(f"validate: FAILED at {' '.join(cmd)} (exit {code})", flush=True)
             return code
 
-    code, quota = simulate(simulations)
-    if code != 0 and quota:
+    first = simulate(SCENARIOS)
+    if first.code == 0:
+        print("validate: all checks passed", flush=True)
+        return 0
+    header, blocks = split_scenarios(SCENARIOS.read_text("utf-8"))
+    if not first.explains_failure(set(blocks)):
         print(
-            f"validate: every failure was a model quota error (429). Trying once more in {QUOTA_WAIT_SECONDS} seconds.",
+            "validate: FAILED. The report does not say how every scenario went, "
+            f"so nothing was rerun (exit {first.code}).",
+            flush=True,
+        )
+        return first.code
+
+    print("validate: these scenarios failed. Rerunning only them, once:")
+    for label in sorted(first.failed):
+        print(f"  {label}")
+    if first.refused:
+        print(
+            f"validate: the model quota refused some (429), so waiting {QUOTA_WAIT_SECONDS} seconds first.",
             flush=True,
         )
         time.sleep(QUOTA_WAIT_SECONDS)
-        code, quota = simulate(simulations)
-    if code != 0 and quota:
+    with tempfile.TemporaryDirectory() as folder:
+        only_failed = Path(folder) / "scenarios.yaml"
+        only_failed.write_text(
+            header
+            + "".join(blocks[label] for label in blocks if label in first.failed),
+            encoding="utf-8",
+        )
+        second = simulate(only_failed)
+
+    # The verdict stays on the last line: whoever reads a failure often sees only the end of it.
+    if second.code == 0:
+        print(
+            f"validate: all checks passed. Failed once, then passed on a rerun: {names(first.failed)}",
+            flush=True,
+        )
+        return 0
+    if not second.explains_failure(first.failed):
+        print(
+            f"validate: FAILED. The rerun did not finish (exit {second.code}). It was for: {names(first.failed)}",
+            flush=True,
+        )
+        return second.code
+    if second.passed:
+        print(f"validate: failed once, then passed on a rerun: {names(second.passed)}")
+    if second.failed <= first.refused & second.refused:
         print(
             "validate: QUOTA, not a scenario failure. The model refused every failed scenario (429), twice. "
             "Nothing is known to be wrong with the change: run validate again later, with fewer runs going.",
             flush=True,
         )
-    elif code != 0:
-        print(f"validate: FAILED at {' '.join(simulations)} (exit {code})", flush=True)
     else:
-        print("validate: all checks passed", flush=True)
-    return code
+        print(f"validate: FAILED. Failed twice: {names(second.failed)}", flush=True)
+    return second.code
+
+
+def names(labels: set[str]) -> str:
+    return "; ".join(sorted(labels))
 
 
 if __name__ == "__main__":

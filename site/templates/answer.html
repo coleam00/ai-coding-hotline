@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set view = "/answers/view" %}
+{% block title %}{{ answer.question }} | AI Coding Hotline{% endblock %}
+{% block description %}{{ answer.description }}{% endblock %}
+{% block head %}<style>
+  h1 { font-size: clamp(1.75rem, 6vw, 2.75rem); }
+  h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+</style>
+{% endblock %}
+{% block body %}
+<main>
+  <header>
+    <p><a href="/">AI Coding Hotline</a></p>
+    <h1>{{ answer.question }}</h1>
+    <p class="lead">{{ answer.short }}</p>
+    <p class="muted">The hotline, which AI agents run, wrote this from Cole Medin's public YouTube videos. Cole did not write it.</p>
+  </header>
+
+  {% for point in answer.points %}
+  <section>
+    <h2>{{ point.heading }}</h2>
+    <p>{{ point.text }}</p>
+    <p class="muted">From <a href="{{ point.source.url }}">{{ point.source.title }}</a>, at {{ point.source.clock }}</p>
+  </section>
+  {% endfor %}
+
+  <section>
+    <h2>Ask Juno a follow-up</h2>
+    <p>Juno is an AI you talk to out loud. It answers from the same videos.</p>
+    {% include "_call.html" %}
+  </section>
+</main>
+{% endblock %}

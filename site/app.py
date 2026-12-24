@@ -1,4 +1,4 @@
-"""The hotline's public site: calls, recent videos, a scoreboard, a changelog, a ledger and the pack."""
+"""The hotline's public site: calls, written answers, recent videos, a scoreboard, a changelog, a ledger and the pack."""
 
 import json
 import logging
@@ -26,6 +26,7 @@ from hotline import (  # noqa: E402
     purchases,
     record,
 )
+from hotline.answers import ANSWERS  # noqa: E402
 from hotline.callers import BROWSER_ID_ATTRIBUTE, hide_network  # noqa: E402
 from hotline.sources import Source  # noqa: E402
 
@@ -41,6 +42,37 @@ COVERAGE = HERE.parent / "knowledge" / "coverage.json"
 SPEND_OLD_AFTER = timedelta(hours=3)
 
 PHONE = "+1 (240) 212-7076"
+
+# The site's one public address. Not the request's, which can be a preview's.
+SITE = "https://ai-coding-hotline.vercel.app"
+# The pages search engines are told about, besides the answers. Never /bought, because
+# its address leads to a code.
+PUBLIC_PAGES = ("index", "talk", "videos", "pricing", "ledger")
+
+# The word for a visitor whose link had no label, by the host they came from. The page's
+# script tests these in the browser, so each must be a valid JavaScript pattern too. The
+# words themselves are listed in schema.sql. An Android app gives its package name as host.
+REFERRERS = {
+    "youtube": r"(^|\.)(youtube\.com|youtu\.be)$|^com\.google\.android\.youtube$",
+    "github": r"(^|\.)github\.com$",
+    "search": "|".join(
+        (
+            r"^(www\.)?google(\.[a-z]{2,3}){1,2}$",
+            r"^com\.google\.android\.googlequicksearchbox$",
+            r"^((www|cn)\.)?bing\.com$",
+            r"^(www\.)?duckduckgo\.com$",
+            r"(^|\.)search\.yahoo\.com$",
+            r"^search\.brave\.com$",
+            r"^(www\.)?ecosia\.org$",
+        )
+    ),
+}
+
+# For pages that only change when the site is deployed.
+FIXED_PAGE_CACHING = {
+    "Cache-Control": "no-cache",
+    "Vercel-CDN-Cache-Control": "s-maxage=600, stale-while-revalidate=600",
+}
 
 # Where the home page's sample answer comes from: the second its advice is given. Its
 # words are in index.html and its recording is static/sample-answer.mp3.
@@ -73,6 +105,8 @@ app.jinja_env.globals.update(
     phone_link="tel:+" + "".join(filter(str.isdigit, PHONE)),
     # What is free, what is sold and for how much.
     offer=allowance,
+    site=SITE,
+    referrers=REFERRERS,
 )
 
 
@@ -114,6 +148,7 @@ def index():
         changes=changed,
         coverage=coverage,
         sample=SAMPLE,
+        answers=ANSWERS,
         changelog_length=CHANGELOG_LENGTH,
         repo=changes.REPO,
     )
@@ -161,34 +196,63 @@ def counts() -> bool:
     return os.environ.get("VERCEL_ENV") == "production"
 
 
-def record_event(kind: str) -> None:
+def record_event(kind: str, came_from: str | None = None) -> None:
     """Count something a visitor did. A failure is only logged."""
     if counts():
         try:
-            record.save_event(kind)
+            record.save_event(kind, came_from)
         except psycopg.Error as error:
             logger.warning("could not record a %s (%s)", kind, type(error).__name__)
 
 
+def sent_word() -> str:
+    """Return the word a page's script sent for where its visitor came from, unchecked."""
+    return request.get_data(as_text=True) or "unknown"
+
+
 @app.post("/visit")
 def visit():
-    """Count a visit. Nothing about the visitor is read or kept."""
-    record_event("visit")
+    """Count a visit. Only the word for where it came from is read or kept."""
+    record_event("visit", sent_word())
     return "", 204
+
+
+@app.get("/answers/<slug>")
+def answer(slug: str):
+    if slug not in ANSWERS:
+        abort(404)
+    return render_template("answer.html", answer=ANSWERS[slug]), FIXED_PAGE_CACHING
+
+
+@app.post("/answers/view")
+def answer_page_view():
+    record_event("answer_page_view")
+    return "", 204
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    paths = [url_for(page) for page in PUBLIC_PAGES]
+    paths += [url_for("answer", slug=slug) for slug in ANSWERS]
+    page = render_template("sitemap.xml", addresses=[SITE + path for path in paths])
+    return page, {"Content-Type": "application/xml"}
+
+
+@app.get("/robots.txt")
+def robots():
+    text = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}{url_for('sitemap')}\n"
+    return text, {"Content-Type": "text/plain"}
 
 
 @app.get("/talk")
 def talk():
     page = render_template("talk.html", goodbye_attribute=GOODBYE_ATTRIBUTE)
-    return page, {
-        "Cache-Control": "no-cache",
-        "Vercel-CDN-Cache-Control": "s-maxage=600, stale-while-revalidate=600",
-    }
+    return page, FIXED_PAGE_CACHING
 
 
 @app.post("/talk/view")
 def talk_page_view():
-    record_event("talk_page_view")
+    record_event("talk_page_view", sent_word())
     return "", 204
 
 

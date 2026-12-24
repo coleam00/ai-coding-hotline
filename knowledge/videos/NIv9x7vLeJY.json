@@ -71,7 +71,7 @@
 [256.0, "Like it's just a bad idea to use it."],
 [258.0, "Here we get to the prerequisite."],
 [259.0, "So, you can use Ralph Wiggum with any coding agent."],
-[262.0, "I just have it set up to use cloud code in the actual Ralph loop."],
+[262.0, "I just have it set up to use Claude code in the actual Ralph loop."],
 [266.0, "So, this is the bash script that drives everything with the Ralph Wiggum loop."],
 [270.0, "And then going back to the read me here, I'm also using the Vercel agent browser CLI for browser automation,"],
 [276.0, "because the big part of the loop is we want the agent to be able to check its own work at the end of each loop before we go to the next one."],

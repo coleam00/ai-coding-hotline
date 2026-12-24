@@ -62,6 +62,33 @@ COMMON_WORDS = frozenset(
     which who why will with would you your""".split()  # noqa: SIM905
 )
 
+# Product names that transcripts often mishear, and the right ones. Only spellings that
+# can't mean anything else in these videos: "cloud" alone stays, because it is also
+# hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
+# A right name with more or fewer words than the wrong one moves where passages start.
+MISHEARD = tuple(
+    (re.compile(misheard, re.IGNORECASE), name)
+    for misheard, name in (
+        (
+            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
+            "Claude",
+        ),
+        (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
+        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
+        (r"\bar[ck]on(?=\b|diy)", "Archon"),
+        (r"\bsuperbase\b", "Supabase"),
+        (r"\bolama\b", "Ollama"),
+    )
+)
+
+
+def correct_names(text: str) -> str:
+    for misheard, name in MISHEARD:
+        text = misheard.sub(name, text)
+    return text
+
 
 def _cut(lines: list) -> list[tuple[int, int]]:
     """Which caption lines make up each passage: its first, and the one after its last.
@@ -189,6 +216,7 @@ class Videos:
         """The best passages, at most two from any video, then the best others inside the
         video of the first one. With `video_id`, the best ones in that video. With
         `latest`, the best ones in the newest video."""
+        query = correct_names(query)  # A caller's words can be misheard the same way.
         vector = embed_query(query)
         if latest:
             video_id = self._newest
