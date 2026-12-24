@@ -318,7 +318,7 @@
 [872.9, "was using the gpt function calling we have done this"],
 [875.4, "completely from scratch i could switch to microsoft fi i"],
 [878.6, "could switch to any other local model from hugging face"],
-[881.0, "or i could use olama it doesn't matter i have"],
+[881.0, "or i could use Ollama it doesn't matter i have"],
 [883.5, "function calling that will work for every single agent now"],
 [886.5, "Pretty sweet. All right, there you have it. We have"],
 [888.5, "taken a local large language model, Llama 3, that doesn't"],

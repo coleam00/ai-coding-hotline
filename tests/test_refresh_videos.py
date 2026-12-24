@@ -500,6 +500,49 @@ def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) ->
     assert video(tmp_path, "a")["speakers"] == speakers
 
 
+def test_a_new_video_is_found_by_names_its_transcript_misheard(
+    tmp_path, channel, monkeypatch
+) -> None:
+    monkeypatch.setattr(refresh_videos.videos, "embed_query", lambda q: np.zeros(2))
+    filler = " um" * 150  # Makes each part a passage of its own.
+    google = [
+        [0.0, "We host it on Google Cloud." + filler],
+        [60.0, "Google Cloud Code is an extension." + filler],
+    ]
+    channel.captions["a"] = [
+        *google,
+        [120.0, "Then I opened cloud"],
+        [122.5, "code in a terminal." + filler],
+        [180.0, "Ciro has specs." + filler],
+    ]
+
+    refresh(tmp_path)
+
+    assert video(tmp_path, "a")["lines"] == [
+        *google,
+        [120.0, "Then I opened Claude"],
+        [122.5, "code in a terminal." + filler],
+        [180.0, "Kiro has specs." + filler],
+    ]
+    index = Videos.load(tmp_path)
+    assert index.search("Claude", video_id="a")[0]["start_seconds"] == 120
+    assert index.search("Kiro", video_id="a")[0]["start_seconds"] == 180
+
+
+def test_a_name_misheard_in_a_saved_video_is_corrected(tmp_path, channel) -> None:
+    refresh(tmp_path)
+    speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
+    old = {**video(tmp_path, "a"), "speakers": speakers, "lines": [[1.5, "Ciro CLI"]]}
+    file = tmp_path / "videos" / "a.json"
+    file.write_text(json.dumps(old), encoding="utf-8")
+    channel.fetched.clear()
+
+    refresh(tmp_path)
+
+    assert channel.fetched == []
+    assert video(tmp_path, "a") == {**old, "lines": [[1.5, "Kiro CLI"]]}
+
+
 def test_a_failed_listing_deletes_nothing(tmp_path, channel) -> None:
     refresh(tmp_path)
     before = saved(tmp_path)

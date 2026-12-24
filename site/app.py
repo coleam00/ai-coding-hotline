@@ -49,6 +49,25 @@ SITE = "https://ai-coding-hotline.vercel.app"
 # its address leads to a code.
 PUBLIC_PAGES = ("index", "talk", "videos", "pricing", "ledger")
 
+# The word for a visitor whose link had no label, by the host they came from. The page's
+# script tests these in the browser, so each must be a valid JavaScript pattern too. The
+# words themselves are listed in schema.sql. An Android app gives its package name as host.
+REFERRERS = {
+    "youtube": r"(^|\.)(youtube\.com|youtu\.be)$|^com\.google\.android\.youtube$",
+    "github": r"(^|\.)github\.com$",
+    "search": "|".join(
+        (
+            r"^(www\.)?google(\.[a-z]{2,3}){1,2}$",
+            r"^com\.google\.android\.googlequicksearchbox$",
+            r"^((www|cn)\.)?bing\.com$",
+            r"^(www\.)?duckduckgo\.com$",
+            r"(^|\.)search\.yahoo\.com$",
+            r"^search\.brave\.com$",
+            r"^(www\.)?ecosia\.org$",
+        )
+    ),
+}
+
 # For pages that only change when the site is deployed.
 FIXED_PAGE_CACHING = {
     "Cache-Control": "no-cache",
@@ -86,6 +105,8 @@ app.jinja_env.globals.update(
     phone_link="tel:+" + "".join(filter(str.isdigit, PHONE)),
     # What is free, what is sold and for how much.
     offer=allowance,
+    site=SITE,
+    referrers=REFERRERS,
 )
 
 
@@ -175,19 +196,24 @@ def counts() -> bool:
     return os.environ.get("VERCEL_ENV") == "production"
 
 
-def record_event(kind: str) -> None:
+def record_event(kind: str, came_from: str | None = None) -> None:
     """Count something a visitor did. A failure is only logged."""
     if counts():
         try:
-            record.save_event(kind)
+            record.save_event(kind, came_from)
         except psycopg.Error as error:
             logger.warning("could not record a %s (%s)", kind, type(error).__name__)
 
 
+def sent_word() -> str:
+    """Return the word a page's script sent for where its visitor came from, unchecked."""
+    return request.get_data(as_text=True) or "unknown"
+
+
 @app.post("/visit")
 def visit():
-    """Count a visit. Nothing about the visitor is read or kept."""
-    record_event("visit")
+    """Count a visit. Only the word for where it came from is read or kept."""
+    record_event("visit", sent_word())
     return "", 204
 
 
@@ -226,7 +252,7 @@ def talk():
 
 @app.post("/talk/view")
 def talk_page_view():
-    record_event("talk_page_view")
+    record_event("talk_page_view", sent_word())
     return "", 204
 
 

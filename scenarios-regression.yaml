@@ -81,6 +81,20 @@ scenarios:
     tags:
       feature: spoken-paths
 
+  - id: SCN_kR3vNz8LgT5y
+    label: Answers where the transcript misheard the name
+    instructions: |
+      PERSONA: A developer who has just installed the Kiro CLI.
+      OPENING LINE: "How do I log in to the Kiro CLI?"
+      If the assistant hasn't said which video that is from and where in it, ask. Then thank it and end the conversation.
+    agent_expectations: >
+      Says that you sign in from the CLI itself with the Kiro login command. Mentioning a
+      builder ID is fine. Names the video it comes from and says roughly where in it, about
+      an hour and 5 minutes in. Replies are brief spoken prose with no lists, markdown, or
+      web addresses, and it does not offer to send a link, email, or text.
+    tags:
+      feature: grounding
+
   - id: SCN_c2FzM6tHbP7r
     label: Caller changes their mind mid-answer
     instructions: |

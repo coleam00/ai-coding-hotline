@@ -100,7 +100,7 @@
 [421.0, "Now, I said that I'm not going to get into the weeds of every single skill, but I at least"],
 [424.0, "want to show you this one so you have a couple of examples of how my skills typically work."],
 [429.0, "And so, most of my skills have an argument. There's something we specify here. So, when"],
-[433.0, "we go into cloud code and I do slash plan create PRD and I can do tab to autocomplete,"],
+[433.0, "we go into Claude code and I do slash plan create PRD and I can do tab to autocomplete,"],
 [439.0, "you can see that we have the argument hints here. So, this is giving you an idea of what"],
 [443.0, "you can specify. What is the input to the skill so it knows what to work with? And so,"],
 [448.0, "right here, we can specify our product idea. So, this can be really at a high level like"],

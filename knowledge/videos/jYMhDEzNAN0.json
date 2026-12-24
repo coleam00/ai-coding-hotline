@@ -313,7 +313,7 @@
 [1110.0, "have all these different parameters, they can be kind of confusing to coding agents,"],
 [1115.0, "even the best like Claude code. And so generally, it's helpful to when you first"],
 [1120.0, "set up your MCP servers, you ask Claude specifically to go through all the tools"],
-[1125.0, "and document any gachas in the global rules, like for Claude code, our cloud.md."],
+[1125.0, "and document any gachas in the global rules, like for Claude code, our CLAUDE.md."],
 [1130.0, "So I actually did that myself. So over to my personal engine here, my personal"],
 [1136.0, "second brain, I have my global rules where I speak to the MCPs that I have and"],
 [1141.0, "then the gachas that I noticed as I was using them, so you can sort of improve your"],
