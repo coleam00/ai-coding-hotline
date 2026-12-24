@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 import videos
-from videos import Videos, passages, spoken_moment
+from videos import Videos, correct_names, passages, spoken_moment
 
 
 def lines(*texts: str, every: int = 60) -> list:
@@ -41,6 +41,37 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
 
     assert [start for start, _ in passages(captions)] == [0.0]
     assert passages(captions)[0][1].endswith("bye")
+
+
+@pytest.mark.parametrize(
+    ("heard", "right"),
+    [
+        ("I use cloud code daily", "I use Claude code daily"),
+        ("Cloud\nDesktop, clod agent SDK", "Claude\nDesktop, Claude agent SDK"),
+        ("in your cloud.md file", "in your CLAUDE.md file"),
+        ("Ciro or Curo", "Kiro or Kiro"),
+        ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
+        ("Superbase and Olama", "Supabase and Ollama"),
+    ],
+)
+def test_misheard_names_are_corrected(heard, right) -> None:
+    assert correct_names(heard) == right
+    assert correct_names(right) == right
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "push it to the cloud",
+        "cloud hosting on Google Cloud",
+        "Google Cloud Code",
+        "the .cloud folder",
+        "claw code",
+        "Kira wrote code",
+    ],
+)
+def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
+    assert correct_names(text) == text
 
 
 def test_vectors_that_do_not_match_the_captions_are_refused() -> None:

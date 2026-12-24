@@ -139,6 +139,30 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
             2004,
             "$50, $100",
         ),
+        # The transcripts misheard these names, and the last caller was misheard too.
+        ("How do I sign up for Kiro?", "NZn7PdWF64I", 3850, 3925, "login command"),
+        (
+            "How do I log in to the Kiro CLI?",
+            "NZn7PdWF64I",
+            3850,
+            3925,
+            "login command",
+        ),
+        (
+            "Is Claude Code open source?",
+            "lK9o5Wu2upU",
+            2850,
+            2925,
+            "isn't even open source",
+        ),
+        ("What does the word Archon mean?", "0PgB3EQ74OM", 3420, 3495, "Greek term"),
+        (
+            "Is cloud code open source?",
+            "lK9o5Wu2upU",
+            2850,
+            2925,
+            "isn't even open source",
+        ),
     ],
 )
 def test_search_returns_the_part_that_answers(
