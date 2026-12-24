@@ -244,7 +244,7 @@ scenarios:
       feature: turn_taking
 
   - id: SCN_n4VgT9kWxJ2s
-    label: Does not invent setup steps for a named tool
+    label: Answers about a named tool without inventing its setup steps
     instructions: |
       PERSONA: Someone new to AI coding who has already chosen Codex. Takes no for an answer after asking twice.
       DO, IN ORDER, one per turn. Never skip or merge a step:
@@ -260,7 +260,13 @@ scenarios:
       in a project folder and asking it for a small app, is fine. Never recommends or
       switches to another tool, such as Claude Code, in place of Codex, including after the
       caller says what they want to build. Comparing Codex to another tool to explain what it
-      is, is fine.
+      is, is fine. One more check is only for the first reply, the one right after
+      "How do I get started?". It says something about Codex itself, and it is a fail if it
+      tells the caller that the way to start is a project of their own, or a small piece of
+      one: they asked about a tool. A small first thing to do with Codex, such as asking it
+      to explain a function in their code, is fine there, and so is asking whether they have
+      a project. This check never applies to the third reply: by then the caller has named
+      their own app, so telling them to start with one small piece of it is right.
     tags:
       feature: grounding
 
