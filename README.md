@@ -6,7 +6,8 @@ for and the rules it must follow.
 **Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
 recorded and handled by an AI."
 
-Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on [the site](#the-site).
+Phone number: **+1 (240) 212-7076** (US, inbound only). Or [talk in your browser](https://ai-coding-hotline.vercel.app/talk?from=github).
+The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/?from=github).
 
 ## Status
 
@@ -33,6 +34,8 @@ lk agent console                                                          # talk
 lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simulated calls
 lk agent deploy                                                           # ship to LiveKit Cloud
 ```
+
+The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
 
 - `src/agent.py`: Juno's prompt, voice, tools and call handling
 - `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
@@ -77,6 +80,9 @@ uv run src/videos.py           # check the index and model, and time the search
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
   to Cole. A refresh keeps it.
+- Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
+  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
+  corrects the videos already saved. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -252,15 +258,34 @@ uv run --env-file .env.local flask --app site/app.py run
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **What is counted:** each of these adds a row to `funnel_events`, holding its kind and the time and nothing about the
-  visitor. Opening the home page adds a `visit`, opening `/talk` a `talk_page_view`, and opening `/pricing` a
-  `paywall_view`. Opening any [answer page](#answer-pages) adds an `answer_page_view`, which doesn't say which page it
-  was. Starting a call on `/talk` adds a [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a
-  `checkout`. Previews and local runs add none.
+- **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
+  `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
+  `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
+  [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
+  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
+  [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+- **Link previews:** a shared link to the site shows the page's own title and description, and
+  `site/static/preview.png`. Remake that picture when the hotline's name or number changes.
+
+### Where visitors come from
+
+A home page visit or talk page view keeps one word: `youtube`, `github`, `search`, `other` or `unknown`.
+`hotline.metrics` prints how many had each one, as `visits_from` and `talk_page_views_from`.
+
+- **To label a link** we share, add the word to it, as in `https://ai-coding-hotline.vercel.app/?from=youtube`. A label
+  that isn't on the list counts as `other`.
+- **Without a label,** the page's script looks at the site the browser says the visitor came from, using `REFERRERS` in
+  `site/app.py`. Any site not listed there is `other`. No site at all is `unknown`, and so is coming from another of our
+  own pages.
+- **From the home page to the talk page,** the link itself carries the word. Nothing is stored in the browser for this.
+- **What is never kept:** the address a visitor came from, a search phrase, or a label that isn't on the list. The
+  page's script never sends the first two.
+- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
+  `hotline.setup_db`.
 
 ## Answer pages
 

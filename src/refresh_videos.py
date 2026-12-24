@@ -150,8 +150,19 @@ def guest_signs(lines: list) -> list[tuple[float, str]]:
     ]
 
 
+def correct_lines(lines: list) -> list[list]:
+    """The lines with misheard names put right. Joined first: a name can run from one line
+    into the next."""
+    text = videos.correct_names("\n".join(words for _, words in lines))
+    return [
+        [seconds, words]
+        for (seconds, _), words in zip(lines, text.split("\n"), strict=True)
+    ]
+
+
 def save(folder: Path, video: dict) -> None:
     """The vectors go first: a video counts as saved once its .json is there."""
+    video = {**video, "lines": correct_lines(video["lines"])}
     texts = [text for _, text in videos.passages(video["lines"])]
     np.save(folder / f"{video['id']}.npy", videos.embed_passages(video["title"], texts))
     lines = ",\n".join(json.dumps(line, ensure_ascii=False) for line in video["lines"])
@@ -163,7 +174,8 @@ def save(folder: Path, video: dict) -> None:
 
 
 def update_saved(folder: Path, eligible: dict[str, dict], key_changed: bool) -> None:
-    """Drops videos that left the channel, and embeds again what no longer matches."""
+    """Drops videos that left the channel, and saves again what no longer matches: the
+    title, what the vectors were made with, or a name that is now known to be misheard."""
     for file in folder.glob("*.json"):
         listed = eligible.get(file.stem)
         if listed is None:
@@ -172,7 +184,11 @@ def update_saved(folder: Path, eligible: dict[str, dict], key_changed: bool) -> 
             file.with_suffix(".npy").unlink(missing_ok=True)
             continue
         video = json.loads(file.read_text(encoding="utf-8"))
-        if key_changed or video["title"] != listed["title"]:
+        if (
+            key_changed
+            or video["title"] != listed["title"]
+            or video["lines"] != correct_lines(video["lines"])
+        ):
             save(folder, {**video, "title": listed["title"]})
 
 
