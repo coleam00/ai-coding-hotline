@@ -29,9 +29,9 @@ Copy `.env.example` to `.env.local` and fill it in (never commit it).
 uv sync
 uv run pytest
 uv run ruff check && uv run ruff format --check
-lk agent console                                          # talk to it
-lk agent simulate text --scenarios scenarios.yaml --yes   # simulated calls
-lk agent deploy                                           # ship to LiveKit Cloud
+lk agent console                                                          # talk to it
+lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simulated calls
+lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
 - `src/agent.py`: Juno's prompt, voice, tools and call handling

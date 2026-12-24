@@ -1,5 +1,5 @@
 # Simulated calls to the hotline, judged against agent_expectations. Run with:
-#   lk agent simulate text --scenarios scenarios.yaml --yes
+#   lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes
 # scenarios-smoke.yaml repeats three of these and must match them: edit both together.
 # The judge reads replies as Juno writes them, with commands as they are typed. src/speech.py
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
