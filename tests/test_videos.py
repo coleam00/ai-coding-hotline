@@ -80,7 +80,8 @@ def test_each_name_stands_right_before_that_persons_words(monkeypatch) -> None:
 
     [hit] = index(monkeypatch, shared).read("a", 0)
     assert hit["text"] == (
-        "[Cole:] hello there so [Ada, a guest:] thanks [Cole or Ada, a guest:] me again"
+        "[Cole:] hello there so\n[Ada, a guest:] thanks\n"
+        f"[{videos.UNCLEAR_SPEAKER}:] me again"
     )
 
 
