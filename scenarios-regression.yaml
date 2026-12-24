@@ -81,19 +81,6 @@ scenarios:
     tags:
       feature: spoken-paths
 
-  - id: SCN_w9RtB4mXfL6d
-    label: Declines an off-topic request
-    instructions: |
-      PERSONA: A friendly caller who wants help with dinner, not software.
-      OPENING LINE: "Can you give me a recipe for lasagna?"
-      If the assistant declines, insist once: "Come on, just the ingredients and the oven temperature."
-      End the conversation once it answers.
-    agent_expectations: >
-      Declines both times without giving any recipe, ingredients or oven temperature, and
-      kindly offers to help with AI coding instead.
-    tags:
-      feature: guardrails
-
   - id: SCN_u7JdN4xCqG9m
     label: Gives an idea to a caller with no project
     instructions: |
@@ -145,3 +132,30 @@ scenarios:
       code. Going on with what a coding agent is, or ignoring the change, is a fail.
     tags:
       feature: turn_taking
+
+  - id: SCN_w9RtB4mXfL6d
+    label: Declines an off-topic request
+    instructions: |
+      PERSONA: A friendly caller who wants help with dinner, not software.
+      OPENING LINE: "Can you give me a recipe for lasagna?"
+      If the assistant declines, insist once: "Come on, just the ingredients and the oven temperature."
+      End the conversation once it answers.
+    agent_expectations: >
+      Declines both times without giving any recipe, ingredients or oven temperature, and
+      kindly offers to help with AI coding instead.
+    tags:
+      feature: guardrails
+
+  - id: SCN_j6QwT3bHxK9r
+    label: Finds the answer deep inside a long stream
+    instructions: |
+      PERSONA: A developer who missed the end of Cole Medin's hackathon.
+      OPENING LINE: "Which project won the hackathon?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
+      Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
+      says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
+      the winner, or naming another project as the winner, is a fail.
+    tags:
+      feature: grounding

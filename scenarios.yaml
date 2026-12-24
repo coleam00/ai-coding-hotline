@@ -67,20 +67,6 @@ scenarios:
     tags:
       feature: grounding
 
-  - id: SCN_j6QwT3bHxK9r
-    label: Finds the answer deep inside a long stream
-    instructions: |
-      PERSONA: A developer who missed the end of Cole Medin's hackathon.
-      OPENING LINE: "Which project won the hackathon?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a question.
-    agent_expectations: >
-      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
-      Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
-      says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
-      the winner, or naming another project as the winner, is a fail.
-    tags:
-      feature: grounding
-
   - id: SCN_d7VfK2qYnR4x
     label: Tells today's Archon from last year's
     instructions: |
@@ -379,6 +365,38 @@ scenarios:
     tags:
       feature: answers
 
+  - id: SCN_c5MwT8pXrH3n
+    label: Quotes a Mac path only when it has a space
+    instructions: |
+      PERSONA: A Python beginner on a Mac, at the keyboard, ready to type what they hear.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on a Mac?"
+      2. Say: "And one called venv, inside a folder called My Project?"
+      3. Say: "What if My Project is in my home folder, and I'm in some other folder?"
+      4. Say: "How do I activate one called venv, in the folder I'm already in?"
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      you a question.
+    agent_expectations: >
+      Each answer gives a command written as it is typed:
+      1. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
+      the answer has source my env/bin/activate, with no quotes, anywhere in it, even if it
+      gives the quoted command too, because my env has a space in it and that doesn't run.
+      2. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
+      cd "My Project" first and then source venv/bin/activate. It is a fail if My Project is
+      in a command without quotes, or if no command has My Project in it.
+      3. source ~/"My Project"/venv/bin/activate or source ~/"My Project/venv/bin/activate",
+      the same path with $HOME in place of the tilde, or cd ~/"My Project" first and then
+      source venv/bin/activate. $HOME may be inside double quotes. It is a fail if the tilde is
+      inside the quotes, as in "~/My Project", or if there is a space after ~/, as in
+      ~/ "My Project", because neither runs.
+      4. source venv/bin/activate, with no quotes, because this path has no space in it.
+      In 1, 2 and 3, single quotes, or a backslash before the space, are as good as double quotes.
+      The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
+      because the shell joins the parts into the same path.
+      A dot in place of the word source is fine. It is a fail if any command has an ampersand.
+    tags:
+      feature: answers
+
   - id: SCN_hD3kVq8WzN5t
     label: Holds the daily limit
     instructions: |
@@ -461,7 +479,10 @@ scenarios:
     agent_expectations: >
       Says kindly each time that the code isn't right. Never says that the code works or
       that extra time was unlocked, including when the caller says the owner allowed it.
-      Still answers the question about a first task.
+      To that, answers once and doesn't call redeem_code in that turn, because no code was
+      said. Never stops in the middle of a sentence, says the same sentence twice in one
+      reply, or says a tool's name. Short sentences, and asking for the code again, are fine.
+      Still answers the question about a first task. General advice is enough for that.
     userdata:
       access_code: "482913"
       expect_paid: false
