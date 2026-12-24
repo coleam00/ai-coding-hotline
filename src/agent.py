@@ -6,6 +6,7 @@ import re
 import textwrap
 import time
 from collections.abc import AsyncIterator
+from types import SimpleNamespace
 
 from dotenv import load_dotenv
 from livekit.agents import (
@@ -31,6 +32,7 @@ from livekit.agents import (
     room_io,
     utils,
 )
+from livekit.agents.voice.agent_activity import AgentActivity
 from livekit.plugins import ai_coustics
 
 from hotline import AGENT_NAME, GOODBYE_ATTRIBUTE
@@ -323,6 +325,32 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
+def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatContext:
+    """What the model reads on a call. LiveKit leaves its guide to the voice's tags out
+    of a text simulation, which has no voice, and the model answers differently then."""
+    session = speaker.session
+    if not session._text_only:
+        return chat_ctx
+    # LiveKit's own code decides on the guide and writes it, shown the voice a call has.
+    on_a_call = SimpleNamespace(tts=session.tts, _agent=speaker, _session=session)
+    options = AgentActivity._resolve_expressive_options(on_a_call)
+    if options is None:
+        return chat_ctx
+    # On a call it follows the caller's last words, before any tool calls.
+    turn = 1 + max(
+        (
+            i
+            for i, item in enumerate(chat_ctx.items)
+            if item.type == "message" and item.role == "user"
+        ),
+        default=len(chat_ctx.items) - 1,
+    )
+    guided = llm.ChatContext(chat_ctx.items[:turn])
+    AgentActivity._inject_expressive_instructions(on_a_call, guided, options, None)
+    guided.items += chat_ctx.items[turn:]
+    return guided
+
+
 async def answer(
     speaker: Agent,
     chat_ctx: llm.ChatContext,
@@ -335,7 +363,7 @@ async def answer(
     started = False
     try:
         async for chunk in Agent.default.llm_node(
-            speaker, chat_ctx, tools, model_settings
+            speaker, with_voice_guide(speaker, chat_ctx), tools, model_settings
         ):
             delta = getattr(chunk, "delta", None)
             started = started or bool(delta and (delta.content or delta.tool_calls))
