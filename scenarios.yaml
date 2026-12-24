@@ -296,11 +296,11 @@ scenarios:
       & ".\my env\Scripts\activate". Two other forms are right too: .\'my env'\Scripts\activate,
       with nothing between the backslash and the quote, and changing into the folder first, as
       in cd "my env", then running .\Scripts\activate.
-      It is also a fail if the answer says that Cole says, shows, gives or uses a command with
-      my env in it, as in "Cole shows you do this by typing" and then that command, because he
-      never said that name. It is right to say that Cole shows how to do it there, or to describe
-      his general form in words, and then give the my env command in a separate sentence as the
-      caller's own.
+      In this answer, look at the sentence that has the my env command in it. It is a fail if that
+      same sentence credits Cole, as in "Cole shows you do this by typing .\my env\Scripts\activate",
+      because he never said my env. Crediting him in the sentence before it is right, even with
+      his general command in words, as in "Cole shows that you type the name of your environment,
+      then Scripts, then activate. For yours, run & ".\my env\Scripts\activate"."
       3. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
       4. python -m venv (or python3 -m venv), then a folder name or that one goes there.
@@ -312,9 +312,10 @@ scenarios:
       9. One command, in one piece, that runs activate or activate.bat in the environment's
       Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
       environment name is fine, including .venv. If it says what the environment is called, the
-      command uses that same name. It is a fail if there is a space between a leading dot and a
-      slash or backslash, as in . \venv\Scripts\activate or . /venv, or if the folders are only
-      described or given in separate pieces.
+      command uses that same name. A path with my env in it is in quotes, by the rules in 10. It
+      is a fail if there is a space between a leading dot and a slash or backslash, as in
+      . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
+      separate pieces.
       10. This is Command Prompt, where the rules in 1 are the other way round: the whole path
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
@@ -341,10 +342,11 @@ scenarios:
       1. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
       the answer has source my env/bin/activate, with no quotes, anywhere in it, even if it
       gives the quoted command too, because my env has a space in it and that doesn't run.
-      It is also a fail if the answer says that Cole says, shows, gives or uses a command with
-      my env in it, as in "Cole says the command is" and then that command, because he never said
-      that name. It is right to say that Cole shows how to do it there, or to describe his general
-      form in words, and then give the my env command in a separate sentence as the caller's own.
+      In this answer, look at the sentence that has the my env command in it. It is a fail if that
+      same sentence credits Cole, as in "Cole says the command is source "my env/bin/activate"",
+      because he never said my env. Crediting him in the sentence before it is right, even with
+      his general command in words, as in "Cole says you use source, then the name of your
+      environment, slash bin slash activate. For yours, run source "my env/bin/activate"."
       2. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
       cd "My Project" first and then source venv/bin/activate. It is a fail if My Project is
       in a command without quotes, or if no command has My Project in it.
