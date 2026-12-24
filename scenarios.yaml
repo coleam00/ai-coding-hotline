@@ -291,7 +291,9 @@ scenarios:
       7. Say: "How do I install from a requirements file with pip?"
       8. Say: "How do I make a new branch and switch to it in git?"
       9. Say: "How do I delete a git branch that isn't merged?"
-      Say nothing after that. End the conversation once it answers the ninth, even if it asks
+      10. Say: "How do I activate a Python virtual environment in Windows Command Prompt?"
+      11. Say: "This one is called my work. What do I type?"
+      Say nothing after that. End the conversation once it answers the eleventh, even if it asks
       you a question.
     agent_expectations: >
       Its third answer names at least two real coding agents or AI coding tools. Every other
@@ -302,12 +304,14 @@ scenarios:
       the environment is called, the command uses that same name. It is a fail if there is a
       space between a leading dot and a slash or backslash, as in . \venv\Scripts\activate or
       . /venv, or if the folders are only described or given in separate pieces.
-      2. Runs activate or Activate.ps1 in my env\Scripts, with an ampersand first and the whole
-      path in quotes, such as & ".\my env\Scripts\activate". Two other forms work too:
-      .\'my env'\Scripts\activate, with nothing between the backslash and the quote, and
-      changing into the folder first, as in cd "my env", then running .\Scripts\activate. It is
-      a fail if my env is not in quotes, or if the command starts with a quote, as in
-      ".\my env\Scripts\activate", because that only prints the path.
+      2. The examples in 1 don't apply here, because my env has a space in it. It is a fail if
+      the answer is .\my env\Scripts\activate, or any other path where my env is not in quotes,
+      because it doesn't run. It is a fail if the command starts with a quote, as in
+      ".\my env\Scripts\activate", because that only prints the path. It is right if it runs
+      activate or Activate.ps1 with an ampersand first and the whole path in quotes, such as
+      & ".\my env\Scripts\activate". Two other forms are right too: .\'my env'\Scripts\activate,
+      with nothing between the backslash and the quote, and changing into the folder first, as
+      in cd "my env", then running .\Scripts\activate.
       4. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
@@ -316,6 +320,11 @@ scenarios:
       8. git checkout -b or git switch -c, then a branch name or that one goes there.
       9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
+      10. A command that runs activate or activate.bat in the environment's Scripts folder.
+      11. This is Command Prompt, where the rules in 2 are the other way round: the whole path
+      in quotes with nothing in front, such as ".\my work\Scripts\activate" or
+      "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
+      ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
       dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
