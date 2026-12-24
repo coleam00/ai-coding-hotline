@@ -71,6 +71,8 @@ COMMON_WORDS = frozenset(
 # Product names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
 # hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
+# ".cloud" is Claude Code's folder when it starts a word or follows one such as "the" or
+# "our" ("our.cloud agents"). After any other name it is a domain: "example.cloud".
 # A right name with more or fewer words than the wrong one moves where passages start.
 MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
@@ -86,6 +88,12 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
+        (
+            r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
+            r"(?:cloud|claud|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
+            r"\1claude",
+        ),
     )
 )
 

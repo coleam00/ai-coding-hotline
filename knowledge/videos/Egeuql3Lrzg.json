@@ -234,7 +234,7 @@
 [818.0, "so we don't have to prompt a lot"],
 [819.0, "of things from scratch every time we're"],
 [821.0, "using this process to begin a project. And"],
-[824.0, "so in the dot cloud folder, if you"],
+[824.0, "so in the dot claude folder, if you"],
 [826.0, "have a folder called commands, any of the"],
 [828.0, "markdown files that you have here can be"],
 [830.0, "executed as custom commands for Claude code."],
