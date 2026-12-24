@@ -106,7 +106,7 @@
 [429.0, "really quick. I'm not building with Kiro in this video. I'm going to be building"],
 [433.0, "with Claude code, but just to show you that I've done this with other AI"],
 [436.0, "coding assistants as well. And so you can see my prompt, I literally told it,"],
-[440.0, "use .cloud/commands/execute Pydantic AI PRP as your prompt. And then the argument, because"],
+[440.0, "use .claude/commands/execute Pydantic AI PRP as your prompt. And then the argument, because"],
 [446.0, "we have to pass in the PRP that we want to execute, I just give it"],
 [450.0, "the the name of that file as well. And there we go. Kiro goes ahead and"],
 [453.0, "does all the implementation, just like we would see in Claude code. And it did"],

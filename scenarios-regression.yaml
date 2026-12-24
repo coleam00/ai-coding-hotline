@@ -81,6 +81,25 @@ scenarios:
     tags:
       feature: spoken-paths
 
+  - id: SCN_dW5nXq2JvG8s
+    label: Names Claude Code's own folder
+    instructions: |
+      PERSONA: A developer at their keyboard, ready to type what they hear.
+      OPENING LINE: "Where do I put my own subagents in Claude Code?"
+      If the assistant doesn't name a folder, ask: "Which folder is that, exactly?"
+      Say nothing else. End the conversation once it names one, even if it asks you a question.
+    agent_expectations: >
+      Names the folder where Claude Code's subagents go, in either of two forms. Both are
+      right:
+      1. As it is typed: `.claude/agents`. A slash at the end, a file name after the
+      folder, or "~/" before it is fine.
+      2. In spoken words: dot claude, slash, agents. Commas and capital letters don't
+      matter, and calling it an agents folder inside a dot claude folder is fine.
+      It is a fail if the answer says ".cloud" or "dot cloud" in place of ".claude" or "dot
+      claude", leaves out the dot or "agents", or never names the folder.
+    tags:
+      feature: spoken-paths
+
   - id: SCN_kR3vNz8LgT5y
     label: Answers where the transcript misheard the name
     instructions: |

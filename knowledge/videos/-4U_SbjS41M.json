@@ -2170,7 +2170,7 @@
 [7003.0, "I'm going to keep this open just in case I need to adjust anything in the plan or ask any questions over the plan."],
 [7010.0, "I'm going to go into T-mux here so I can use the agent teams."],
 [7014.0, "And then within this repository, I already have it enabled."],
-[7017.0, "If I go in the .cloud folder, you can see in the settings.local.json, I have the Claude code experimental agent team set to one."],
+[7017.0, "If I go in the .claude folder, you can see in the settings.local.json, I have the Claude code experimental agent team set to one."],
 [7025.0, "So, we've got it enabled."],
 [7026.0, "I just need to go into cloud here, and then obviously, again, I'll just use dangerously skip permissions so that things are fast."],
 [7033.0, "Do not want to approve things in the middle of a live stream here."],

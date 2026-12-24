@@ -453,7 +453,7 @@
 [1833.0, "over the plan."],
 [1834.0, "I'm going to go into T-mux here so I can use the agent teams."],
 [1838.0, "And then within this repository, I already have it enabled."],
-[1841.0, "If I go in the .cloud folder, you can see in the settings.local.json, I have"],
+[1841.0, "If I go in the .claude folder, you can see in the settings.local.json, I have"],
 [1845.0, "the Claude code experimental agent team set to one."],
 [1848.0, "So we've got it enabled. I just need to go into cloud here"],
 [1851.0, "and then obviously, again, I'll just use dangerously skip permissions so"],

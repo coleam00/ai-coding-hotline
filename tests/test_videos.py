@@ -54,6 +54,12 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("What are Kira's weak points?", "What are Kiro's weak points?"),
         ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
         ("Superbase and Olama", "Supabase and Ollama"),
+        ("the .cloud folder", "the .claude folder"),
+        ("in .cloud/agents", "in .claude/agents"),
+        ("our.cloud agents folder", "our.claude agents folder"),
+        ("my dot\ncloud slash skills", "my dot\nclaude slash skills"),
+        (".clod slash skills", ".claude slash skills"),
+        (".cloudsettings.json", ".claude/settings.json"),
     ],
 )
 def test_misheard_names_are_corrected(heard, right) -> None:
@@ -67,8 +73,13 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "push it to the cloud",
         "cloud hosting on Google Cloud",
         "Google Cloud Code",
-        "the .cloud folder",
         "claw code",
+        "example.cloud/pricing",
+        "example dot cloud",
+        "a .cloud domain",
+        "our.cloud.google.com",
+        "It runs there. Cloud hosting is next",
+        ".github/workflows",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
