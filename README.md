@@ -61,8 +61,10 @@ uv run src/videos.py           # check the index and model, and time the search
 
 - Only new videos are fetched. Renamed videos are updated, and ones no longer public are removed.
 - The words are YouTube's captions. When a video has none, or YouTube refuses them (it blocks an address that
-  asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node
-  and `OPENROUTER_API_KEY`.
+  asks for many), the command downloads the audio, has it transcribed and deletes it. That needs ffmpeg, node,
+  `OPENROUTER_API_KEY` and `DATABASE_URL`. Each payment is saved in the [call record](#the-call-record) for
+  [the ledger](#the-ledger), so when the record can't be used the run stops before it pays for anything. Captions
+  need none of this.
 - Transcribing goes through OpenRouter and **costs about $0.09 per hour of video**. A run spends up to
   about $0.20: enough for two hours of new videos. A longer live stream needs a higher `--max-dollars`. The
   shortest videos go first, and one that would pass the limit is left out and listed as missing. If the bills
@@ -272,11 +274,12 @@ To try it locally, never run an agent under the name `ai-coding-hotline`, becaus
 
 ## The ledger
 
-`/ledger` shows what the hotline has cost: the factory's model use at API prices, an estimate for LiveKit, the
-total, and how they grew day by day. `superloop-runtime`, the program that runs the hotline outside this
-repository, works the figures out and writes them to a file. One command here publishes them from that file.
+`/ledger` shows what the hotline has cost: the factory's model use at API prices, an estimate for LiveKit, what was
+paid to transcribe the videos, the total, and how they grew day by day. `superloop-runtime`, the program that runs
+the hotline outside this repository, works out the first two and writes them to a file. One command here publishes
+them from that file. The third needs no step of its own: it comes from the [payments](#transcription-payments).
 
-Once, to create the table: `uv run python -m hotline.setup_db`. Then schedule this:
+Once, to create the tables: `uv run python -m hotline.setup_db`. Then schedule this:
 
 ```console
 uv run --directory <checkout of this repo> python -m hotline.publish_ledger <absolute path to superloop-runtime>/logs/ledger.json
@@ -286,13 +289,25 @@ uv run --directory <checkout of this repo> python -m hotline.publish_ledger <abs
   it can publish. The site itself has no way to.
 - **Where and when:** on the machine that writes the export, because its time has no timezone. Run it after each
   export, or at least hourly: the page calls figures more than 3 hours old "old".
-- **What is read:** only `at`, `factory_api_equivalent.total` and `livekit.estimate`. The rest of the export is
-  private and is never stored or shown.
-- **What is stored:** each run saves one dated reading of the running totals, so publishing the same export twice
-  changes nothing. It makes no commit and no deployment.
+- **What is read from the export:** only `at`, `factory_api_equivalent.total` and `livekit.estimate`. The rest
+  of the export is private and is never stored or shown.
+- **What publishing stores:** each run saves one dated reading of the running totals, so publishing the
+  same export twice changes nothing. It makes no commit and no deployment.
 - **If it exits with an error,** nothing was published and the last good figures stay. It refuses a damaged or
   partial export, one older than the last, a figure of zero, and a figure lower than the last one published.
 - **`--correction`** accepts a lower figure. Use it once, by hand, after checking that the lower figure is right.
   Never schedule it.
+
+### Transcription payments
+
+- **What is counted:** what OpenRouter gave as the cost of each request. [A refresh](#refresh-the-videos) saves it as
+  the reply arrives, so a run that stops partway is counted too.
+- **When it shows:** each row on the page has what had been paid by the time of that reading, so a payment appears
+  with the next reading published. The sum is taken when the page is read, so publishing twice can't count a
+  payment twice.
+- **The first $14.94 is reported, not billed:** about $9.65 in PR #25 and at most $5.29 in PR #34.
+  `hotline.setup_db` adds both, once.
+- **It can be slightly low:** a request that times out, or is under way when the run is killed, can be billed
+  without its cost reaching us.
 
 Built from LiveKit's [Python agent starter](https://github.com/livekit-examples/agent-starter-python) (MIT).

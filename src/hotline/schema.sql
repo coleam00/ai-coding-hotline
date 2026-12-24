@@ -101,6 +101,22 @@ create table if not exists spend_snapshots (
     livekit_estimate_usd numeric(12, 2) not null check (livekit_estimate_usd > 0)
 );
 
+-- What was paid to transcribe videos, one row per payment, so add them up. src/transcribe.py
+-- writes a row for each request, with the cost OpenRouter gives in its reply.
+create table if not exists transcription_payments (
+    id uuid primary key default gen_random_uuid(),
+    paid_at timestamptz not null default now(),
+    -- Not rounded: a request costs a fraction of a cent.
+    usd numeric not null check (usd > 0),
+    -- Where a figure that someone reported comes from. Null when it is OpenRouter's own.
+    reported_in text unique
+);
+-- Paid before this table existed. The times are when the transcripts were committed.
+insert into transcription_payments (paid_at, usd, reported_in) values
+    ('2026-12-23 16:03:57+00', 9.65, 'PR #25'),
+    ('2026-12-23 19:34:24+00', 5.29, 'PR #34')
+on conflict do nothing;
+
 -- What the hotline's numbers mean. The metrics command and the site both call this.
 --
 -- Only calls started, and events that occurred, at or after `since` count.

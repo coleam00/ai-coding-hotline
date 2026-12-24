@@ -1,8 +1,10 @@
 import json
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import numpy as np
+import psycopg
 import pytest
 from requests import HTTPError, Timeout
 from youtube_transcript_api import (
@@ -14,6 +16,7 @@ from yt_dlp.utils import DownloadError
 
 import refresh_videos
 import transcribe
+from hotline import record
 from refresh_videos import refresh
 from transcribe import TranscriptionError
 from videos import Videos, passages
@@ -204,9 +207,10 @@ def test_the_spending_limit_leaves_out_the_longest_videos(tmp_path, channel) -> 
 
 
 @pytest.fixture
-def audio(monkeypatch):
+def audio(db, monkeypatch):
     """Audio of `seconds`, with only the download, ffmpeg and the model faked. The model
-    gives `replies` in turn: text, a whole reply, or an exception."""
+    gives `replies` in turn: text, a whole reply, or an exception. Payments go to `db`,
+    never to a real record that .env.local names."""
     fake = SimpleNamespace(seconds=[600], replies=[], asked=[], folders=[])
 
     def download(video_id: str, folder) -> tuple:
@@ -325,6 +329,75 @@ def test_the_spending_limit_stops_a_video_partway(audio) -> None:
 
     assert len(audio.asked) == 2
     assert sum(bills) == pytest.approx(0.02)
+
+
+def payments(db) -> list[float]:
+    rows = db.execute("select usd from transcription_payments order by paid_at")
+    return [float(usd) for (usd,) in rows]
+
+
+def test_a_rejected_transcript_and_its_retry_are_both_recorded(db, audio) -> None:
+    unbilled = {"error": {"message": "busy"}}
+    audio.replies = [CUT_OFF | {"usage": {"cost": 0.02}}, unbilled, spoken(0, 600)]
+
+    transcribe.transcribe("a", "Title", [], 1)
+
+    assert payments(db) == [0.02, 0.01]
+
+
+def test_a_run_that_stops_partway_has_recorded_what_it_paid(
+    tmp_path, db, channel, audio, monkeypatch
+) -> None:
+    audio.seconds = [600, 600]
+    refused = HTTPError(response=SimpleNamespace(status_code=401))
+    audio.replies = [spoken(0, 600), refused]
+    monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
+    channel.captions["a"] = RequestBlocked("a")
+
+    with pytest.raises(HTTPError):
+        refresh(tmp_path, max_dollars=1)
+
+    assert payments(db) == [0.01]
+
+
+def test_a_payment_saved_twice_counts_once(db, audio, monkeypatch) -> None:
+    save, tries = record.save_transcription_payment, []
+
+    def lose_the_first_answer(*payment) -> None:
+        save(*payment)
+        tries.append(payment)
+        if len(tries) == 1:
+            raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(record, "save_transcription_payment", lose_the_first_answer)
+    audio.replies = [spoken(0, 600)]
+
+    transcribe.transcribe("a", "Title", [], 1)
+
+    assert len(tries) == 2
+    assert len(audio.asked) == 1  # Only the save is tried again, not the paid request.
+    assert payments(db) == [0.01]
+
+
+def test_only_a_paid_transcription_needs_the_record(
+    tmp_path, channel, audio, monkeypatch
+) -> None:
+    # Malformed, because only then does psycopg's message repeat the password.
+    monkeypatch.setenv("DATABASE_URL", "postgres//u:hunter2@h/db")
+    monkeypatch.chdir(tmp_path)  # Away from any real .env.local.
+    monkeypatch.setattr(sys, "argv", ["refresh_videos.py"])
+    monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
+    monkeypatch.setattr(
+        refresh_videos, "refresh", lambda max_dollars: refresh(tmp_path, max_dollars)
+    )
+    channel.captions["b"] = RequestBlocked("b")
+
+    with pytest.raises(SystemExit, match="can't record") as stopped:
+        refresh_videos.main()
+
+    assert "hunter2" not in stopped.value.code
+    assert report(tmp_path)["indexed"] == 1
+    assert audio.folders == audio.asked == []
 
 
 def test_audio_is_split_without_a_sliver_at_the_end(tmp_path, monkeypatch) -> None:
