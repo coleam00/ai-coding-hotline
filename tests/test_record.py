@@ -11,7 +11,7 @@ from decimal import Decimal
 import psycopg
 import pytest
 
-from hotline import allowance, metrics, record
+from hotline import allowance, metrics, record, setup_db
 from hotline.callers import Caller
 from hotline.sources import Source
 
@@ -44,6 +44,12 @@ def run_metrics(monkeypatch, tmp_path, since: str) -> None:
     monkeypatch.chdir(tmp_path)  # Away from any real .env.local.
     monkeypatch.setattr(sys, "argv", ["hotline.metrics", "--since", since])
     metrics.main()
+
+
+def run_setup_db(monkeypatch, tmp_path, *flags: str) -> None:
+    monkeypatch.chdir(tmp_path)  # Away from any real .env.local.
+    monkeypatch.setattr(sys, "argv", ["hotline.setup_db", *flags])
+    setup_db.main()
 
 
 def test_setting_up_again_keeps_the_record(db) -> None:
@@ -189,6 +195,92 @@ def test_setting_up_again_brings_an_older_table_up_to_date(db) -> None:
         # Every test shares this database.
         db.execute("drop table if exists funnel_events")
         record.apply_schema()
+
+
+# As a new kind of event finds a live database that nobody has updated.
+WITHOUT_A_KIND = """
+    alter table funnel_events drop constraint funnel_events_kind_check;
+    alter table funnel_events add constraint funnel_events_kind_check
+        check (kind in ('visit', 'talk_page_view', 'talk_page_start', 'paywall_view', 'checkout'))
+"""
+
+
+def test_checking_a_current_record_passes_and_changes_nothing(
+    db, monkeypatch, tmp_path, capsys
+) -> None:
+    record.save_event("visit", "github")
+    count = """
+        select (select count(*) from funnel_events),
+            (select count(*) from transcription_payments),
+            (select count(*) from pg_namespace where nspname = 'schema_check')
+    """
+    before = db.execute(count).fetchone()
+
+    run_setup_db(monkeypatch, tmp_path, "--check")
+
+    assert capsys.readouterr().out == "The record is up to date.\n"
+    assert db.execute(count).fetchone() == before == (1, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("make_older", "part"),
+    [
+        (
+            "alter table funnel_events drop column came_from",
+            "column funnel_events.came_from",
+        ),
+        (WITHOUT_A_KIND, "rule funnel_events_kind_check on funnel_events"),
+        (
+            "create or replace function hotline_metrics(since timestamptz) returns json "
+            "language sql stable as $$ select '{}'::json $$",
+            "function hotline_metrics(since timestamp with time zone)",
+        ),
+    ],
+    ids=["missing column", "missing event kind", "older function put back"],
+)
+def test_checking_an_older_record_names_the_part_and_the_fix(
+    db, monkeypatch, tmp_path, make_older, part
+) -> None:
+    try:
+        db.execute(make_older)
+
+        with pytest.raises(SystemExit) as stopped:
+            run_setup_db(monkeypatch, tmp_path, "--check")
+        assert part in stopped.value.code
+        assert "uv run python -m hotline.setup_db" in stopped.value.code
+
+        run_setup_db(monkeypatch, tmp_path)
+        run_setup_db(monkeypatch, tmp_path, "--check")
+    finally:
+        # Every test shares this database.
+        record.apply_schema()
+
+
+def test_the_numbers_from_an_older_record_come_with_an_error(
+    db, monkeypatch, tmp_path, capsys
+) -> None:
+    try:
+        db.execute(WITHOUT_A_KIND)
+
+        with pytest.raises(SystemExit, match=r"hotline\.setup_db"):
+            run_metrics(monkeypatch, tmp_path, "2026-12-21")
+
+        assert json.loads(capsys.readouterr().out) == EMPTY
+    finally:
+        # Every test shares this database.
+        record.apply_schema()
+
+
+def test_a_record_that_cannot_be_checked_is_an_error_without_the_address(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+
+    with pytest.raises(SystemExit, match="Could not check the record") as stopped:
+        run_setup_db(monkeypatch, tmp_path, "--check")
+
+    printed = capsys.readouterr()
+    assert "hunter2" not in stopped.value.code + printed.out + printed.err
 
 
 def test_saves_of_one_call_can_land_in_any_order(db) -> None:
