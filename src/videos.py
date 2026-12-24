@@ -183,8 +183,8 @@ class Videos:
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
-        """The best passages, at most three from any video, then the closest in meaning, then
-        the best others inside the video of the first one. With `video_id`, as many from
+        """The best passages, at most three from any video, then the best others inside the
+        video of the first one, then the closest in meaning. With `video_id`, as many from
         that video alone. With `latest`, from the newest video alone."""
         if latest:
             video_id = self._newest
@@ -208,8 +208,11 @@ class Videos:
         best_video = self._passages[rows[0]][0]["id"]
         closest = np.argsort(-meaning)[:HITS_IN_MEANING].tolist()
         inside = self._best(scores, *self._rows_of(best_video))
-        rows = list(dict.fromkeys(rows + closest + inside))
-        return self._hits(rows[: HITS + HITS_INSIDE])
+        chosen = list(dict.fromkeys(rows + closest + inside))[: HITS + HITS_INSIDE]
+        # The closest go last, unless they were coming back anyway.
+        return self._hits(
+            [row for row in dict.fromkeys(rows + inside + closest) if row in chosen]
+        )
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
         if video_id not in self._rows:
