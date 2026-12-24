@@ -743,19 +743,33 @@ async def end_call_at_limit(
     await end_call(ctx, session, *goodbye(grant))
 
 
+def credits_cole(reply: str, name: str) -> bool:
+    """Whether one sentence of the reply has both Cole and a command with this name in it."""
+    # The dots inside a command would break its sentence, so a backtick stands in for it.
+    marked = re.sub(r"`([^`]*)`", lambda c: "`" if name in c[1] else "", reply)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", marked)
+    return any("Cole" in sentence and "`" in sentence for sentence in sentences)
+
+
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text", whatever the judge makes of it."""
+    misheard name such as "requirements.text" or credited Cole with a command that has
+    the caller's own name in it, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
+    own_name = ctx.userdata().get("never_credit")
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
     for message in session.history.messages():
+        if message.role != "assistant":
+            continue
         text = message.text_content or ""
-        if message.role == "assistant" and correct_names(text) != text:
+        if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
+        if own_name and credits_cole(text, own_name):
+            reasons.append(f"Juno credited Cole with the caller's command: {text}")
     if reasons:
         ctx.fail("; ".join(reasons))  # Once: only the last reason is kept.
 
