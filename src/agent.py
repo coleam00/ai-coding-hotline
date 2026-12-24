@@ -563,7 +563,9 @@ WHAT_IS_NOW = (
     "something of it that these passages don't mention, say that the newer videos don't "
     "mention it and that it may have been in the older version. Don't say that the videos "
     "don't cover it, and don't add from general knowledge how it could work. If they ask how "
-    "to install or start with it, always give today's steps."
+    "to install or start with it, give today's steps, or say that the newer videos don't give "
+    "them. The older version's steps don't work for it: never offer them, or an older video or "
+    "guide, for it, not even as something to try."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
