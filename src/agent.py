@@ -263,10 +263,14 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "accepted": "The code works. Tell them so, and that their pack has "
         f"{minutes(result.pack_seconds_left)} left, then carry on with the call.",
         "already": "This call already has its extra time. Tell them so.",
+        # hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
         f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
-        "code, so the digits were misheard or mistyped: ask for them again.",
+        "code, so the digits were misheard or mistyped: ask for them again. If they ask "
+        "whether a refund, a dispute, an expiry or used-up minutes is why, say that it "
+        "isn't, then say the same: misheard or mistyped, and ask for the digits again. "
+        "You can't see their pack, so don't say whether it still works.",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
