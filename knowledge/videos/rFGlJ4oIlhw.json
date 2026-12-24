@@ -234,7 +234,7 @@
 [873.0, "skill doesn't have enough of a process laid out, or your planning isn't elaborate enough,"],
 [878.0, "or your rules need to specify something new so that the coding agent understands your codebase"],
 [884.0, "properly. Just kind of spitballing a couple examples here to give you the idea, that usually"],
-[887.0, "there's something that we need to change in, you know, for Claude code or.cloud layer."],
+[887.0, "there's something that we need to change in, you know, for Claude code or.claude layer."],
 [891.0, "Like we have our commands, we have our skills, or maybe it's something we'd have to change"],
 [895.0, "in our CLAUDE.md. Whatever it is, it's good to make those improvements because then we're"],
 [900.0, "evolving not just our code base over time, but also the reliability of our coding agents."],
