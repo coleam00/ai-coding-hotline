@@ -439,8 +439,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 
 
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
-# search of a turn finds an old one, Juno._check has the model search once more before it
-# answers, and Juno.llm_node adds how old each video is and SEARCH_AGAIN to what it reads.
+# search of a turn finds an old one, Juno._check asks the model whether to search once more
+# first, and Juno.llm_node then adds how old each video is and SEARCH_AGAIN to what it reads.
 # Only asked to search, it did so for the first question of a call and seldom later.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
@@ -474,7 +474,6 @@ WHAT_IS_NOW = (
     "with 'he also says' or 'you can also'."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
-NOTHING_TO_CHECK = json.dumps({"passages": [], "note": "Nothing to check."})
 
 
 def is_search_result(item: llm.ChatItem) -> bool:
@@ -482,18 +481,6 @@ def is_search_result(item: llm.ChatItem) -> bool:
         item.type == "function_call_output"
         and item.name == "search_videos"
         and not item.is_error
-    )
-
-
-def search_call(query: str) -> llm.ChatChunk:
-    """What the model would send to search for `query`."""
-    call = llm.FunctionToolCall(
-        name="search_videos",
-        arguments=json.dumps({"query": query}),
-        call_id=utils.shortuuid("call_"),
-    )
-    return llm.ChatChunk(
-        id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
     )
 
 
@@ -510,9 +497,7 @@ class Juno(Agent):
         # for the TTS: people and judges read the history without them, but the model has
         # to keep seeing its own tags or it stops writing them and the voice goes flat.
         self._tagged: dict[str, llm.ChatMessage] = {}
-        # Whether the next search is the one that SEARCH_AGAIN asked for, and the ids of all
-        # the calls that were.
-        self._checking = False
+        # The ids of the searches that _check chose.
         self._checks: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
@@ -576,12 +561,6 @@ class Juno(Agent):
             video_id: The video_id of an earlier result, to look only inside that video.
                 Use it to find a point in a video the caller named.
         """
-        checking, self._checking = self._checking, False
-        # Any other query is 'nothing', or the same question again. That finds passages
-        # which led the answer away from what was asked. Telling the model not to ask again
-        # doesn't work: it has to search, so it got stuck and the caller heard nothing.
-        if checking and not (latest or video_id or NEW_VERSION in query.lower()):
-            return NOTHING_TO_CHECK
         return await self._look_up("search", query, latest, video_id)
 
     @function_tool
@@ -657,7 +636,6 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
-            self._checking = False
             return self._search_first(last.text_content)
 
         # What followed the caller's words: first the search that _search_first made, and its
@@ -667,27 +645,22 @@ class Juno(Agent):
             spoke = item.type == "message" and item.role == "user"
             turn = [] if spoke else [*turn, item]
         first = turn[1] if len(turn) > 1 else None
-        found_old = first and any(
-            OLD in video["published"] for video in self._found([first])
-        )
-        if found_old and first is last:
-            return self._check(said, tools)
-
-        checked = [
-            item
-            for item in turn
-            if item.type == "function_call_output"
-            and item.call_id in self._checks
-            and item.output != NOTHING_TO_CHECK
-        ]
+        checked = {item.call_id for item in turn if hasattr(item, "call_id")}
+        checked &= self._checks
         # A check is for one turn. Left in, it made later answers worse.
-        over = self._checks - {item.call_id for item in checked}
+        over = self._checks - checked
         chat_ctx = chat_ctx.copy()
         chat_ctx.items = [
             self._tagged.get(item.id, item)
             for item in chat_ctx.items
             if getattr(item, "call_id", None) not in over
         ]
+        if (
+            first
+            and first is last
+            and any(OLD in video["published"] for video in self._found([first]))
+        ):
+            return self._check_or_answer(said, chat_ctx, tools, model_settings)
         if checked:
             newer = {
                 item.call_id
@@ -736,19 +709,58 @@ class Juno(Agent):
         output = json.dumps(result, ensure_ascii=False)
         return item.model_copy(update={"output": output})
 
+    async def _check_or_answer(
+        self,
+        said: list[llm.ChatItem],
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ) -> AsyncIterator[llm.ChatChunk | str]:
+        """The search that _check chooses, or the answer when nothing needs checking.
+
+        Most turns need no check, and the caller is waiting. So the answer starts at the same
+        time, and is dropped when there is a search to make first."""
+        chunks = utils.aio.Chan[llm.ChatChunk | str]()
+
+        async def start() -> None:
+            try:
+                async for chunk in answer(
+                    self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE
+                ):
+                    chunks.send_nowait(chunk)
+            finally:
+                chunks.close()
+
+        answering = asyncio.create_task(start())
+        try:
+            if call := await self._check(said, tools):
+                self._checks.add(call.call_id)
+                yield llm.ChatChunk(
+                    id=call.call_id,
+                    delta=llm.ChoiceDelta(role="assistant", tool_calls=[call]),
+                )
+                return
+            async for chunk in chunks:
+                yield chunk
+            await answering  # Raises what went wrong after the answer had started.
+        finally:
+            await utils.aio.cancel_and_wait(answering)
+            if not answering.cancelled():
+                answering.exception()  # Or asyncio logs it, with what the caller said.
+
     async def _check(
         self, said: list[llm.ChatItem], tools: list[llm.Tool]
-    ) -> AsyncIterator[llm.ChatChunk]:
-        """Has the model choose the search that SEARCH_AGAIN asks for.
+    ) -> llm.FunctionToolCall | None:
+        """The search that the model chooses when asked with SEARCH_AGAIN, or None when
+        nothing needs checking.
 
-        It reads only the last few things said and which videos were found meanwhile. The
-        caller is waiting, and a whole call is much slower to read. "What else does he say
-        in it?" finds other videos than the one it is about, so earlier ones are there too.
+        It reads only the last few things said and which videos were found meanwhile,
+        because a whole call is much slower to read. "What else does he say in it?" finds
+        other videos than the one it is about, so earlier ones are there too.
 
-        The model can get stuck when it has to search and sees no use for it: then it writes
-        nothing until its limit, 15 seconds by default. So the limit is low, and without a
-        call there is nothing to check. Free to use any tool, it tried a caller's wrong
-        access code again."""
+        It has to search, or it seldom did. When it sees no use for that, it sometimes
+        writes nothing until its limit, 15 seconds by default, so the limit is low. Free to
+        use any tool, it tried a caller's wrong access code again."""
         call, result = said[-2:]
         messages = [item for item in said if item.type == "message"][-5:]
         now = self._found([result])
@@ -761,34 +773,38 @@ class Juno(Agent):
         }
         found = result.model_copy(update={"output": json.dumps(videos)})
         reminder = llm.ChatMessage(role="system", content=[SEARCH_AGAIN])
-        chat_ctx = llm.ChatContext([*messages, call, found, reminder])
-        self._checking = True
-        called = False
+        calls = []
         try:
             async with self.llm.chat(
-                chat_ctx=chat_ctx,
+                chat_ctx=llm.ChatContext([*messages, call, found, reminder]),
                 tools=tools,
                 tool_choice={"type": "function", "function": {"name": "search_videos"}},
                 extra_kwargs={"max_completion_tokens": CHECK_TOKENS},
             ) as stream:
                 async for chunk in stream:
-                    for made in chunk.delta.tool_calls if chunk.delta else []:
-                        called = True
-                        self._checks.add(made.call_id)
-                    yield chunk
-        except APIError as error:
-            # The answer comes next, and apologizes if the model still can't be reached.
+                    calls += chunk.delta.tool_calls if chunk.delta else []
+            asked = json.loads(calls[0].arguments) if calls else {}
+        except (APIError, json.JSONDecodeError) as error:
             logger.warning("could not check: %s", type(error).__name__)
-        if not called:
-            nothing = search_call("nothing")
-            self._checks.add(nothing.id)
-            yield nothing
+            return None
+        # Any other query is 'nothing', or the same question again. That finds passages
+        # which led the answer away from what was asked. Telling the model not to ask again
+        # doesn't work: it has to search, so it got stuck.
+        newer = NEW_VERSION in (asked.get("query") or "").lower()
+        return calls[0] if newer or asked.get("video_id") else None
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller
         said. Left to decide for itself, the model skipped searches later in a call and
         answered from memory. This takes milliseconds, and its own choice took a request."""
-        yield search_call(words)
+        call = llm.FunctionToolCall(
+            name="search_videos",
+            arguments=json.dumps({"query": words}),
+            call_id=utils.shortuuid("call_"),
+        )
+        yield llm.ChatChunk(
+            id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
+        )
 
 
 async def end_call(

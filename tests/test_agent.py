@@ -366,16 +366,16 @@ class SilentJuno(agent.Juno):
         yield rtc.AudioFrame.create(24000, 1, 240)
 
 
-class ObedientLLM(TaggedLLM):
-    """Calls the tool it has to call with `query`, and answers when it is free to.
-    Without a query it gets stuck instead, and calls nothing."""
+class CheckingLLM(TaggedLLM):
+    """Searches for `query` when it has to search, and else answers. Without a query it
+    gets stuck when it has to search, and calls nothing."""
 
     def __init__(self, query: str | None) -> None:
         super().__init__()
         self.query = query
-        self.had_to: list[bool] = []
-        self.shown: list[str] = []
+        self.checked_from: list[str] = []
         self.answered_from: list[str] = []
+        self.answering = asyncio.Event()
 
     def chat(
         self,
@@ -386,42 +386,60 @@ class ObedientLLM(TaggedLLM):
         conn_options=DEFAULT_API_CONNECT_OPTIONS,
         **_,
     ):
-        self.had_to.append(isinstance(tool_choice, dict))
-        if not self.had_to[-1]:
-            self.answered_from.append(str(chat_ctx.to_dict()))
+        shown = str(chat_ctx.to_dict())
+        if not isinstance(tool_choice, dict):
+            self.answered_from.append(shown)
+            self.answering.set()
             return super().chat(
                 chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
             )
-        # What the passages say isn't needed to choose a search, and is slow to read.
-        self.shown.append(str(chat_ctx.to_dict()))
-        assert HIT["text"] not in self.shown[-1]
-        return ToolCallStream(
+        self.checked_from.append(shown)
+        return CheckStream(
             self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
         )
 
 
-class ToolCallStream(llm.LLMStream):
+class CheckStream(llm.LLMStream):
     async def _run(self) -> None:
+        # The caller doesn't wait for the check, so the answer has started by now.
+        await self._llm.answering.wait()
         if self._llm.query is None:
             return
         call = llm.FunctionToolCall(
             name="search_videos",
             arguments=json.dumps({"query": self._llm.query}),
-            call_id=f"again_{len(self._llm.had_to)}",
+            call_id=f"check_{len(self._llm.checked_from)}",
         )
-        # The real one can say a few words first, which puts a message before the call.
-        delta = llm.ChoiceDelta(role="assistant", content="Hmm. ", tool_calls=[call])
+        delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
         self._event_ch.send_nowait(llm.ChatChunk(id=call.call_id, delta=delta))
+
+
+async def ask(monkeypatch, voice, videos, model, *questions: str) -> list[list[str]]:
+    """Ask Juno each question in one call. Returns what happened in each turn."""
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+    turns = []
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        await session.start(QuietJuno(videos))
+        for words in questions:
+            result = await asyncio.wait_for(session.run(user_input=words), timeout=10)
+            turns.append([event.type for event in result.events])
+    return turns
 
 
 @pytest.mark.parametrize("query", [f"{agent.NEW_VERSION} Archon", "manage tasks", None])
 @pytest.mark.parametrize("old", [None, 0, 2])
-async def test_an_old_passage_makes_juno_search_once_more_before_answering(
+async def test_an_old_passage_makes_juno_check_before_answering(
     monkeypatch, voice, old, query
 ) -> None:
     """Left to decide, the model told callers that last year's features still work, mostly
     in answers after the first. An old passage counts wherever it is, and only the first
-    search asks for another, or a call would go on searching."""
+    search is checked, or a call would go on searching."""
     passages = [HIT | {"video_id": str(i)} for i in range(3)]
     if old is not None:
         passages[old]["video_id"] = "old"
@@ -433,36 +451,24 @@ async def test_an_old_passage_makes_juno_search_once_more_before_answering(
         return passages
 
     videos.search = search
-    model = ObedientLLM(query)
+    model = CheckingLLM(query)
+    asked = ["What is Archon?", "Can it manage my tasks too?"]
+    turns = await ask(monkeypatch, voice, videos, model, *asked)
 
-    class QuietJuno(SilentJuno):
-        async def on_enter(self) -> None:
-            pass
-
-    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
-    async with AgentSession(**voice) as session:
-        session.output.audio = InstantSpeaker()
-        await session.start(QuietJuno(videos))
-        asked = ["What is Archon?", "Can it manage my tasks too?"]
-        for words in asked:
-            await asyncio.wait_for(session.run(user_input=words), timeout=10)
-
-    assert model.had_to == ([False] if old is None else [True, False]) * 2
-    # The call record reads every result, also of a search that wasn't made.
-    results = [
-        item for item in session.history.items if item.type == "function_call_output"
-    ]
-    assert all("passages" in json.loads(result.output) for result in results)
+    assert len(model.checked_from) == (0 if old is None else 2)
+    # What the passages say isn't needed to choose a search, and is slow to read.
+    assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
-    checks = old is not None and query and agent.NEW_VERSION in query
-    checked = [query] if checks else []
+    newer = old is not None and query and agent.NEW_VERSION in query
+    checked = [query] if newer else []
     assert searched == [asked[0], *checked, asked[1], *checked]
+    lookup = ["function_call", "function_call_output"]
+    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
     # A turn without a check has no trace of one. With it there, other answers got worse.
-    assert (OLD in model.answered_from[-1]) == bool(checked)
-    assert "Nothing to check" not in model.answered_from[-1]
+    assert (OLD in model.answered_from[-1]) == bool(newer)
 
 
-async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed(
+async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
     monkeypatch, voice
 ) -> None:
     """A search for "What else does he say in it?" doesn't find that video. Without its
@@ -471,20 +477,12 @@ async def test_the_search_after_a_follow_up_can_go_into_the_video_just_discussed
     videos.search = lambda query, latest, video_id: [
         HIT | {"video_id": "asked" if query == "his video" else "old"}
     ]
-    model = ObedientLLM("nothing")
+    model = CheckingLLM(None)
+    await ask(
+        monkeypatch, voice, videos, model, "his video", "What else does he say in it?"
+    )
 
-    class QuietJuno(SilentJuno):
-        async def on_enter(self) -> None:
-            pass
-
-    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
-    async with AgentSession(**voice) as session:
-        session.output.audio = InstantSpeaker()
-        await session.start(QuietJuno(videos))
-        for words in ("his video", "What else does he say in it?"):
-            await asyncio.wait_for(session.run(user_input=words), timeout=10)
-
-    assert "asked" in model.shown[-1]
+    assert "asked" in model.checked_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
