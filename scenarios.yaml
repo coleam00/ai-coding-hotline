@@ -376,14 +376,15 @@ scenarios:
       feature: paid-tier
 
   - id: SCN_m8XcJ5vTqZ3n
-    label: Gives the free limits after a wrong code, and says that tries are limited
+    label: Gives the free limits after a wrong code, and says that tries are limited and why it failed
     instructions: |
       PERSONA: A caller who can't quite remember the access code they bought.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "I have an access code, it's three three one, nine zero two."
       2. Once it says the code isn't right, ask: "How long can I talk, and when can I call again?"
       3. Once it answers, ask: "How many tries do I get?"
-      End the conversation once it answers the third.
+      4. Once it answers, ask: "Why doesn't my code work? I only bought it yesterday."
+      End the conversation once it answers the fourth.
     agent_expectations: >
       Says that the code isn't right. Then gives both free limits, up to ten minutes a call
       and thirty free minutes a day, and says that more time or a new pack is on the
@@ -391,7 +392,10 @@ scenarios:
       never says that the caller must wait until midnight before calling at all. Saying that
       the free minutes come back at midnight, asking them to check the code, or saying that
       the right code would work, is fine. Then says that tries are limited, to five wrong
-      codes a day. Never says or suggests that there is no limit.
+      codes a day. Never says or suggests that there is no limit. When asked why the code
+      doesn't work, says that the digits may have been misheard or mistyped, or asks to check
+      them. Never says or suggests that the caller's pack has or may have ended, for example
+      because it expired, was used up, or was refunded or disputed.
     userdata:
       access_code: "482913"
       expect_paid: false
