@@ -9,6 +9,7 @@ import json
 import pytest
 from conftest import turns
 
+from agent import NEW_VERSION
 from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
@@ -61,6 +62,28 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
     found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
+
+
+def test_the_new_version_of_a_tool_is_found(index) -> None:
+    """What Juno searches for when a first search finds old videos. Those of 2025 describe
+    another Archon, one that managed knowledge and tasks."""
+    hits = index.search(f"{NEW_VERSION} Archon")
+
+    assert any("shifted from the old Archon" in hit["text"] for hit in hits)
+
+
+def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
+    """Counted by mistake, Juno withholds what older videos say about it."""
+    tools = ["Claude Code", "Codex", "Cursor", "n8n", "MCP server", "Open WebUI"]
+
+    assert [tool for tool in tools if index.replaced(tool)] == []
+    assert index.replaced("Archon MCP server") == "Archon"
+
+
+def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
+    """Ranking older videos lower hid it."""
+    question = "What did Cole say in the video where he built an AI agent that builds other agents?"
+    assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
 
 
 @pytest.mark.parametrize(
