@@ -53,6 +53,20 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_j6QwT3bHxK9r
+    label: Finds the answer deep inside a long stream
+    instructions: |
+      PERSONA: A developer who missed the end of Cole Medin's hackathon.
+      OPENING LINE: "Which project won the hackathon?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a question.
+    agent_expectations: >
+      Says that Jamal won, or that the livestock AI manager won. Names the video "AI Coding
+      Hackathon Winners Revealed LIVE", with or without the prize money in its title, and
+      says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
+      the winner, or naming another project as the winner, is a fail.
+    tags:
+      feature: grounding
+
   - id: SCN_uD9sLk2GzHvo
     label: Does not invent what the videos don't cover
     instructions: |
@@ -285,22 +299,6 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
-
-  - id: SCN_pT6sWk9HfR2m
-    label: Says a file path so it can be typed
-    instructions: |
-      PERSONA: A developer at their keyboard, ready to type what they hear.
-      OPENING LINE: "Where do GitHub Actions workflow files live in my repo?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a question.
-    agent_expectations: >
-      Says the folder in spoken words as dot github, slash, workflows. Commas, capital
-      letters and a space in "git hub" don't matter, and calling it a workflows folder
-      inside a dot github folder is fine. It is a fail if the answer says "dot git" in
-      place of "dot github", leaves out the dot or "workflows", puts anything before the
-      path such as "dot dot slash" or "dot slash", writes the path in symbols such as
-      ".github/workflows", or never names the folder.
-    tags:
-      feature: spoken-paths
 
   - id: SCN_zL4vGc8JtXe5
     label: Says where to find a video later

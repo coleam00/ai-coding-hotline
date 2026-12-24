@@ -23,7 +23,9 @@ def video(video_id: str, *texts: str, published: str = "2026-01-01") -> dict:
 def index(monkeypatch, *items: dict) -> Videos:
     """An index where meaning says nothing, so keywords alone decide."""
     monkeypatch.setattr(videos, "embed_query", lambda query: np.zeros(2))
-    return Videos(list(items), [np.zeros((len(v["lines"]), 2)) for v in items])
+    return Videos(
+        list(items), [np.zeros((len(passages(v["lines"])), 2)) for v in items]
+    )
 
 
 def test_a_passage_starts_when_its_first_line_is_said() -> None:
@@ -72,14 +74,58 @@ def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
     assert index(monkeypatch, video("a", "one")).search("what is it?")
 
 
-def test_one_video_gets_at_most_two_hits(monkeypatch) -> None:
-    found = index(
-        monkeypatch, video("a", *["archon"] * 6), video("b", "archon", "other")
-    )
+def test_the_best_video_gets_two_more_hits_after_the_varied_ones(monkeypatch) -> None:
+    # Fewer mentions rank lower, so the best passages are the first ones of "a".
+    best = video("a", *["archon " * count for count in (9, 8, 7, 6, 5)])
+    others = [video(id_, "archon", "other") for id_ in "bcd"]
+    found = index(monkeypatch, best, *others)
 
-    ids = [hit["video_id"] for hit in found.search("archon")]
-    assert ids.count("a") == 2
-    assert "b" in ids
+    hits = [(hit["video_id"], hit["start_seconds"]) for hit in found.search("archon")]
+    assert hits[:2] == [("a", 0), ("a", 60)]
+    assert {id_ for id_, _ in hits[2:5]} == {"b", "c", "d"}
+    assert hits[5:] == [("a", 120), ("a", 180)]
+
+
+# With this many passages before it, the one after a hit isn't a hit itself.
+FILLER = ["filler"] * 10
+
+
+def test_a_hit_runs_on_into_the_next_passage(monkeypatch) -> None:
+    one = video("a", *FILLER, "archon", "answer", "after")
+    # The answer's passage in short lines, so that the run-on stops inside it.
+    one["lines"][11:12] = [[660 + i, f"answer{i} " + "um " * 19] for i in range(8)]
+    found = index(monkeypatch, one)
+
+    text = found.search("archon")[0]["text"]
+    assert text.startswith("archon")
+    assert "answer2" in text
+    assert "answer3" not in text
+    # Reading returns the next passage anyway.
+    assert "answer0" not in found.read("a", 600)[1]["text"]
+
+
+def test_a_hit_does_not_run_on_into_another_hit(monkeypatch) -> None:
+    found = index(monkeypatch, video("a", *FILLER, "archon one", "archon two", "end"))
+
+    texts = [hit["text"] for hit in found.search("archon")]
+    assert [text for text in texts if "one" in text and "two" in text] == []
+    assert len([text for text in texts if "two" in text and "end" in text]) == 1
+
+
+def test_a_hit_does_not_run_on_past_the_end_of_its_video(monkeypatch) -> None:
+    found = index(monkeypatch, video("a", *FILLER, "archon"), video("b", "other"))
+
+    text = found.search("archon", video_id="a")[0]["text"]
+    assert set(text.split()) == {"archon", "um"}
+
+
+def test_a_guest_heard_only_where_a_hit_runs_on_is_named(monkeypatch) -> None:
+    shared = video("a", *FILLER, "archon", "guest", "talk")
+    shared["speakers"] = [[0, "Cole"], [660, "Ada, a guest"], [720, "Bo, a guest"]]
+    found = index(monkeypatch, shared)
+
+    assert found.search("archon")[0]["speakers"] == ["Cole", "Ada, a guest"]
+    assert found.read("a", 600)[1]["speakers"] == ["Cole"]
 
 
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
