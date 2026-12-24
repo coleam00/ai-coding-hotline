@@ -13,6 +13,7 @@ from livekit.agents import (
     AgentServer,
     AgentSession,
     AgentTask,
+    APIError,
     ConversationItemAddedEvent,
     JobContext,
     JobProcess,
@@ -129,6 +130,17 @@ CODE_WINDOW_LIMIT_SECONDS = 120
 ASK_FOR_CODE = (
     "There's no free time left for today. "
     "If you have a six digit access code, please say it now."
+)
+
+# Said by code when the model's request fails at that step: before a code was tried, and
+# after one was refused. The second gives no reason, because there are several.
+CODE_NOT_HEARD_MESSAGE = (
+    "Sorry, something went wrong on my end. "
+    "If you have a six digit access code, please say it again."
+)
+CODE_NOT_TAKEN_MESSAGE = (
+    "Sorry, that code didn't go through. "
+    "If you have a different one, or I misheard you, please say all six digits now."
 )
 
 CARD_RULE = (
@@ -290,6 +302,48 @@ Args:
 """
 
 
+def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
+    """The last thing said or returned by a tool, which says whose turn it is. LiveKit
+    puts messages of its own after it, such as the guide to the voice's tags."""
+    said = [
+        item
+        for item in chat_ctx.items
+        if item.type != "message" or item.role not in ("system", "developer")
+    ]
+    return said[-1] if said else None
+
+
+async def answer(
+    speaker: Agent,
+    chat_ctx: llm.ChatContext,
+    tools: list[llm.Tool],
+    model_settings: ModelSettings,
+    apology: str,
+) -> AsyncIterator[llm.ChatChunk | str]:
+    """The model's reply, or `apology` when its request still fails after LiveKit's
+    retries. Without one the caller hears nothing."""
+    started = False
+    try:
+        async for chunk in Agent.default.llm_node(
+            speaker, chat_ctx, tools, model_settings
+        ):
+            delta = getattr(chunk, "delta", None)
+            started = started or bool(delta and (delta.content or delta.tool_calls))
+            yield chunk
+    except APIError as error:
+        if started:
+            raise
+        # LiveKit wraps the last retry's error. Never log its message, which could
+        # repeat what the caller said.
+        cause = error.__cause__ or error
+        logger.error(
+            "the model did not answer: %s %s",
+            type(cause).__name__,
+            getattr(cause, "status_code", ""),
+        )
+        yield apology
+
+
 class AskForCode(AgentTask[Redemption | None]):
     """Gives a caller with no free time left a moment to say an access code.
 
@@ -324,6 +378,17 @@ class AskForCode(AgentTask[Redemption | None]):
     async def on_exit(self) -> None:
         if self._closing:
             self._closing.cancel()
+
+    def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ):
+        last = last_said(chat_ctx)
+        refused = last and last.type == "function_call_output"
+        apology = CODE_NOT_TAKEN_MESSAGE if refused else CODE_NOT_HEARD_MESSAGE
+        return answer(self, chat_ctx, tools, model_settings, apology)
 
     async def _close_window(self) -> None:
         now = quiet_since = time.monotonic()
@@ -363,6 +428,9 @@ SEARCH_IS_DOWN = (
     "can't look that up right now, and offer to try again. Do not answer the question, not "
     "even with general knowledge."
 )
+
+# Said by code when the model's request fails, because the model can't say it then.
+NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
 
 
 class Juno(Agent):
@@ -506,15 +574,8 @@ class Juno(Agent):
         tools: list[llm.Tool],
         model_settings: ModelSettings,
     ):
-        # LiveKit puts messages of its own after the caller's, such as the guide to the
-        # voice's tags. Without them, the last item says whose turn it is: the caller's
-        # words start a turn, and a tool's result continues one.
-        said = [
-            item
-            for item in chat_ctx.items
-            if item.type != "message" or item.role not in ("system", "developer")
-        ]
-        last = said[-1] if said else None
+        # The caller's words start a turn, and a tool's result continues one.
+        last = last_said(chat_ctx)
         if (
             last
             and last.type == "message"
@@ -525,7 +586,7 @@ class Juno(Agent):
 
         chat_ctx = chat_ctx.copy()
         chat_ctx.items = [self._tagged.get(item.id, item) for item in chat_ctx.items]
-        return Agent.default.llm_node(self, chat_ctx, tools, model_settings)
+        return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller

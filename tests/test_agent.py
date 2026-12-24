@@ -7,7 +7,11 @@ import pytest
 from livekit import rtc
 from livekit.agents import (
     AgentSession,
+    APIConnectionError,
+    APIConnectOptions,
+    APIStatusError,
     ConversationItemAddedEvent,
+    SessionConnectOptions,
     ToolError,
     inference,
     llm,
@@ -425,6 +429,91 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         assert "lk.unheard_results_note" in shown[-1]
 
 
+# LiveKit's own retries, without their waits.
+RETRIES = SessionConnectOptions(
+    llm_conn_options=APIConnectOptions(max_retry=1, retry_interval=0)
+)
+
+
+class RejectingLLM(TaggedLLM):
+    """Rejects every request while `broken`, after streaming `reply` if `midway`."""
+
+    def __init__(self, midway: bool = False) -> None:
+        super().__init__("Start small.")
+        self.broken = True
+        self.midway = midway
+
+    def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
+        return RejectingStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+
+
+class RejectingStream(TaggedStream):
+    async def _run(self) -> None:
+        if self._llm.midway or not self._llm.broken:
+            await super()._run()
+        if self._llm.broken:
+            raise APIStatusError("no quota for: What is Jev?", status_code=429)
+
+
+@pytest.fixture
+async def rejected_call(monkeypatch, voice):
+    """Starts a call whose model is a RejectingLLM."""
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    async with AgentSession(conn_options=RETRIES, **voice) as session:
+
+        async def start(model: RejectingLLM) -> AgentSession:
+            monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+            session.output.audio = InstantSpeaker()
+            await session.start(QuietJuno(videos_returning_hit()))
+            return session
+
+        yield start
+
+
+async def test_a_caller_hears_an_apology_when_the_model_fails_and_can_ask_again(
+    rejected_call, caplog
+) -> None:
+    model = RejectingLLM()
+    session = await rejected_call(model)
+
+    async def ask() -> str:
+        result = await asyncio.wait_for(
+            session.run(user_input="What is Jev?"), timeout=10
+        )
+        assert [event.type for event in result.events] == [
+            "function_call",
+            "function_call_output",
+            "message",
+        ]
+        return result.events[-1].item.text_content
+
+    assert await ask() == agent.NO_ANSWER_MESSAGE
+    [logged] = [
+        r for r in caplog.records if r.name == "agent" and r.levelname == "ERROR"
+    ]
+    assert "429" in logged.getMessage()
+    assert "Jev" not in str(logged.__dict__)
+
+    model.broken = False
+    assert await ask() == model.reply
+
+
+async def test_no_apology_follows_a_reply_that_had_started(rejected_call) -> None:
+    session = await rejected_call(RejectingLLM(midway=True))
+
+    with pytest.raises(APIConnectionError):
+        await asyncio.wait_for(session.run(user_input="What is Jev?"), timeout=10)
+
+    said = [m.text_content or "" for m in session.history.messages()]
+    assert not any(agent.NO_ANSWER_MESSAGE in text for text in said)
+
+
 def test_juno_says_the_address_the_site_has() -> None:
     spoken = agent.WEBSITE.replace(" dash ", "-").replace(" dot ", ".")
 
@@ -633,6 +722,7 @@ class CallingLLM(llm.LLM):
     def __init__(self, *turns: tuple[str, str]) -> None:
         super().__init__()
         self.turns = list(turns)
+        self.fails_after: str | None = None  # The type of chat item it fails after.
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
         return CallingStream(
@@ -642,8 +732,11 @@ class CallingLLM(llm.LLM):
 
 class CallingStream(llm.LLMStream):
     async def _run(self) -> None:
+        last = self._chat_ctx.items[-1].type
+        if last == self._llm.fails_after:
+            raise APIStatusError("no quota", status_code=429)
         delta = llm.ChoiceDelta(role="assistant", content="Okay.")
-        if self._chat_ctx.items[-1].type == "message" and self._llm.turns:
+        if last == "message" and self._llm.turns:
             name, arguments = self._llm.turns.pop(0)
             call = llm.FunctionToolCall(name=name, arguments=arguments, call_id=name)
             delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
@@ -671,10 +764,11 @@ async def refused_call(monkeypatch):
         return Redemption(refusals.get(code, "wrong"), Grant(0))
 
     async def begin(*turns):
-        monkeypatch.setattr(agent.inference, "LLM", lambda **kw: CallingLLM(*turns))
+        model = CallingLLM(*turns)
+        monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
         time = granted(Grant(0))
         time.check_code = check
-        session = AgentSession(tts=UnusedTTS(), userdata=time)
+        session = AgentSession(tts=UnusedTTS(), userdata=time, conn_options=RETRIES)
         sessions.append(session)
         session.output.audio = InstantSpeaker()
 
@@ -690,11 +784,21 @@ async def refused_call(monkeypatch):
                 await asyncio.sleep(0.01)
 
         await asyncio.wait_for(asked(), 5)
-        return SimpleNamespace(session=session, time=time, events=events, ended=ended)
+        return SimpleNamespace(
+            session=session, model=model, time=time, events=events, ended=ended
+        )
 
     yield begin
     for session in sessions:
         await asyncio.wait_for(session.aclose(), 10)
+
+
+async def welcomed(call) -> None:
+    async def heard() -> None:
+        while "your pack has 120 minutes left" not in str(call.events):
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(heard(), 5)
 
 
 async def test_a_caller_at_the_limit_can_say_a_code_and_go_on(refused_call) -> None:
@@ -705,11 +809,7 @@ async def test_a_caller_at_the_limit_can_say_a_code_and_go_on(refused_call) -> N
     for text in ("482931", "sorry, 482913"):
         await asyncio.wait_for(call.session.run(user_input=text), 10)
 
-    async def welcomed() -> None:
-        while "your pack has 120 minutes left" not in str(call.events):
-            await asyncio.sleep(0.01)
-
-    await asyncio.wait_for(welcomed(), 5)
+    await welcomed(call)
     assert call.events[0] == agent.DISCLOSURE
     assert call.time.grant == Grant(600, paid=True)
     assert isinstance(call.session.current_agent, agent.Juno)
@@ -755,6 +855,59 @@ async def test_a_code_that_has_ended_leaves_the_normal_limit_message(
 
     await asyncio.wait_for(call.ended.wait(), 10)
     assert call.events[-2:] == [agent.DAILY_LIMIT_MESSAGE, "hangup"]
+
+
+GOOD_CODE = ("redeem_code", '{"digits": "482913"}')
+WRONG_CODE = ("redeem_code", '{"digits": "482931"}')
+
+
+@pytest.mark.parametrize(
+    ("fails_after", "turns", "apology"),
+    [
+        ("message", [GOOD_CODE], agent.CODE_NOT_HEARD_MESSAGE),
+        (
+            "function_call_output",
+            [WRONG_CODE, GOOD_CODE],
+            agent.CODE_NOT_TAKEN_MESSAGE,
+        ),
+    ],
+)
+async def test_a_caller_saying_a_code_hears_an_apology_when_the_model_fails(
+    refused_call, fails_after, turns, apology
+) -> None:
+    call = await refused_call(*turns)
+    call.model.fails_after = fails_after
+
+    await asyncio.wait_for(call.session.run(user_input="Here it is."), 10)
+
+    assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, apology]
+    assert call.time.grant == Grant(0)
+    assert call.model.turns == [GOOD_CODE]  # Not checked yet.
+    assert not call.ended.is_set()
+
+    call.model.fails_after = None
+    await asyncio.wait_for(call.session.run(user_input="482913"), 10)
+
+    await welcomed(call)
+    assert call.time.grant == Grant(600, paid=True)
+
+
+async def test_the_wait_for_a_code_still_ends_when_the_model_fails(
+    refused_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "CODE_WINDOW_SECONDS", 0.5)
+    call = await refused_call()
+    call.model.fails_after = "message"
+
+    await asyncio.wait_for(call.session.run(user_input="482913"), 10)
+
+    await asyncio.wait_for(call.ended.wait(), 10)
+    assert call.events[-3:] == [
+        agent.CODE_NOT_HEARD_MESSAGE,
+        agent.DAILY_LIMIT_MESSAGE,
+        "hangup",
+    ]
+    assert call.time.grant == Grant(0)
 
 
 async def test_a_caller_is_not_cut_off_while_speaking_unless_it_takes_too_long(
