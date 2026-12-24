@@ -53,7 +53,7 @@
 [94.9, "the UI and Lang chain for interacting"],
 [97.4, "with our large language model which is"],
 [99.0, "gbt in this case along with that I have"],
-[101.5, "a requirements. text file so that if you"],
+[101.5, "a requirements.txt file so that if you"],
 [103.4, "want to follow along you can actually"],
 [104.5, "clone my GitHub repository and you'll"],
 [106.8, "have all the python packages and their"],
