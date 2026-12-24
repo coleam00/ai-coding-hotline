@@ -5,6 +5,28 @@
 "published": "2025-09-11",
 "duration": 1354,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1029,
+"Rasmus Widing, a guest"
+],
+[
+1198,
+"Cole Medin"
+],
+[
+1244,
+"Rasmus Widing, a guest"
+],
+[
+1283,
+"Cole Medin"
+]
+],
 "lines": [
 [0.0, "The future of AI coding is here, and my friend,"],
 [2.0, "I mean that most sincerely."],

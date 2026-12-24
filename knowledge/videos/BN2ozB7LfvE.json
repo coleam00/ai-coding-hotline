@@ -5,6 +5,20 @@
 "published": "2025-02-10",
 "duration": 6455,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+540,
+"Max Tkacz, a guest"
+],
+[
+718,
+"Cole Medin"
+]
+],
 "lines": [
 [5.0, "All right, we are live. Welcome"],
 [8.0, "to the Automator AI Agent Hackathon"],

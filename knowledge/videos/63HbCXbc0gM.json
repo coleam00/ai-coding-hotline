@@ -5,6 +5,460 @@
 "published": "2025-12-07",
 "duration": 7520,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+212,
+"Ray Fernando, a guest"
+],
+[
+350,
+"Cole Medin"
+],
+[
+544,
+"Ray Fernando, a guest"
+],
+[
+549,
+"Cole Medin"
+],
+[
+707,
+"Ray Fernando, a guest"
+],
+[
+798,
+"Cole Medin"
+],
+[
+937,
+"Ray Fernando, a guest"
+],
+[
+1062,
+"Cole Medin"
+],
+[
+1471,
+"Ray Fernando, a guest"
+],
+[
+1479,
+"Cole Medin"
+],
+[
+1489,
+"Ray Fernando, a guest"
+],
+[
+1495,
+"Cole Medin"
+],
+[
+1620,
+"Ray Fernando, a guest"
+],
+[
+1704,
+"Cole Medin"
+],
+[
+1765,
+"Ray Fernando, a guest"
+],
+[
+1862,
+"Cole Medin"
+],
+[
+1930,
+"Ray Fernando, a guest"
+],
+[
+1950,
+"Cole Medin"
+],
+[
+1994,
+"Ray Fernando, a guest"
+],
+[
+2014,
+"Cole Medin"
+],
+[
+2372,
+"Ray Fernando, a guest"
+],
+[
+2453,
+"Cole Medin"
+],
+[
+2551,
+"Ray Fernando, a guest"
+],
+[
+2555,
+"Cole Medin"
+],
+[
+2637,
+"Ray Fernando, a guest"
+],
+[
+2660,
+"Cole Medin"
+],
+[
+2901,
+"Ray Fernando, a guest"
+],
+[
+2910,
+"Cole Medin"
+],
+[
+2943,
+"Ray Fernando, a guest"
+],
+[
+3005,
+"Cole Medin"
+],
+[
+3259,
+"Ray Fernando, a guest"
+],
+[
+3296,
+"Cole Medin"
+],
+[
+3382,
+"Ray Fernando, a guest"
+],
+[
+3389,
+"Cole Medin"
+],
+[
+3465,
+"Ray Fernando, a guest"
+],
+[
+3491,
+"Cole Medin"
+],
+[
+3722,
+"Ray Fernando, a guest"
+],
+[
+3750,
+"Cole Medin"
+],
+[
+3928,
+"Ray Fernando, a guest"
+],
+[
+3938,
+"Cole Medin"
+],
+[
+3974,
+"Cole Medin or Ray Fernando, a guest"
+],
+[
+3984,
+"Cole Medin"
+],
+[
+4040,
+"Ray Fernando, a guest"
+],
+[
+4061,
+"Cole Medin"
+],
+[
+4129,
+"Ray Fernando, a guest"
+],
+[
+4135,
+"Cole Medin"
+],
+[
+4540,
+"Ray Fernando, a guest"
+],
+[
+4568,
+"Cole Medin"
+],
+[
+4581,
+"Ray Fernando, a guest"
+],
+[
+4588,
+"Cole Medin"
+],
+[
+4610,
+"Ray Fernando, a guest"
+],
+[
+4661,
+"Cole Medin"
+],
+[
+4708,
+"Ray Fernando, a guest"
+],
+[
+4717,
+"Cole Medin"
+],
+[
+5094,
+"Ray Fernando, a guest"
+],
+[
+5100,
+"Cole Medin"
+],
+[
+5103,
+"Ray Fernando, a guest"
+],
+[
+5119,
+"Cole Medin"
+],
+[
+5128,
+"Ray Fernando, a guest"
+],
+[
+5154,
+"Cole Medin"
+],
+[
+5169,
+"Ray Fernando, a guest"
+],
+[
+5172,
+"Cole Medin"
+],
+[
+5224,
+"Ray Fernando, a guest"
+],
+[
+5231,
+"Cole Medin or Ray Fernando, a guest"
+],
+[
+5258,
+"Cole Medin"
+],
+[
+5318,
+"Ray Fernando, a guest"
+],
+[
+5364,
+"Cole Medin"
+],
+[
+5400,
+"Ray Fernando, a guest"
+],
+[
+5457,
+"Cole Medin"
+],
+[
+5505,
+"Ray Fernando, a guest"
+],
+[
+5511,
+"Cole Medin"
+],
+[
+5542,
+"Ray Fernando, a guest"
+],
+[
+5590,
+"Cole Medin"
+],
+[
+5595,
+"Ray Fernando, a guest"
+],
+[
+5653,
+"Cole Medin"
+],
+[
+5677,
+"Ray Fernando, a guest"
+],
+[
+5719,
+"Cole Medin"
+],
+[
+5810,
+"Ray Fernando, a guest"
+],
+[
+5814,
+"Cole Medin"
+],
+[
+5822,
+"Ray Fernando, a guest"
+],
+[
+5844,
+"Cole Medin"
+],
+[
+5884,
+"Ray Fernando, a guest"
+],
+[
+5892,
+"Cole Medin"
+],
+[
+5919,
+"Ray Fernando, a guest"
+],
+[
+5961,
+"Cole Medin"
+],
+[
+5993,
+"Ray Fernando, a guest"
+],
+[
+6053,
+"Cole Medin"
+],
+[
+6112,
+"Ray Fernando, a guest"
+],
+[
+6273,
+"Cole Medin"
+],
+[
+6309,
+"Ray Fernando, a guest"
+],
+[
+6353,
+"Cole Medin"
+],
+[
+6362,
+"Ray Fernando, a guest"
+],
+[
+6506,
+"Cole Medin"
+],
+[
+6609,
+"Ray Fernando, a guest"
+],
+[
+6635,
+"Cole Medin"
+],
+[
+6650,
+"Ray Fernando, a guest"
+],
+[
+6724,
+"Cole Medin"
+],
+[
+6762,
+"Ray Fernando, a guest"
+],
+[
+6804,
+"Cole Medin"
+],
+[
+6807,
+"Ray Fernando, a guest"
+],
+[
+6875,
+"Cole Medin or Ray Fernando, a guest"
+],
+[
+6980,
+"Ray Fernando, a guest"
+],
+[
+7143,
+"Cole Medin"
+],
+[
+7244,
+"Ray Fernando, a guest"
+],
+[
+7267,
+"Cole Medin"
+],
+[
+7295,
+"Ray Fernando, a guest"
+],
+[
+7341,
+"Cole Medin"
+],
+[
+7391,
+"Ray Fernando, a guest"
+],
+[
+7398,
+"Cole Medin"
+],
+[
+7466,
+"Ray Fernando, a guest"
+],
+[
+7492,
+"Cole Medin"
+],
+[
+7506,
+"Ray Fernando, a guest"
+]
+],
 "lines": [
 [0.0, "before. Arrived on a live stream with another person."],
 [3.0, "So, I'm really excited for this."],
