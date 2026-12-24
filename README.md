@@ -37,7 +37,9 @@ lk agent deploy                                                           # ship
 
 The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
 
-- `src/agent.py`: Juno's prompt, voice, tools and call handling
+- `src/agent.py`: Juno's prompt, tools and call handling
+- `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
+- `src/recordings/`: the two lines that play without a connection
 - `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
@@ -78,11 +80,13 @@ uv run src/videos.py           # check the index and model, and time the search
   how many videos are eligible, how many are indexed, and why any are missing.
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
-  changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
-  to Cole. A refresh keeps it.
+  changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
+  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole. A refresh
+  keeps it.
 - Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
-  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
-  corrects the videos already saved. List only spellings that mean nothing else in these videos.
+  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is Claude Code's `.claude` folder,
+  often heard as `.cloud`. After you add to the list, the next refresh corrects the videos already saved. List only
+  spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -118,6 +122,7 @@ LiveKit's Scale plan.
   minute, which left real calls almost nothing.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
+- **The voice has its own limit:** see [the voice](#the-voice).
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -127,6 +132,28 @@ LiveKit's Scale plan.
   the check fails without a rerun.
 - **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
   output of a check that passed.
+
+## The voice
+
+Every line is spoken over a connection to a text-to-speech model. LiveKit limits how many are open at once and refuses
+the next one with a 429. Its [documented limit](https://docs.livekit.io/deploy/admin/quotas-and-limits/) on the Scale
+plan is **50 connections for each model**, shared by the whole project. We haven't checked this project's own limit or
+its peak use: both are on the Usage and limits page in LiveKit Cloud.
+
+- **Three models, one stock voice.** Callers hear `fishaudio/s3-pro`. When it fails before a line has started, the
+  backup, `fishaudio/s2.1-pro`, says that line. The debugger, the console, the tests and audio simulations use
+  `fishaudio/s2-pro`, so they take none of the callers' connections. Text simulations use no voice at all.
+- **No other voice steps in.** LiveKit's own fallback would switch to another company's voice, which may read Juno's
+  expression tags aloud, so it is turned off.
+- **Stop a debugger session when you are done** (`lk agent debugger stop`). Even a text one holds a voice connection,
+  until it is stopped or has been idle for 30 minutes. With `--audio` it also speaks the caller's side, through a model
+  we haven't checked.
+- **An agent run with `lk agent dev` uses the callers' models,** because LiveKit treats its calls as real ones.
+- **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model works for a
+  later line, Juno plays a second recording that asks the caller to call back, and hangs up.
+- **When the main voice, the stock voice or either sentence changes,** the agent and the tests stop with the command
+  that makes the missing recording: `uv run src/voice.py "<exact words>"`. Listen to the new file, commit it and
+  delete the old one.
 
 ## The call record
 
@@ -258,7 +285,7 @@ uv run --env-file .env.local flask --app site/app.py run
 - **The sample answer** on the home page is a recording made for the site, never a real call. Its words are in
   `site/templates/index.html`, its video and moment in `site/app.py`, and its audio in `site/static/`. When Juno's
   voice or its answer to that question changes, remake all three together: run one turn of `Juno` with the session
-  settings `hotline()` uses, and save the speech.
+  settings `hotline()` uses, and save the speech. A new voice also needs [new recordings](#the-voice).
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
