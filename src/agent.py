@@ -769,7 +769,7 @@ class Juno(Agent):
             words = f"{passage['title']} {passage['text']}".lower()
             if not tool:
                 passages.append({"published": published, **passage})
-            elif OLD not in published or tool not in words:
+            elif OLD not in published or tool.lower() not in words:
                 passages.append(passage)
         result["passages"] = passages
         if tool and item.call_id in self._checks:
