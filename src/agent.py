@@ -469,17 +469,18 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
 # search of a turn finds an old one, and the caller has named something in the title of an
-# old one, Juno._check asks the model whether to search once more first. Juno.llm_node then
-# adds how old each video is and SEARCH_AGAIN to what the model answers from. Only asked to
-# search, it did so for the first question of a call and seldom later. It says how old the
-# videos of earlier searches are too: one left without was taken for today's.
+# old one, Juno._check asks the model whether to search once more first: inside the video
+# the caller asked about, or for the new version of a tool that was replaced. For that one
+# turn, Juno.llm_node then leaves out what old videos say of the tool, also in the results
+# of earlier searches. Only told not to trust it, the model gave some of it as today's.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
 # each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
-# first, after another question and as "it", and old videos asked for by what they were about.
+# first, after another question and as "it", a part of the tool such as its MCP server, and
+# old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
@@ -496,26 +497,22 @@ SEARCH_AGAIN = (
     "file, or how to start with AI coding itself? Then the query is 'nothing'."
 )
 WHAT_IS_NOW = (
-    "If the caller asked what is in a video, with words like 'his video about', 'the video "
-    "where' or 'his guide', or went on about the video you just answered from, like 'what "
-    "else does he say in it', answer from that video in the earlier search, as what Cole said "
-    "then. If they asked anything else about the tool, answer as of now: start with what "
-    "these newest passages say it is, in a few words, then answer what they asked, and never "
-    "answer 'yes, you can'. What only an old video showed, in any search, was the older "
-    "version, and so are its setup steps and what it needed: leave it out, or say 'in the "
-    "older version, you could'. Never add it as one more way, with 'he also says' or 'you "
-    "can also'. Asked whether it needs, has or does something that only an old video showed, "
-    "answer that first: it was the older version, and the newer videos don't say so of "
-    "today's. Asked how to install or start with it, always give today's steps in the same "
-    f"answer, from a passage whose 'published' doesn't say '{OLD}', in any search."
+    "This tool was replaced by a new version, and what old videos say about it is left out "
+    "here. Start with what these newest passages say the tool is, in a few words, then answer "
+    "what the caller asked, from any search. What they say the old version did is gone: say "
+    "'in the older version, you could', never 'yes, you can'. If the caller asks about "
+    "something of it that these passages don't mention, say that the newer videos don't "
+    "mention it and that it may have been in the older version. Don't say that the videos "
+    "don't cover it, and don't add from general knowledge how it could work. If they ask how "
+    "to install or start with it, always give today's steps."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 
-def is_search_result(item: llm.ChatItem) -> bool:
+def has_passages(item: llm.ChatItem) -> bool:
     return (
         item.type == "function_call_output"
-        and item.name == "search_videos"
+        and item.name in ("search_videos", "read_transcript")
         and not item.is_error
     )
 
@@ -544,8 +541,9 @@ class Juno(Agent):
         # for the TTS: people and judges read the history without them, but the model has
         # to keep seeing its own tags or it stops writing them and the voice goes flat.
         self._tagged: dict[str, llm.ChatMessage] = {}
-        # The ids of the searches that _check chose.
-        self._checks: set[str] = set()
+        # The searches that _check chose, by call id: the replaced tool whose new version it
+        # is for, or "" for a search inside one video.
+        self._checks: dict[str, str] = {}
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
     async def on_enter(self) -> None:
@@ -700,9 +698,9 @@ class Juno(Agent):
             turn = [] if spoke else [*turn, item]
         first = turn[1] if len(turn) > 1 else None
         checked = {item.call_id for item in turn if hasattr(item, "call_id")}
-        checked &= self._checks
+        checked &= self._checks.keys()
         # A check is for one turn. Left in, it made later answers worse.
-        over = self._checks - checked
+        over = self._checks.keys() - checked
         chat_ctx = chat_ctx.copy()
         chat_ctx.items = [
             self._tagged.get(item.id, item)
@@ -712,21 +710,11 @@ class Juno(Agent):
         if first and first is last and self._may_be_old(said):
             return self._check_or_answer(said, chat_ctx, tools, model_settings)
         if checked:
-            newer = {
-                item.call_id
-                for item in turn
-                if item.type == "function_call"
-                and NEW_VERSION in item.arguments.lower()
-            }
+            tool = self._checks[checked.pop()]
             chat_ctx.items = [
-                self._dated(item, item.call_id in newer)
-                if is_search_result(item)
-                else item
+                self._as_of_now(item, tool) if has_passages(item) else item
                 for item in chat_ctx.items
             ]
-            # Without the reminder there, more old features were confirmed.
-            reminder = llm.ChatMessage(role="system", content=[SEARCH_AGAIN])
-            chat_ctx.items.insert(chat_ctx.index_by_id(first.id) + 1, reminder)
         return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
 
     def tts_node(
@@ -757,7 +745,7 @@ class Juno(Agent):
         videos = {
             passage["video_id"]: passage["title"]
             for result in results
-            if is_search_result(result)
+            if has_passages(result)
             for passage in json.loads(result.output)["passages"]
         }
         return [
@@ -769,15 +757,22 @@ class Juno(Agent):
             for video_id, title in videos.items()
         ]
 
-    def _dated(self, item: llm.ChatItem, newer: bool) -> llm.ChatItem:
-        """A search result that says how old each passage's video is. With `newer`, it is
-        what a search for the tool's new version found."""
+    def _as_of_now(self, item: llm.ChatItem, tool: str) -> llm.ChatItem:
+        """A search result without what old videos say of `tool`, which was replaced. Told
+        how old they were and not to trust them, the model still gave some of it as today's.
+
+        Without a tool the caller asked about one video, and it says how old each one is."""
         result = json.loads(item.output)
-        result["passages"] = [
-            {"published": self._videos.published(passage["video_id"]), **passage}
-            for passage in result["passages"]
-        ]
-        if newer:
+        passages = []
+        for passage in result["passages"]:
+            published = self._videos.published(passage["video_id"])
+            words = f"{passage['title']} {passage['text']}".lower()
+            if not tool:
+                passages.append({"published": published, **passage})
+            elif OLD not in published or tool not in words:
+                passages.append(passage)
+        result["passages"] = passages
+        if tool and item.call_id in self._checks:
             result["note"] += f" {WHAT_IS_NOW}"
         output = json.dumps(result, ensure_ascii=False)
         return item.model_copy(update={"output": output})
@@ -807,7 +802,6 @@ class Juno(Agent):
         answering = asyncio.create_task(start())
         try:
             if call := await self._check(said, tools):
-                self._checks.add(call.call_id)
                 yield llm.ChatChunk(
                     id=call.call_id,
                     delta=llm.ChoiceDelta(role="assistant", tool_calls=[call]),
@@ -871,11 +865,16 @@ class Juno(Agent):
         # from the passages, the model withheld the steps to install one, or gave old steps
         # for one that was replaced.
         name = (asked.get("query") or "").lower().partition(NEW_VERSION)[2]
-        if tool := self._videos.replaced(name):
+        tool = self._videos.replaced(name)
+        if not tool and not asked.get("video_id"):
+            return None
+        call = calls[0]
+        if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
             query = json.dumps({"query": f"{NEW_VERSION} {tool}"})
-            return calls[0].model_copy(update={"arguments": query})
-        return calls[0] if asked.get("video_id") else None
+            call = call.model_copy(update={"arguments": query})
+        self._checks[call.call_id] = tool
+        return call
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller

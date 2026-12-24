@@ -472,7 +472,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     search is checked, or a call would go on searching."""
     passages = [HIT | {"video_id": str(i)} for i in range(3)]
     if old is not None:
-        passages[old]["video_id"] = "old"
+        passages[old] |= {"video_id": "old", "text": f"{HIT['text']} Archon in 2025"}
     videos = videos_returning_hit()
     searched = []
 
@@ -494,11 +494,13 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert searched == [asked[0], *checked, asked[1], *checked]
     lookup = ["function_call", "function_call_output"]
     assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
-    # It says how old every passage is, also those of earlier turns: an old one left without
-    # was given as today's. A turn without a check has no trace of one, or it got worse.
+    # Old passages about the tool are left out, also those of earlier turns: left in, some
+    # were given as today's. A turn without a check has no trace of one, or it got worse.
     shown = model.answered_from[-1]
-    assert (OLD in shown) == bool(newer)
-    assert shown.count('"published"') == (shown.count(HIT["text"]) if newer else 0)
+    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
+    assert ("Archon in 2025" in shown) == (old is not None and not newer)
+    # The rest stays: two passages from each of three searches, or three from two.
+    assert shown.count(HIT["text"]) == 6
 
 
 @pytest.mark.parametrize(
