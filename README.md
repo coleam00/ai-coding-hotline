@@ -161,10 +161,26 @@ uv run python -m hotline.setup_db                       # create or update the t
 uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as JSON
 ```
 
-Both commands read `DATABASE_URL` from the environment or `.env.local`. When `schema.sql` changes, run
-`hotline.setup_db` **before** deploying the site or the agent. Merging to `main` deploys the site, so run it from the
-branch before merging. An agent that reads a column the database doesn't have treats the record as down, and a new
-kind of event on the site is refused and only logged.
+Both commands read `DATABASE_URL` from the environment or `.env.local`.
+
+**When `schema.sql` changes,** nobody has to update the live database by hand:
+
+- **What updates it:** `superloop-runtime`, the program that runs the hotline outside this repository. It looks for new
+  commits on `main` about every 10 minutes. When it finds one, it runs `hotline.setup_db` from that commit, then
+  deploys the agent. While that program isn't running, nothing updates the database or reports that it is behind.
+- **The gap:** merging deploys the site at once, so for those few minutes the new site can be using the old database.
+  Pages still work, but if the site writes a column or a kind of event the database doesn't have, those counts are lost
+  and only the site's log says so. A new column can lose every count, not just the new one.
+- **To avoid the gap,** run `hotline.setup_db` from the branch just before merging it. First merge the latest
+  `origin/main` into the branch. Never run it from a branch that is behind `main`: that puts older definitions back, and
+  they stay until the next commit to `main` is deployed.
+- **When it fails,** the agent isn't deployed and an issue is filed, titled
+  `Deploy of <commit> stopped at schema (hotline.setup_db)`. The site is already live, so counts can be lost until this
+  is fixed. From an up-to-date checkout of `main`, run `uv run python -m hotline.setup_db`. If it can't connect, check
+  `DATABASE_URL`. If `schema.sql` is wrong, fix it in a pull request. That commit isn't tried again: the agent is
+  deployed with the next commit to `main`.
+- **If you deploy the agent by hand,** run `hotline.setup_db` from the same commit first. An agent that reads a column
+  the database doesn't have treats the record as down.
 
 To set it up:
 
@@ -310,8 +326,8 @@ A home page visit or talk page view keeps one word: `youtube`, `github`, `search
 - **From the home page to the talk page,** the link itself carries the word. Nothing is stored in the browser for this.
 - **What is never kept:** the address a visitor came from, a search phrase, or a label that isn't on the list. The
   page's script never sends the first two.
-- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
-  `hotline.setup_db`.
+- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql). Until the live
+  database is [updated](#the-call-record), it counts as `other`.
 
 ## Answer pages
 
