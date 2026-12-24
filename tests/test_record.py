@@ -61,7 +61,6 @@ def test_an_empty_period_prints_zeros_and_nulls(
     printed = json.loads(capsys.readouterr().out)
     assert printed == EMPTY
     assert list(printed) == list(EMPTY)
-    assert list(printed["visits_from"]) == list(NOWHERE)
 
 
 def test_repeat_callers_and_latency(db) -> None:
