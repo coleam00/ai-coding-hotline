@@ -153,8 +153,9 @@ def embed_query(query: str) -> np.ndarray:
 
 # Where a question says to look: "in the Kiro hackathon", or the name in "winners of the
 # Kiro AI coding hackathon" up to its last word. Without that word, "winners" found others.
+# Never a file, as in "in the CLAUDE.md file": that is what the question is about.
 PLACE = re.compile(
-    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s[^?.!]*"
+    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s(?![^?.!]*\.\w)[^?.!]*"
     r"|(?P<of>\s+of\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
     re.IGNORECASE,
 )
