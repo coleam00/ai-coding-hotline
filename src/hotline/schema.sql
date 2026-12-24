@@ -38,6 +38,12 @@ create table if not exists answer_sources (
     cited_at timestamptz not null default now()
 );
 
+-- Every word that can say where a visitor came from. To add one, add it here only.
+create or replace function came_from_words() returns text[]
+language sql immutable as $$
+    select array['youtube', 'github', 'search', 'other', 'unknown']
+$$;
+
 -- What visitors do on the site.
 create table if not exists funnel_events (
     id bigint generated always as identity primary key,
@@ -50,6 +56,11 @@ alter table funnel_events drop constraint if exists funnel_events_kind_check;
 alter table funnel_events add constraint funnel_events_kind_check check (
     kind in ('visit', 'talk_page_view', 'talk_page_start', 'paywall_view', 'checkout')
 );
+-- For a visit or a talk_page_view, one word for where the visitor came from. Null on other
+-- kinds, and on rows from before this column existed. Never store the address they came
+-- from, a search phrase or a label that isn't on the list.
+alter table funnel_events add column if not exists came_from text
+    check (came_from = any(came_from_words()));
 create index if not exists funnel_events_kind on funnel_events (kind, occurred_at);
 
 -- A minute pack someone bought. No email, name or Stripe customer is kept.
@@ -130,6 +141,12 @@ on conflict do nothing;
 --   (navigator.webdriver) sends none. That misses automated checks that don't say so, and
 --   people on the team opening the site. Visits and paywall views from before
 --   talk_page_views existed (December 2026) can include our own automated checks.
+-- visits_from, talk_page_views_from: those same openings by the word for where the visitor
+--   came from, so each adds up to its total. The word is the label in the link that was
+--   opened (`?from=youtube`), or else it stands for the site the browser says it came from.
+--   other: any other label or site.
+--   unknown: neither a label nor a site, a row from before the word was kept, or a visitor
+--   coming from another of our own pages. The home page's link to /talk carries the word.
 -- talk_page_starts: calls the site let a browser start. Automated browsers count here and
 --   in calls, so both can include our own tests.
 -- p50/p95_first_audio_ms: over the calls that reached first audio, or null with none.
@@ -162,6 +179,22 @@ language sql stable as $$
             count(*) filter (where kind = 'paywall_view') as paywall_views,
             count(*) filter (where kind = 'checkout') as checkouts
         from funnel_events where occurred_at >= since
+    ),
+    came_from as (
+        select
+            json_object_agg(word, visits order by position) as visits_from,
+            json_object_agg(word, talk_page_views order by position) as talk_page_views_from
+        from (
+            select
+                word,
+                position,
+                count(*) filter (where kind = 'visit') as visits,
+                count(*) filter (where kind = 'talk_page_view') as talk_page_views
+            from unnest(came_from_words()) with ordinality as words (word, position)
+            left join funnel_events
+                on coalesce(came_from, 'unknown') = word and occurred_at >= since
+            group by word, position
+        ) by_word
     )
     select json_build_object(
         'calls', calls,
@@ -170,12 +203,14 @@ language sql stable as $$
         'repeat_callers', repeat_callers,
         'repeat_rate', coalesce(round(repeat_callers::numeric / nullif(distinct_callers, 0), 4), 0),
         'visits', visits,
+        'visits_from', visits_from,
         'talk_page_views', talk_page_views,
+        'talk_page_views_from', talk_page_views_from,
         'talk_page_starts', talk_page_starts,
         'paywall_views', paywall_views,
         'checkouts', checkouts,
         'p50_first_audio_ms', p50,
         'p95_first_audio_ms', p95
     )
-    from callers_seen, latency, funnel
+    from callers_seen, latency, funnel, came_from
 $$;
