@@ -1660,7 +1660,7 @@
 [5246.0, "So, we got a real uh full stack app. Clerk"],
 [5250.0, "auth is working. Deployment is awaiting our input."],
 [5254.0, "So, it ran clerk deploy, um authenticated with Vercel, confirmed,"],
-[5258.0, "there's no link yet. So, it it can't so, CloudCode"],
+[5258.0, "there's no link yet. So, it it can't so, Claude Code"],
 [5261.0, "can't drive the interactive wizard that clerk deploy is."],
 [5264.0, "So, I think I have to run this myself."],
 [5269.0, "Okay. So, we have the artifacts here. It's saying"],

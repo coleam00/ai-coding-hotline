@@ -52,7 +52,8 @@ COMMON_WORDS = frozenset(
 
 # Product names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
-# hosting. A right name has as many words as the wrong one, so passages stay where they are.
+# hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
+# A right name with more or fewer words than the wrong one moves where passages start.
 MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
     for misheard, name in (
@@ -61,8 +62,9 @@ MISHEARD = tuple(
             r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
             "Claude",
         ),
+        (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
         (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
-        (r"\b(?:ciro|curo)\b", "Kiro"),
+        (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),

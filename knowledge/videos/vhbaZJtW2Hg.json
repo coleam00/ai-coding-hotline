@@ -1189,7 +1189,7 @@
 [4030.0, "Deep sea candles, a bulk coding, cloud does the thinking and review."],
 [4033.0, "Best model for each job, right in YAM."],
 [4035.0, "So, you kind of can already do that because you can change the provider per node in Archon."],
-[4040.0, "So, we can make it so that like one node uses Pi with DeepSeek, or you can just have CloudCode rerouted to DeepSeek like just for that node."],
+[4040.0, "So, we can make it so that like one node uses Pi with DeepSeek, or you can just have Claude Code rerouted to DeepSeek like just for that node."],
 [4046.0, "And then you would move on to using Cloud with Opus for the implementation, for example."],
 [4050.0, "So that that is already possible with Archon."],
 [4054.0, "And if you wanted to set that up, like you install Archon, you open up your Claude code where you have the Archon skill, and then you just describe exactly what you did here."],

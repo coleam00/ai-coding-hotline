@@ -888,7 +888,7 @@
 [3051.0, "So we don't have to specify it for any of these nodes ourself, just because it'll just inherit the default."],
 [3056.0, "But then at the very end here for the report, then we're just saying we want to use Haiku, because it might as well just be a fast and context efficient or um token efficient one because it's nothing complex that we're doing at this point of the workflow."],
 [3068.0, "So, okay, we're looking good."],
-[3070.0, "So, I'm going to open up a brand new um CloudCode session here and I'll invoke this workflow."],
+[3070.0, "So, I'm going to open up a brand new um Claude Code session here and I'll invoke this workflow."],
 [3077.0, "One other thing I I want to ask it though first is the workspace."],
 [3082.0, "So, when you initialize the workspace, where is it going to be put?"],
 [3085.0, "Cuz I just want to make sure that we don't like check it into the Archon repo or something."],

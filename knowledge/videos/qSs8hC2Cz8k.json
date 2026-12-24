@@ -110,7 +110,7 @@
 [493.0, "Actually, I'm using Gemini 3 Flash for the application here."],
 [499.0, "Um, but if you're talking about Archon, we do have a couple of pull requests open for Archon to support open code."],
 [506.0, "So, we we will be adding that as a community provider pretty soon here."],
-[511.0, "So, right now, for all of your Archon workflows, when you're packaging up your agentic coding process, you are able to use um CloudCode, Codex, and Pi."],
+[511.0, "So, right now, for all of your Archon workflows, when you're packaging up your agentic coding process, you are able to use um Claude Code, Codex, and Pi."],
 [521.0, "Those are the three coding agents that we support right now."],
 [523.0, "Uh open code, like I said, has a couple open PRs."],
 [526.0, "There's other ones that we're interested in adding as well, like amp, for example."],

@@ -49,7 +49,9 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("I use cloud code daily", "I use Claude code daily"),
         ("Cloud\nDesktop, clod agent SDK", "Claude\nDesktop, Claude agent SDK"),
         ("in your cloud.md file", "in your CLAUDE.md file"),
-        ("Ciro or Curo", "Kiro or Kiro"),
+        ("I use CloudCode daily", "I use Claude Code daily"),
+        ("Ciro, Curo, Kuro or Kirao", "Kiro, Kiro, Kiro or Kiro"),
+        ("What are Kira's weak points?", "What are Kiro's weak points?"),
         ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
         ("Superbase and Olama", "Supabase and Ollama"),
     ],
@@ -67,7 +69,6 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "Google Cloud Code",
         "the .cloud folder",
         "claw code",
-        "Kira wrote code",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:

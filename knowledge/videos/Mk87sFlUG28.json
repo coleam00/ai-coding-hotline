@@ -361,7 +361,7 @@
 [1061.0, "making these PRPs robust as well. And I know that you wanted to touch on that too,"],
 [1065.0, "Rasmus. Yeah, I mean, you can just take the example"],
 [1068.0, "that that me and Cole has built there, like we spent a lot of time like manually or"],
-[1073.0, "semi manually, I would say, because we took a lot of help from CloudCode, of course,"],
+[1073.0, "semi manually, I would say, because we took a lot of help from Claude Code, of course,"],
 [1077.0, "to prepare the context for this base template."],
 [1081.0, "So, uh whenever you have created your um uh like your base template,"],
 [1088.0, "you always should read through it and make sure that it actually references the things that you"],
