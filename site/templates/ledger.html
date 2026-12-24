@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro usd(amount) %}{{ "${:,.2f}".format(amount) }}{% endmacro %}
 {% block title %}What the AI Coding Hotline costs to build and run{% endblock %}
-{% block description %}The public ledger of the AI Coding Hotline: what its AI agents and its phone service have cost so far.{% endblock %}
+{% block description %}The public ledger of the AI Coding Hotline: what its AI agents, its phone service and transcribing videos have cost so far.{% endblock %}
 {% block body %}
 <main>
   <header>
@@ -30,6 +30,10 @@
         <dd>{{ usd(latest.livekit_estimate_usd) }}</dd>
       </div>
       <div>
+        <dt>Transcribing the videos, money paid</dt>
+        <dd>{{ usd(latest.transcription_usd) }}</dd>
+      </div>
+      <div>
         <dt>Total, including the estimate</dt>
         <dd>{{ usd(latest.total_usd) }}</dd>
       </div>
@@ -40,16 +44,18 @@
   <section>
     <h2>How it grew</h2>
     <p>Each row is the running total at that day's last update. A day with no update has no row.</p>
+    <div class="scroll">
     <table>
       <thead>
-        <tr><th scope="col">Day (UTC)</th><th scope="col">Factory</th><th scope="col">LiveKit (estimate)</th><th scope="col">Total</th></tr>
+        <tr><th scope="col">Day (UTC)</th><th scope="col">Factory</th><th scope="col">LiveKit (estimate)</th><th scope="col">Transcription (paid)</th><th scope="col">Total</th></tr>
       </thead>
       <tbody>
         {% for reading in spend %}
-        <tr><td>{{ day(reading.at) }}</td><td>{{ usd(reading.factory_usd) }}</td><td>{{ usd(reading.livekit_estimate_usd) }}</td><td>{{ usd(reading.total_usd) }}</td></tr>
+        <tr><td>{{ day(reading.at) }}</td><td>{{ usd(reading.factory_usd) }}</td><td>{{ usd(reading.livekit_estimate_usd) }}</td><td>{{ usd(reading.transcription_usd) }}</td><td>{{ usd(reading.total_usd) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+    </div>
   </section>
   {% endif %}
 
@@ -58,7 +64,9 @@
     <ul>
       <li>AI agents, called the factory here, build and run the hotline. Their figure is what their model use would cost at API prices. It is not a bill.</li>
       <li>LiveKit runs the phone line and Juno's voice. Its figure is worked out from call minutes and simulated calls, not read from a bill. The real cost can be higher.</li>
-      <li>Subscription fees, and model use outside the factory's own runs, are not included.</li>
+      <li>Juno's knowledge comes from Cole's videos, and some had to be transcribed by a paid AI model. That figure is money paid, not an estimate. What was paid on 23 December 2026 is as reported by the agents that did the work (pull requests <a href="https://github.com/coleam00/ai-coding-hotline/pull/25">#25</a> and <a href="https://github.com/coleam00/ai-coding-hotline/pull/34">#34</a>), not read from a bill, and can be a little high. Later amounts are what OpenRouter, the service used, gave as the cost of each request.</li>
+      <li>The transcription line was added after the first figures were published. Every row now includes what had been paid by then, so some totals are higher than when they were first shown. The spending itself did not jump.</li>
+      <li>Subscription fees, and any other model use outside the factory's own runs, are not included.</li>
     </ul>
   </section>
 </main>

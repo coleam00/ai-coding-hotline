@@ -60,6 +60,99 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
 
 
+@pytest.mark.parametrize(
+    ("question", "video_id", "start", "end", "phrase"),
+    [
+        (
+            "What does Cole say about engineers who resist AI?",
+            "OcTMwjqje5Q",
+            8113,
+            8200,
+            "open your laptop",
+        ),
+        (
+            "How does Cole deal with engineers who are resistant to using AI?",
+            "OcTMwjqje5Q",
+            8113,
+            8200,
+            "open your laptop",
+        ),
+        (
+            "How do I get senior engineers who resist AI coding to try it?",
+            "OcTMwjqje5Q",
+            8113,
+            8200,
+            "open your laptop",
+        ),
+        (
+            "Which project got first place in the hackathon?",
+            "-4U_SbjS41M",
+            3026,
+            3090,
+            "Jamal",
+        ),
+        ("Which project won the hackathon?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        ("Who won the hackathon?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        ("Who was the winner of the hackathon?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        ("Who was the hackathon winner?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        ("What won the hackathon?", "-4U_SbjS41M", 3026, 3090, "Jamal"),
+        (
+            "What is the new unit of work for engineers?",
+            "6XgSpFdD3EU",
+            2299,
+            2375,
+            "epic is the new unit of work",
+        ),
+        (
+            "Could Claude play the bug swarm game?",
+            "IsWEWB-Ownk",
+            3058,
+            3134,
+            "think fast enough",
+        ),
+        (
+            "Is there a yolo mode in the Kiro CLI?",
+            "NZn7PdWF64I",
+            3946,
+            4022,
+            "trust all",
+        ),
+        (
+            "How will the Archon workflow marketplace keep out malicious workflows?",
+            "Pk4pBrBQrxo",
+            1826,
+            1902,
+            "approval process",
+        ),
+        (
+            "Is BMAD the same thing as the loop Cole teaches in his course?",
+            "6XgSpFdD3EU",
+            2346,
+            2422,
+            "connection between",
+        ),
+        (
+            "Is Fable worth the price for starting a brand new project?",
+            "CrLMktzEzmM",
+            1928,
+            2004,
+            "$50, $100",
+        ),
+    ],
+)
+def test_search_returns_the_part_that_answers(
+    index, question, video_id, start, end, phrase
+) -> None:
+    hits = index.search(question)
+
+    assert any(
+        hit["video_id"] == video_id
+        and start <= hit["start_seconds"] <= end
+        and phrase in hit["text"]
+        for hit in hits
+    ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+
 def test_the_workshops_guest_is_told_from_cole(index) -> None:
     def speakers(start: float) -> list[list[str]]:
         return [hit["speakers"] for hit in index.read("OcTMwjqje5Q", start)]
@@ -68,6 +161,16 @@ def test_the_workshops_guest_is_told_from_cole(index) -> None:
     assert all(heard == guest for heard in speakers(2300))  # His company's agents.
     assert all(heard == guest for heard in speakers(8550)[:2])  # His community.
     assert all(heard == ["Cole Medin"] for heard in speakers(5520))
+
+
+def test_the_windows_activation_command_has_no_stray_space(index) -> None:
+    # Corrected by hand from ". /". Transcribing the video again would lose it.
+    [text] = [
+        hit["text"]
+        for hit in index.read("8jpVeUTNExI", 911)
+        if hit["start_seconds"] == 911
+    ]
+    assert "do ./ and then the name of your virtual environment" in text
 
 
 def test_every_passage_starts_inside_its_video() -> None:
