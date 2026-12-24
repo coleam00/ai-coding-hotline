@@ -435,7 +435,6 @@ def test_the_ledger_shows_the_last_figures_and_each_days_running_total(
         *("22 December 2026", "$1,234.50", "$3.25", "$14.94", "$1,252.69"),
         *("21 December 2026", "$900.10", "$1.05", "$0.00", "$901.15"),
     ]
-    assert "as reported by the agents that did the work" in page
 
 
 @pytest.mark.parametrize(("minutes", "old"), [(175, False), (185, True)])

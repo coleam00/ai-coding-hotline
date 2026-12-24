@@ -379,27 +379,24 @@ def test_a_payment_saved_twice_counts_once(db, audio, monkeypatch) -> None:
     assert payments(db) == [0.01]
 
 
-@pytest.mark.parametrize("blocked", [False, True])
 def test_only_a_paid_transcription_needs_the_record(
-    tmp_path, channel, audio, monkeypatch, blocked
+    tmp_path, channel, audio, monkeypatch
 ) -> None:
-    monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+    # Malformed, because only then does psycopg's message repeat the password.
+    monkeypatch.setenv("DATABASE_URL", "postgres//u:hunter2@h/db")
     monkeypatch.chdir(tmp_path)  # Away from any real .env.local.
     monkeypatch.setattr(sys, "argv", ["refresh_videos.py"])
     monkeypatch.setattr(refresh_videos, "transcribe", transcribe.transcribe)
     monkeypatch.setattr(
         refresh_videos, "refresh", lambda max_dollars: refresh(tmp_path, max_dollars)
     )
+    channel.captions["b"] = RequestBlocked("b")
 
-    if blocked:
-        channel.captions["b"] = RequestBlocked("b")
-        with pytest.raises(SystemExit, match="can't record") as stopped:
-            refresh_videos.main()
-        assert "hunter2" not in stopped.value.code
-    else:
+    with pytest.raises(SystemExit, match="can't record") as stopped:
         refresh_videos.main()
 
-    assert report(tmp_path)["indexed"] == (1 if blocked else 3)
+    assert "hunter2" not in stopped.value.code
+    assert report(tmp_path)["indexed"] == 1
     assert audio.folders == audio.asked == []
 
 

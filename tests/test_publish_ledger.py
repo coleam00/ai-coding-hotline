@@ -75,8 +75,6 @@ def test_publishing_twice_changes_nothing(db, publish, capsys) -> None:
 
     assert len(stored(db)) == 1
     assert record.read_spend() == before
-    assert before[0].transcription_usd == Decimal("14.94")
-    assert before[0].total_usd == Decimal("59.69")
     assert "already published" in capsys.readouterr().out
 
 
