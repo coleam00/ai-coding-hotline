@@ -553,9 +553,9 @@ class Juno(Agent):
                 "with the video_id of the video that fits best and only the point the "
                 "caller asked about, without the video's name or subject. If you answer "
                 "from a passage, say its title and its moment, like 'about 12 minutes "
-                "in'. If your answer has a command that "
-                "can delete work, also warn the caller what work they lose, such as "
-                "commits that are nowhere else, even if they seem to know.",
+                "in'. Captions garble commands and file names, so write a command as it "
+                "really works. If it can delete work, also warn the caller what work they "
+                "lose, such as commits that are nowhere else, even if they seem to know.",
             },
             ensure_ascii=False,
         )
