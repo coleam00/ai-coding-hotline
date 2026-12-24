@@ -176,6 +176,21 @@ class Videos:
         month = video["published"][:7]
         return f"{month}, {OLD}" if age.days > OLD_DAYS else month
 
+    def replaced(self, tool: str) -> bool:
+        """Whether a video that isn't old calls the tool "the old" one or speaks of its "old
+        version", so that what old videos show of it is gone."""
+        name = " ".join(re.findall(r"\w+", tool))
+        if not name:
+            return False
+        with self._lock:
+            rows = self._db.execute(
+                "select rowid from passages where passages match ?",
+                (f'text : ("the old {name}" OR "old version of {name}")',),
+            ).fetchall()
+        return any(
+            OLD not in self.published(self._passages[row][0]["id"]) for (row,) in rows
+        )
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:

@@ -11,8 +11,8 @@ Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on
 ## Status
 
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
-covers it and roughly where. Asked about a tool, Juno goes by the newest video when an older one
-describes it differently. Asked about a particular video, old or new, Juno answers from that one.
+covers it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old
+Archon", Juno goes by the newer ones. Asked about a particular video, old or new, Juno answers from that one.
 When the videos don't cover a question, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a

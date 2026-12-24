@@ -165,6 +165,28 @@ def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> 
     ]
 
 
+@pytest.mark.parametrize(
+    ("tool", "replaced"),
+    [
+        ("Archon", True),
+        ("agents.md", True),
+        ("Codex", False),  # Only an old video says so.
+        ("Cursor", False),
+        ("", False),
+    ],
+)
+def test_a_tool_is_replaced_when_a_newer_video_speaks_of_the_old_one(
+    monkeypatch, tool, replaced
+) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "the old Codex", published="2024-01-01"),
+        video("new", "the old Archon and an old version of agents.md, my old Cursor"),
+    )
+
+    assert found.replaced(tool) == replaced
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)

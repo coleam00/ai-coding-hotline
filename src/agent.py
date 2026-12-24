@@ -460,8 +460,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
-# calls with the voice's settings: old features asked about first, after another question
-# and as "it", and old videos asked for by what they were about.
+# calls with the voice's settings: old features and how to install a tool, each asked about
+# first, after another question and as "it", and old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
@@ -482,14 +482,12 @@ WHAT_IS_NOW = (
     "else does he say in it', answer from that video in the earlier search, as what Cole said "
     "then. If they asked anything else about the tool, answer as of now: start with what "
     "these newest passages say it is, in a few words, and never answer 'yes, you can'. What "
-    "only an old video showed, in any search, was the older version: leave it out, or say "
-    "'in the older version, you could'. Never add it as one more way, with 'he also says' or "
-    "'you can also'. Its setup steps are out of date too when a newer passage shows that the "
-    "tool became something else. Asked how to install or start with it, then always give "
-    "today's steps in the same answer, and only from a passage whose 'published' doesn't say "
-    f"'{OLD}', in any search. Never give an old video's steps or requirements then. When no "
-    "newer passage shows that, its steps still hold: give them, with that video's title and "
-    "moment."
+    "only an old video showed, in any search, was the older version, and so are its setup "
+    "steps and what it needed: leave it out, or say 'in the older version, you could'. Never "
+    "add it as one more way, with 'he also says' or 'you can also'. Asked how to install or "
+    "start with it, always give today's steps in the same answer, from a passage whose "
+    f"'published' doesn't say '{OLD}', in any search. Asked whether it needs, has or does "
+    "something that only an old video showed, say first that this was the older version."
 )
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -795,7 +793,7 @@ class Juno(Agent):
         self, said: list[llm.ChatItem], tools: list[llm.Tool]
     ) -> llm.FunctionToolCall | None:
         """The search that the model chooses when asked with SEARCH_AGAIN, or None when
-        nothing needs checking.
+        nothing needs checking, or the tool is still the one that old videos show.
 
         It reads everything the caller said, or "it" could be taken for the wrong tool late
         in a call. Of the answers and the videos found it reads only the last few, because a
@@ -837,7 +835,11 @@ class Juno(Agent):
         # Any other query is 'nothing', or the same question again. That finds passages
         # which led the answer away from what was asked. Telling the model not to ask again
         # doesn't work: it has to search, so it got stuck.
-        newer = NEW_VERSION in (asked.get("query") or "").lower()
+        tool = (asked.get("query") or "").lower().partition(NEW_VERSION)[2]
+        # What old videos say of a tool that is still the same holds. Left to judge that
+        # from the passages, the model withheld the steps to install one, or gave old steps
+        # for one that was replaced.
+        newer = self._videos.replaced(tool)
         return calls[0] if newer or asked.get("video_id") else None
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
