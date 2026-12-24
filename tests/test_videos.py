@@ -104,6 +104,28 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+def test_of_two_equal_passages_the_newer_comes_first(monkeypatch) -> None:
+    old = video("old", "archon", published="2024-12-01")
+    new = video("new", "archon", published="2026-01-01")
+    found = index(monkeypatch, old, new)
+
+    assert [hit["video_id"] for hit in found.search("archon")] == ["new", "old"]
+
+
+def test_an_old_video_is_still_found_when_only_it_fits(monkeypatch) -> None:
+    old = video("old", "bolt", published="2023-01-01")
+    new = video("new", *["archon"] * 6, published="2026-01-01")
+
+    hits = index(monkeypatch, old, new).search("bolt")
+    assert hits[0]["video_id"] == "old"
+
+
+def test_a_passage_says_roughly_when_its_video_came_out(monkeypatch) -> None:
+    found = index(monkeypatch, video("a", "archon", published="2025-08-14"))
+
+    assert found.search("archon")[0]["published"] == "2025-08"
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)

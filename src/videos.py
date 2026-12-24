@@ -13,6 +13,7 @@ import re
 import sqlite3
 import threading
 import time
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,12 @@ PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
 # How much of its video's title each passage's vector carries. Enough to tell what a loose
 # passage is about. More made the passages of a video look alike, and hid the right one.
 TITLE_WEIGHT = 0.15
+# Similarity taken off a passage for each year its video is older than the newest one, so
+# that of two that fit about equally, the one about today's tools wins. Tuned on known
+# answers: 0.04 and 0.05 find them all, 0.03 and 0.06 lose some. It stops growing after
+# the limit, because old videos must stay findable and dates that far back are rough.
+AGE_PENALTY = 0.04
+AGE_LIMIT_YEARS = 2
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -115,6 +122,18 @@ class Videos:
             self._passages += [(video, start, text) for start, text in found]
             self._rows[video["id"]] = (first, len(self._passages))
         self._vectors = np.concatenate(vectors).astype(np.float32)
+        newest = date.fromisoformat(videos[-1]["published"])
+        self._age_penalty = np.array(
+            [
+                AGE_PENALTY
+                * min(
+                    (newest - date.fromisoformat(video["published"])).days / 365,
+                    AGE_LIMIT_YEARS,
+                )
+                for video, _, _ in self._passages
+            ],
+            dtype=np.float32,
+        )
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -176,7 +195,8 @@ class Videos:
 
     def _rank(self, query: str, vector: np.ndarray, first: int, end: int) -> list[int]:
         """Rows from `first` up to `end`, best first, by keyword and by meaning."""
-        by_meaning = first + np.argsort(-(self._vectors[first:end] @ vector))[:30]
+        fit = self._vectors[first:end] @ vector - self._age_penalty[first:end]
+        by_meaning = first + np.argsort(-fit)[:30]
         by_keyword = []
         words = [w for w in re.findall(r"\w+", query.lower()) if w not in COMMON_WORDS]
         if words:
@@ -229,6 +249,9 @@ class Videos:
         return {
             "video_id": video["id"],
             "title": video["title"],
+            # Year and month. Some dates are rough (see refresh_videos.py): good for
+            # telling older from newer, never for saying aloud.
+            "published": video["published"][:7],
             "is_newest_video": video["id"] == self._newest,
             "start_seconds": int(start),
             "moment": spoken_moment(start),

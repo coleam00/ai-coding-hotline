@@ -4,6 +4,7 @@ The windows were chosen by reading the transcripts, not by copying what search r
 """
 
 import json
+import re
 
 import pytest
 
@@ -58,6 +59,28 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
     found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert any(id_ == video_id and start <= at <= end for id_, at in found[:3]), found
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is Archon?",
+        "What's Archon?",
+        "What does Archon do?",
+        "Tell me about Archon.",
+        "What's Archon, and should I use it?",
+    ],
+)
+def test_search_finds_what_archon_is_now(index, question) -> None:
+    """The videos of 2025 describe another Archon, one that managed knowledge and tasks."""
+    now = re.compile(
+        r"harness builder|build your own (\w+ ){0,3}harness", re.IGNORECASE
+    )
+    hits = index.search(question)
+
+    assert any(
+        hit["published"] >= "2026-04" and now.search(hit["text"]) for hit in hits
+    ), [(hit["title"], hit["moment"]) for hit in hits]
 
 
 def test_the_workshops_guest_is_told_from_cole(index) -> None:
