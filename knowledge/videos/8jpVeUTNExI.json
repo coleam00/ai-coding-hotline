@@ -251,7 +251,7 @@
 [900.0, "very important, which is why I'm focusing on it here. A super big thing that Python beginners"],
 [904.0, "miss out on, so make sure you do that."],
 [906.0, "The next thing that we want to do is activate this virtual environment. On Windows, all you"],
-[911.0, "have to do is do . / and then the name of your virtual environment that you just created,"],
+[911.0, "have to do is do ./ and then the name of your virtual environment that you just created,"],
 [915.0, "Scripts, and then activate."],
 [918.0, "Boom, there we go. So, we've now activated our virtual environment. You can see here on"],
 [920.0, "the left hand side that it says we are in the environment now."],

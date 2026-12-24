@@ -70,6 +70,16 @@ def test_the_workshops_guest_is_told_from_cole(index) -> None:
     assert all(heard == ["Cole Medin"] for heard in speakers(5520))
 
 
+def test_the_windows_activation_command_has_no_stray_space(index) -> None:
+    # Corrected by hand from ". /". Transcribing the video again would lose it.
+    [text] = [
+        hit["text"]
+        for hit in index.read("8jpVeUTNExI", 911)
+        if hit["start_seconds"] == 911
+    ]
+    assert "do ./ and then the name of your virtual environment" in text
+
+
 def test_every_passage_starts_inside_its_video() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
