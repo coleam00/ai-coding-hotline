@@ -79,6 +79,9 @@ uv run src/videos.py           # check the index and model, and time the search
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
   to Cole. A refresh keeps it.
+- Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
+  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
+  corrects the videos already saved. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -110,8 +113,14 @@ LiveKit's Scale plan.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
-  real calls. If that explains every failure, the check waits a minute and runs them once more. If it happens again,
-  it ends with `QUOTA, not a scenario failure`: run it again later, with fewer runs going.
+  real calls.
+- **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
+  they all pass, and fails if one fails twice. The end of its output names both kinds, so that scenarios which fail at
+  random can be fixed. If every scenario that failed again was refused both times, it ends with
+  `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
+  the check fails without a rerun.
+- **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
+  output of a check that passed.
 
 ## The call record
 

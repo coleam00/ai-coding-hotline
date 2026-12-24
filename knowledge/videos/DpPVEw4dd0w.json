@@ -393,7 +393,7 @@
 [1045.0, "that is given a tool with Pydantic AI to call into each of these"],
 [1050.0, "specialized sub agents."],
 [1051.0, "And so I don't want to get into the weeds of how I implemented all of this."],
-[1054.0, "I actually built this on my channel previously using Arkon,"],
+[1054.0, "I actually built this on my channel previously using Archon,"],
 [1058.0, "my open source AI agent builder."],
 [1060.0, "That is beside the point, though."],
 [1061.0, "I just have this primary agent that can use all these different tools"],
