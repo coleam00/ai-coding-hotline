@@ -6,7 +6,8 @@ for and the rules it must follow.
 **Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
 recorded and handled by an AI."
 
-Phone number: **+1 (240) 212-7076** (US, inbound only). In a browser: `/talk` on [the site](#the-site).
+Phone number: **+1 (240) 212-7076** (US, inbound only). Or [talk in your browser](https://ai-coding-hotline.vercel.app/talk?from=github).
+The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/?from=github).
 
 ## Status
 
@@ -34,7 +35,11 @@ lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simu
 lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
-- `src/agent.py`: Juno's prompt, voice, tools and call handling
+The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
+
+- `src/agent.py`: Juno's prompt, tools and call handling
+- `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
+- `src/recordings/`: the two lines that play without a connection
 - `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
@@ -75,8 +80,12 @@ uv run src/videos.py           # check the index and model, and time the search
   how many videos are eligible, how many are indexed, and why any are missing.
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
-  changes, and name both people where the words don't show who is talking. Without the list Juno credits everything
-  to Cole. A refresh keeps it.
+  changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
+  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole. A refresh
+  keeps it.
+- Transcripts often mishear product names, such as "cloud code" for Claude Code. Those listed in `MISHEARD`, in
+  `src/videos.py`, are corrected when a video is saved, and in what a caller asks. After you add one, the next refresh
+  corrects the videos already saved. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -107,6 +116,7 @@ LiveKit's Scale plan.
   minute, which left real calls almost nothing.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
+- **The voice has its own limit:** see [the voice](#the-voice).
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -116,6 +126,28 @@ LiveKit's Scale plan.
   the check fails without a rerun.
 - **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
   output of a check that passed.
+
+## The voice
+
+Every line is spoken over a connection to a text-to-speech model. LiveKit limits how many are open at once and refuses
+the next one with a 429. Its [documented limit](https://docs.livekit.io/deploy/admin/quotas-and-limits/) on the Scale
+plan is **50 connections for each model**, shared by the whole project. We haven't checked this project's own limit or
+its peak use: both are on the Usage and limits page in LiveKit Cloud.
+
+- **Three models, one stock voice.** Callers hear `fishaudio/s3-pro`. When it fails before a line has started, the
+  backup, `fishaudio/s2.1-pro`, says that line. The debugger, the console, the tests and audio simulations use
+  `fishaudio/s2-pro`, so they take none of the callers' connections. Text simulations use no voice at all.
+- **No other voice steps in.** LiveKit's own fallback would switch to another company's voice, which may read Juno's
+  expression tags aloud, so it is turned off.
+- **Stop a debugger session when you are done** (`lk agent debugger stop`). Even a text one holds a voice connection,
+  until it is stopped or has been idle for 30 minutes. With `--audio` it also speaks the caller's side, through a model
+  we haven't checked.
+- **An agent run with `lk agent dev` uses the callers' models,** because LiveKit treats its calls as real ones.
+- **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model works for a
+  later line, Juno plays a second recording that asks the caller to call back, and hangs up.
+- **When the main voice, the stock voice or either sentence changes,** the agent and the tests stop with the command
+  that makes the missing recording: `uv run src/voice.py "<exact words>"`. Listen to the new file, commit it and
+  delete the old one.
 
 ## The call record
 
@@ -247,20 +279,39 @@ uv run --env-file .env.local flask --app site/app.py run
 - **The sample answer** on the home page is a recording made for the site, never a real call. Its words are in
   `site/templates/index.html`, its video and moment in `site/app.py`, and its audio in `site/static/`. When Juno's
   voice or its answer to that question changes, remake all three together: run one turn of `Juno` with the session
-  settings `hotline()` uses, and save the speech.
+  settings `hotline()` uses, and save the speech. A new voice also needs [new recordings](#the-voice).
 - **Changelog:** the title and first paragraph of each pull request merged to `main`, read from GitHub. Nothing
   needs editing by hand.
 - **Cole's nudges:** issues and pull requests labelled `cole-nudge`, plus comments on them by the repo's owner
   that **start with `cole-nudge`**. GitHub can't label a comment, and the factory posts as the owner too.
-- **What is counted:** each of these adds a row to `funnel_events`, holding its kind and the time and nothing about the
-  visitor. Opening the home page adds a `visit`, opening `/talk` a `talk_page_view`, and opening `/pricing` a
-  `paywall_view`. Opening any [answer page](#answer-pages) adds an `answer_page_view`, which doesn't say which page it
-  was. Starting a call on `/talk` adds a [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a
-  `checkout`. Previews and local runs add none.
+- **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
+  `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
+  `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
+  [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
+  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
+  [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
+- **Link previews:** a shared link to the site shows the page's own title and description, and
+  `site/static/preview.png`. Remake that picture when the hotline's name or number changes.
+
+### Where visitors come from
+
+A home page visit or talk page view keeps one word: `youtube`, `github`, `search`, `other` or `unknown`.
+`hotline.metrics` prints how many had each one, as `visits_from` and `talk_page_views_from`.
+
+- **To label a link** we share, add the word to it, as in `https://ai-coding-hotline.vercel.app/?from=youtube`. A label
+  that isn't on the list counts as `other`.
+- **Without a label,** the page's script looks at the site the browser says the visitor came from, using `REFERRERS` in
+  `site/app.py`. Any site not listed there is `other`. No site at all is `unknown`, and so is coming from another of our
+  own pages.
+- **From the home page to the talk page,** the link itself carries the word. Nothing is stored in the browser for this.
+- **What is never kept:** the address a visitor came from, a search phrase, or a label that isn't on the list. The
+  page's script never sends the first two.
+- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
+  `hotline.setup_db`.
 
 ## Answer pages
 
