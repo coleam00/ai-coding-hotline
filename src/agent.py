@@ -490,7 +490,8 @@ SEARCH_AGAIN = (
     "'what did he use'. Did they ask anything about a tool, such as what it is, "
     "what it can do, what it works with, how to start with it or where something is in it, "
     "by name, as 'it' or as a part such as 'the UI'? Then "
-    f"the query is '{NEW_VERSION}' and the tool's name, nothing else, and no video_id. "
+    f"the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
+    "part such as 'MCP server', nothing else, and no video_id. "
     "Anything else, such as thanks, an access code, a git or Python command, how to write a "
     "file, or how to start with AI coding itself? Then the query is 'nothing'."
 )
@@ -866,12 +867,15 @@ class Juno(Agent):
         # Any other query is 'nothing', or the same question again. That finds passages
         # which led the answer away from what was asked. Telling the model not to ask again
         # doesn't work: it has to search, so it got stuck.
-        tool = (asked.get("query") or "").lower().partition(NEW_VERSION)[2]
         # What old videos say of a tool that is still the same holds. Left to judge that
         # from the passages, the model withheld the steps to install one, or gave old steps
         # for one that was replaced.
-        newer = self._videos.replaced(tool)
-        return calls[0] if newer or asked.get("video_id") else None
+        name = (asked.get("query") or "").lower().partition(NEW_VERSION)[2]
+        if tool := self._videos.replaced(name):
+            # Only the tool, or the search finds what old videos say of the part it named.
+            query = json.dumps({"query": f"{NEW_VERSION} {tool}"})
+            return calls[0].model_copy(update={"arguments": query})
+        return calls[0] if asked.get("video_id") else None
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller

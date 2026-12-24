@@ -244,25 +244,30 @@ def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> 
 
 
 @pytest.mark.parametrize(
-    ("tool", "replaced"),
+    ("name", "tool"),
     [
-        ("Archon", True),
-        ("agents.md", True),
-        ("Codex", False),  # Only an old video says so.
-        ("Cursor", False),
-        ("", False),
+        ("Archon", "Archon"),
+        ("Archon MCP server", "Archon"),
+        ("Bolt", "Bolt"),
+        ("Codex", ""),  # Only old videos say so.
+        ("Open WebUI", ""),  # One video, and it means something else.
+        ("Cursor", ""),
+        ("", ""),
     ],
 )
-def test_a_tool_is_replaced_when_a_newer_video_speaks_of_the_old_one(
-    monkeypatch, tool, replaced
+def test_a_tool_is_replaced_when_newer_videos_speak_of_the_old_one(
+    monkeypatch, name, tool
 ) -> None:
+    newer = "the old Archon and an old version of Bolt, my old Cursor"
     found = index(
         monkeypatch,
         video("old", "the old Codex", published="2024-01-01"),
-        video("new", "the old Archon and an old version of agents.md, my old Cursor"),
+        video("old too", "the old Codex", published="2024-01-02"),
+        video("new", newer, published="2026-01-01"),
+        video("newest", newer, "my old version of Open Claw", published="2026-01-02"),
     )
 
-    assert found.replaced(tool) == replaced
+    assert found.replaced(name) == tool
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:

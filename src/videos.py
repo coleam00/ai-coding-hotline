@@ -229,20 +229,24 @@ class Videos:
         month = video["published"][:7]
         return f"{month}, {OLD}" if age.days > OLD_DAYS else month
 
-    def replaced(self, tool: str) -> bool:
-        """Whether a video that isn't old calls the tool "the old" one or speaks of its "old
-        version", so that what old videos show of it is gone."""
-        name = " ".join(re.findall(r"\w+", tool))
-        if not name:
-            return False
-        with self._lock:
-            rows = self._db.execute(
-                "select rowid from passages where passages match ?",
-                (f'text : ("the old {name}" OR "old version of {name}")',),
-            ).fetchall()
-        return any(
-            OLD not in self.published(self._passages[row][0]["id"]) for (row,) in rows
-        )
+    def replaced(self, name: str) -> str:
+        """The tool that `name` starts with, when what old videos show of it is gone, or "".
+
+        `name` can go on with a part of the tool, as in "Archon MCP server". A tool was
+        replaced when videos that aren't old call it "the old" one or speak of its "old
+        version". One such video can mean something else, so it takes two."""
+        words = re.findall(r"\w+", correct_names(name))
+        for end in range(1, len(words) + 1):
+            tool = " ".join(words[:end])
+            with self._lock:
+                rows = self._db.execute(
+                    "select rowid from passages where passages match ?",
+                    (f'text : ("the old {tool}" OR "old version of {tool}")',),
+                ).fetchall()
+            videos = {self._passages[row][0]["id"] for (row,) in rows}
+            if sum(OLD not in self.published(id_) for id_ in videos) > 1:
+                return tool
+        return ""
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None

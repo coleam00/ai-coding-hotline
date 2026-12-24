@@ -73,9 +73,10 @@ def test_the_new_version_of_a_tool_is_found(index) -> None:
 
 def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
     """Counted by mistake, Juno withholds what older videos say about it."""
-    tools = ["Archon", "Claude Code", "Codex", "Cursor", "n8n", "MCP"]
+    tools = ["Claude Code", "Codex", "Cursor", "n8n", "MCP server", "Open WebUI"]
 
-    assert [tool for tool in tools if index.replaced(tool)] == ["Archon"]
+    assert [tool for tool in tools if index.replaced(tool)] == []
+    assert index.replaced("Archon MCP server") == "Archon"
 
 
 def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
