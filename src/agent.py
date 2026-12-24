@@ -485,6 +485,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # the caller asked about, or for the new version of a tool that was replaced. For that one
 # turn, Juno.llm_node then leaves out what old videos say of the tool, also in the results
 # of earlier searches. Only told not to trust it, the model gave some of it as today's.
+# LEFT_OUT stands in its place, or the model said that no video covers it.
 #
 # A turn that needs no check has none of this in it, because all of it, even a date beside
 # each passage, made answers worse that have nothing to do with old videos.
@@ -518,6 +519,7 @@ WHAT_IS_NOW = (
     "don't cover it, and don't add from general knowledge how it could work. If they ask how "
     "to install or start with it, always give today's steps."
 )
+LEFT_OUT = "Left out: this old video shows the older version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 
@@ -770,9 +772,7 @@ class Juno(Agent):
         ]
 
     def _as_of_now(self, item: llm.ChatItem, tool: str) -> llm.ChatItem:
-        """A search result without what old videos say of `tool`, which was replaced. Told
-        how old they were and not to trust them, the model still gave some of it as today's.
-
+        """A search result without what old videos say of `tool`, which was replaced.
         Without a tool the caller asked about one video, and it says how old each one is."""
         result = json.loads(item.output)
         passages = []
@@ -780,9 +780,10 @@ class Juno(Agent):
             published = self._videos.published(passage["video_id"])
             words = f"{passage['title']} {passage['text']}".lower()
             if not tool:
-                passages.append({"published": published, **passage})
-            elif OLD not in published or tool.lower() not in words:
-                passages.append(passage)
+                passage = {"published": published, **passage}
+            elif OLD in published and tool.lower() in words:
+                passage = {**passage, "text": LEFT_OUT}
+            passages.append(passage)
         result["passages"] = passages
         if tool and item.call_id in self._checks:
             result["note"] += f" {WHAT_IS_NOW}"
@@ -873,6 +874,7 @@ class Juno(Agent):
         # Any other query is 'nothing', or the same question again. That finds passages
         # which led the answer away from what was asked. Telling the model not to ask again
         # doesn't work: it has to search, so it got stuck.
+        #
         # What old videos say of a tool that is still the same holds. Left to judge that
         # from the passages, the model withheld the steps to install one, or gave old steps
         # for one that was replaced.

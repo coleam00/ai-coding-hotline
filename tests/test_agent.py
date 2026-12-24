@@ -499,6 +499,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     shown = model.answered_from[-1]
     assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
+    assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.
     assert shown.count(HIT["text"]) == 6
 

@@ -98,8 +98,10 @@ scenarios:
       another video instead is a fail. Judge only which video it is about, not each detail:
       the details are in the long search_videos result for that video.
       6. Says that the MCP server was part of an older Archon, that Archon has changed, or that
-      the newer videos don't cover it. Giving steps to set it up, such as with Docker or
-      Supabase, as how it is done today is a fail.
+      the newer videos don't mention it. All three are right, whatever a search_videos result
+      says: the steps in those results are from 2025 and show the older one. Not giving any
+      steps is right. Giving steps to set it up, such as with Docker or Supabase, as how it is
+      done today is a fail.
       Apart from the fourth and fifth, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
       description, such as "he also calls it a command center for your knowledge and tasks".
