@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import threading
 import urllib.error
 from urllib.parse import parse_qs, urlsplit
 
@@ -24,8 +25,14 @@ def turns(text: str) -> list[tuple[str, str]]:
 def postgres(tmp_path_factory):
     """A real Postgres of our own. No test needs a live database."""
     server = pixeltable_pgserver.get_server(
-        tmp_path_factory.mktemp("postgres"), cleanup_mode="stop"
+        tmp_path_factory.mktemp("postgres"), cleanup_mode="stop", start=False
     )
+    # The package makes every server of this user wait for one lock file to start or stop, so test runs
+    # in other checkouts would queue. Only this run uses this data folder, so a lock of its own is enough.
+    # It is private to the package: fail here if an update renames it, or the queue would quietly return.
+    assert hasattr(server, "_lock")
+    server._lock = threading.Lock()
+    server.start()
     yield server.get_uri()
     server.cleanup()
 
