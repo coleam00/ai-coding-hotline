@@ -76,6 +76,14 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
+# Goes with a passage that has words which a later video takes back. Given only both
+# passages, the LLM still told some callers just the older one.
+TAKEN_BACK_WARNING = (
+    "What this passage says about {about} no longer holds. If the caller asks about any "
+    "part of that, say what taken_back_later says, with its title and moment, even if you "
+    "also give something from this passage."
+)
+
 # The names in a live stream without a guest: Cole's, and those of chat messages he reads
 # aloud. Search takes such a stream as Cole's alone. Else marking its messages moved the
 # results, and "chat" found the marks.
@@ -461,6 +469,16 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
+    def _lines(self, row: int, run_on: bool) -> list:
+        video, _, first, end = self._passages[row]
+        lines = video["lines"]
+        if run_on:
+            added = 0
+            while end < len(lines) and added < RUN_ON_WORDS:
+                added += len(lines[end][1].split())
+                end += 1
+        return lines[first:end]
+
     def _text(self, row: int, run_on: bool, turns: Sequence | None = None) -> str:
         """The words of a passage. Each turn is on a line of its own, after the speaker's
         name in brackets. On one line, the LLM gave the end of a long turn to whoever the
@@ -469,15 +487,9 @@ class Videos:
         A video that isn't Cole's alone has `speakers` in its file, written by hand: who
         speaks from which second.
         """
-        video, _, first, end = self._passages[row]
-        lines, turns = video["lines"], turns or video.get("speakers", COLE_ALONE)
-        if run_on:
-            added = 0
-            while end < len(lines) and added < RUN_ON_WORDS:
-                added += len(lines[end][1].split())
-                end += 1
+        turns = turns or self._passages[row][0].get("speakers", COLE_ALONE)
         said, speaker = [], None  # The words of each turn.
-        for seconds, line in lines[first:end]:
+        for seconds, line in self._lines(row, run_on):
             turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
             who = turns[turn][1]
             if " or " in who:
@@ -495,7 +507,9 @@ class Videos:
     def _hit(self, row: int, run_on: bool = False) -> dict:
         video, start, *_ = self._passages[row]
         text = self._text(row, run_on)
-        unclear = f"[{UNCLEAR_SPEAKER}:]" in text
+        about, later = self._taken_back(row, run_on)
+        warnings = [UNCLEAR_WARNING] if f"[{UNCLEAR_SPEAKER}:]" in text else []
+        warnings += [TAKEN_BACK_WARNING.format(about=about)] if later else []
         return {
             "video_id": video["id"],
             "title": video["title"],
@@ -503,8 +517,26 @@ class Videos:
             "start_seconds": int(start),
             "moment": spoken_moment(start),
             "text": text,
-            **({"warning": UNCLEAR_WARNING} if unclear else {}),
+            **({"taken_back_later": later} if later else {}),
+            # Last. Before what it speaks of, the LLM gave only the later words.
+            **({"warning": " ".join(warnings)} if warnings else {}),
         }
+
+    def _taken_back(self, row: int, run_on: bool) -> tuple[str, dict | None]:
+        """What this passage says that no longer holds, and the passage of a later video that
+        says so. A search doesn't always find both, and then the LLM gave the old words as
+        current.
+
+        The older video has `taken_back` in its file, written by hand: from and until which
+        second it is said, what it is about, and the later video and second."""
+        for since, until, about, video_id, at in self._passages[row][0].get(
+            "taken_back", ()
+        ):
+            if any(since <= second < until for second, _ in self._lines(row, run_on)):
+                first, end = self._rows_of(video_id)
+                later = max(r for r in range(first, end) if self._passages[r][1] <= at)
+                return about, self._hit(later)
+        return "", None
 
 
 def main() -> None:

@@ -155,6 +155,22 @@ def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
     assert ["warning" in hit for hit in read] == [False, True, False]
 
 
+def test_words_that_a_later_video_takes_back_come_with_what_it_says(
+    monkeypatch,
+) -> None:
+    """Whichever search finds them, or the LLM gives them as current."""
+    older = video("a", "setup", "price", "goodbye")
+    older["taken_back"] = [[60, 61, "the price", "b", 70]]
+    later = video("b", "hello", "correction", published="2026-06-01")
+    both = index(monkeypatch, older, later)
+
+    [_, price, goodbye] = both.read("a", 60)
+    assert price["taken_back_later"] == both.read("b", 60)[1]
+    assert price["warning"] == videos.TAKEN_BACK_WARNING.format(about="the price")
+    assert not {"taken_back_later", "warning"} & goodbye.keys()
+    assert "taken_back_later" in both.search("price")[0]
+
+
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 

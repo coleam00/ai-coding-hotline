@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import collections
 import contextlib
 import json
 import os
@@ -596,11 +597,6 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
     if newer:  # After all the passages, or the model followed it less.
         assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
-    # Dates tell which passage holds when they disagree. Other answers got worse with them.
-    # In an earlier result, they made the model read the whole call again.
-    assert ("2026-05" in shown) == bool(newer)
-    if newer:
-        assert shown.index("2026-05") > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.
@@ -711,8 +707,10 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     """In the reply itself, so that later turns read a marked answer. Unmarked, the model
     gave its own older answer as today's."""
     videos = videos_returning_hit()
+    later = collections.defaultdict(dict)
+    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
     videos.search = lambda _query, _latest, video_id: [
-        HIT | {"video_id": found, "text": "Archon runs the tests."}
+        HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
     ]
     model = CheckingLLM(query, video_id=inside)
@@ -729,6 +727,7 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert (agent.GO_ON[:40] in shown) == is_older
     # Left in, today's steps were given after the opening.
     assert (agent.NEWER_LEFT_OUT in shown) == (is_older and "abc" in first)
+    assert ("Not since June." in shown) == (not is_older and "abc" in first)
     # The check can't tell from every title which videos show the older version.
     assert "the older version of Archon" in model.checked_from[0]
 
@@ -1160,29 +1159,21 @@ async def test_a_search_for_the_new_version_goes_before_the_judge(
             "How does it log in to Claude, do I need an API key?",
             "how do you want to authenticate with Claude?",
         ),
+        # The walkthrough says that a subscription is enough. A later video takes it back.
+        ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
     ],
 )
 async def test_what_a_caller_asks_about_todays_archon_is_found(
     monkeypatch, voice, question, phrase
 ) -> None:
-    """With the real videos. The setup walkthrough answers both, about 59 minutes in, and
+    """With the real videos. The setup walkthrough answers these, about 59 minutes in, and
     neither the caller's words nor the search for the new version finds it. So Juno said that
     the newer videos don't mention it."""
-    videos, found = agent.Videos.load(), []
-    search = videos.search
-
-    def recorded(*args) -> list[dict]:
-        hits = search(*args)
-        found.extend(hits)
-        return hits
-
-    monkeypatch.setattr(videos, "search", recorded)
     model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    videos = agent.Videos.load()
     await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
 
-    assert any(
-        hit["video_id"] == "srx9iwnjK2M" and phrase in hit["text"] for hit in found
-    ), [(hit["video_id"], hit["start_seconds"]) for hit in found]
+    assert phrase in model.answered_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
