@@ -384,6 +384,14 @@ def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatConte
     return guided
 
 
+def log_failure(what: str, error: Exception) -> None:
+    """Logs why a request to the model failed. LiveKit wraps the last retry's error. Never
+    log its message, which could repeat what the caller said."""
+    cause = error.__cause__ or error
+    status = getattr(cause, "status_code", "")
+    logger.error("%s: %s %s", what, type(cause).__name__, status)
+
+
 async def answer(
     speaker: Agent,
     chat_ctx: llm.ChatContext,
@@ -404,14 +412,7 @@ async def answer(
     except APIError as error:
         if started:
             raise
-        # LiveKit wraps the last retry's error. Never log its message, which could
-        # repeat what the caller said.
-        cause = error.__cause__ or error
-        logger.error(
-            "the model did not answer: %s %s",
-            type(cause).__name__,
-            getattr(cause, "status_code", ""),
-        )
+        log_failure("the model did not answer", error)
         yield apology
 
 
@@ -635,10 +636,16 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # follow-ups, thanks, and questions that no video covers.
 LOOKUPS = ("search_videos", "read_transcript")
 OWN_LOOKUPS = 2  # After the first search of a turn. INSTRUCTIONS says it too.
+# Without this the model still called the tools it no longer had, or said nothing at all.
+LAST_LOOKUP_MADE = (
+    "You have made your last lookup for this question. Answer the caller now, with what you "
+    "have."
+)
 JUDGE_SECONDS = 3
-# The judge takes 0.2 s, but about 1 in 30 took over 2 s, and then the answer was missed. The
-# delay is that one request's own: sent again after 1.2 s, none of 100 took over 2 s.
-JUDGE_OPTIONS = APIConnectOptions(timeout=1.2, max_retry=2, retry_interval=0)
+# The judge takes about 0.3 s, but near the model's quota it can be refused (429), and without
+# a verdict the answer is missed. So it is sent again for as long as there is time. A shorter
+# timeout gets it refused more often, and the default one held it past JUDGE_SECONDS.
+JUDGE_OPTIONS = APIConnectOptions(timeout=5, max_retry=5, retry_interval=0.5)
 ANSWERED = (
     "Do the passages above, or what was already said on this call, give the answer to what "
     "the caller just said? Reply with one word. "
@@ -709,12 +716,7 @@ class Juno(Agent):
     def __init__(self, videos: Videos | None = None) -> None:
         self._videos = videos
         super().__init__(
-            # One tool call at a time, or it can make several lookups at once and pass
-            # OWN_LOOKUPS.
-            llm=inference.LLM(
-                model="google/gemma-4-31b-it",
-                extra_kwargs={"parallel_tool_calls": False},
-            ),
+            llm=inference.LLM(model="google/gemma-4-31b-it"),
             instructions=INSTRUCTIONS,
         )
         # Replies as the model wrote them, by message id. <expr> tags are delivery cues
@@ -901,6 +903,8 @@ class Juno(Agent):
         made = lookups(turn)
         if len(made) > OWN_LOOKUPS:
             tools = [tool for tool in tools if tool.id not in LOOKUPS]
+            enough = llm.ChatMessage(role="system", content=[LAST_LOOKUP_MADE])
+            chat_ctx.items.append(enough)
         if (
             last
             and has_passages(last)
@@ -1081,7 +1085,7 @@ class Juno(Agent):
             async with asyncio.timeout(JUDGE_SECONDS):
                 reply = await self._one_word([*recent, question], JUDGE_OPTIONS)
         except (APIError, TimeoutError) as error:
-            logger.warning("could not judge the passages: %s", type(error).__name__)
+            log_failure("could not judge the passages", error)
             return True
         answered = words_of(reply) != ["no"]
         ms = round((time.perf_counter() - started) * 1000)

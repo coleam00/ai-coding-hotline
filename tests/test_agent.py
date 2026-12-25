@@ -925,13 +925,16 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
 
 
 async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:
-    """More would be dead air, so the model isn't left to keep to it."""
+    """More would be dead air, so the model isn't left to keep to it. Without the tools but
+    not told why, it still called them, or said nothing."""
     drafts = [{"query": "one"}, {"query": "two"}]
     model = JudgingLLM(["no", "no"], [], drafts)
     await ask(monkeypatch, voice, videos_returning_hit(), model, ASKED)
 
     everything = ["read_transcript", "redeem_code", "search_videos"]
     assert model.offered == [everything, everything, ["redeem_code"]]
+    told = [agent.LAST_LOOKUP_MADE in shown for shown in model.shown("draft")]
+    assert told == [False, False, True]
 
 
 async def test_a_follow_up_is_judged_with_the_passages_of_the_last_answer(
@@ -1179,11 +1182,14 @@ async def test_a_caller_hears_an_apology_when_the_model_fails_and_can_ask_again(
         return result.events[-1].item.text_content
 
     assert await ask() == agent.NO_ANSWER_MESSAGE
-    [logged] = [
+    # The answer, and the judge beside it.
+    failures = [
         r for r in caplog.records if r.name == "agent" and r.levelname == "ERROR"
     ]
-    assert "429" in logged.getMessage()
-    assert "Jev" not in str(logged.__dict__)
+    assert len(failures) == 2
+    for logged in failures:
+        assert "429" in logged.getMessage()
+        assert "Jev" not in str(logged.__dict__)
 
     model.broken = False
     assert await ask() == model.reply
