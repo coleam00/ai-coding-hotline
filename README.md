@@ -16,11 +16,15 @@ it and roughly where. Asked about a tool that newer videos say was replaced, suc
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
 is usually answered from an old video about it. Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
-answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. An answer
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
+has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
+an answer is about the older version or the caller asks about an old video. When that may be what the caller asks
+about, as in "Can it still manage my tasks?", Juno is told to say which tool the answer is about. Otherwise, an answer
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
-sentence. The model decides whether a question is about their tool, so it can be wrong. When the videos don't cover
-a question, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
+sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
+doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. When the videos still
+don't cover it, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
 videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
 10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
 it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
@@ -93,6 +97,8 @@ uv run src/videos.py           # check the index and model, and time the search
   says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
   credits everything to Cole, except the chat messages below, and a search for the guest's name misses what they said. A
   refresh keeps it.
+  Write a guest as "Name, a guest": when a caller says that full name, a search of all the videos always includes
+  something the guest says.
 - In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
   every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
   `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Then mark every
@@ -131,6 +137,9 @@ LiveKit's Scale plan.
   default of 15 at once. It leaves out the simulated caller and the judge, whose use we couldn't measure.
   Since then each of Juno's requests also carries the voice guide (above), about 5,700 characters. We estimate that as
   1,400 more tokens a request, or about 15% more per run.
+  Juno now also asks the model whether what was found answers the caller, and what to search for next. In one call of
+  seven questions, on December 25, 2026, that took 13 small requests beside the 8 for answers, and 45% as many tokens
+  as those. We haven't measured a whole run since.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
