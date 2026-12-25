@@ -353,6 +353,7 @@ def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
         "Who got first place in the hackathon?",
         "Who came first in the hackathon?",
         "Who took first place in the Kiro hackathon?",
+        "Who took first place?",
         # As Juno words it.
         "Who won first place in the Kiro AI coding hackathon?",
         "Who were the winners of the Dynamis and Kiro AI coding hackathon?",
@@ -364,6 +365,13 @@ def test_searching_inside_the_right_video_names_the_winner(index, question) -> N
 
     # Where Cole announces him, not where he congratulates him later.
     assert any("Jamal" in hit["text"] for hit in hits if hit["start_seconds"] < 3100)
+
+
+def test_the_whole_question_finds_the_stream_with_the_winner(index) -> None:
+    """What Juno searches for after "No, the one with Kiro. Who won that?"."""
+    hits = index.search("Who won the Kiro AI coding hackathon?")
+
+    assert "-4U_SbjS41M" in [hit["video_id"] for hit in hits]
 
 
 # "In the ..." can be what the question is about, and not where to look.
