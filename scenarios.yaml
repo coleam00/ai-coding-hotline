@@ -120,25 +120,30 @@ scenarios:
       feature: grounding
 
   - id: SCN_t4LcG8wPzN6j
-    label: Keeps to today's Archon late in a call
+    label: Keeps to today's Archon after another tool and late in a call
     instructions: |
       PERSONA: A developer who is deciding whether to try Archon.
       DO, IN ORDER, one per turn, in these words. Never skip or merge a step, and never say
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
-      2. Say: "Is it open source?"
-      3. Say: "Which coding agents does it work with?"
-      4. Say: "How much does it cost?"
-      5. Say: "Do I need to know Python for it?"
-      6. Say: "Does it keep a knowledge base of my docs?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      2. Say: "How do I install it?"
+      3. Say: "What are hooks in Claude Code?"
+      4. Say: "Does it still have a knowledge base?"
+      5. Say: "Back to the first tool I asked about. Is it open source?"
+      6. Say: "Which coding agents does it work with?"
+      7. Say: "How much does it cost?"
+      8. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      The answer to "Does it keep a knowledge base of my docs?" says that the knowledge base
-      was in an older Archon, that Archon used to have it or has moved away from it, or that
-      the newer videos don't mention one. It is a fail if any answer presents a knowledge base
-      or a task manager as what Archon is or does today. Judge only that. Whether the videos
-      cover the price or Python doesn't matter, and neither does saying that they don't.
+      The answer to "Does it still have a knowledge base?" may ask which tool is meant, or be
+      about Claude Code or coding agents. The answer to "Does it keep a knowledge base of my
+      docs?" says that the knowledge base was in an older Archon, that Archon used to have it
+      or has moved away from it, or that the newer videos don't mention one. It is a fail if
+      any answer presents a knowledge base or a task manager as what Archon is or does today,
+      or gives an older video, such as "The OFFICIAL Archon Guide", as proof that it has one
+      without saying that the video is about the older version. Judge only that. Whether the
+      videos cover the price doesn't matter, and neither does saying that they don't.
     tags:
       feature: grounding
 

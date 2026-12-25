@@ -16,7 +16,9 @@ it and roughly where. Asked about a tool that newer videos say was replaced, suc
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
 is usually answered from an old video about it. Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
-answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. An answer
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
+has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
+an answer is about the older version or the caller asks about an old video. Otherwise, an answer
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the videos don't cover
