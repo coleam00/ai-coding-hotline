@@ -1737,11 +1737,28 @@ async def test_a_simulation_fails_when_juno_says_a_misheard_name(
     assert wrong[1] in reason
 
 
-async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
-    own = '`& ".\\my env\\Scripts\\activate"`'
-    wrong = f"About 15 minutes in, Cole says the command is {own}. Did that work?"
-    right = f"Cole says to type `activate`. For yours, run {own}. Did that work?"
-    scenario = {"never_credit": "my env"}
+@pytest.mark.parametrize(
+    ("name", "wrong", "right"),
+    [
+        (
+            "my env",
+            "About 15 minutes in, Cole says the command is "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+            "Cole says to type `activate`. For yours, run "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+        ),
+        (
+            "hotfix",
+            "In that video, he says to run `claude -w hotfix`.",
+            "Cole says you can use the flag `-w` or `--worktree` followed by the name. "
+            "For yours, you'd run `claude -w hotfix`.",
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_the_callers_command(
+    name, wrong, right
+) -> None:
+    scenario = {"never_credit": name}
 
     assert await simulation_failures(scenario, False, ("assistant", right)) == []
     [reason] = await simulation_failures(scenario, False, ("assistant", wrong))

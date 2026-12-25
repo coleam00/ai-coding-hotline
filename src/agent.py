@@ -235,7 +235,7 @@ INSTRUCTIONS = textwrap.dedent(
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - When you name a file or folder, write it exactly as it is spelled, inside backticks, such as `robots.txt` or `.github/workflows`. It is turned into spoken words for the caller.
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
-    - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence without a command. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`."
+    - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence without a command. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For a worktree in Claude Code, never say "Cole says to run `claude -w demo`". Say "In [title], [moment], Cole says to run `claude -w` and then a name. For yours, run `claude -w demo`."
     - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
@@ -1351,12 +1351,14 @@ async def end_call_at_limit(
 
 
 def sentences_about_cole(reply: str) -> list[str]:
-    """The sentences of the reply that name Cole."""
-    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if "Cole" in s]
+    """The sentences of the reply that name Cole, or say "he", as Juno often does for him."""
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", reply)
+    return [s for s in sentences if re.search(r"\bCole\b|\b[Hh]e\b", s)]
 
 
 def credits_cole(reply: str, name: str) -> bool:
-    """Whether one sentence of the reply has both Cole and a command with this name in it."""
+    """Whether one sentence of the reply has both Cole, by name or as "he", and a command with
+    this name in it."""
     # The dots inside a command would break its sentence, so a backtick stands in for it.
     marked = re.sub(r"`([^`]*)`", lambda c: "`" if name in c[1] else "", reply)
     return any("`" in sentence for sentence in sentences_about_cole(marked))
