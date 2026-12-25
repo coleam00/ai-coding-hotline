@@ -306,20 +306,23 @@ def test_search_returns_the_part_that_answers(
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
 
-@pytest.mark.parametrize("place", ["", " in a project", " in my repo"])
 @pytest.mark.parametrize(
-    "asked",
+    "question",
     [
-        "do I put my Claude Code skills",
-        "do I save my own skill",
-        "do I keep a Claude Code skill",
-        "do Claude Code skills go",
-        "do my Claude Code skills live",
+        "Where do I put my Claude Code skills in my repo?",
+        "Where do I keep a Claude Code skill?",
+        "Where do Claude Code skills go in a project?",
+        "Where do my Claude Code skills live?",
+        "Where do I save my own skill in my repo?",
+        "Where should Claude Code skills be saved?",
+        "Where are Claude Code skills stored?",
+        "Where in my project should a new skill be?",
+        "Which directory do I put my skills in?",
+        "What folder do my skills go in?",
     ],
 )
-def test_however_it_is_worded_the_skills_folder_is_found(index, asked, place) -> None:
-    hits = index.search(f"Where {asked}{place}?")
-    found = [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> None:
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert ("Tliio-33w4g", 2255) in found
     # About the commands folder. It was once found for being about a folder, and Juno

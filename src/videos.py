@@ -196,15 +196,9 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# "Where do I put my skills?" asks for a folder, but the passage that says it plainly has no
-# word like "put". So this and its verb become "which folder". Never "Where do I go?"
+# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
 WHERE = re.compile(
-    r"\bwhere\b(?P<what>[^?.!]*?)\s+(?:put|save|keep|live|(?<!\bI )(?:go|goes))\b",
-    re.IGNORECASE,
-)
-# Where the caller works. It fits any folder, and "in my repo" hid the passage that says it.
-IN_MY_PROJECT = re.compile(
-    r"\s+in\s+(?:a|my|our|the)\s+(?:project|repo|repository|codebase)\b", re.IGNORECASE
+    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
 )
 # A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
 FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
@@ -277,8 +271,8 @@ class Videos:
             self._rows[video["id"]] = (start, len(self._passages))
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
-        self._folders = self._find_folders()
         self._vectors = np.concatenate(vectors).astype(np.float32)
+        self._folders = self._find_folders()
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -364,33 +358,33 @@ class Videos:
                     videos.setdefault(video_id, tool)
         return videos
 
-    def _find_folders(self) -> dict[str, list[int]]:
-        """The passages that name the folder for a thing, by that thing."""
-        folders = {}
+    def _find_folders(self) -> dict[str, int]:
+        """By thing, the passage that says best which folder it goes in. Only among those
+        that name its folder: the best of all could be about another folder, and Juno
+        answered from it. Chosen here, so that a caller's wording can't change it."""
+        naming = {}
         for row in range(len(self._passages)):
-            named = FOLDER.findall(self._text(row, run_on=False))
-            for thing in {_singular(word) for word in named}:
-                folders.setdefault(thing, []).append(row)
+            for word in FOLDER.findall(self._text(row, run_on=False)):
+                naming.setdefault(_singular(word), []).append(row)
+        folders = {}
+        for thing, rows in naming.items():
+            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
+            folders[thing] = max(rows, key=meaning.__getitem__)
         return folders
 
-    def _folder_for(self, query: str) -> list[int]:
-        """The passage that says best which folder a thing goes in, when the query asks
-        where to put it. None when no passage names a folder for it: the best about any
-        folder was about another one, and Juno answered from it."""
-        things = {_singular(word) for word in topic_words(query)}
-        rows = [row for thing in things for row in self._folders.get(thing, ())]
-        if not rows or not WHERE.search(query):
+    def _folders_for(self, query: str) -> list[int]:
+        """The passages that name the folders of the things a "where" question names."""
+        if not WHERE.search(query):
             return []
-        asked = WHERE.sub(r"which folder\g<what>", IN_MY_PROJECT.sub("", query))
-        meaning = self._meaning(asked)
-        return [max(rows, key=meaning.__getitem__)]
+        things = map(_singular, topic_words(query))
+        return [self._folders[thing] for thing in things if thing in self._folders]
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        that names the folder when the query asks where to put something. With `video_id`,
+        that names the folder of each thing a "where" question is about. With `video_id`,
         as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
@@ -419,7 +413,7 @@ class Videos:
         # two things, the rarer name can fill the results, and "subagent" hid every passage
         # that says what a skill is. And the folder that something goes in: Juno said only
         # "the skills directory".
-        needed = [int(np.argmax(meaning)), *self._folder_for(query)]
+        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
@@ -530,12 +524,11 @@ def main() -> None:
         "What is Archon?",
         "Which Claude Code features should a beginner learn first?",
         "Is it still worth learning to program?",
-        "Where do I put my Claude Code skills in a project?",
     ]
     timings = []
     for i in range(100):
         started = time.perf_counter()
-        hits = videos.search(questions[i % len(questions)], latest=i % 10 == 8)
+        hits = videos.search(questions[i % len(questions)], latest=i % 10 == 9)
         timings.append((time.perf_counter() - started) * 1000)
         if not hits:
             raise SystemExit("search found nothing")
