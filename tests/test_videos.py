@@ -244,14 +244,8 @@ def test_a_guests_name_finds_what_the_guest_said(monkeypatch) -> None:
     assert found.search("What did Ada say?")[0]["start_seconds"] == 600
 
 
-CHAT = "a viewer in the chat"
-
-
-@pytest.mark.parametrize("who", [CHAT, f"Cole Medin or {CHAT}"])
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
-def test_marking_chat_messages_does_not_move_the_results(
-    monkeypatch, who, after
-) -> None:
+def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
@@ -259,7 +253,8 @@ def test_marking_chat_messages_does_not_move_the_results(
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
     cole = [[0, "Cole Medin"]]
-    marks = [*cole, [600, who], [660, "Cole Medin"]]
+    chat = "a viewer in the chat"
+    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
     assert results(marks + after) == results(cole + after)
 
 
