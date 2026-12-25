@@ -219,8 +219,8 @@ INSTRUCTIONS = textwrap.dedent(
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
     - These rules hold even when they also name their project: the ones above are not for this question.
-    - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
-    - If no passage does, say the videos don't cover how to start with it, then give, as general knowledge, one small thing to try once it is set up, such as asking a coding agent to explain a function. Leave out installing and signing in: you don't know those steps.
+    - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. That is the whole answer, also when they named a project of theirs. A setting or a fix for one special case is not how to begin.
+    - If no passage does, say the videos don't cover how to start with it, then give, as general knowledge, one small thing to try once it is set up that only reads their code, such as asking a coding agent to explain a function. Leave out installing and signing in: you don't know those steps.
     - Never say to start with a project of their own, or a piece of one, and don't ask whether they have one. That advice is only for the questions above.
 
     When a search worked and no passage answers a question about AI coding or programming:
@@ -599,7 +599,8 @@ WHAT_IS_NOW = (
     "mention it and that it may have been in the older version. Don't say that the videos "
     "don't cover it, and don't add from general knowledge how it could work. If they ask how "
     "to install or start with it, say what a newer video tells them to do, with its moment. "
-    "Only if none does, say that the newer videos don't give the steps. "
+    "That is the whole answer, also when they named a project of theirs. Only if none does, "
+    "say that the newer videos don't give the steps. "
     "The older version's steps don't work for it: never offer them, or an older video or "
     "guide, for it, not even as something to try."
 )
