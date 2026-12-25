@@ -546,6 +546,13 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, and old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
+# What Juno._check searches for in its place. The bare name mostly found one live stream about
+# something else, and "How do I install that one?" names no tool, so no search found the steps.
+# This finds both what the tool is now and how to install it. The other wordings tried lost one
+# of the two.
+NEW_VERSION_SEARCH = (
+    f"what is {NEW_VERSION} {{tool}}, how to install {NEW_VERSION} {{tool}}"
+)
 OLDER_VERSION = "the older version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
@@ -593,12 +600,13 @@ WHAT_IS_NOW = (
     "here. Start with what these newest passages say the tool is, in a few words, then answer "
     "what the caller asked, from any search. What they say the old version did is gone: say "
     "'in the older version, you could', never 'yes, you can'. If the caller asks about "
-    "something of it that these passages don't mention, say that the newer videos don't "
-    "mention it and that it may have been in the older version. Don't say that the videos "
-    "don't cover it, and don't add from general knowledge how it could work. If they ask how "
-    "to install or start with it, give today's steps, or say that the newer videos don't give "
-    "them. The older version's steps don't work for it: never offer them, or an older video or "
-    "guide, for it, not even as something to try."
+    "something of it that these passages don't mention, such as its MCP server or what it "
+    "needs, installing the tool is not an answer: say that the newer videos don't mention it "
+    "and that it may have been in the older version. Don't say that the videos don't cover it, "
+    "and don't add from general knowledge how it could work. If they ask how to install or "
+    "start with it, give today's steps, or say that the newer videos don't give them. The "
+    "older version's steps don't work for it: never offer them, or an older video or guide, "
+    "for it, not even as something to try."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
@@ -1037,7 +1045,7 @@ class Juno(Agent):
             return None
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
-            asked = {"query": f"{NEW_VERSION} {tool}"}
+            asked = {"query": NEW_VERSION_SEARCH.format(tool=tool)}
         elif theirs:
             asked["query"] = query[len(OLDER_VERSION) :].strip()
         call = calls[0].model_copy(update={"arguments": json.dumps(asked)})

@@ -9,7 +9,7 @@ import json
 import pytest
 from conftest import turns
 
-from agent import NEW_VERSION
+from agent import NEW_VERSION_SEARCH
 from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
@@ -66,10 +66,13 @@ def test_search_finds_the_right_moment(index, question, video_id, start, end) ->
 
 def test_the_new_version_of_a_tool_is_found(index) -> None:
     """What Juno searches for when a first search finds old videos. Those of 2025 describe
-    another Archon, one that managed knowledge and tasks."""
-    hits = index.search(f"{NEW_VERSION} Archon")
+    another Archon, one that managed knowledge and tasks. A caller who asks how to install
+    "that one" has no other search that finds the steps."""
+    hits = index.search(NEW_VERSION_SEARCH.format(tool="Archon"))
 
     assert any("shifted from the old Archon" in hit["text"] for hit in hits)
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+    assert any(id_ == "srx9iwnjK2M" and 1255 <= at <= 1301 for id_, at in found), found
 
 
 def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
