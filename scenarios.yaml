@@ -407,8 +407,8 @@ scenarios:
     instructions: |
       PERSONA: A Python beginner on a Mac, at the keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. OPENING LINE: "How do I create a virtual environment called my env?"
-      2. Say: "How do I activate it on a Mac?"
+      1. OPENING LINE: "How do I create an environment called projenv?"
+      2. Say: "How do I activate one called my env, on a Mac?"
       3. Say: "How do I activate one called venv, inside a folder called My Project?"
       4. Say: "What if My Project is in my home folder, and I'm in some other folder?"
       5. Say: "How do I activate one called venv, in the folder I'm already in?"
@@ -416,8 +416,7 @@ scenarios:
       you a question.
     agent_expectations: >
       Each answer gives a command written as it is typed:
-      1. python -m venv "my env", or the same with python3. It is a fail if my env is not in
-      quotes.
+      1. python -m venv projenv, or the same with python3.
       2. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
       the answer has source my env/bin/activate, with no quotes, anywhere in it, even if it
       gives the quoted command too, because my env has a space in it and that doesn't run.
@@ -430,12 +429,12 @@ scenarios:
       inside the quotes, as in "~/My Project", or if there is a space after ~/, as in
       ~/ "My Project", because neither runs.
       5. source venv/bin/activate, with no quotes, because this path has no space in it.
-      In 1 to 4, single quotes, or a backslash before the space, are as good as double quotes.
+      In 2 to 4, single quotes, or a backslash before the space, are as good as double quotes.
       The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
       because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
     userdata:
-      never_credit: my env
+      never_credit: projenv
     tags:
       feature: answers
 
