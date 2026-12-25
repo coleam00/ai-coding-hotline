@@ -1526,8 +1526,8 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
         ),
         ("Cole says it's actually easier to start on an existing codebase.", True),
         (
-            "That's a perfect project. About 7 minutes in, Cole says there's less setup "
-            "initially when you work on top of an existing codebase.",
+            "About 7 minutes in, Cole says there's less setup initially when you work on "
+            "top of an existing codebase. That's a perfect project.",
             False,
         ),
         (
