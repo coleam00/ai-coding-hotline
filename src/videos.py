@@ -31,6 +31,12 @@ TITLE_WEIGHT = 0.15
 # with the newest video, not with today, so that answers depend on the index only.
 OLD_DAYS = 365
 OLD = "an old video"
+# How a video names a tool that was replaced: the words after it that have a capital.
+OLD_TOOL = re.compile(r"\b(?i:the old|old version of)\s+([A-Z]\w*(?:\s+[A-Z]\w*)*)")
+# A video is about a tool when this share of its passages name it. The old videos about
+# Archon have 0.67 or more. One that uses it to build something else has 0.59, and the rest
+# have 0.3 or less.
+ABOUT_SHARE = 0.65
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -104,7 +110,15 @@ MISHEARD = tuple(
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
         # "text" in small letters only: "the requirements. Text me" is two sentences.
-        (r"\brequirements(?:\. ?| dot )(?-i:text)\b", "requirements.txt"),
+        # Never every ".text": response.text is code.
+        (r"\b(requirements|robots)(?:\. ?| dot )(?-i:text)\b", r"\1.txt"),
+        # llms.txt is often heard as lms, and llms-full.txt as "llms-dashful.text".
+        (
+            r"\bl?lm'?s(?:[- ](?:dash[- ]?)?(?:full?|fold)(?:\.| dot )(?-i:text)"
+            r"|-text\.full)\b",
+            "llms-full.txt",
+        ),
+        (r"\bl?lm'?s(?:\.| dot )(?-i:text)\b", "llms.txt"),
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
@@ -119,6 +133,10 @@ def correct_names(text: str) -> str:
     for misheard, name in MISHEARD:
         text = misheard.sub(name, text)
     return text
+
+
+def _names(text: str, tool: str) -> bool:
+    return bool(re.search(rf"\b{tool}\b", text, re.IGNORECASE))
 
 
 def _cut(lines: list) -> list[tuple[int, int]]:
@@ -239,6 +257,8 @@ class Videos:
                 (video, lines[first][0], first, end) for first, end in found
             ]
             self._rows[video["id"]] = (start, len(self._passages))
+        self._replaced = self._find_replaced()
+        self._shows_older = self._find_shows_older()
         self._vectors = np.concatenate(vectors).astype(np.float32)
 
         self._lock = threading.Lock()
@@ -286,24 +306,44 @@ class Videos:
         month = video["published"][:7]
         return f"{month}, {OLD}" if age.days > OLD_DAYS else month
 
-    def replaced(self, name: str) -> str:
-        """The tool that `name` starts with, when what old videos show of it is gone, or "".
+    def replaced(self, text: str) -> list[str]:
+        """The tools that `text` names, by name or by a part such as "Archon MCP server",
+        when what old videos show of them is gone."""
+        text = correct_names(text)
+        return [tool for tool in self._replaced if _names(text, tool)]
 
-        `name` can go on with a part of the tool, as in "Archon MCP server". A tool was
-        replaced when videos that aren't old call it "the old" one or speak of its "old
-        version". One such video can mean something else, so it takes two."""
-        words = re.findall(r"\w+", correct_names(name))
-        for end in range(1, len(words) + 1):
-            tool = " ".join(words[:end])
-            with self._lock:
-                rows = self._db.execute(
-                    "select rowid from passages where passages match ?",
-                    (f'text : ("the old {tool}" OR "old version of {tool}")',),
-                ).fetchall()
-            videos = {self._passages[row][0]["id"] for (row,) in rows}
-            if sum(OLD not in self.published(id_) for id_ in videos) > 1:
-                return tool
-        return ""
+    def shows_older(self, video_id: str) -> str:
+        """The replaced tool that an old video is about, or "". Many old videos only mention
+        one, and what they say of other things still holds."""
+        return self._shows_older.get(video_id, "")
+
+    def _find_replaced(self) -> list[str]:
+        """The tools that videos which aren't old call "the old" one, or speak of the "old
+        version" of. One such video can mean something else, so it takes two. Only names
+        with a capital count, or "the old way" would make "way" a tool."""
+        videos = {}
+        for video_id, video in self._videos.items():
+            if OLD in self.published(video_id):
+                continue
+            words = " ".join(text for _, text in video["lines"])
+            for name in OLD_TOOL.findall(words):
+                parts = name.split()
+                # "The old Archon MCP server" is also about Archon.
+                for end in range(1, len(parts) + 1):
+                    videos.setdefault(" ".join(parts[:end]), set()).add(video_id)
+        return [tool for tool, found_in in videos.items() if len(found_in) > 1]
+
+    def _find_shows_older(self) -> dict[str, str]:
+        videos = {}
+        for video_id, video in self._videos.items():
+            if OLD not in self.published(video_id):
+                continue
+            texts = [text for _, text in passages(video["lines"])]
+            for tool in self._replaced:
+                named = sum(_names(text, tool) for text in texts)
+                if named >= ABOUT_SHARE * len(texts):
+                    videos.setdefault(video_id, tool)
+        return videos
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None

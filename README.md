@@ -11,18 +11,23 @@ The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/
 
 ## Status
 
-Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
-covers it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old
-Archon", or about a part of one, Juno goes by the newer ones. Asked for the older version, Juno answers from an
-older video, but doesn't always say that this is the older version. Asked about a particular video, old or new,
-Juno answers from that one. When the videos don't cover a question, Juno says so and doesn't guess. Juno
-can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
-lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
-[daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
-its keys are set. The agent records its calls once the [call record](#the-call-record) is set up.
-[The site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls
-[in the browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows
-[the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
+Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video covers
+it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old Archon", or about a
+part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
+is usually answered from an old video about it. Asked about a particular video, old or new, Juno answers from that
+one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. An answer
+built from a single search that finds both old and other videos may be about the older version and not say so. When
+a caller who has the older version asks about something else, such as subagents, the answer comes without that
+sentence. The model decides whether a question is about their tool, so it can be wrong. When the videos don't cover
+a question, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
+videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
+10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
+it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
+record](#the-call-record) is set up. [The site](#the-site) says how to call, [answers a few common questions in
+writing](#answer-pages), takes calls [in the browser](#calls-in-the-browser) once it is set up for them, sells the
+pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the
+ledger](#the-ledger).
 
 ## Work on it
 
@@ -43,7 +48,7 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `src/agent.py`: Juno's prompt, tools and call handling
 - `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
 - `src/recordings/`: the two lines that play without a connection
-- `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
+- `src/speech.py`: how a command or a file name that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions

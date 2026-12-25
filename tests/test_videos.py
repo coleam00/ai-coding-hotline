@@ -58,6 +58,15 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("-r requirements.text", "-r requirements.txt"),
         ("a requirements. text file", "a requirements.txt file"),
         ("my requirements dot text", "my requirements.txt"),
+        ("robots.text or robots dot text", "robots.txt or robots.txt"),
+        ("add /llms.text", "add /llms.txt"),
+        ("LLMs.text, lms.text", "llms.txt, llms.txt"),
+        ("llms dot text", "llms.txt"),
+        ("LLMs-full.text, LLMs full.text", "llms-full.txt, llms-full.txt"),
+        ("llms-dashful.text", "llms-full.txt"),
+        ("LLMs-dashfold.text", "llms-full.txt"),
+        ("LLM's-ful.text", "llms-full.txt"),
+        ("LMs-text.full", "llms-full.txt"),
         ("the .cloud folder", "the .claude folder"),
         ("in .cloud/agents", "in .claude/agents"),
         ("our.cloud agents folder", "our.claude agents folder"),
@@ -79,6 +88,9 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "Google Cloud Code",
         "claw code",
         "these are the requirements. Text me",
+        "We compare LLMs. Text me",
+        "LLM, text to speech",
+        "it crawls an LLM's text",
         "print(response.text)",
         "example.cloud/pricing",
         "example dot cloud",
@@ -292,30 +304,39 @@ def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> 
 
 
 @pytest.mark.parametrize(
-    ("name", "tool"),
+    ("text", "tools"),
     [
-        ("Archon", "Archon"),
-        ("Archon MCP server", "Archon"),
-        ("Bolt", "Bolt"),
-        ("Codex", ""),  # Only old videos say so.
-        ("Open WebUI", ""),  # One video, and it means something else.
-        ("Cursor", ""),
-        ("", ""),
+        ("Archon", ["Archon"]),
+        ("archon MCP server", ["Archon"]),
+        ("The OFFICIAL Archon Guide", ["Archon"]),
+        ("Bolt", ["Bolt"]),
+        ("From Bolt to Archon", ["Archon", "Bolt"]),
+        ("Archons", []),
+        ("Codex", []),  # Only old videos say so.
+        ("Open WebUI", []),  # One video, and it means something else.
+        ("Cursor", []),
+        ("The One Way to Build", []),  # "The old way" is no tool.
+        ("", []),
     ],
 )
 def test_a_tool_is_replaced_when_newer_videos_speak_of_the_old_one(
-    monkeypatch, name, tool
+    monkeypatch, text, tools
 ) -> None:
-    newer = "the old Archon and an old version of Bolt, my old Cursor"
+    newer = "the old Archon, an old version of Bolt, my old Cursor, the old one, the old way"
     found = index(
         monkeypatch,
         video("old", "the old Codex", published="2024-01-01"),
         video("old too", "the old Codex", published="2024-01-02"),
         video("new", newer, published="2026-01-01"),
-        video("newest", newer, "my old version of Open Claw", published="2026-01-02"),
+        video(
+            "newest",
+            newer,
+            "my old version of Open Claw, the old Bolt Cloud",
+            published="2026-01-02",
+        ),
     )
 
-    assert found.replaced(name) == tool
+    assert found.replaced(text) == tools
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
