@@ -293,30 +293,39 @@ def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> 
 
 
 @pytest.mark.parametrize(
-    ("name", "tool"),
+    ("text", "tools"),
     [
-        ("Archon", "Archon"),
-        ("Archon MCP server", "Archon"),
-        ("Bolt", "Bolt"),
-        ("Codex", ""),  # Only old videos say so.
-        ("Open WebUI", ""),  # One video, and it means something else.
-        ("Cursor", ""),
-        ("", ""),
+        ("Archon", ["Archon"]),
+        ("archon MCP server", ["Archon"]),
+        ("The OFFICIAL Archon Guide", ["Archon"]),
+        ("Bolt", ["Bolt"]),
+        ("From Bolt to Archon", ["Archon", "Bolt"]),
+        ("Archons", []),
+        ("Codex", []),  # Only old videos say so.
+        ("Open WebUI", []),  # One video, and it means something else.
+        ("Cursor", []),
+        ("The One Way to Build", []),  # "The old way" is no tool.
+        ("", []),
     ],
 )
 def test_a_tool_is_replaced_when_newer_videos_speak_of_the_old_one(
-    monkeypatch, name, tool
+    monkeypatch, text, tools
 ) -> None:
-    newer = "the old Archon and an old version of Bolt, my old Cursor"
+    newer = "the old Archon, an old version of Bolt, my old Cursor, the old one, the old way"
     found = index(
         monkeypatch,
         video("old", "the old Codex", published="2024-01-01"),
         video("old too", "the old Codex", published="2024-01-02"),
         video("new", newer, published="2026-01-01"),
-        video("newest", newer, "my old version of Open Claw", published="2026-01-02"),
+        video(
+            "newest",
+            newer,
+            "my old version of Open Claw, the old Bolt Cloud",
+            published="2026-01-02",
+        ),
     )
 
-    assert found.replaced(name) == tool
+    assert found.replaced(text) == tools
 
 
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
