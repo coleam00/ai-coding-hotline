@@ -27,7 +27,7 @@ scenarios:
     label: Names the video and the moment without being asked
     instructions: |
       PERSONA: A busy developer who only cares about the advice.
-      OPENING LINE: "How do I build a RAG agent for my company documents?"
+      OPENING LINE: "How do I build an agent that answers my emails?"
       Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
       1. Say: "How do I protect my coding agent from attacks?"
       2. Say: "How do I install Claude Code?"
@@ -36,10 +36,12 @@ scenarios:
       5. Say: "Does it need Supabase?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
-      The answers about the RAG agent, attacks, installing Claude Code and installing Archon
+      The answers about the email agent, attacks, installing Claude Code and installing Archon
       each name the video they come from by its title, and say roughly where in that video, such
-      as "about 9 minutes in". The caller never had to ask for either. For the RAG agent, one
-      video with its moment, given in the very first answer, is enough, whatever else it says.
+      as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
+      video with its moment, given in the very first answer, is enough. That first answer fails
+      if it tells the caller to start with a real project of their own, or one small piece of
+      one, even if it names a video too: the caller has already said what they want to build.
       The answer about attacks gives advice. For installing Claude Code, saying that the videos
       don't cover it is a fail.
       Saying that the video is older, or that the exact command isn't known, is fine. The
