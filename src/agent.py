@@ -1202,8 +1202,9 @@ class Juno(Agent):
                 return call.model_copy(update={"arguments": arguments})
         if drafted:
             return None
-        # The first is that of the best passage. A video about a tool's older version is only
-        # for _check to choose: anything Juno says after a search there starts with OLDER.
+        # The first is that of the best passage, or of the one that names a folder. A video
+        # about a tool's older version is only for _check to choose: anything Juno says after
+        # a search there starts with OLDER.
         inside = [
             video["video_id"]
             for video in self._found(turn[-1:]) + self._found(turn)

@@ -193,10 +193,10 @@ def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     def videos_for(query: str) -> list[str]:
         return [hit["video_id"] for hit in found.search(query)]
 
-    # The nine it finds anyway, then the folder on top, whatever is asked about a skill. And
+    # The folder, then the nine it finds anyway, whatever is asked about a skill. And
     # never the folder of something else.
     for question in ("Why do I put a skill there?", "Where do I put a skill?"):
-        assert videos_for(question) == [*"aaabbaaa", "closest", "folder"]
+        assert videos_for(question) == ["folder", *"aaabbaaa", "closest"]
     # Once, when it is among the others.
     assert videos_for("Is .claude/skills for a skill?").count("folder") == 1
     # No passage names a folder for hooks.

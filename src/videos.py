@@ -395,7 +395,7 @@ class Videos:
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. On top of these comes one
+        where each guest that the query names in full speaks. Before these comes one
         that names the folder of each thing the query names, such as a skill. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
@@ -432,9 +432,11 @@ class Videos:
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
         # Without the folder that something goes in, Juno said only "the skills directory".
-        # Added on top, so that a question about something else loses nothing.
-        rows += [row for row in self._folders_for(query) if row not in rows]
-        return self._hits(rows)
+        # Added to the others, so that a question about something else loses nothing. First,
+        # because last it was overlooked: Juno searched again, and took "What path do my
+        # skills go in?" for a learning path.
+        folders = [row for row in self._folders_for(query) if row not in rows]
+        return self._hits(folders + rows)
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People
