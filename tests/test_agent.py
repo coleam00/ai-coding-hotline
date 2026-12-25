@@ -597,7 +597,10 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     if newer:  # After all the passages, or the model followed it less.
         assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
     # Dates tell which passage holds when they disagree. Other answers got worse with them.
+    # In an earlier result, they made the model read the whole call again.
     assert ("2026-05" in shown) == bool(newer)
+    if newer:
+        assert shown.index("2026-05") > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.

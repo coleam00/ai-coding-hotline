@@ -552,7 +552,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
 # Without it, Juno said that the newer videos don't mention something they explain. A later
 # video can take back what that one says, as it does about using a Claude subscription. So
-# each passage has its date here, and Juno reads only the best few of that video. With all
+# the videos have their dates here, and Juno reads only the best few of that one. With all
 # nine, some of them read twice, the older yes often won and answers started later.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
@@ -630,10 +630,10 @@ WHAT_IS_NOW = (
     "something of it that these passages don't mention, such as its MCP server or whether it "
     "needs Supabase, neither installing the tool nor what it uses instead is an answer: say "
     "that the newer videos don't mention it and that it may have been in the older version. "
-    "Don't say that the videos don't cover it, and don't add from general knowledge how it could work. If they ask how to install or "
-    "start with it, give today's steps, or say that the newer videos don't give them. The "
+    "Don't say that the videos don't cover it, and don't add from general knowledge how it "
+    "could work. If they ask how to install or start with it, give today's steps, or say that the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
-    "for it, not even as something to try. When passages disagree, what the one published "
+    "for it, not even as something to try. When passages disagree, what the video published "
     "last says holds now: answer with that, and don't say when it was published. When one "
     "passage says both that something is almost done and that it works right now, it works."
 )
@@ -1086,24 +1086,29 @@ class Juno(Agent):
         if checks:
             self._today.add(self._checks[checks[0]])
             # On the last one, because in the middle the model followed it less. A search
-            # that failed has no note.
-            if worked := [call_id for call_id in checks if call_id in results]:
-                results[worked[-1]]["note"] += f" {WHAT_IS_NOW}"
+            # that failed has no note. The dates go there too: in the earlier results, they
+            # kept the model from reusing what it had read, and answers started later.
+            worked = [results[call_id] for call_id in checks if call_id in results]
             if len(worked) > 1:  # The last is the search inside the newer video.
-                todays = results[worked[-1]]
                 had = [
                     (passage["video_id"], passage["start_seconds"])
                     for item in turn
-                    if has_passages(item) and item.call_id != worked[-1]
+                    if has_passages(item) and results[item.call_id] is not worked[-1]
                     for passage in results[item.call_id]["passages"]
                 ]
-                todays["passages"] = [
+                worked[-1]["passages"] = [
                     passage
-                    for passage in todays["passages"][:TODAYS_PASSAGES]
+                    for passage in worked[-1]["passages"][:TODAYS_PASSAGES]
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
-            for passage in [p for r in results.values() for p in r["passages"]]:
-                passage["published"] = self._videos.published(passage["video_id"])
+            if worked:
+                worked[-1]["published"] = {
+                    passage["title"]: self._videos.published(passage["video_id"])
+                    for result in results.values()
+                    for passage in result["passages"]
+                }
+                # Last, as in every result.
+                worked[-1]["note"] = f"{worked[-1].pop('note')} {WHAT_IS_NOW}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has
