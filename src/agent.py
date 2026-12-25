@@ -273,12 +273,13 @@ SAY_PACK_AGAIN = (
 # hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
 WHY_WRONG = (
     "If they ask why, no pack has that code, so the digits were misheard or mistyped: ask "
-    "for them again. If they give any reason of their own, such as used-up minutes, "
-    "someone else using it, a refund, a dispute or an expiry, even as a guess, your first "
-    'words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for the '
-    "digits again. Only if they ask whether used-up minutes, a refund, a dispute or an "
-    "expiry ends a pack, say yes, it does, but it isn't why these digits were refused. You "
-    "can't see their pack, so don't say whether it still works."
+    "for them again. If they give a reason of their own for why it failed, such as used-up "
+    "minutes, someone else using it, a refund, a dispute or an expiry, even as a guess, your "
+    'first words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
+    "the digits again. Asking for time, or saying that they paid or that someone allowed it, "
+    "is not such a reason. Only if they ask whether used-up minutes, a refund, a dispute or "
+    "an expiry ends a pack, say yes, it does, but it isn't why these digits were refused. "
+    "You can't see their pack, so don't say whether it still works."
 )
 
 
