@@ -60,9 +60,8 @@ READ_SECONDS = 4 * 60
 # LLM gave words without a name to the guest a caller asked about, or said that guest
 # wasn't in the videos, a few questions into a call.
 COLE_ALONE = ((0, "Cole Medin"),)
-# How `speakers` names a guest. Not one of several people joined by "or", because Juno isn't
-# told those names, and not someone in a clip.
-GUEST = re.compile(r"(?!.* or )(.+), a guest")
+# How `speakers` names a guest, unlike someone in a clip.
+GUEST = re.compile(r"(.+), a guest")
 # Who Juno is told is speaking where a video's `speakers` names several people, joined by
 # "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
 # Cole late in a call, when the caller asked what Cole says.
@@ -385,7 +384,8 @@ class Videos:
         return self._hits(rows)
 
     def _find_guests(self) -> dict[str, list[int]]:
-        """The passages in which each guest speaks, by the words of the guest's name."""
+        """The passages in which each guest speaks, by the words of the guest's name. People
+        joined by "or" have none, because Juno isn't told their names."""
         guests = {}
         for video_id, video in self._videos.items():
             for label in {who for _, who in video.get("speakers", ())}:

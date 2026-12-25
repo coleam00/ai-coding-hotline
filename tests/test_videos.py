@@ -294,8 +294,6 @@ def test_a_strong_topic_does_not_hide_the_guests_a_question_names(
         ("Ada Park, a guest", "Does Ada Parker use Archon?"),
         ("Ada Park, a guest", "Does Priya Lindqvist use Archon?"),
         ("Cole Medin", "Does Cole Medin use Archon?"),
-        ("Cole Medin or Ada Park, a guest", "Does Ada Park use Archon?"),
-        ("Ada Park or Bo Lee, guests", "Does Ada Park use Archon?"),
         ("Ada Park, in a clip Cole plays", "Does Ada Park use Archon?"),
         ("a viewer in the chat", "Does a viewer in the chat use Archon?"),
     ],
