@@ -179,7 +179,7 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
 
 
-def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> None:
+def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     # The first two fill the results: their words fit better than the last two's do.
     texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
     texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
@@ -193,12 +193,13 @@ def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> Non
     def videos_for(query: str) -> list[str]:
         return [hit["video_id"] for hit in found.search(query)]
 
-    others = videos_for("Why do I put a skill there?")
-    assert (len(others), others[-1]) == (9, "closest")
-    assert "folder" not in others
-    where = videos_for("Where do I put a skill?")
-    assert (len(where), where[-2:]) == (9, ["closest", "folder"])
-    # No passage names a folder for these.
+    # The nine it finds anyway, then the folder on top, whatever is asked about a skill. And
+    # never the folder of something else.
+    for question in ("Why do I put a skill there?", "Where do I put a skill?"):
+        assert videos_for(question) == [*"aaabbaaa", "closest", "folder"]
+    # Once, when it is among the others.
+    assert videos_for("Is .claude/skills for a skill?").count("folder") == 1
+    # No passage names a folder for hooks.
     assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 
 

@@ -362,7 +362,7 @@ scenarios:
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      6. Once it answers, whatever it asks, say: "Where do I put my Claude Code skills in a project?"
+      6. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
       Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >

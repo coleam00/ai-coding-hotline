@@ -319,6 +319,14 @@ def test_search_returns_the_part_that_answers(
         "Where in my project should a new skill be?",
         "Which directory do I put my skills in?",
         "What folder do my skills go in?",
+        "Where do I put my Claude Code skills in a project?",
+        "Where do I put a Claude Code skill?",
+        "Where do I put my SKILL.md file?",
+        "Where does my skill dot MD file go?",
+        "What path do my Claude Code skills go in?",
+        "What is the path for Claude Code skills?",
+        "What path should I put a new skill in?",
+        "How do I add a skill to my project in Claude Code?",
     ],
 )
 def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> None:
@@ -328,6 +336,45 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
     # About the commands folder. It was once found for being about a folder, and Juno
     # answered from it.
     assert ("Egeuql3Lrzg", 793) not in found
+
+
+@pytest.mark.parametrize(
+    ("question", "place", "folder"),
+    [
+        (
+            "What path do slash commands go in?",
+            ("ni8Xl0ANx0E", 410),
+            ".claude/commands",
+        ),
+        ("Where do my Claude Code agents go?", ("HJ9VvIG3Rps", 417), ".claude/agents"),
+        ("Where does settings.json go?", ("0q0UbO4oqgQ", 520), ".claude/settings"),
+        ("Where do Archon workflows go?", ("RSk6R_2GYZo", 1868), ".archon/workflows"),
+    ],
+)
+def test_other_things_are_found_with_their_folder(
+    index, question, place, folder
+) -> None:
+    found = {
+        (hit["video_id"], hit["start_seconds"]): hit["text"]
+        for hit in index.search(question)
+    }
+
+    assert folder in found.get(place, "")
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Where do I put my AGENTS.md file?",
+        "Where does my agents dot MD file go?",
+        "Which coding agent should I use?",
+        "What's the git command to undo the last commit?",
+        "Where do I type that in my command prompt?",
+        "Where do GitHub Actions workflow files live in my repo?",
+    ],
+)
+def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
+    assert len(index.search(question)) == 9
 
 
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.

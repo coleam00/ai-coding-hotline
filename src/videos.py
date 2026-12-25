@@ -203,12 +203,21 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
-WHERE = re.compile(
-    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
-)
-# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
-FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
+# The folders that Claude Code and Archon read, and what callers call the things that go in
+# each. Never what they ask about them: a list of ways to ask always lacked one. "Agent" or
+# "command" alone isn't here, because it nearly always means a coding agent or a shell
+# command, and so does "my command prompt". "My AGENTS.md" is a file, not agents.
+FOLDERS = {
+    folder: re.compile(rf"\b(?:{names})\b", re.IGNORECASE)
+    for folder, names in {
+        ".claude/skills": r"skills?",  # Also in "SKILL.md".
+        ".claude/agents": r"sub[- ]?agents?"
+        r"|(?:claude code|custom|my) agents(?!(?:\.|\s+dot\s+)md\b)",
+        ".claude/commands": r"(?:slash|custom) commands?|(?:claude code|my) commands",
+        ".claude/settings": r"(?:claude code|my) settings|settings\.json",
+        ".archon/workflows": r"archon workflows?",
+    }.items()
+}
 
 
 def topic_words(query: str) -> list[str]:
@@ -217,10 +226,6 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
-
-
-def _singular(word: str) -> str:
-    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -367,34 +372,32 @@ class Videos:
         return videos
 
     def _find_folders(self) -> dict[str, int]:
-        """By thing, the passage that says best which folder it goes in. Only among those
-        that name its folder: the best of all could be about another folder, and Juno
-        answered from it. Chosen here, so that a caller's wording can't change it."""
-        naming = {}
-        for row in range(len(self._passages)):
-            for word in FOLDER.findall(self._text(row, run_on=False)):
-                naming.setdefault(_singular(word), []).append(row)
-        folders = {}
-        for thing, rows in naming.items():
-            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
-            folders[thing] = max(rows, key=meaning.__getitem__)
-        return folders
+        """The passage that says best what goes in each folder. Only among those that name
+        it: the best of all could be about another folder, and Juno answered from it. Chosen
+        here, so that a caller's wording can't change it."""
+        texts = [self._text(row, run_on=False) for row in range(len(self._passages))]
+        found = {}
+        for folder in FOLDERS:
+            if rows := [row for row, text in enumerate(texts) if folder in text]:
+                thing = folder.split("/")[1]
+                meaning = self._meaning(f"which folder do Claude Code {thing} go in?")
+                found[folder] = max(rows, key=meaning.__getitem__)
+        return found
 
     def _folders_for(self, query: str) -> list[int]:
-        """The passages that name the folders of the things a "where" question names."""
-        if not WHERE.search(query):
-            return []
-        things = map(_singular, topic_words(query))
-        return [self._folders[thing] for thing in things if thing in self._folders]
+        """The passages that name the folders of the things that the query names."""
+        return [
+            row for name, row in self._folders.items() if FOLDERS[name].search(query)
+        ]
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks, and one that names the folder
-        of each thing a "where" question is about. With `video_id`, as many from that video
-        alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks. On top of these comes one
+        that names the folder of each thing the query names, such as a skill. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -420,15 +423,17 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. One of each guest it names: a strong topic hid the
-        # guest, and Juno said that person isn't in the videos. And the folder that something
-        # goes in: Juno said only "the skills directory".
-        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
+        # that says what a skill is. And one of each guest it names: a strong topic hid the
+        # guest, and Juno said that person isn't in the videos.
+        needed = [int(np.argmax(meaning))]
         needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
+        # Without the folder that something goes in, Juno said only "the skills directory".
+        # Added on top, so that a question about something else loses nothing.
+        rows += [row for row in self._folders_for(query) if row not in rows]
         return self._hits(rows)
 
     def _find_guests(self) -> dict[str, list[int]]:
