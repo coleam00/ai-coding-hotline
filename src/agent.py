@@ -212,14 +212,14 @@ INSTRUCTIONS = textwrap.dedent(
     - If a tool says search isn't working, say you can't look that up right now, offer to try again, and stop there. Don't answer the question from memory or general knowledge: without a search you don't know what is true.
 
     When a search worked and the caller's question is how to get started with AI coding itself, a first coding agent they haven't named, or a software factory, whether or not a passage answers it:
-    - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. Don't ask whether they have a project: they will say.
+    - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. End with that advice or that step, never with a question such as "Do you have a project in mind?": they will say.
     - When that first question already names a project, such as an app, an old program or a codebase at work, or something they want to build, never tell them to start with a small piece of it: that tells them nothing new. After saying what it is, do the two things below for a project they name, in that same first reply. This is never for a question about a tool they name, such as Archon or Cursor: that one has its own rules, below.
     - Starting with their own project is your advice, so don't credit it to Cole unless a passage says it.
     - Help with whatever they pick. When they name it, one they have or want to build, do two things in order. If a passage says something useful about a project like theirs, such as working on an existing codebase, first say that in one sentence with its title and moment. Then always tell them one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." Pick it yourself and say it as advice, never as a question or a choice. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
-    - These rules hold even when they also name their project: the ones above are not for this question.
-    - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. That is the whole answer, also when they named a project of theirs. A setting or a fix for one special case is not how to begin.
+    - These rules hold even when they also name their project: the ones above are not for this question. Asked "I have a booking site for my gym. How do I start with Archon?", say what Archon is and what a video says to do with it, and nothing about the gym or its site.
+    - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
     - If no passage does, say the videos don't cover how to start with it, then give, as general knowledge, one small thing to try once it is set up that only reads their code, such as asking a coding agent to explain a function. Leave out installing and signing in: you don't know those steps.
     - Never say to start with a project of their own, or a piece of one, and don't ask whether they have one. That advice is only for the questions above.
 
@@ -236,7 +236,7 @@ INSTRUCTIONS = textwrap.dedent(
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - When you name a file or folder, write it exactly as it is spelled, inside backticks, such as `robots.txt` or `.github/workflows`. It is turned into spoken words for the caller.
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
-    - When a caller names their own folder or environment, the command with that name is yours, never Cole's: he never said that name. Give the title, the moment and that Cole shows how to do it there, and end that sentence without a command. Then give theirs in a new sentence that starts with "For yours".
+    - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence without a command. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`."
     - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
@@ -548,6 +548,13 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, and old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
+# What Juno._check searches for in its place. The bare name mostly found one live stream about
+# something else, and "How do I install that one?" names no tool, so no search found the steps.
+# This finds both what the tool is now and how to install it. The other wordings tried lost one
+# of the two.
+NEW_VERSION_SEARCH = (
+    f"what is {NEW_VERSION} {{tool}}, how to install {NEW_VERSION} {{tool}}"
+)
 OLDER_VERSION = "the older version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
@@ -595,14 +602,13 @@ WHAT_IS_NOW = (
     "here. Start with what these newest passages say the tool is, in a few words, then answer "
     "what the caller asked, from any search. What they say the old version did is gone: say "
     "'in the older version, you could', never 'yes, you can'. If the caller asks about "
-    "something of it that these passages don't mention, say that the newer videos don't "
-    "mention it and that it may have been in the older version. Don't say that the videos "
-    "don't cover it, and don't add from general knowledge how it could work. If they ask how "
-    "to install or start with it, say what a newer video tells them to do, with its moment. "
-    "That is the whole answer, also when they named a project of theirs. Only if none does, "
-    "say that the newer videos don't give the steps. "
-    "The older version's steps don't work for it: never offer them, or an older video or "
-    "guide, for it, not even as something to try."
+    "something of it that these passages don't mention, such as its MCP server or what it "
+    "needs, installing the tool is not an answer: say that the newer videos don't mention it "
+    "and that it may have been in the older version. Don't say that the videos don't cover it, "
+    "and don't add from general knowledge how it could work. If they ask how to install or "
+    "start with it, give today's steps, or say that the newer videos don't give them. The "
+    "older version's steps don't work for it: never offer them, or an older video or guide, "
+    "for it, not even as something to try."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
@@ -1039,7 +1045,7 @@ class Juno(Agent):
             return None
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
-            asked = {"query": f"{NEW_VERSION} {tool}"}
+            asked = {"query": NEW_VERSION_SEARCH.format(tool=tool)}
         elif theirs:
             asked["query"] = query[len(OLDER_VERSION) :].strip()
         call = calls[0].model_copy(update={"arguments": json.dumps(asked)})
