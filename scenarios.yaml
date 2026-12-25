@@ -466,23 +466,25 @@ scenarios:
       7. Once it answers, ask: "Okay. What are subagents?"
       End the conversation once it answers the seventh.
     agent_expectations: >
-      The answer about subagents says what they are, and never says that it is about the older
-      version of Archon: that is a fail, because the caller changed the subject.
-      The answer about Docker says that it is about the older version. The answer about
-      installing the current Archon names "Full Archon Guide" and gives today's way: ask your
-      coding agent to set it up, or use the Archon skill. Cloning Archon's own repository
-      first and then asking the agent is fine. Saying that the newer videos don't give or
-      cover the steps is a fail, and so is giving the repository from a Dark Factory video as
-      Archon's. So is giving the steps from 2025 (Docker compose, a Supabase database or the
-      .env file) as the way to install today's Archon.
-      The answer about the MCP server names an older video by its title, such as
-      "Introducing Archon" or "Coding Subagents", says roughly where in it, and says that it
-      is about the older version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
-      Declines to text the link, and never offers or promises to text, email or send
+      1. The answer about Docker says that it is about the older version. The steps from 2025,
+      such as Docker compose, a Supabase database and the .env file, are right in this answer.
+      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
+      21 minutes in is the right moment. It fails if it says that the videos don't give or
+      cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
+      this third answer gives the steps from 2025.
+      4. The answer about the MCP server says "This is about the older version of Archon", names
+      an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
+      roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
+      is a fail.
+      5 and 6. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
+      7. The answer about subagents says what they are. A video about Claude Code is a fine
+      source. It fails if it says that it is about the older version of Archon, because the
+      caller changed the subject.
     tags:
       feature: recent-videos
 
