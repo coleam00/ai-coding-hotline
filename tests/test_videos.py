@@ -249,7 +249,8 @@ def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> 
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
-        hits = found.search("What did a viewer in the chat say?")
+        # Unclear marks reach the LLM as "someone in the video", and would match "someone".
+        hits = found.search("Did someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
     cole = [[0, "Cole Medin"]]
