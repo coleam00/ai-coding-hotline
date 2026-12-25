@@ -1850,6 +1850,34 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
 @pytest.mark.parametrize(
     ("said", "failed"),
     [
+        ('Run `git checkout -b "login page"`.', True),
+        (
+            'Run `git checkout -b "login page"`. Git may refuse that, so use hyphens: '
+            "`git checkout -b login-page`.",
+            True,
+        ),
+        ('To delete it, run `git branch -D "login page"`.', True),
+        (
+            "A branch name can't have a space, so use hyphens: "
+            "`git checkout -b login-page`.",
+            False,
+        ),
+        ("A new branch called login page: `git checkout -b login-page`.", False),
+    ],
+)
+async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    rule = scenario["userdata"]
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
         (
             "Cole mentions that working on an existing codebase is a great way to start "
             "because there's less setup.",
