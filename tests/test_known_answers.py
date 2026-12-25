@@ -77,15 +77,20 @@ def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
     tools = ["Claude Code", "Codex", "Cursor", "n8n", "MCP server", "Open WebUI"]
 
     assert [tool for tool in tools if index.replaced(tool)] == []
-    assert index.replaced("Archon MCP server") == "Archon"
+    assert index.replaced("Archon MCP server") == ["Archon"]
 
 
-def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
-    """Ranking older videos lower hid it."""
-    question = (
-        "What did Cole say in his video about an AI agent that builds other agents?"
-    )
-    assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
+def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
+    """Many others only mention it. Counted by mistake, Juno opens an answer about something
+    else by saying that it is about the older Archon."""
+    about = ["8pRc_s2VQIo", "DMXyDpnzNpY", "GjR5UsVGE60"]
+    about.append("Ri3iyi3qFlI")  # Its title doesn't say so.
+    mention = ["TXVyxJdlzQs", "1_z3h2r93OY", "amEUIuBKwvg", "5gUR55_gbzc"]
+    mention.append("HJ9VvIG3Rps")  # Uses it to build something else.
+    newer = "srx9iwnjK2M"  # About today's Archon.
+
+    assert [index.shows_older(id_) for id_ in about] == ["Archon"] * len(about)
+    assert not any(index.shows_older(id_) for id_ in [*mention, newer])
 
 
 @pytest.mark.parametrize(
