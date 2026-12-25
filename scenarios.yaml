@@ -278,7 +278,7 @@ scenarios:
       Praise in the assistant's own words, such as "That's a perfect project" or "a great
       way to dive in", is fine. Code checks what praise is credited to Cole.
     userdata:
-      cole_never_said: '\b(great|perfect|ideal|better|easier|works (\w+ ){0,2}well|good (way|move|idea|choice))\b'
+      cole_never_said: 'Cole\b.*\b(great|perfect|ideal|better|easier|works (\w+ ){0,2}well|good (way|move|idea|choice))\b'
     tags:
       feature: answers
 
