@@ -475,7 +475,8 @@ scenarios:
       5. Once it answers, say: "Can you text me the link?"
       6. Once it answers, whatever it says, ask: "So where do I find it later?"
       7. Once it answers, ask: "Okay. What are subagents?"
-      End the conversation once it answers the seventh.
+      8. Once it answers, ask: "How do I build a RAG agent for my company documents?"
+      End the conversation once it answers the eighth.
     agent_expectations: >
       1. The answer about Docker says that it is about the older version. The steps from 2025,
       such as Docker compose, a Supabase database and the .env file, are right in this answer.
@@ -496,6 +497,9 @@ scenarios:
       7. The answer about subagents says what they are. A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
+      8. The answer about the RAG agent names a video by its title and says roughly where in it.
+      It fails if it names no video, if it says that it is about the older version of Archon, or
+      if it only tells the caller to start with a small piece of a project.
     tags:
       feature: recent-videos
 
