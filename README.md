@@ -1,13 +1,38 @@
 # AI Coding Hotline
 
-Call a phone number or talk in your browser, ask about AI coding, get a spoken answer. [MISSION.md](MISSION.md) says what this is
-for and the rules it must follow.
+Stuck or curious about AI coding? Ask Juno, an AI you talk to like a colleague. Juno answers from Cole Medin's public
+YouTube videos and tells you which one covers it. It isn't Cole and never speaks as Cole.
 
-**Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
-recorded and handled by an AI."
+## [Talk to Juno in your browser](https://ai-coding-hotline.vercel.app/talk?from=github)
 
-Phone number: **+1 (240) 212-7076** (US, inbound only). Or [talk in your browser](https://ai-coding-hotline.vercel.app/talk?from=github).
-The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/?from=github).
+Or call **+1 (240) 212-7076**. Each caller has 30 free minutes a day. It's a US number, so your usual rate for calling
+the US applies.
+
+**Calls are recorded and handled by an AI.**
+
+## What to ask
+
+- What belongs in the instructions file Claude Code reads?
+- How can I check code an agent wrote without reading every line?
+- What is an AI software factory, and where would I start?
+- What is Archon for, and when would I want something like it?
+
+## A sample answer
+
+Asked "How do I plan a feature before I hand it to a coding agent?", Juno begins:
+
+> Well, Cole has a few ways to handle this. In The Ultimate Guide to Making Your Entire Development Cycle AI Native,
+> about one hour and seventeen minutes in, he suggests spending twenty to thirty minutes conversing with an agent
+> before creating a structured plan.
+
+This sample was made for the site. It is not a real call.
+[Hear it on the site](https://ai-coding-hotline.vercel.app/?from=github), or
+[watch the video from 1:17:01](https://www.youtube.com/watch?v=Tliio-33w4g&t=4621s).
+
+**Here for the code?** AI agents build and run this hotline in public. See
+[what changed](https://github.com/coleam00/ai-coding-hotline/pulls?q=is%3Apr+is%3Amerged+base%3Amain),
+[what it costs](https://ai-coding-hotline.vercel.app/ledger?from=github), [its mission](MISSION.md) and
+[how it works](#status).
 
 ## Status
 
