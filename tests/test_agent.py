@@ -862,6 +862,7 @@ WHOLE = {"query": "Who won the Kiro hackathon?", "video_id": "abc"}
 OVER_ALL = (WHOLE["query"], False, None)
 SHORT = {"query": "Who took first place?", "video_id": "abc"}
 INSIDE = (SHORT["query"], False, "abc")
+IN_OTHER = {"query": "who won", "video_id": "other"}
 
 
 @pytest.mark.parametrize(
@@ -877,6 +878,16 @@ INSIDE = (SHORT["query"], False, "abc")
         (
             JudgingLLM(["no"], [], [{"query": "newest", "latest": True}]),
             [("newest", True, None)],
+        ),
+        # Inside one video only after the whole question, which can find a better one.
+        (
+            JudgingLLM(["no", "no"], [WHOLE], ["Um.", IN_OTHER]),
+            [OVER_ALL, ("who won", False, "other")],
+        ),
+        (JudgingLLM(["no", "yes"], [WHOLE], [IN_OTHER]), [OVER_ALL]),
+        (
+            JudgingLLM(["no"], [{"query": ASKED}], [IN_OTHER]),
+            [("who won", False, "other")],
         ),
         # The caller's own words were searched for already.
         (JudgingLLM(["no"], [{"query": ASKED.lower()}, SHORT]), [INSIDE]),
@@ -896,6 +907,9 @@ INSIDE = (SHORT["query"], False, "abc")
         "no question",
         "nothing to look for",
         "own search",
+        "own search inside, second",
+        "own search inside, too early",
+        "own search inside, same question",
         "same question",
         "unknown video",
         "judge failed",

@@ -625,9 +625,11 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # "no", code makes sure of the search. It comes from the passages, never from how Juno words
 # its answer, because every new wording got past that.
 #
-# A search that the answer asks for by itself goes first: it words its query better, and only
-# it knows `latest`. Otherwise it is the whole question over all videos, then a short one
-# inside one video. The question as the caller said it was already searched for.
+# The first of the two lookups is the whole question over all videos, and the second goes
+# inside one video. A search that the answer asks for by itself is made instead, because it
+# words its query better and only it knows `latest`. But not first inside one video, unless
+# the whole question was already searched for: the right video may not have been found yet,
+# and "No, the one with Kiro. Who won that?" was looked for in a stream about something else.
 #
 # These words were measured too. A judge that didn't see the passages of earlier turns sent
 # follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who won?", which
@@ -1045,18 +1047,21 @@ class Juno(Agent):
             if len(lookups(turn)) == 1 and self._may_be_old(said):
                 call = await self._check(said, tools)
             if not call and not await judging:
-                text, searches = "", False
+                text, drafted = "", None
                 async for chunk in chunks:
                     held.append(chunk)
                     delta = getattr(chunk, "delta", None)
-                    searches = bool(delta and delta.tool_calls)
+                    drafted = (
+                        delta.tool_calls[0] if delta and delta.tool_calls else None
+                    )
                     text += chunk if isinstance(chunk, str) else ""
                     text += (delta and delta.content) or ""
                     # A tag for the voice can come before a tool call, and in pieces.
-                    if searches or re.sub(r"<[^>]*>?", "", text).strip():
+                    if drafted or re.sub(r"<[^>]*>?", "", text).strip():
                         break
-                if not searches:
-                    call = await self._search_further(said, turn, tools)
+                asked = json.loads(drafted.arguments) if drafted else {}
+                if not drafted or (asked.get("video_id") and not asked.get("latest")):
+                    call = await self._search_further(said, turn, tools, drafted)
             if call:
                 yield llm.ChatChunk(
                     id=call.call_id,
@@ -1093,11 +1098,16 @@ class Juno(Agent):
         return answered
 
     async def _search_further(
-        self, said: list[llm.ChatItem], turn: list[llm.ChatItem], tools: list[llm.Tool]
+        self,
+        said: list[llm.ChatItem],
+        turn: list[llm.ChatItem],
+        tools: list[llm.Tool],
+        drafted: llm.FunctionToolCall | None,
     ) -> llm.FunctionToolCall | None:
         """The search to make when the passages don't answer: first the caller's whole
         question over all videos, then a short question inside one of those found. None when
-        there is nothing to look for."""
+        there is nothing to look for, or when `drafted`, the answer's own lookup inside one
+        video, is the one to make."""
         titles = [
             item.model_copy(
                 update={"output": json.dumps({"videos": self._found([item])})}
@@ -1116,6 +1126,8 @@ class Juno(Agent):
             if query != words_of(json.loads(made[0].arguments)["query"]):
                 arguments = json.dumps({"query": asked["query"]})
                 return call.model_copy(update={"arguments": arguments})
+        if drafted:
+            return None
         # The first is that of the best passage. A video about a tool's older version is only
         # for _check to choose: anything Juno says after a search there starts with OLDER.
         inside = [

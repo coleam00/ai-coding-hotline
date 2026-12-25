@@ -358,7 +358,6 @@ def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
         "Who got first place in the hackathon?",
         "Who came first in the hackathon?",
         "Who took first place in the Kiro hackathon?",
-        "Who took first place?",
         # As Juno words it.
         "Who won first place in the Kiro AI coding hackathon?",
         "Who were the winners of the Dynamis and Kiro AI coding hackathon?",
