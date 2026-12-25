@@ -235,6 +235,31 @@ async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
             await call
 
 
+async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
+    outcomes = {"331902": "wrong", "482913": "ended", "482914": "accepted"}
+    call = SimpleNamespace(userdata=granted())
+    call.userdata.check_code = lambda code: Redemption(
+        outcomes[code], Grant(600), pack_seconds_left=600
+    )
+    juno = agent.Juno(videos_returning_hit())
+
+    async def reminded() -> list[bool]:
+        results = [
+            await juno.search_videos("tests"),
+            await juno.read_transcript("abc", 725),
+        ]
+        return [json.loads(r)["note"].endswith(agent.WHY_WRONG) for r in results]
+
+    assert await reminded() == [False, False]
+    for ended_or_accepted in ("482913", "482914"):
+        assert agent.WHY_WRONG in await juno.redeem_code(call, "331902")
+        assert await reminded() == [True, True]
+        await juno.redeem_code(call, "33190")  # Too short, so nothing was checked.
+        assert await reminded() == [True, True]
+        await juno.redeem_code(call, ended_or_accepted)
+        assert await reminded() == [False, False]
+
+
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
     def fail() -> None:
         raise FileNotFoundError("no videos")
@@ -727,6 +752,80 @@ async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_
 
     assert agent.LEFT_OUT in model.answered_from[-1]
     assert "Archon in 2025" not in model.answered_from[-1]
+
+
+class ChoosingLLM(CheckingLLM):
+    """Chooses the next of `searches`, a query and a video_id, each time it has to search."""
+
+    def __init__(self, *searches: tuple[str | None, str | None]) -> None:
+        super().__init__(None)
+        self.searches = iter(searches)
+
+    def chat(self, *, tool_choice=None, **kwargs):
+        if isinstance(tool_choice, dict):
+            self.query, self.video_id = next(self.searches)
+        return super().chat(tool_choice=tool_choice, **kwargs)
+
+
+NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
+NOTHING = ("nothing", None)
+IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
+
+
+@pytest.mark.parametrize(
+    ("searches", "found", "is_left_out"),
+    [
+        # The old passage is from the first turn's search, then from the last turn's own.
+        ([NEW_ARCHON, NOTHING], [["old", "abc"], ["old 2", "abc"]], True),
+        ([NEW_ARCHON, NOTHING], [["old 2", "abc"], ["old", "abc"]], True),
+        # An answer about the older version came after it.
+        (
+            [NEW_ARCHON, IN_OLD_ARCHON, NOTHING],
+            [["old", "abc"], ["old Archon", "abc"], ["old", "abc"]],
+            False,
+        ),
+        # The caller asks about that video.
+        ([NEW_ARCHON, ("how", "old")], [["old", "abc"]] * 2, False),
+    ],
+)
+async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
+    monkeypatch, voice, searches, found, is_left_out
+) -> None:
+    """After a question about another tool, the check took "it" for that one, and last
+    year's features of Archon were confirmed from what the call had found before."""
+    questions = [
+        "Do agents run in Archon?",
+        "Do agents test?",
+        "Does it still do that?",
+    ]
+    questions = questions[: len(searches)]
+    says = {"old": "Archon in 2025", "old 2": "Tests in 2025"}
+    videos = videos_returning_hit()
+
+    def search(query, latest, video_id) -> list[dict]:
+        if video_id:
+            ids = [video_id]
+        elif query in questions:
+            ids = found[questions.index(query)]
+        else:
+            ids = ["abc"]
+        return [HIT | {"video_id": id_, "text": says.get(id_, "Today")} for id_ in ids]
+
+    videos.search = search
+    model = ChoosingLLM(*searches)
+    spoken = []
+    await ask(monkeypatch, voice, videos, model, *questions, spoken=spoken)
+
+    shown = model.answered_from[-1]
+    assert (agent.LEFT_OUT in shown) == is_left_out
+    assert ("Archon in 2025" in shown) != is_left_out
+    # The question may be about Archon only when its own search found that passage.
+    asks_which = agent.WHICH_TOOL.format(tool="Archon")[:40] in shown
+    assert asks_which == (is_left_out and "old" in found[-1])
+    # What old videos say of other things stays, and there is no other note or opening.
+    assert ("Tests in 2025" in shown) == is_left_out
+    assert agent.WHAT_IS_NOW[:40] not in shown
+    assert not spoken[-1].startswith(IS_OLDER)
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
