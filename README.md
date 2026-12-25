@@ -193,6 +193,9 @@ LiveKit's Scale plan.
   random can be fixed. If every scenario that failed again was refused both times, it ends with
   `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
   the check fails without a rerun.
+- **When the agent doesn't register** with LiveKit within `lk`'s 20 seconds, which happens on a busy machine, no scenario
+  runs. The check says so, waits 30 seconds and runs the simulations once more. It fails if that happens again. Any
+  other run that breaks before every scenario is reported fails without a rerun.
 - **To find a rerun after a landing,** use `lk agent simulate list` or LiveKit's dashboard. The factory doesn't keep the
   output of a check that passed.
 
