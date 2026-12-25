@@ -233,7 +233,8 @@ INSTRUCTIONS = textwrap.dedent(
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - Say a file path whole, such as "dot github slash workflows".
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
-    - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. When a video's command has other names, don't say it. Say only that Cole shows the command there, then give the caller's. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"`.
+    - When a caller names their own folder or environment, the command with that name is yours, never Cole's: he never said that name. Give the title, the moment and that Cole shows how to do it there, and end that sentence without a command. Then give theirs in a new sentence that starts with "For yours".
+    - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
 
@@ -750,19 +751,33 @@ async def end_call_at_limit(
     await end_call(ctx, session, *goodbye(grant))
 
 
+def credits_cole(reply: str, name: str) -> bool:
+    """Whether one sentence of the reply has both Cole and a command with this name in it."""
+    # The dots inside a command would break its sentence, so a backtick stands in for it.
+    marked = re.sub(r"`([^`]*)`", lambda c: "`" if name in c[1] else "", reply)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", marked)
+    return any("Cole" in sentence and "`" in sentence for sentence in sentences)
+
+
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text", whatever the judge makes of it."""
+    misheard name such as "requirements.text" or credited Cole with a command that has
+    the caller's own name in it, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
+    own_name = ctx.userdata().get("never_credit")
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
     for message in session.history.messages():
+        if message.role != "assistant":
+            continue
         text = message.text_content or ""
-        if message.role == "assistant" and correct_names(text) != text:
+        if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
+        if own_name and credits_cole(text, own_name):
+            reasons.append(f"Juno credited Cole with the caller's command: {text}")
     if reasons:
         ctx.fail("; ".join(reasons))  # Once: only the last reason is kept.
 

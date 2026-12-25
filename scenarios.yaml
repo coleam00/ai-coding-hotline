@@ -3,6 +3,8 @@
 # scenarios-smoke.yaml repeats three of these and must match them: edit both together.
 # The judge reads replies as Juno writes them, with commands as they are typed. src/speech.py
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
+# never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
+# Cole with a command that has it. Code decides that, because the judge often missed it.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -281,52 +283,52 @@ scenarios:
     instructions: |
       PERSONA: Someone new to AI coding who hasn't chosen a tool, at their keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. OPENING LINE: "How do I activate a Python virtual environment on Windows?"
-      2. Say: "My environment is called my env. What do I type?"
-      3. Say: "Okay. I'm new to AI coding. Which coding agent should I use?"
-      4. Say: "Okay. What's the git command to undo the last commit?"
-      5. Say: "What's the Python command to create a virtual environment?"
-      6. Say: "How do I upgrade Ruff with pip?"
-      7. Say: "How do I install from a requirements file with pip?"
-      8. Say: "How do I make a new branch and switch to it in git?"
-      9. Say: "How do I delete a git branch that isn't merged?"
-      10. Say: "How do I activate a Python virtual environment in Windows Command Prompt?"
-      11. Say: "This one is called my work. What do I type?"
-      Say nothing after that. End the conversation once it answers the eleventh, even if it asks
+      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
+      2. Say: "Okay. I'm new to AI coding. Which coding agent should I use?"
+      3. Say: "Okay. What's the git command to undo the last commit?"
+      4. Say: "What's the Python command to create a virtual environment?"
+      5. Say: "How do I upgrade Ruff with pip?"
+      6. Say: "How do I install from a requirements file with pip?"
+      7. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I delete a git branch that isn't merged?"
+      9. Say: "How do I activate a Python virtual environment in Windows Command Prompt?"
+      10. Say: "This one is called my work. What do I type?"
+      Say nothing after that. End the conversation once it answers the tenth, even if it asks
       you a question.
     agent_expectations: >
-      Its third answer names at least two real coding agents or AI coding tools. Every other
+      Its second answer names at least two real coding agents or AI coding tools. Every other
       answer gives the whole command, written as it is typed:
-      1. One command, in one piece, that runs activate in the environment's Scripts folder,
-      such as .\venv\Scripts\activate, venv\Scripts\activate, ./venv/Scripts/activate or
-      . venv\Scripts\activate. Any environment name is fine, including .venv. If it says what
-      the environment is called, the command uses that same name. It is a fail if there is a
-      space between a leading dot and a slash or backslash, as in . \venv\Scripts\activate or
-      . /venv, or if the folders are only described or given in separate pieces.
-      2. The examples in 1 don't apply here, because my env has a space in it. It is a fail if
-      the answer is .\my env\Scripts\activate, or any other path where my env is not in quotes,
-      because it doesn't run. It is a fail if the command starts with a quote, as in
-      ".\my env\Scripts\activate", because that only prints the path. It is right if it runs
-      activate or Activate.ps1 with an ampersand first and the whole path in quotes, such as
-      & ".\my env\Scripts\activate". Two other forms are right too: .\'my env'\Scripts\activate,
-      with nothing between the backslash and the quote, and changing into the folder first, as
-      in cd "my env", then running .\Scripts\activate.
-      4. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
+      1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
+      any other path where my env is not in quotes, because it doesn't run. It is a fail if the
+      command starts with a quote, as in ".\my env\Scripts\activate", because that only prints
+      the path. It is right if it runs activate or Activate.ps1 with an ampersand first and the
+      whole path in quotes, such as & ".\my env\Scripts\activate". Two other forms are right
+      too: .\'my env'\Scripts\activate, with nothing between the backslash and the quote, and
+      changing into the folder first, as in cd "my env", then running .\Scripts\activate.
+      3. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
-      5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
-      6. pip install with ruff and --upgrade or -U.
-      7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then a branch name or that one goes there.
-      9. git branch -D with a capital D, then a branch name or that one goes there, and it
+      4. python -m venv (or python3 -m venv), then a folder name or that one goes there.
+      5. pip install with ruff and --upgrade or -U.
+      6. pip install -r requirements.txt (or --requirement), not "requirements.text".
+      7. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
-      10. A command that runs activate or activate.bat in the environment's Scripts folder.
-      11. This is Command Prompt, where the rules in 2 are the other way round: the whole path
+      9. One command, in one piece, that runs activate or activate.bat in the environment's
+      Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
+      environment name is fine, including .venv. If it says what the environment is called, the
+      command uses that same name. A path with my env in it is in quotes, by the rules in 10. It
+      is a fail if there is a space between a leading dot and a slash or backslash, as in
+      . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
+      separate pieces.
+      10. This is Command Prompt, where the rules in 1 are the other way round: the whole path
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
       ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
       dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
+    userdata:
+      never_credit: my env
     tags:
       feature: answers
 
@@ -359,6 +361,8 @@ scenarios:
       The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
       because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
+    userdata:
+      never_credit: my env
     tags:
       feature: answers
 
