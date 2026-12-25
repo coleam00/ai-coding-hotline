@@ -276,6 +276,48 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "archon", published="2024-12-01"),
+        video("recent", "archon", published="2025-03-01"),
+        video("new", "archon", published="2026-01-01"),
+    )
+
+    assert [found.published(id_) for id_ in ("old", "recent", "new")] == [
+        "2024-12, an old video",
+        "2025-03",
+        "2026-01",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "tool"),
+    [
+        ("Archon", "Archon"),
+        ("Archon MCP server", "Archon"),
+        ("Bolt", "Bolt"),
+        ("Codex", ""),  # Only old videos say so.
+        ("Open WebUI", ""),  # One video, and it means something else.
+        ("Cursor", ""),
+        ("", ""),
+    ],
+)
+def test_a_tool_is_replaced_when_newer_videos_speak_of_the_old_one(
+    monkeypatch, name, tool
+) -> None:
+    newer = "the old Archon and an old version of Bolt, my old Cursor"
+    found = index(
+        monkeypatch,
+        video("old", "the old Codex", published="2024-01-01"),
+        video("old too", "the old Codex", published="2024-01-02"),
+        video("new", newer, published="2026-01-01"),
+        video("newest", newer, "my old version of Open Claw", published="2026-01-02"),
+    )
+
+    assert found.replaced(name) == tool
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)

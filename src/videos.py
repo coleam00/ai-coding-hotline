@@ -15,6 +15,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,10 @@ PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
 # How much of its video's title each passage's vector carries. Enough to tell what a loose
 # passage is about. More made the passages of a video look alike, and hid the right one.
 TITLE_WEIGHT = 0.15
+# A video this much older than the newest one may show things that are gone by now. Compared
+# with the newest video, not with today, so that answers depend on the index only.
+OLD_DAYS = 365
+OLD = "an old video"
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -270,6 +275,35 @@ class Videos:
     @property
     def passage_count(self) -> int:
         return len(self._passages)
+
+    def published(self, video_id: str) -> str:
+        """Year and month, and whether that is old. Some dates are rough (see
+        refresh_videos.py): good for telling older from newer, never for saying aloud."""
+        video, newest = self._videos[video_id], self._videos[self._newest]
+        age = date.fromisoformat(newest["published"]) - date.fromisoformat(
+            video["published"]
+        )
+        month = video["published"][:7]
+        return f"{month}, {OLD}" if age.days > OLD_DAYS else month
+
+    def replaced(self, name: str) -> str:
+        """The tool that `name` starts with, when what old videos show of it is gone, or "".
+
+        `name` can go on with a part of the tool, as in "Archon MCP server". A tool was
+        replaced when videos that aren't old call it "the old" one or speak of its "old
+        version". One such video can mean something else, so it takes two."""
+        words = re.findall(r"\w+", correct_names(name))
+        for end in range(1, len(words) + 1):
+            tool = " ".join(words[:end])
+            with self._lock:
+                rows = self._db.execute(
+                    "select rowid from passages where passages match ?",
+                    (f'text : ("the old {tool}" OR "old version of {tool}")',),
+                ).fetchall()
+            videos = {self._passages[row][0]["id"] for (row,) in rows}
+            if sum(OLD not in self.published(id_) for id_ in videos) > 1:
+                return tool
+        return ""
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
