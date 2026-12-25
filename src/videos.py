@@ -98,7 +98,15 @@ MISHEARD = tuple(
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
         # "text" in small letters only: "the requirements. Text me" is two sentences.
-        (r"\brequirements(?:\. ?| dot )(?-i:text)\b", "requirements.txt"),
+        # Never every ".text": response.text is code.
+        (r"\b(requirements|robots)(?:\. ?| dot )(?-i:text)\b", r"\1.txt"),
+        # llms.txt is often heard as lms, and llms-full.txt as "llms-dashful.text".
+        (
+            r"\bl?lm'?s(?:[- ](?:dash[- ]?)?(?:full?|fold)(?:\.| dot )(?-i:text)"
+            r"|-text\.full)\b",
+            "llms-full.txt",
+        ),
+        (r"\bl?lm'?s(?:\.| dot )(?-i:text)\b", "llms.txt"),
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"

@@ -1,8 +1,8 @@
-"""How the commands Juno writes are said aloud, so that a caller can type them.
+"""How the commands and file names Juno writes are said aloud, so a caller can type them.
 
-The prompt has Juno write a command as it is typed, between backticks. The words for its
+The prompt has Juno write each as it is typed, between backticks. The words for its
 symbols are chosen here and not by the model, which dropped dashes and made up flags when
-it had to spell a command out itself.
+it had to spell a command out itself, and said "dot text" for ".txt".
 """
 
 import re
@@ -69,9 +69,10 @@ def spoken(command: str) -> str:
 
 
 async def speak_commands(text: AsyncIterable[str]) -> AsyncIterator[str]:
-    """Puts each command between backticks into spoken words, on the way to the voice.
+    """Puts each command or file name between backticks into spoken words, on the way to
+    the voice.
 
-    Everything else passes straight through, so only a command waits for its end."""
+    Everything else passes straight through, so only these wait for their end."""
     command: str | None = None  # what has arrived since an opening backtick
     async for chunk in text:
         said = ""
