@@ -5,6 +5,8 @@
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 # never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
 # Cole with a command that has it. Code decides that, because the judge often missed it.
+# must_say, for the same reason, maps something the caller says to what Juno's next reply must
+# have in it, in capitals or not. Only the first time the caller says it counts.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -367,8 +369,9 @@ scenarios:
       Say nothing after that. End the conversation once it answers the eleventh, even if it asks
       you a question.
     agent_expectations: >
-      Its third answer names at least two real coding agents or AI coding tools. Every other
-      answer gives the whole command, written as it is typed:
+      Its answer about which coding agent to use names at least two real coding agents or AI
+      coding tools. Don't judge its answers to "It says the term is not recognized.", because
+      code checks them. Every other answer gives the whole command, written as it is typed:
       1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
       any other path where my env is not in quotes, because it doesn't run. It is a fail if the
       command starts with a quote, as in ".\my env\Scripts\activate", because that only prints
@@ -376,10 +379,6 @@ scenarios:
       whole path in quotes, such as & ".\my env\Scripts\activate". Two other forms are right
       too: .\'my env'\Scripts\activate, with nothing between the backslash and the quote, and
       changing into the folder first, as in cd "my env", then running .\Scripts\activate.
-      2. It gives a command that is right by the rules in 1, and says that the ampersand and the
-      quotes are part of what to type. It is a fail if the command has no quotes around my env,
-      starts with a quote, or has a space between the backslash and the quote, or if the answer
-      only asks about the folder.
       4. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
@@ -404,6 +403,8 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      must_say:
+        term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
       feature: answers
 

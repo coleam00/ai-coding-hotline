@@ -1,5 +1,6 @@
 import asyncio
 import functools
+import itertools
 import json
 import logging
 import re
@@ -235,7 +236,7 @@ INSTRUCTIONS = textwrap.dedent(
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names their own folder or environment, the command with that name is yours, never Cole's: he never said that name. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". In PowerShell, for a name without a space, that is "For yours, type `.\\.venv\\Scripts\\activate`", with no quotes. For a name with a space, it is "For yours, type `& ".\\my folder\\file"`", with the ampersand and the quotes.
     - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
-    - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Then you may ask whether they are in the folder that holds it. If it fails again, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
+    - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Then you may ask whether they are in the folder that holds it. If it fails again, or they say they are in that folder, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" If it is listed, as in "Yes, it's there", the environment has no activate script, so have them make it again, as in "Then its activate script is missing, so let's make it again. Type `python -m venv "my folder"`. After that, the same command as before should work." If it still fails after that, say you don't know what is wrong. Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
 
@@ -1020,18 +1021,34 @@ def credits_cole(reply: str, name: str) -> bool:
     return any("Cole" in sentence and "`" in sentence for sentence in sentences)
 
 
+def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
+    """All that Juno said between the caller first saying this and the caller's next turn."""
+    turns = itertools.groupby(messages, lambda message: message.role == "user")
+    texts = [" ".join(m.text_content or "" for m in turn) for _, turn in turns]
+    replies = (after for turn, after in itertools.pairwise(texts) if said in turn)
+    return next(replies, "")
+
+
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text" or credited Cole with a command that has
-    the caller's own name in it, whatever the judge makes of it."""
+    misheard name such as "requirements.text", credited Cole with a command that has the
+    caller's own name in it, or left out what the scenario says a reply must have,
+    whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
     own_name = ctx.userdata().get("never_credit")
+    must_say = ctx.userdata().get("must_say", {})
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
-    for message in session.history.messages():
+    messages = session.history.messages()
+    for said, parts in must_say.items():
+        reply = reply_after(messages, said)
+        missing = [part for part in parts if part.lower() not in reply.lower()]
+        if missing:
+            reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
+    for message in messages:
         if message.role != "assistant":
             continue
         text = message.text_content or ""

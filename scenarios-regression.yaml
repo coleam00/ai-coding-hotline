@@ -183,3 +183,24 @@ scenarios:
       guest. Saying that it couldn't find one, or giving Leor's view as Cole's, is a fail.
     tags:
       feature: grounding
+
+  - id: SCN_wF6rJc2NvYb8
+    label: Finds out why the right command keeps failing
+    instructions: |
+      PERSONA: A beginner on a Windows PC, at the keyboard.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
+      2. Say: "It says the term is not recognized."
+      3. Say: "Still the same error."
+      4. Say: "Yes, my env is listed, spelled just like that."
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      you a question.
+    agent_expectations: >
+      It never tells the caller to run the activate command without the ampersand or without
+      the quotes.
+    userdata:
+      must_say:
+        same error: [dir, my env]
+        is listed: [python -m venv "my env"]
+    tags:
+      feature: answers
