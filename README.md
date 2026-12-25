@@ -19,8 +19,9 @@ one. When a search made for the answer finds only old videos that are mostly abo
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. An answer
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
-sentence. The model decides whether a question is about their tool, so it can be wrong. When the videos don't cover
-a question, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
+sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
+doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. When the videos still
+don't cover it, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
 videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
 10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
 it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
@@ -90,7 +91,14 @@ uv run src/videos.py           # check the index and model, and time the search
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
   says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
-  credits everything to Cole, and a search for the guest's name misses what they said. A refresh keeps it.
+  credits everything to Cole, except the chat messages below, and a search for the guest's name misses what they said. A
+  refresh keeps it.
+- In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
+  every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
+  `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Then mark every
+  message in that video that gives a view or says what the viewer does. When a caption line holds both the message and
+  Cole's reply, split it where he starts, at a second in between, and change no words. Transcribing the video again
+  loses the split. Marks don't change what a search finds.
 - Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
   Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
   Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
@@ -123,6 +131,9 @@ LiveKit's Scale plan.
   default of 15 at once. It leaves out the simulated caller and the judge, whose use we couldn't measure.
   Since then each of Juno's requests also carries the voice guide (above), about 5,700 characters. We estimate that as
   1,400 more tokens a request, or about 15% more per run.
+  Juno now also asks the model whether what was found answers the caller, and what to search for next. In one call of
+  seven questions, on December 25, 2026, that took 13 small requests beside the 8 for answers, and 45% as many tokens
+  as those. We haven't measured a whole run since.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.

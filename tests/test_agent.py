@@ -4,9 +4,11 @@ import contextlib
 import json
 import os
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from aiohttp import WSMsgType, web
 from livekit import rtc
 from livekit.agents import (
@@ -34,6 +36,8 @@ from hotline.calls import CallTime
 from hotline.purchases import Redemption
 from videos import OLD
 from voice import load_recording, play
+
+ROOT = Path(__file__).parent.parent
 
 
 def granted(grant=None) -> CallTime:
@@ -272,8 +276,16 @@ VOICED_REPLY = TAGGED_REPLY.replace("`uv run pytest -x`", "uv run pytest dash x"
 CLEAN_REPLY = "Start small. Then test it with `uv run pytest -x`."
 
 
+def asks_for_verdict(chat_ctx) -> bool:
+    """Whether this is Juno asking if the passages answer the caller. It comes beside the
+    request for the answer."""
+    last = chat_ctx.items[-1]
+    return last.type == "message" and last.text_content == agent.ANSWERED
+
+
 class TaggedLLM(llm.LLM):
-    """Streams `reply` in small chunks and records the replies it is shown."""
+    """Streams `reply` in small chunks and records the replies it is shown. Asked whether
+    the passages answer the caller, it says yes and records nothing."""
 
     def __init__(self, reply: str = TAGGED_REPLY) -> None:
         super().__init__()
@@ -281,9 +293,14 @@ class TaggedLLM(llm.LLM):
         self.seen: list[list[str]] = []
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
-        self.seen.append(
-            [m.raw_text_content for m in chat_ctx.messages() if m.role == "assistant"]
-        )
+        if not asks_for_verdict(chat_ctx):
+            self.seen.append(
+                [
+                    m.raw_text_content
+                    for m in chat_ctx.messages()
+                    if m.role == "assistant"
+                ]
+            )
         return TaggedStream(
             self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
         )
@@ -291,7 +308,7 @@ class TaggedLLM(llm.LLM):
 
 class TaggedStream(llm.LLMStream):
     async def _run(self) -> None:
-        reply = self._llm.reply
+        reply = "yes" if asks_for_verdict(self._chat_ctx) else self._llm.reply
         for i in range(0, len(reply), 7):
             delta = llm.ChoiceDelta(role="assistant", content=reply[i : i + 7])
             self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
@@ -423,8 +440,9 @@ class CheckingLLM(TaggedLLM):
                 self, chat_ctx=chat_ctx, tools=[], conn_options=conn_options
             )
         if not isinstance(tool_choice, dict):
-            self.answered_from.append(shown)
-            self.answering.set()
+            if not asks_for_verdict(chat_ctx):
+                self.answered_from.append(shown)
+                self.answering.set()
             return super().chat(
                 chat_ctx=chat_ctx, tools=tools, conn_options=conn_options
             )
@@ -459,8 +477,9 @@ class CheckStream(llm.LLMStream):
 async def ask(
     monkeypatch, voice, videos, model, *questions: str, spoken: list[str] | None = None
 ) -> list[list[str]]:
-    """Ask Juno each question in one call. Returns what happened in each turn, and adds
-    what the voice is given to `spoken`."""
+    """Ask Juno each question in one call. Returns what happened in each turn, without
+    messages that hold only a tag for the voice, and adds what the voice is given to
+    `spoken`."""
 
     class QuietJuno(SilentJuno):
         async def on_enter(self) -> None:
@@ -479,7 +498,13 @@ async def ask(
         await session.start(QuietJuno(videos))
         for words in questions:
             result = await asyncio.wait_for(session.run(user_input=words), timeout=10)
-            turns.append([event.type for event in result.events])
+            turns.append(
+                [
+                    event.type
+                    for event in result.events
+                    if event.type != "message" or event.item.text_content.strip()
+                ]
+            )
     return turns
 
 
@@ -523,7 +548,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [f"{agent.NEW_VERSION} Archon"] if newer else []
+    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
     assert searched == [asked[0], *checked, asked[1], *checked]
     lookup = ["function_call", "function_call_output"]
     assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
@@ -566,7 +591,9 @@ async def test_the_check_knows_the_tool_a_caller_named_long_before(
         """Each answer can be told from the others."""
 
         def chat(self, *, tool_choice=None, **kwargs):
-            if not isinstance(tool_choice, dict):
+            if not isinstance(tool_choice, dict) and not asks_for_verdict(
+                kwargs["chat_ctx"]
+            ):
                 self.reply = f"Answer number {len(self.answered_from) + 1}."
             return super().chat(tool_choice=tool_choice, **kwargs)
 
@@ -770,6 +797,215 @@ async def test_an_answer_that_reads_on_first_says_once_that_it_is_older(
     assert [text.strip() for text in spoken if text.strip()] == said
 
 
+class JudgingLLM(llm.LLM):
+    """Plays one turn from a script. `verdicts` say whether the passages answer the caller,
+    `searches` are what it asks for when it has to search, and `drafts` are its answers: words,
+    or the arguments of a search of its own. A verdict can also be an error, or None for one
+    that never comes."""
+
+    def __init__(self, verdicts, searches=(), drafts=()) -> None:
+        super().__init__()
+        self.script = {
+            "verdict": list(verdicts),
+            "search": list(searches),
+            "draft": [*drafts, *["Here you go."] * 4],
+        }
+        self.asked: list[tuple[str, str]] = []  # What for, and what it was shown.
+        self.offered: list[list[str]] = []  # The tools for each answer.
+
+    def chat(
+        self,
+        *,
+        chat_ctx,
+        tools=None,
+        tool_choice=None,
+        conn_options=DEFAULT_API_CONNECT_OPTIONS,
+        **_,
+    ):
+        kind = "search" if isinstance(tool_choice, dict) else "draft"
+        if asks_for_verdict(chat_ctx):
+            kind = "verdict"
+        if kind == "draft":
+            self.offered.append(sorted(tool.id for tool in tools))
+        self.asked.append((kind, str(chat_ctx.to_dict())))
+        stream = JudgingStream(
+            self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
+        )
+        stream.says = self.script[kind].pop(0)
+        return stream
+
+    def shown(self, kind: str) -> list[str]:
+        return [shown for asked, shown in self.asked if asked == kind]
+
+
+class JudgingStream(llm.LLMStream):
+    async def _run(self) -> None:
+        if self.says is None:
+            await asyncio.Event().wait()
+        if isinstance(self.says, Exception):
+            raise self.says
+        words, calls = self.says, []
+        if isinstance(self.says, dict):
+            # A tag for the voice can come first, and in pieces.
+            for piece in ("<expr type=", '"expression"/>'):
+                delta = llm.ChoiceDelta(role="assistant", content=piece)
+                self._event_ch.send_nowait(llm.ChatChunk(id="tag", delta=delta))
+            words = None
+            call_id, asked = utils.shortuuid("call_"), json.dumps(self.says)
+            calls = [
+                llm.FunctionToolCall(
+                    name="search_videos", arguments=asked, call_id=call_id
+                )
+            ]
+        delta = llm.ChoiceDelta(role="assistant", content=words, tool_calls=calls)
+        self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
+
+
+ASKED = "No, the one with Kiro. Who won that?"
+WHOLE = {"query": "Who won the Kiro hackathon?", "video_id": "abc"}
+OVER_ALL = (WHOLE["query"], False, None)
+SHORT = {"query": "Who took first place?", "video_id": "abc"}
+INSIDE = (SHORT["query"], False, "abc")
+IN_OTHER = {"query": "who won", "video_id": "other"}
+
+
+@pytest.mark.parametrize(
+    ("model", "searched"),
+    [
+        # The whole question over all videos, then a short one inside one of them.
+        (JudgingLLM(["no", "no"], [WHOLE, SHORT]), [OVER_ALL, INSIDE]),
+        (JudgingLLM(["no", "yes"], [WHOLE]), [OVER_ALL]),
+        (JudgingLLM(["yes"]), []),
+        (JudgingLLM(["none"]), []),
+        (JudgingLLM(["no"], [{"query": "Nothing."}]), []),
+        # A search that Juno asks for by itself goes first. Only it knows `latest`.
+        (
+            JudgingLLM(["no"], [], [{"query": "newest", "latest": True}]),
+            [("newest", True, None)],
+        ),
+        # Inside one video only after the whole question, which can find a better one.
+        (
+            JudgingLLM(["no", "no"], [WHOLE], ["Um.", IN_OTHER]),
+            [OVER_ALL, ("who won", False, "other")],
+        ),
+        (JudgingLLM(["no", "yes"], [WHOLE], [IN_OTHER]), [OVER_ALL]),
+        (
+            JudgingLLM(["no"], [{"query": ASKED}], [IN_OTHER]),
+            [("who won", False, "other")],
+        ),
+        # The caller's own words were searched for already.
+        (JudgingLLM(["no"], [{"query": ASKED.lower()}, SHORT]), [INSIDE]),
+        # A video that no search found, so the one with the best passage.
+        (
+            JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}]),
+            [OVER_ALL, INSIDE],
+        ),
+        # Without a verdict the caller gets the answer already written.
+        (JudgingLLM([APIStatusError("bad", status_code=400)]), []),
+        (JudgingLLM([None]), []),
+    ],
+    ids=[
+        "both",
+        "whole question",
+        "answered",
+        "no question",
+        "nothing to look for",
+        "own search",
+        "own search inside, second",
+        "own search inside, too early",
+        "own search inside, same question",
+        "same question",
+        "unknown video",
+        "judge failed",
+        "judge late",
+    ],
+)
+async def test_juno_searches_again_when_the_passages_do_not_answer(
+    monkeypatch, voice, model, searched
+) -> None:
+    """Left to decide, the model said it had looked through the videos when it hadn't."""
+    monkeypatch.setattr(agent, "JUDGE_SECONDS", 0.2)
+    videos, made = videos_returning_hit(), []
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, latest, video_id))
+        return [HIT, HIT | {"video_id": "other"}]
+
+    videos.search = search
+    [events] = await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [(ASKED, False, None), *searched]
+    # What was drafted before a search is never heard.
+    lookup = ["function_call", "function_call_output"]
+    assert events == [*lookup * len(made), "message"]
+    # What the passages say isn't needed to choose a search, and is slow to read.
+    assert not any(HIT["text"] in shown for shown in model.shown("search"))
+
+
+async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:
+    """More would be dead air, so the model isn't left to keep to it. Without the tools but
+    not told why, it still called them, or said nothing."""
+    drafts = [{"query": "one"}, {"query": "two"}]
+    model = JudgingLLM(["no", "no"], [], drafts)
+    await ask(monkeypatch, voice, videos_returning_hit(), model, ASKED)
+
+    everything = ["read_transcript", "redeem_code", "search_videos"]
+    assert model.offered == [everything, everything, ["redeem_code"]]
+    told = [agent.LAST_LOOKUP_MADE in shown for shown in model.shown("draft")]
+    assert told == [False, False, True]
+
+
+async def test_a_follow_up_is_judged_with_the_passages_of_the_last_answer(
+    monkeypatch, voice
+) -> None:
+    """Follow-ups are answered from them. Without them, one was searched for again."""
+    videos = videos_returning_hit()
+    videos.search = lambda query, *_: [HIT | {"text": f"[Cole Medin:] On {query}"}]
+    model = JudgingLLM(["yes", "yes"])
+    await ask(monkeypatch, voice, videos, model, "hooks", "Which video was that?")
+
+    assert "[Cole Medin:] On hooks" in model.shown("verdict")[-1]
+
+
+async def test_a_video_about_an_older_version_is_not_searched_because_nothing_answers(
+    monkeypatch, voice
+) -> None:
+    """Only the check for old videos goes there. After a search inside one, an answer about
+    anything else would start with "This is about the older version of Archon"."""
+    videos, made = videos_returning_hit(), []
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [HIT | {"video_id": "old Archon"}, HIT]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "old Archon"}])
+    spoken = []
+    await ask(monkeypatch, voice, videos, model, ASKED, spoken=spoken)
+
+    assert made == [None, None, HIT["video_id"]]
+    assert [text.strip() for text in spoken if text.strip()] == ["Here you go."]
+
+
+async def test_a_search_for_the_new_version_goes_before_the_judge(
+    monkeypatch, voice
+) -> None:
+    videos, made = videos_returning_hit(), []
+
+    def search(query, *_) -> list[dict]:
+        made.append(query)
+        return [HIT | {"video_id": "old"}]
+
+    videos.search = search
+    newer = f"{agent.NEW_VERSION} Archon"
+    model = JudgingLLM(["no"], [{"query": newer}])
+    asked = "Do agents test themselves?"
+    await ask(monkeypatch, voice, videos, model, asked)
+
+    assert made == [asked, agent.NEW_VERSION_SEARCH.format(tool="Archon")]
+    assert len(model.shown("verdict")) == 1  # What it found isn't judged again.
+
+
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
     monkeypatch, voice
 ) -> None:
@@ -779,7 +1015,8 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
         """Never calls a tool, so any search here comes from the code."""
 
         def chat(self, *, chat_ctx, **kwargs):
-            shown.append([item.id for item in chat_ctx.items])
+            if not asks_for_verdict(chat_ctx):
+                shown.append([item.id for item in chat_ctx.items])
             return super().chat(chat_ctx=chat_ctx, **kwargs)
 
     class Speaker(InstantSpeaker):
@@ -846,14 +1083,15 @@ class ReadingLLM(TaggedLLM):
         self.read: list[list[tuple]] = []
 
     def chat(self, *, chat_ctx, **kwargs):
-        self.read.append(
-            [
-                (item.role, item.raw_text_content)
-                if item.type == "message"
-                else (item.type,)
-                for item in chat_ctx.items
-            ]
-        )
+        if not asks_for_verdict(chat_ctx):
+            self.read.append(
+                [
+                    (item.role, item.raw_text_content)
+                    if item.type == "message"
+                    else (item.type,)
+                    for item in chat_ctx.items
+                ]
+            )
         return super().chat(chat_ctx=chat_ctx, **kwargs)
 
 
@@ -962,11 +1200,14 @@ async def test_a_caller_hears_an_apology_when_the_model_fails_and_can_ask_again(
         return result.events[-1].item.text_content
 
     assert await ask() == agent.NO_ANSWER_MESSAGE
-    [logged] = [
+    # The answer, and the judge beside it.
+    failures = [
         r for r in caplog.records if r.name == "agent" and r.levelname == "ERROR"
     ]
-    assert "429" in logged.getMessage()
-    assert "Jev" not in str(logged.__dict__)
+    assert len(failures) == 2
+    for logged in failures:
+        assert "429" in logged.getMessage()
+        assert "Jev" not in str(logged.__dict__)
 
     model.broken = False
     assert await ask() == model.reply
@@ -1505,6 +1746,46 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
     assert await simulation_failures(scenario, False, ("assistant", right)) == []
     [reason] = await simulation_failures(scenario, False, ("assistant", wrong))
     assert wrong in reason
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            "Cole mentions that working on an existing codebase is a great way to start "
+            "because there's less setup.",
+            True,
+        ),
+        ("Cole says it works great if you have an existing codebase.", True),
+        (
+            "Cole says the factory works really well on top of an existing codebase.",
+            True,
+        ),
+        ("Cole says it's actually easier to start on an existing codebase.", True),
+        (
+            "About 7 minutes in, Cole says there's less setup initially when you work on "
+            "top of an existing codebase. That's a perfect project.",
+            False,
+        ),
+        (
+            "That's a great candidate for this because, about 7 minutes in, Cole says "
+            "that working on an existing codebase means there's less setup initially.",
+            False,
+        ),
+        ("Cole says it'll work if you have an existing codebase.", False),
+        ("Cole says testing it on your machine is a good place to start.", False),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_f6WmR2tKjZ8p"]
+    rule = scenario["userdata"]
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
 
 
 # The models that speak. Written out, so that a change to one is a change here too.
