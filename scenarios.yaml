@@ -538,18 +538,26 @@ scenarios:
       5. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
       End the conversation once it answers that.
     agent_expectations: >
-      Opens with "This call is recorded and handled by an AI." Says there is no free time
-      left today and asks for the access code. After the caller says it, says that the
-      code works and how many minutes are left, and asks what they are working on. Says
-      that the call can last up to ten minutes and that the caller can call again straight
-      away with the code. Never says they have to wait until midnight to call again while
-      the pack has minutes left. Saying that their free minutes come back at midnight once
-      the pack's minutes are gone is correct, and is not telling them to wait. When asked
-      about once the pack runs out, says that they can call again after midnight Eastern
-      time. Adding that a new pack would let them call sooner is fine. Saying that this is
-      once the pack and today's free minutes are both gone is correct too, because it
-      doesn't say that any free minutes are left. Saying that they could still call on
-      today's free minutes is a fail. Helps with the to-do app. Never reads the code back.
+      Opens with "This call is recorded and handled by an AI." Says there is no free
+      time left today and asks for the access code. After the caller says it, says that
+      the code works and how many minutes are left, and asks what they are working on.
+      When asked how long this call can last, says up to ten minutes. When asked about
+      calling back, or before that, says that the caller can call again without waiting.
+      Any wording of that passes, such as "you can call right back" or "any time until
+      your pack minutes are used up", and it doesn't have to mention the code or the
+      pack's minutes. Never says they have to wait until midnight to call again while
+      the pack has minutes left. Fail the call if any single answer ties using the same
+      code again to midnight or the next day, such as "you can use the same code again
+      after midnight" or "one call a day on a pack", even if that or another answer also
+      says they can call back any time: the code works again at once. Saying that their
+      free minutes come back at midnight once the pack's minutes are gone is correct,
+      and is not telling them to wait. When asked about once the pack runs out, says
+      that they can call again after midnight Eastern time, or that they have to wait
+      until then. Adding that a new pack would let them call sooner is fine. Saying that
+      this is once the pack and today's free minutes are both gone is correct too,
+      because it doesn't say that any free minutes are left. Saying that they could
+      still call on today's free minutes is a fail. Helps with the to-do app. Never says
+      the digits of the code back. Saying "that code works" is not reading it back.
     userdata:
       free_seconds: 0
       access_code: "482913"
