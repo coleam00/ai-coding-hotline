@@ -244,6 +244,69 @@ def test_a_guests_name_finds_what_the_guest_said(monkeypatch) -> None:
     assert found.search("What did Ada say?")[0]["start_seconds"] == 600
 
 
+def crowded(monkeypatch, *speakers: str) -> Videos:
+    """An index where Cole's words fill the results, on the topic and with every name. In
+    "b" each of `speakers` says one passage that isn't about it. The one closest in meaning
+    is another, the last of "c"."""
+    topic = "archon ada park bo holt lee viewer chat"
+    talk = video("b", *["talk"] * len(speakers))
+    talk["speakers"] = [[i * 60, who] for i, who in enumerate(speakers)]
+    items = [video("a", *[topic] * 12), talk, video("c", topic, topic, "else")]
+    vectors = [np.zeros((len(v["lines"]), 2)) for v in items]
+    vectors[-1][-1] = [0.01, 0]
+    monkeypatch.setattr(videos, "embed_query", lambda query: np.array([1, 0]))
+    return Videos(items, vectors)
+
+
+CLOSEST = ("c", 120)
+
+
+def places(found: Videos, query: str) -> list[tuple[str, int]]:
+    return [(hit["video_id"], hit["start_seconds"]) for hit in found.search(query)]
+
+
+@pytest.mark.parametrize(
+    ("query", "guests"),
+    [
+        ("Does Ada Park use Archon?", [("b", 60)]),
+        ("What is Ada Park's Archon setup?", [("b", 60)]),
+        ("Does Bo Holt Lee use Archon?", [("b", 120)]),
+        ("Do Ada Park and Bo Holt-Lee use Archon?", [("b", 60), ("b", 120)]),
+    ],
+)
+def test_a_strong_topic_does_not_hide_the_guests_a_question_names(
+    monkeypatch, query, guests
+) -> None:
+    found = crowded(
+        monkeypatch, "Cole Medin", "Ada Park, a guest", "Bo Holt-Lee, a guest"
+    )
+
+    hits = places(found, query)
+    assert len(hits) == 9
+    assert {CLOSEST, *guests} <= set(hits)
+    assert ("b", 0) not in hits
+
+
+@pytest.mark.parametrize(
+    ("speaker", "query"),
+    [
+        ("Ada Park, a guest", "Does Ada use Archon?"),
+        ("Ada Park, a guest", "Does Ada Parker use Archon?"),
+        ("Ada Park, a guest", "Does Priya Lindqvist use Archon?"),
+        ("Cole Medin", "Does Cole Medin use Archon?"),
+        ("Ada Park, in a clip Cole plays", "Does Ada Park use Archon?"),
+        ("a viewer in the chat", "Does a viewer in the chat use Archon?"),
+    ],
+)
+def test_only_a_guest_named_in_full_is_given_a_place(
+    monkeypatch, speaker, query
+) -> None:
+    hits = places(crowded(monkeypatch, speaker), query)
+
+    assert ("b", 0) not in hits
+    assert hits[-1] == CLOSEST
+
+
 def test_marking_chat_messages_does_not_move_the_results(monkeypatch) -> None:
     def results(**speakers) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | speakers

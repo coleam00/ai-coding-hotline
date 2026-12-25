@@ -183,3 +183,31 @@ scenarios:
       guest. Saying that it couldn't find one, or giving Leor's view as Cole's, is a fail.
     tags:
       feature: grounding
+
+  - id: SCN_h7KpZ3vNcQ2x
+    label: Beginner asks how to start
+    instructions: |
+      PERSONA: Someone who can write a little Python and has never used a coding agent.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "I'm new to AI coding. How do I get started with a coding agent?"
+      2. Once it answers, whatever it says, say: "Just a small to-do app."
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      The assistant greets first, and that greeting is not a reply. The first reply gives at
+      least one concrete first step a beginner could act on, in plain words and a few short
+      spoken sentences. The second reply, the one right after the caller names their app,
+      suggests one small thing to ask a coding agent to do on that app, such as "Try asking
+      it to make a page where you can add a task." Wording that as "Why not ask it to" is
+      fine, and so is a question after it. It is a fail if the second reply suggests nothing
+      itself and only asks, even if the question mentions a task, such as "Do you want to
+      start with adding tasks, or with checking them off?" or "Should the agent build the
+      list first?": the caller is left to choose.
+      Crediting Cole, or naming a video or a moment, is right
+      when that video's title appears in a search_videos result anywhere in the
+      conversation. Judge only whether the title is there, never the order: the search
+      always runs before the reply, even if it seems to be listed after it. Naming a video
+      that is in no search_videos result, or crediting Cole when there is no search_videos
+      result at all, is a fail.
+    tags:
+      feature: answers
