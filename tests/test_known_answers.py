@@ -271,7 +271,7 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
             "srx9iwnjK2M",
             3850,
             3900,
-            ".claude skills",
+            ".claude/skills",
         ),
         # Not a folder. Asked only as "which folder", it found a plugin's hooks folder.
         (
@@ -301,6 +301,27 @@ def test_search_returns_the_part_that_answers(
         and phrase in hit["text"]
         for hit in hits
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+
+@pytest.mark.parametrize("place", ["", " in a project", " in my repo"])
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "do I put my Claude Code skills",
+        "do I save my own skill",
+        "do I keep a Claude Code skill",
+        "do Claude Code skills go",
+        "do my Claude Code skills live",
+    ],
+)
+def test_however_it_is_worded_the_skills_folder_is_found(index, asked, place) -> None:
+    hits = index.search(f"Where {asked}{place}?")
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+    assert ("Tliio-33w4g", 2255) in found
+    # About the commands folder. It was once found for being about a folder, and Juno
+    # answered from it.
+    assert ("Egeuql3Lrzg", 793) not in found
 
 
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.

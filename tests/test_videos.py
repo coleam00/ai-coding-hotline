@@ -72,7 +72,7 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("our.cloud agents folder", "our.claude agents folder"),
         ("my dot\ncloud slash skills", "my dot\nclaude slash skills"),
         (".clod slash skills", ".claude slash skills"),
-        ("within .clowd skills", "within .claude skills"),
+        ("within .clowd skills", "within .claude/skills"),
         ("Clowd Code reads clowd.md", "Claude Code reads CLAUDE.md"),
         (".cloudsettings.json", ".claude/settings.json"),
     ],
@@ -181,7 +181,8 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
 
 def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> None:
     # The first two fill the results: their words fit better than the last two's do.
-    texts = {"a": ["skill put"] * 9, "b": ["put"] * 3, "folder": ["folder"]}
+    texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
+    texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
     items = [video(id_, *said) for id_, said in texts.items()]
     items.append(video("closest", "other"))
     vectors = [np.zeros((len(v["lines"]), 2)) for v in items]
@@ -197,6 +198,8 @@ def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> Non
     assert "folder" not in others
     where = videos_for("Where do I put a skill?")
     assert (len(where), where[-2:]) == (9, ["closest", "folder"])
+    # No passage names a folder for these.
+    assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.

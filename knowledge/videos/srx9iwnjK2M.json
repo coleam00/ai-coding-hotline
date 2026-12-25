@@ -1264,7 +1264,7 @@
 [3876.0, "And we can register it with any other codebase we want as well."],
 [3880.0, "So, like I could just say like, you know, I'll go into my speech to text tool here and I'll say like, use the GitHub issue fix workflow to fix issue number two on XYZ repository, right?"],
 [3891.0, "Like I can send off this request and it will automatically, if I, you know, give it obviously the path to the repo here, it'll use the Archon CLI to run the GitHub fix issue workflow on this repo, and then that also automatically registers that repository with Archon, so it knows about it going forward, if the repository wasn't registered already."],
-[3914.0, "And then the other thing is wherever I have the Archon skill copied, which if you want to copy it yourself in the Archon repo, it's just within .claude skills."],
+[3914.0, "And then the other thing is wherever I have the Archon skill copied, which if you want to copy it yourself in the Archon repo, it's just within .claude/skills."],
 [3925.0, "So, this and and I'll put a link to this in the chat right now as well."],
 [3929.0, "This skill which you can just ask your coding agent to copy it into your new like whatever repo you want to start using Archon with, but this skill tells you how to use the CLI."],
 [3940.0, "And like this is literally the only requirement."],

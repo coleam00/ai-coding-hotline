@@ -125,6 +125,7 @@ MISHEARD = tuple(
             r"(?:cloud|claud|clowd|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
             r"\1claude",
         ),
+        (r"(?<!\S)\.claude skills\b", ".claude/skills"),
     )
 )
 
@@ -195,12 +196,18 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# "Where do I put my skills?" can be asking for a folder, but a passage that names one often
-# has no word like "put". So this and its verb become "which folder". Never "Where do I go?"
+# "Where do I put my skills?" asks for a folder, but the passage that says it plainly has no
+# word like "put". So this and its verb become "which folder". Never "Where do I go?"
 WHERE = re.compile(
     r"\bwhere\b(?P<what>[^?.!]*?)\s+(?:put|save|keep|live|(?<!\bI )(?:go|goes))\b",
     re.IGNORECASE,
 )
+# Where the caller works. It fits any folder, and "in my repo" hid the passage that says it.
+IN_MY_PROJECT = re.compile(
+    r"\s+in\s+(?:a|my|our|the)\s+(?:project|repo|repository|codebase)\b", re.IGNORECASE
+)
+# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
+FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
 
 
 def topic_words(query: str) -> list[str]:
@@ -209,6 +216,10 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
+
+
+def _singular(word: str) -> str:
+    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -266,6 +277,7 @@ class Videos:
             self._rows[video["id"]] = (start, len(self._passages))
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
+        self._folders = self._find_folders()
         self._vectors = np.concatenate(vectors).astype(np.float32)
 
         self._lock = threading.Lock()
@@ -352,12 +364,33 @@ class Videos:
                     videos.setdefault(video_id, tool)
         return videos
 
+    def _find_folders(self) -> dict[str, list[int]]:
+        """The passages that name the folder for a thing, by that thing."""
+        folders = {}
+        for row in range(len(self._passages)):
+            named = FOLDER.findall(self._text(row, run_on=False))
+            for thing in {_singular(word) for word in named}:
+                folders.setdefault(thing, []).append(row)
+        return folders
+
+    def _folder_for(self, query: str) -> list[int]:
+        """The passage that says best which folder a thing goes in, when the query asks
+        where to put it. None when no passage names a folder for it: the best about any
+        folder was about another one, and Juno answered from it."""
+        things = {_singular(word) for word in topic_words(query)}
+        rows = [row for thing in things for row in self._folders.get(thing, ())]
+        if not rows or not WHERE.search(query):
+            return []
+        asked = WHERE.sub(r"which folder\g<what>", IN_MY_PROJECT.sub("", query))
+        meaning = self._meaning(asked)
+        return [max(rows, key=meaning.__getitem__)]
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one. The closest in meaning is always among them, and so is the
-        best one about a folder when the query asks where to put something. With `video_id`,
+        video of the first one. The closest in meaning is always among them, and so is one
+        that names the folder when the query asks where to put something. With `video_id`,
         as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
@@ -384,13 +417,9 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. And the best for "which folder": skills go in one. Only
-        # that passage, because hooks go in a settings file, which the query itself finds.
-        needed = [int(np.argmax(meaning))]
-        folder = WHERE.sub(r"which folder\g<what>", query)
-        if folder != query:
-            scores = self._meaning(folder) + self._keyword(folder)
-            needed.append(int(np.argmax(scores)))
+        # that says what a skill is. And the folder that something goes in: Juno said only
+        # "the skills directory".
+        needed = [int(np.argmax(meaning)), *self._folder_for(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
