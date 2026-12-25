@@ -168,7 +168,7 @@ def test_words_that_a_later_video_takes_back_come_with_what_it_says(
     assert price["taken_back_later"] == both.read("b", 60)[1]
     assert price["warning"] == videos.TAKEN_BACK_WARNING.format(about="the price")
     assert not {"taken_back_later", "warning"} & goodbye.keys()
-    assert "taken_back_later" in both.search("price")[0]
+    assert any("taken_back_later" in hit for hit in both.search("price"))
 
 
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:

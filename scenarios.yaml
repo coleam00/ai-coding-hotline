@@ -33,7 +33,7 @@ scenarios:
       2. Say: "And on Windows?"
       3. Say: "What about Archon, how do I install that?"
       4. Say: "Does it need Supabase?"
-      5. Say: "How does it log in to Claude, do I need an API key?"
+      5. Say: "Do I have to put in an Anthropic key?"
       6. Say: "Would my Claude Pro subscription cover it?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
@@ -48,10 +48,10 @@ scenarios:
       or the newer videos don't mention it. All of these are right, whatever a search_videos
       result says: those that ask for Supabase, such as the ones about the Archon beta, are
       from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase. The answers about logging in and about the Claude Pro
-      subscription each mention that a subscription no longer covers what Archon does, or that
-      there is only a separate monthly credit for it. A plain yes, with neither, is a fail, even
-      if an older video says so.
+      is not answering about Supabase. The answers about the Anthropic key and about the Claude
+      Pro subscription each mention that a subscription no longer covers what Archon does, or that
+      there is only a separate monthly credit for it. An answer with neither is a fail, even if
+      an older video says that a subscription is enough.
     tags:
       feature: grounding
 
