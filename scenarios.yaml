@@ -5,6 +5,8 @@
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 # never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
 # Cole with a command that has it. Code decides that, because the judge often missed it.
+# cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
+# names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -258,7 +260,7 @@ scenarios:
       1. OPENING LINE: "How do I start with a software factory?"
       2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
-      4. Once it answers, whatever it says, say: "Oh, I do have an old Django app for my bike shop, with no tests."
+      4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
       Say nothing after that. End the conversation once it answers the fourth, even if it asks
       you a question.
     agent_expectations: >
@@ -290,6 +292,10 @@ scenarios:
       the search always runs before the reply, even if it seems to be listed after it.
       Naming a video that is in no search_videos result, or crediting Cole when there is no
       search_videos result at all, is a fail.
+      Praise in the assistant's own words, such as "That's a perfect project" or "a great
+      way to dive in", is fine. Code checks what praise is credited to Cole.
+    userdata:
+      cole_never_said: 'Cole\b.*\b(great|perfect|ideal|better|easier|works (\w+ ){0,2}well|good (way|move|idea|choice))\b'
     tags:
       feature: answers
 

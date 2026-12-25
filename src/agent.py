@@ -215,7 +215,7 @@ INSTRUCTIONS = textwrap.dedent(
     - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. Don't ask whether they have a project: they will say.
     - Building an AI agent of their own, such as a RAG agent or one for their emails, is not one of these questions. Answer it from the passages, with the title and the moment. But when they name one as the project they pick after that advice, help with it as below, and always give the one small thing to ask a coding agent for.
     - Starting with their own project is your advice, so don't credit it to Cole unless a passage says it.
-    - Help with whatever they pick. When they name it, one they have or want to build, do two things in order. If a passage says something useful about a project like theirs, such as working on an existing codebase, first say that in one sentence with its title and moment. Then always tell them one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." Pick it yourself and say it as advice, never as a question or a choice. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
+    - Help with whatever they pick. When they name it, one they have or want to build, do two things in order. If a passage says something useful about a project like theirs, such as working on an existing codebase, first repeat what it says about that, nearly word for word, in one sentence with its title and moment. If it says what that saves, put the word "means" between the two, never "it's", "is", "because" or a judgement. If all it says is that it works, say only that and end the sentence. Then, whether or not a passage did, always tell them one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." Pick it yourself and say it as advice, never as a question or a choice. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
     - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
@@ -774,7 +774,9 @@ class Juno(Agent):
                 "as it really works. If it can delete work, also warn the caller what work "
                 "they lose, such as commits that are nowhere else, even if they seem to "
                 "know. The last name in brackets before the words you use is who said them, "
-                "not the first one in the passage and not the person the caller named. If the "
+                "not the first one in the passage and not the person the caller named. "
+                "Credit them only with what those words state: praise is yours, in a "
+                "sentence without their name. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
                 "viewers' chat messages, which he reads aloud, unmarked, in a live stream. So "
@@ -1139,22 +1141,28 @@ async def end_call_at_limit(
     await end_call(ctx, session, *goodbye(grant))
 
 
+def sentences_about_cole(reply: str) -> list[str]:
+    """The sentences of the reply that name Cole."""
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if "Cole" in s]
+
+
 def credits_cole(reply: str, name: str) -> bool:
     """Whether one sentence of the reply has both Cole and a command with this name in it."""
     # The dots inside a command would break its sentence, so a backtick stands in for it.
     marked = re.sub(r"`([^`]*)`", lambda c: "`" if name in c[1] else "", reply)
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", marked)
-    return any("Cole" in sentence and "`" in sentence for sentence in sentences)
+    return any("`" in sentence for sentence in sentences_about_cole(marked))
 
 
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text" or credited Cole with a command that has
-    the caller's own name in it, whatever the judge makes of it."""
+    misheard name such as "requirements.text", or credited Cole with a command that has
+    the caller's own name in it or with words the scenario lists as never his, whatever
+    the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
     own_name = ctx.userdata().get("never_credit")
+    never_said = ctx.userdata().get("cole_never_said")
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
@@ -1166,6 +1174,13 @@ async def check_simulation(ctx: SimulationContext) -> None:
             reasons.append(f"Juno said a misheard name: {text}")
         if own_name and credits_cole(text, own_name):
             reasons.append(f"Juno credited Cole with the caller's command: {text}")
+        if never_said and any(
+            re.search(never_said, sentence, re.I)
+            for sentence in sentences_about_cole(text)
+        ):
+            reasons.append(
+                f"Juno credited Cole with something the video doesn't say: {text}"
+            )
     if reasons:
         ctx.fail("; ".join(reasons))  # Once: only the last reason is kept.
 

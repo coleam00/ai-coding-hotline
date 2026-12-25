@@ -4,9 +4,11 @@ import contextlib
 import json
 import os
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from aiohttp import WSMsgType, web
 from livekit import rtc
 from livekit.agents import (
@@ -34,6 +36,8 @@ from hotline.calls import CallTime
 from hotline.purchases import Redemption
 from videos import OLD
 from voice import load_recording, play
+
+ROOT = Path(__file__).parent.parent
 
 
 def granted(grant=None) -> CallTime:
@@ -1505,6 +1509,46 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
     assert await simulation_failures(scenario, False, ("assistant", right)) == []
     [reason] = await simulation_failures(scenario, False, ("assistant", wrong))
     assert wrong in reason
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            "Cole mentions that working on an existing codebase is a great way to start "
+            "because there's less setup.",
+            True,
+        ),
+        ("Cole says it works great if you have an existing codebase.", True),
+        (
+            "Cole says the factory works really well on top of an existing codebase.",
+            True,
+        ),
+        ("Cole says it's actually easier to start on an existing codebase.", True),
+        (
+            "About 7 minutes in, Cole says there's less setup initially when you work on "
+            "top of an existing codebase. That's a perfect project.",
+            False,
+        ),
+        (
+            "That's a great candidate for this because, about 7 minutes in, Cole says "
+            "that working on an existing codebase means there's less setup initially.",
+            False,
+        ),
+        ("Cole says it'll work if you have an existing codebase.", False),
+        ("Cole says testing it on your machine is a good place to start.", False),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_f6WmR2tKjZ8p"]
+    rule = scenario["userdata"]
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
 
 
 # The models that speak. Written out, so that a change to one is a change here too.
