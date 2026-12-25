@@ -82,7 +82,9 @@ def test_only_a_tool_that_was_replaced_counts_as_replaced(index) -> None:
 
 def test_an_old_video_is_found_by_what_it_was_about(index) -> None:
     """Ranking older videos lower hid it."""
-    question = "What did Cole say in his video about an AI agent that builds other agents?"
+    question = (
+        "What did Cole say in his video about an AI agent that builds other agents?"
+    )
     assert "GjR5UsVGE60" in [hit["video_id"] for hit in index.search(question)]
 
 
