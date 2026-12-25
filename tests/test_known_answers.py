@@ -71,6 +71,8 @@ def test_the_new_version_of_a_tool_is_found(index) -> None:
     hits = index.search(NEW_VERSION_SEARCH.format(tool="Archon"))
 
     assert any("shifted from the old Archon" in hit["text"] for hit in hits)
+    # Why its old features went, for "What happened to its knowledge base?"
+    assert any("essentially built into coding agents" in hit["text"] for hit in hits)
     found = [(hit["video_id"], hit["start_seconds"]) for hit in hits]
     assert any(id_ == "srx9iwnjK2M" and 1255 <= at <= 1301 for id_, at in found), found
 
