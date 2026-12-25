@@ -14,6 +14,7 @@ import re
 import sqlite3
 import threading
 import time
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,10 @@ PASSAGE_WORDS = 150  # Roughly 40 to 60 seconds of speech.
 # How much of its video's title each passage's vector carries. Enough to tell what a loose
 # passage is about. More made the passages of a video look alike, and hid the right one.
 TITLE_WEIGHT = 0.15
+# A video this much older than the newest one may show things that are gone by now. Compared
+# with the newest video, not with today, so that answers depend on the index only.
+OLD_DAYS = 365
+OLD = "an old video"
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
 # The model was trained to find passages for questions that start like this.
@@ -45,6 +50,10 @@ KEYWORD_ROWS = 300
 # the two would split.
 RUN_ON_WORDS = 45
 READ_SECONDS = 4 * 60
+# Who speaks in a video whose file has no `speakers`. Named like anyone else, because the
+# LLM gave words without a name to the guest a caller asked about, or said that guest
+# wasn't in the videos, a few questions into a call.
+COLE_ALONE = ((0, "Cole Medin"),)
 # Who Juno is told is speaking where a video's `speakers` names several people, joined by
 # "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
 # Cole late in a call, when the caller asked what Cole says.
@@ -58,8 +67,8 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
-# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Medin"
-# is one: only videos with a list of speakers have it on every passage of Cole's.
+# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
+# and "Medin" are here because his name is on nearly every passage.
 COMMON_WORDS = frozenset(
     """a about all an and any anything are as at be but by can cole could did do does for
     from get give had has have he her him his how i if in into is it its just me medin my no
@@ -89,7 +98,15 @@ MISHEARD = tuple(
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
         # "text" in small letters only: "the requirements. Text me" is two sentences.
-        (r"\brequirements(?:\. ?| dot )(?-i:text)\b", "requirements.txt"),
+        # Never every ".text": response.text is code.
+        (r"\b(requirements|robots)(?:\. ?| dot )(?-i:text)\b", r"\1.txt"),
+        # llms.txt is often heard as lms, and llms-full.txt as "llms-dashful.text".
+        (
+            r"\bl?lm'?s(?:[- ](?:dash[- ]?)?(?:full?|fold)(?:\.| dot )(?-i:text)"
+            r"|-text\.full)\b",
+            "llms-full.txt",
+        ),
+        (r"\bl?lm'?s(?:\.| dot )(?-i:text)\b", "llms.txt"),
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
@@ -255,6 +272,35 @@ class Videos:
     def passage_count(self) -> int:
         return len(self._passages)
 
+    def published(self, video_id: str) -> str:
+        """Year and month, and whether that is old. Some dates are rough (see
+        refresh_videos.py): good for telling older from newer, never for saying aloud."""
+        video, newest = self._videos[video_id], self._videos[self._newest]
+        age = date.fromisoformat(newest["published"]) - date.fromisoformat(
+            video["published"]
+        )
+        month = video["published"][:7]
+        return f"{month}, {OLD}" if age.days > OLD_DAYS else month
+
+    def replaced(self, name: str) -> str:
+        """The tool that `name` starts with, when what old videos show of it is gone, or "".
+
+        `name` can go on with a part of the tool, as in "Archon MCP server". A tool was
+        replaced when videos that aren't old call it "the old" one or speak of its "old
+        version". One such video can mean something else, so it takes two."""
+        words = re.findall(r"\w+", correct_names(name))
+        for end in range(1, len(words) + 1):
+            tool = " ".join(words[:end])
+            with self._lock:
+                rows = self._db.execute(
+                    "select rowid from passages where passages match ?",
+                    (f'text : ("the old {tool}" OR "old version of {tool}")',),
+                ).fetchall()
+            videos = {self._passages[row][0]["id"] for (row,) in rows}
+            if sum(OLD not in self.published(id_) for id_ in videos) > 1:
+                return tool
+        return ""
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
@@ -338,31 +384,31 @@ class Videos:
         ]
 
     def _text(self, row: int, run_on: bool) -> str:
-        """The words of a passage. In a video that isn't Cole's alone, each turn is on a
-        line of its own, after the speaker's name in brackets. On one line, the LLM gave
-        the end of a long turn to whoever the passage opened with.
+        """The words of a passage. Each turn is on a line of its own, after the speaker's
+        name in brackets. On one line, the LLM gave the end of a long turn to whoever the
+        passage opened with.
 
-        Such a video's file has `speakers`, written by hand: who speaks from which second.
+        A video that isn't Cole's alone has `speakers` in its file, written by hand: who
+        speaks from which second.
         """
         video, _, first, end = self._passages[row]
-        lines, turns = video["lines"], video.get("speakers")
+        lines, turns = video["lines"], video.get("speakers", COLE_ALONE)
         if run_on:
             added = 0
             while end < len(lines) and added < RUN_ON_WORDS:
                 added += len(lines[end][1].split())
                 end += 1
-        said, speaker = [[]], None  # The words of each turn.
+        said, speaker = [], None  # The words of each turn.
         for seconds, line in lines[first:end]:
-            if turns:
-                turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
-                who = turns[turn][1]
-                if " or " in who:
-                    who = UNCLEAR_SPEAKER
-                if who != speaker:
-                    speaker = who
-                    said.append([f"[{who}:]"])
+            turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
+            who = turns[turn][1]
+            if " or " in who:
+                who = UNCLEAR_SPEAKER
+            if who != speaker:
+                speaker = who
+                said.append([f"[{who}:]"])
             said[-1] += line.split()
-        return "\n".join(" ".join(words) for words in said if words)
+        return "\n".join(" ".join(words) for words in said)
 
     def _hits(self, rows: list[int]) -> list[dict]:
         """What a search returns. A passage doesn't run on into another of the hits."""

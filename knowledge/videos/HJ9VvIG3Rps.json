@@ -261,7 +261,7 @@
 [1004.0, "And so going back into the browser here, the one thing that I'll say is it helps a lot"],
 [1009.0, "because this factory is using pydantic AI for our AI agent framework, it's very helpful"],
 [1014.0, "to have the pydantic AI documentation."],
-[1018.0, "And so we have the LLMs-dashfold.text."],
+[1018.0, "And so we have the llms-full.txt."],
 [1020.0, "This is all of the pydantic AI docs curated into a single file to give to LLMs."],
 [1025.0, "And so I'll have this link in the description as well."],
 [1027.0, "If you want to set up Archon, copy this URL, go in and add the knowledge and crawl everything"],

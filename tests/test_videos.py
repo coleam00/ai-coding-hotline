@@ -58,6 +58,15 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("-r requirements.text", "-r requirements.txt"),
         ("a requirements. text file", "a requirements.txt file"),
         ("my requirements dot text", "my requirements.txt"),
+        ("robots.text or robots dot text", "robots.txt or robots.txt"),
+        ("add /llms.text", "add /llms.txt"),
+        ("LLMs.text, lms.text", "llms.txt, llms.txt"),
+        ("llms dot text", "llms.txt"),
+        ("LLMs-full.text, LLMs full.text", "llms-full.txt, llms-full.txt"),
+        ("llms-dashful.text", "llms-full.txt"),
+        ("LLMs-dashfold.text", "llms-full.txt"),
+        ("LLM's-ful.text", "llms-full.txt"),
+        ("LMs-text.full", "llms-full.txt"),
         ("the .cloud folder", "the .claude folder"),
         ("in .cloud/agents", "in .claude/agents"),
         ("our.cloud agents folder", "our.claude agents folder"),
@@ -79,6 +88,9 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "Google Cloud Code",
         "claw code",
         "these are the requirements. Text me",
+        "We compare LLMs. Text me",
+        "LLM, text to speech",
+        "it crawls an LLM's text",
         "print(response.text)",
         "example.cloud/pricing",
         "example dot cloud",
@@ -143,11 +155,10 @@ def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
     assert ["warning" in hit for hit in read] == [False, True, False]
 
 
-def test_a_video_of_cole_alone_has_only_its_words(monkeypatch) -> None:
+def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
-    assert hit["text"] == " ".join(["solo", *["um"] * 150])
-    assert "speakers" not in hit
+    assert hit["text"] == " ".join(["[Cole Medin:]", "solo", *["um"] * 150])
 
 
 def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
@@ -176,7 +187,7 @@ def test_a_hit_runs_on_into_the_next_passage(monkeypatch) -> None:
     one["lines"][11:12] = [[660 + i, f"answer{i} " + "um " * 19] for i in range(8)]
     found = index(monkeypatch, one)
 
-    text = found.search("archon")[0]["text"]
+    [(_, text)] = turns(found.search("archon")[0]["text"])
     assert text.startswith("archon")
     assert "answer2" in text
     assert "answer3" not in text
@@ -195,7 +206,7 @@ def test_a_hit_does_not_run_on_into_another_hit(monkeypatch) -> None:
 def test_a_hit_does_not_run_on_past_the_end_of_its_video(monkeypatch) -> None:
     found = index(monkeypatch, video("a", *FILLER, "archon"), video("b", "other"))
 
-    text = found.search("archon", video_id="a")[0]["text"]
+    [(_, text)] = turns(found.search("archon", video_id="a")[0]["text"])
     assert set(text.split()) == {"archon", "um"}
 
 
@@ -266,11 +277,54 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "archon", published="2024-12-01"),
+        video("recent", "archon", published="2025-03-01"),
+        video("new", "archon", published="2026-01-01"),
+    )
+
+    assert [found.published(id_) for id_ in ("old", "recent", "new")] == [
+        "2024-12, an old video",
+        "2025-03",
+        "2026-01",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "tool"),
+    [
+        ("Archon", "Archon"),
+        ("Archon MCP server", "Archon"),
+        ("Bolt", "Bolt"),
+        ("Codex", ""),  # Only old videos say so.
+        ("Open WebUI", ""),  # One video, and it means something else.
+        ("Cursor", ""),
+        ("", ""),
+    ],
+)
+def test_a_tool_is_replaced_when_newer_videos_speak_of_the_old_one(
+    monkeypatch, name, tool
+) -> None:
+    newer = "the old Archon and an old version of Bolt, my old Cursor"
+    found = index(
+        monkeypatch,
+        video("old", "the old Codex", published="2024-01-01"),
+        video("old too", "the old Codex", published="2024-01-02"),
+        video("new", newer, published="2026-01-01"),
+        video("newest", newer, "my old version of Open Claw", published="2026-01-02"),
+    )
+
+    assert found.replaced(name) == tool
+
+
 def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -> None:
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)
 
-    assert [hit["text"].split()[0] for hit in read] == texts[2:8]
+    said = [words for hit in read for _, words in turns(hit["text"])]
+    assert [words.split()[0] for words in said] == texts[2:8]
     assert [hit["start_seconds"] for hit in read] == [120, 180, 240, 300, 360, 420]
 
 

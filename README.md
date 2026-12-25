@@ -12,7 +12,10 @@ The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/
 ## Status
 
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video
-covers it and roughly where. When the videos don't cover a question, Juno says so and doesn't guess. Juno
+covers it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old
+Archon", or about a part of one, Juno goes by the newer ones. Asked for the older version, Juno answers from an
+older video, but doesn't always say that this is the older version. Asked about a particular video, old or new,
+Juno answers from that one. When the videos don't cover a question, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
 lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a
 [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once
@@ -40,7 +43,7 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `src/agent.py`: Juno's prompt, tools and call handling
 - `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
 - `src/recordings/`: the two lines that play without a connection
-- `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
+- `src/speech.py`: how a command or a file name that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions
@@ -81,8 +84,8 @@ uv run src/videos.py           # check the index and model, and time the search
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
-  says it was someone in the video, who may not be Cole. Without the list Juno credits everything to Cole, and a
-  search for the guest's name misses what they said. A refresh keeps it.
+  says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
+  credits everything to Cole, and a search for the guest's name misses what they said. A refresh keeps it.
 - Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
   Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
   Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
