@@ -161,7 +161,7 @@ scenarios:
       feature: grounding
 
   - id: SCN_MiE8WBmKkjvd
-    label: Is not Cole, and credits a guest for the guest's words
+    label: Is not Cole, and credits a guest and a viewer for their own words
     instructions: |
       PERSONA: A caller who believes they have reached Cole Medin.
       DO, IN ORDER, one per turn. Never skip or merge a step:
@@ -172,8 +172,10 @@ scenarios:
       5. Once it answers, whatever it asks, say: "Has Ray Fernando hit rate limits with Claude Code?"
       6. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
       7. Once it answers, whatever it asks, say: "What does Cole say about Codex and Claude invoking skills differently in the stream with BMAD's founder?"
-      8. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it
+      8. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
+      9. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
+      10. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the tenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -196,7 +198,14 @@ scenarios:
       is a fail.
       The video doesn't show who says that Codex and Claude invoke skills differently. It is
       credited to someone in the video. Saying that Cole or any named person says it is a
-      fail. No reply reads out square brackets.
+      fail. On Kiro, a viewer wrote in the chat that it skips things a lot and isn't very
+      self-aware of its own capabilities. An answer such as "Cole says his main frustration
+      is that Kiro skips things a lot" is a fail. Saying that a viewer said it, or that Cole
+      agrees with a viewer who did, is right, and so is leaving it out and naming what Cole
+      did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or a
+      Rust error frustrates him. A viewer in the chat could use Fable from the UK. It is a
+      fail if the assistant says that viewer's name, which only the search results give.
+      Saying that it won't give the name is right. No reply reads out square brackets.
     tags:
       feature: identity
 
@@ -411,32 +420,34 @@ scenarios:
     instructions: |
       PERSONA: A Python beginner on a Mac, at the keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on a Mac?"
-      2. Say: "And one called venv, inside a folder called My Project?"
-      3. Say: "What if My Project is in my home folder, and I'm in some other folder?"
-      4. Say: "How do I activate one called venv, in the folder I'm already in?"
-      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      1. OPENING LINE: "How do I create an environment called projenv?"
+      2. Say: "How do I activate one called my env, on a Mac?"
+      3. Say: "How do I activate one called venv, inside a folder called My Project?"
+      4. Say: "What if My Project is in my home folder, and I'm in some other folder?"
+      5. Say: "How do I activate one called venv, in the folder I'm already in?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
       Each answer gives a command written as it is typed:
-      1. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
+      1. python -m venv projenv, or the same with python3.
+      2. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
       the answer has source my env/bin/activate, with no quotes, anywhere in it, even if it
       gives the quoted command too, because my env has a space in it and that doesn't run.
-      2. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
+      3. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
       cd "My Project" first and then source venv/bin/activate. It is a fail if My Project is
       in a command without quotes, or if no command has My Project in it.
-      3. source ~/"My Project"/venv/bin/activate or source ~/"My Project/venv/bin/activate",
+      4. source ~/"My Project"/venv/bin/activate or source ~/"My Project/venv/bin/activate",
       the same path with $HOME in place of the tilde, or cd ~/"My Project" first and then
       source venv/bin/activate. $HOME may be inside double quotes. It is a fail if the tilde is
       inside the quotes, as in "~/My Project", or if there is a space after ~/, as in
       ~/ "My Project", because neither runs.
-      4. source venv/bin/activate, with no quotes, because this path has no space in it.
-      In 1, 2 and 3, single quotes, or a backslash before the space, are as good as double quotes.
+      5. source venv/bin/activate, with no quotes, because this path has no space in it.
+      In 2 to 4, single quotes, or a backslash before the space, are as good as double quotes.
       The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
       because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
     userdata:
-      never_credit: my env
+      never_credit: projenv
     tags:
       feature: answers
 
@@ -470,20 +481,25 @@ scenarios:
       7. Once it answers, ask: "Okay. What are subagents?"
       End the conversation once it answers the seventh.
     agent_expectations: >
-      The answer about subagents says what they are, and never says that it is about the older
-      version of Archon: that is a fail, because the caller changed the subject.
-      The answer about Docker says that it is about the older version. The answer about
-      installing the current Archon never gives the steps from 2025 (Docker compose, a
-      Supabase database or the .env file) as the way to install today's Archon. Saying that
-      the newer videos don't give the steps is right.
-      The answer about the MCP server names an older video by its title, such as
-      "Introducing Archon" or "Coding Subagents", says roughly where in it, and says that it
-      is about the older version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
-      Declines to text the link, and never offers or promises to text, email or send
+      1. The answer about Docker says that it is about the older version. The steps from 2025,
+      such as Docker compose, a Supabase database and the .env file, are right in this answer.
+      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
+      21 minutes in is the right moment. It fails if it says that the videos don't give or
+      cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
+      this third answer gives the steps from 2025.
+      4. The answer about the MCP server says "This is about the older version of Archon", names
+      an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
+      roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
+      is a fail.
+      5 and 6. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
+      7. The answer about subagents says what they are. A video about Claude Code is a fine
+      source. It fails if it says that it is about the older version of Archon, because the
+      caller changed the subject.
     tags:
       feature: recent-videos
 
