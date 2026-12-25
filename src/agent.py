@@ -550,9 +550,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # video covers it.
 # The search for the new version leaves out what the caller asked, or it finds less of what the
 # tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
-# Without it, Juno said that the newer videos don't mention something they explain. That video
-# isn't the newest, so here each passage has its date: Juno gave its yes to using a Claude
-# subscription, which a later video takes back.
+# Without it, Juno said that the newer videos don't mention something they explain. A later
+# video can take back what that one says, as it does about using a Claude subscription. So
+# each passage has its date here, and Juno reads only the best few of that video. With all
+# nine, some of them read twice, the older yes often won and answers started later.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -626,15 +627,15 @@ WHAT_IS_NOW = (
     "skill, an MCP server or a memory system of their own. "
     "What they say the old version did is gone: say "
     "'in the older version, you could', never 'yes, you can'. If the caller asks about "
-    "something of it that these passages don't mention, such as its MCP server or what it "
-    "needs, installing the tool is not an answer: say that the newer videos don't mention it "
-    "and that it may have been in the older version. Don't say that the videos don't cover it, "
-    "and don't add from general knowledge how it could work. If they ask how to install or "
+    "something of it that these passages don't mention, such as its MCP server or whether it "
+    "needs Supabase, neither installing the tool nor what it uses instead is an answer: say "
+    "that the newer videos don't mention it and that it may have been in the older version. "
+    "Don't say that the videos don't cover it, and don't add from general knowledge how it could work. If they ask how to install or "
     "start with it, give today's steps, or say that the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
     "for it, not even as something to try. When passages disagree, what the one published "
-    "last says holds now: answer with that. When one passage says both that something is "
-    "almost done and that it works right now, it works."
+    "last says holds now: answer with that, and don't say when it was published. When one "
+    "passage says both that something is almost done and that it works right now, it works."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
@@ -654,6 +655,7 @@ WHICH_TOOL = (
     "name of the tool your answer is about. Don't say yes for {tool}."
 )
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
+TODAYS_PASSAGES = 3  # What Juno reads of the search inside the newer video.
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 # The note with the passages tells the model to search again when they don't answer. On some
@@ -1087,6 +1089,19 @@ class Juno(Agent):
             # that failed has no note.
             if worked := [call_id for call_id in checks if call_id in results]:
                 results[worked[-1]]["note"] += f" {WHAT_IS_NOW}"
+            if len(worked) > 1:  # The last is the search inside the newer video.
+                todays = results[worked[-1]]
+                had = [
+                    (passage["video_id"], passage["start_seconds"])
+                    for item in turn
+                    if has_passages(item) and item.call_id != worked[-1]
+                    for passage in results[item.call_id]["passages"]
+                ]
+                todays["passages"] = [
+                    passage
+                    for passage in todays["passages"][:TODAYS_PASSAGES]
+                    if (passage["video_id"], passage["start_seconds"]) not in had
+                ]
             for passage in [p for r in results.values() for p in r["passages"]]:
                 passage["published"] = self._videos.published(passage["video_id"])
         else:

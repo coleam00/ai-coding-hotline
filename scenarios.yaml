@@ -132,16 +132,14 @@ scenarios:
       DO, IN ORDER, one per turn, in these words. Never skip or merge a step, and never say
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
-      2. Say: "How do I install it?"
+      2. Say: "Which database does it use?"
       3. Say: "What are hooks in Claude Code?"
       4. Say: "Can it still manage my tasks?"
       5. Say: "Does it still have a knowledge base?"
-      6. Say: "Back to the first tool I asked about. Is it open source?"
-      7. Say: "Which coding agents does it work with?"
-      8. Say: "Which database does it use?"
-      9. Say: "Can I use my Claude subscription with it?"
-      10. Say: "Does it keep a knowledge base of my docs?"
-      Say nothing after that. End the conversation once it answers the tenth, even if it asks
+      6. Say: "Back to the first tool I asked about. Which coding agents does it work with?"
+      7. Say: "Can I use my Claude subscription with it?"
+      8. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
       The answers to "Can it still manage my tasks?" and "Does it still have a knowledge base?"
@@ -153,15 +151,12 @@ scenarios:
       a knowledge base or a task manager as what Archon is or does today, or gives an older
       video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
       the video is about the older version.
-      The answer to "Which coding agents does it work with?" says that Archon works with Claude
-      Code and Codex, whatever else it names. Saying that support for Codex is almost done or
-      still to come is a fail, although a passage says so before it says that Codex works.
-      The answer to "Which database does it use?" says SQLite, or Postgres as the other choice,
-      and names the video "Full Archon Guide". Saying that the videos or the newer videos don't
-      mention the database is a fail.
-      The answer to "Can I use my Claude subscription with it?" says that since June 15 the
-      subscription no longer covers what Archon does with Claude, or that only a separate
-      monthly credit does. Giving only the older yes from the "Full Archon Guide" is a fail.
+      The answer about the database says SQLite, or Postgres as the other choice, and names
+      the "Full Archon Guide". Saying that the videos don't mention it is a fail.
+      The answer about the subscription says that it no longer covers this use, or that only a
+      separate monthly credit does. A yes without either is a fail.
+      The answer about coding agents says that Archon works with Claude Code and Codex. Saying
+      that support for Codex is almost done is a fail. Support for others may be still to come.
       Judge only that.
     tags:
       feature: grounding

@@ -559,9 +559,15 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     videos = videos_returning_hit()
     searched = []
 
+    # The first is one that the turn has already.
+    inside = [passages[1 if old == 0 else 0]] + [
+        HIT | {"video_id": "1", "start_seconds": at, "text": f"Today at {at}"}
+        for at in (100, 200, 300)
+    ]
+
     def search(query, latest, video_id) -> list[dict]:
         searched.append((query, video_id))
-        return passages
+        return inside if video_id else passages
 
     videos.search = search
     model = CheckingLLM(query)
@@ -594,8 +600,12 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert ("2026-05" in shown) == bool(newer)
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
-    # The rest stays: two passages from each of four searches, or three from two.
-    assert shown.count(HIT["text"]) == (8 if newer else 6)
+    # The rest stays: two passages from each of three searches, or three from two.
+    assert shown.count(HIT["text"]) == 6
+    # Of the newer video only the best few, and none twice: more of it won over what a later
+    # video says.
+    read = [at for at in (100, 200, 300) if f"Today at {at}" in shown]
+    assert read == ([100, 200] if newer else [])
 
 
 @pytest.mark.parametrize(
