@@ -1,0 +1,42 @@
+# Checks that the live site can still count a visitor. README.md, "The site", says how to read the last run.
+name: Live site
+
+on:
+  # Vercel reports each production deploy as a commit status. Only main is deployed.
+  status:
+  # Every six hours, so that a failure after a deploy comes up again the same day in a scheduled run, which is the
+  # kind GitHub emails someone about.
+  schedule:
+    - cron: "17 5,11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Vercel also reports a deploy that has only started. Those runs are skipped.
+    if: github.event_name != 'status' || (github.event.context == 'Vercel' && github.event.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v1
+      with:
+        version: "latest"
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      run: UV_GIT_LFS=1 uv sync --dev
+
+    # A merge that changes schema.sql deploys the site at once, but the database is updated up to about 10 minutes
+    # later. So a first failure gets a second try after 15.
+    - name: Check that the live site can count a visitor
+      run: uv run python -m hotline.check_site || (sleep 900 && uv run python -m hotline.check_site)

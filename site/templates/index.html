@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set view = "/visit" %}
+{% set view = views.visit %}
 {% block title %}AI Coding Hotline: ask Juno, an AI, about AI coding{% endblock %}
 {% block description %}Call {{ phone }} or talk in your browser with Juno, an AI, about AI coding, coding agents, Claude Code, Archon and AI software factories.{% endblock %}
 {% block body %}
@@ -11,7 +11,7 @@
     {% include "_call.html" %}
     <script>
       // The talk page would only see that the visitor came from here.
-      if (cameFrom !== "unknown") document.querySelector('.cta a[href="/talk"]').href = "/talk?from=" + cameFrom;
+      if (cameFrom !== {{ unknown|tojson }}) document.querySelector('.cta a[href="/talk"]').href = "/talk?from=" + cameFrom;
     </script>
   </header>
 

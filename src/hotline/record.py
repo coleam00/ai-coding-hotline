@@ -265,20 +265,32 @@ def save_event(kind: str, came_from: str | None = None) -> None:
     """
     with connect() as conn:
         conn.execute("set local statement_timeout = '3s'")
-        conn.execute(
-            """
-            insert into funnel_events (kind, came_from) values (
-                %(kind)s,
-                case
-                    when %(came_from)s::text is null
-                        or %(came_from)s = any(came_from_words())
-                    then %(came_from)s
-                    else 'other'
-                end
-            )
-            """,
-            {"kind": kind, "came_from": came_from},
+        write_event(conn, kind, came_from)
+
+
+def try_events(events: list[tuple[str, str | None]]) -> None:
+    """Raise psycopg.Error if any of these couldn't be saved now. None of them is kept."""
+    with connect() as conn, conn.transaction(force_rollback=True):
+        conn.execute("set local statement_timeout = '3s'")
+        for kind, came_from in events:
+            write_event(conn, kind, came_from)
+
+
+def write_event(conn: psycopg.Connection, kind: str, came_from: str | None) -> None:
+    conn.execute(
+        """
+        insert into funnel_events (kind, came_from) values (
+            %(kind)s,
+            case
+                when %(came_from)s::text is null
+                    or %(came_from)s = any(came_from_words())
+                then %(came_from)s
+                else 'other'
+            end
         )
+        """,
+        {"kind": kind, "came_from": came_from},
+    )
 
 
 def read_metrics(since: datetime) -> dict:
