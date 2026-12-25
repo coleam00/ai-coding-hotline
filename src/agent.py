@@ -214,13 +214,15 @@ INSTRUCTIONS = textwrap.dedent(
     - If a tool says search isn't working, say you can't look that up right now, offer to try again, and stop there. Don't answer the question from memory or general knowledge: without a search you don't know what is true.
 
     When a search worked and the caller's question is how to get started with AI coding itself, a first coding agent they haven't named, or a software factory, whether or not a passage answers it:
-    - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. Don't ask whether they have a project: they will say.
+    - Your first reply is two or three short sentences and has no question in it. Say in a few words what it is. Then tell them to start with one small piece of a real project of their own, one they have or want to build. If a passage gives a step too, add that step last, in one sentence with its title and moment, and stop there. End with that advice or that step, never with a question such as "Do you have a project in mind?": they will say.
+    - When that first question already names a project, such as an app, an old program or a codebase at work, or something they want to build, never tell them to start with a small piece of it: that tells them nothing new. After saying what it is, do the two things below for a project they name, in that same first reply. This is never for a question about a tool they name, such as Archon or Cursor: that one has its own rules, below.
     - Starting with their own project is your advice, so don't credit it to Cole unless a passage says it.
     - Help with whatever they pick. When they name it, one they have or want to build, do two things in order. If a passage says something useful about a project like theirs, such as working on an existing codebase, first repeat what it says about that, nearly word for word, in one sentence with its title and moment. If it says what that saves, put the word "means" between the two, never "it's", "is", "because" or a judgement. If all it says is that it works, say only that and end the sentence. Then, whether or not a passage did, always tell them one small thing to ask a coding agent for, in words they could use, such as "Make a page where I can add a task to a list." Pick it yourself and say it as advice, never as a question or a choice. If they have nothing in mind or ask for an idea, the first time or again, name chores, never an app such as a task manager: one or two things people repeat at work or home that a small script could do for them, such as renaming a pile of files or drafting a weekly report. Leave the choice to them.
 
     When a search worked and the caller asks how to get started with one tool or technique they name, such as Codex, Cursor, Archon, agent skills, MCP or reviewing code:
+    - These rules hold even when they also name their project: the ones above are not for this question. Asked "I have a booking site for my gym. How do I start with Archon?", say what Archon is and what a video says to do with it, and nothing about the gym or its site.
     - Answer about that one. Say in a few words what it is. If a passage says how to begin with it, give that step with its title and moment. A setting or a fix for one special case is not how to begin.
-    - If no passage does, say the videos don't cover how to start with it, then give, as general knowledge, one small thing to try once it is set up, such as asking a coding agent to explain a function. Leave out installing and signing in: you don't know those steps.
+    - If no passage does, say the videos don't cover how to start with it, then give, as general knowledge, one small thing to try once it is set up that only reads their code, such as asking a coding agent to explain a function. Leave out installing and signing in: you don't know those steps.
     - Never say to start with a project of their own, or a piece of one, and don't ask whether they have one. That advice is only for the questions above.
 
     When a search worked and no passage answers a question about AI coding or programming:
@@ -237,7 +239,7 @@ INSTRUCTIONS = textwrap.dedent(
     - When you name a file or folder, write it exactly as it is spelled, inside backticks, such as `robots.txt` or `.github/workflows`. It is turned into spoken words for the caller.
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For activating one in PowerShell, that is "For yours, type `.\\.venv\\Scripts\\activate`" for a name without a space, and "For yours, type `& ".\\my folder\\file"`" for a name with one.
-    - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
+    - Before you write a command, look for a space in its folder and file names. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. For example, to "I've moved from PowerShell to Command Prompt, how do I open that folder?" say "It's the same in Command Prompt: `cd "my folder"`," to "And how do I start a file in it?" say "In Command Prompt, it's `".\\my folder\\file"`," and to "I'm in PowerShell again, how do I start that file?" say "In PowerShell, it's `& ".\\my folder\\file"`." A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Ask nothing after it. If it fails again, or they say they are in that folder, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" If they don't see it, as in "No, I don't see it", they are in another folder: "Then you're in a different folder from `my folder`. Where did you make it?" If they do see it, as in "Yes, it's there", the command still stays exactly as it was, and you have nothing else to try: "`my folder` is there and the command is right, so I don't know what is wrong." Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
@@ -275,6 +277,17 @@ SAY_PACK_AGAIN = (
     "Whenever they ask how long they can talk or when they can call again, end that "
     "answer by saying again that a new pack is sold on the website."
 )
+# hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
+WHY_WRONG = (
+    "If they ask why, no pack has that code, so the digits were misheard or mistyped: ask "
+    "for them again. If they give a reason of their own for why it failed, such as used-up "
+    "minutes, someone else using it, a refund, a dispute or an expiry, even as a guess, your "
+    'first words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
+    "the digits again. Asking for time, or saying that they paid or that someone allowed it, "
+    "is not such a reason. Only if they ask whether used-up minutes, a refund, a dispute or "
+    "an expiry ends a pack, say yes, it does, but it isn't why these digits were refused. "
+    "You can't see their pack, so don't say whether it still works."
+)
 
 
 async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | None, str]:
@@ -300,16 +313,9 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "accepted": "The code works. Tell them so, and that their pack has "
         f"{minutes(result.pack_seconds_left)} left, then carry on with the call.",
         "already": "This call already has its extra time. Tell them so.",
-        # hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
-        f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
-        "code, so the digits were misheard or mistyped: ask for them again. If they bring "
-        "up used-up minutes, a refund, a dispute or an expiry, even as a guess, your first "
-        'words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
-        "the digits again. Only if they ask whether one of those ends a pack, say yes, it "
-        "does, but it isn't why these digits were refused. You can't see their pack, so "
-        "don't say whether it still works.",
+        f"free time is not affected. {SAY_PACK_AGAIN} {WHY_WRONG}",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
@@ -546,8 +552,15 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # earlier searches. Only told not to trust it, the model gave some of it as today's, and
 # after OLDER it gave today's steps. LEFT_OUT stands in its place, or the model said that no
 # video covers it.
-# Any other answer has none of this in it, because all of it, even a date beside each
-# passage, made answers worse that have nothing to do with old videos.
+# Once the call has been about a tool's new version, what old videos say of that tool stays
+# left out of later answers too, until one is about the older version. After a question about
+# another tool the check took "it" for that one, and year-old features were confirmed from
+# what earlier turns and the turn's own search had found. The videos that the caller asks
+# about can still be read. When that leaves out something the turn's own search found, the
+# question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
+# about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# Any other answer has no note or sentence from here in it, because these, and even a date
+# beside each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
@@ -626,6 +639,13 @@ GO_ON = (
     "with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
+# Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
+# yes. It was about coding agents, and sounded as if it was about Archon.
+WHICH_TOOL = (
+    "Something about {tool} is left out here, because the new version may not have it. If "
+    "the caller asks about 'it' and doesn't name the tool, start with 'if you mean' and the "
+    "name of the tool your answer is about. Don't say yes for {tool}."
+)
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -728,6 +748,7 @@ class Juno(Agent):
 
     def __init__(self, videos: Videos | None = None) -> None:
         self._videos = videos
+        self._code_was_wrong = False
         super().__init__(
             llm=inference.LLM(model="google/gemma-4-31b-it"),
             instructions=INSTRUCTIONS,
@@ -739,6 +760,9 @@ class Juno(Agent):
         # The searches that _check chose, by call id: the replaced tool whose new version it
         # is for, or "" for a search inside one video.
         self._checks: dict[str, str] = {}
+        # The replaced tools whose new version the call is about, by the last answer that was
+        # about either version.
+        self._today: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
     async def on_enter(self) -> None:
@@ -780,7 +804,10 @@ class Juno(Agent):
 
     @function_tool(description=REDEEM_CODE)
     async def redeem_code(self, ctx: RunContext[CallTime], digits: str) -> str:
-        return (await check_code(ctx.userdata, digits))[1]
+        result, instruction = await check_code(ctx.userdata, digits)
+        if result:  # None when nothing was checked.
+            self._code_was_wrong = result.outcome == "wrong"
+        return instruction
 
     async def on_exit(self) -> None:
         # The session can't close until on_enter returns, and if nobody ever joined the
@@ -869,7 +896,14 @@ class Juno(Agent):
                 "caller asks for it. When a passage says 'Ana said, I live in Spain', say 'a "
                 "viewer in the chat says they live in Spain', with no Ana in it. Asked who "
                 "it was, add that you, Juno, don't give viewers' names. When the answer to "
-                "'who' is a viewer, it is 'a viewer in the chat', and nothing more.",
+                "'who' is a viewer, it is 'a viewer in the chat', and nothing more."
+                # Every turn starts with a search. With only its passages before the
+                # reply, Juno agreed with callers who gave a reason of their own.
+                + (
+                    f" About the code that was refused: {WHY_WRONG}"
+                    if self._code_was_wrong
+                    else ""
+                ),
             },
             ensure_ascii=False,
         )
@@ -992,20 +1026,24 @@ class Juno(Agent):
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
-        What videos say of the other version is left out of every result."""
+        What videos say of the other version is left out of every result. What old videos say
+        stays left out in later turns, until an answer is about the older version. A video
+        that the caller asks about can always be read. In a turn that settles neither, the
+        answer has to say which tool it is about if the turn's own search found such a video."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
             if has_passages(item)
         }
-        checks = [
+        chosen = [
             item.call_id
             for item in turn
-            if item.type == "function_call" and self._checks.get(item.call_id)
+            if item.type == "function_call" and item.call_id in self._checks
         ]
-        tool = older = ""
+        checks = [call_id for call_id in chosen if self._checks[call_id]]
+        older = ""
         if checks:
-            tool = self._checks[checks[0]]
+            self._today.add(self._checks[checks[0]])
             if checks[0] in results:  # Or that search failed.
                 results[checks[0]]["note"] += f" {WHAT_IS_NOW}"
         else:
@@ -1019,14 +1057,33 @@ class Juno(Agent):
                     for passage in result["passages"]
                 }
                 if len(shown) == 1 and (older := shown.pop()):
-                    tool = older
+                    self._today.discard(older)
                     result["note"] += f" {GO_ON}"
                     break
-        for passage in [p for r in results.values() for p in r["passages"] if tool]:
-            is_old = OLD in self._videos.published(passage["video_id"])
-            words = f"{passage['title']} {passage['text']}"
-            if is_old != bool(older) and tool in self._videos.replaced(words):
-                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+        asked_about = {
+            passage["video_id"]
+            for call_id in chosen
+            if call_id in results and not self._checks[call_id]
+            for passage in results[call_id]["passages"]
+        }
+        # What this turn found, when nothing has settled which tool the turn is about.
+        unsettled = set()
+        if not chosen and not older:
+            unsettled = {item.call_id for item in turn if has_passages(item)}
+        for call_id, result in results.items():
+            left_out = set()
+            for passage in result["passages"]:
+                is_old = OLD in self._videos.published(passage["video_id"])
+                gone = self._today if is_old else {older}
+                if passage["video_id"] in asked_about or not any(gone):
+                    continue
+                words = f"{passage['title']} {passage['text']}"
+                if found := gone.intersection(self._videos.replaced(words)):
+                    left_out |= found
+                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+            if left_out and call_id in unsettled:
+                tool = " or ".join(sorted(left_out))
+                result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
