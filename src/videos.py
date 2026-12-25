@@ -36,11 +36,16 @@ EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the 
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 HITS = 5
-HITS_PER_VIDEO = 2
+HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
-# overall aren't the ones that answer. With fewer, "Which project won?" found the winner
-# and "Who won?" didn't. Tuned on known answers.
+# overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
+# How much the best keyword match adds to its passage's likeness in meaning, which is a
+# cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
+# 0.15 and 0.25 each lost one.
+KEYWORD_WEIGHT = 0.2
+# Only this many keyword matches count. 100 lost answers, and all of them took 8 ms more.
+KEYWORD_ROWS = 300
 # How far a hit's text runs on into the next passage, for an answer that the cut between
 # the two would split.
 RUN_ON_WORDS = 45
@@ -58,16 +63,17 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
-# Words that carry no topic. Left in, they decide the keyword ranking on their own.
+# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Medin"
+# is one: only videos with a list of speakers have it on every passage of Cole's.
 COMMON_WORDS = frozenset(
     """a about all an and any anything are as at be but by can cole could did do does for
-    from get give had has have he her him his how i if in into is it its just me my no
+    from get give had has have he her him his how i if in into is it its just me medin my no
     not of on or our s say said says should so some t tell than that the their them then
     there they think thinks this to too us use video videos was we were what when where
     which who why will with would you your""".split()  # noqa: SIM905
 )
 
-# Product names that transcripts often mishear, and the right ones. Only spellings that
+# Names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
 # hosting. "Kira" is always Kiro so far: take it out if someone with that name appears.
 # ".cloud" is Claude Code's folder when it starts a word or follows one such as "the" or
@@ -87,6 +93,8 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # "text" in small letters only: "the requirements. Text me" is two sentences.
+        (r"\brequirements(?:\. ?| dot )(?-i:text)\b", "requirements.txt"),
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
@@ -101,10 +109,6 @@ def correct_names(text: str) -> str:
     for misheard, name in MISHEARD:
         text = misheard.sub(name, text)
     return text
-
-
-def topic_words(text: str) -> list[str]:
-    return [w for w in re.findall(r"\w+", text.lower()) if w not in COMMON_WORDS]
 
 
 def _cut(lines: list) -> list[tuple[int, int]]:
@@ -154,6 +158,36 @@ def embed_query(query: str) -> np.ndarray:
     return next(iter(_model(threads=2).query_embed([QUERY_PREFIX + query])))
 
 
+# Where a question says to look: "in the Kiro hackathon", or the name in "winners of the
+# Kiro AI coding hackathon" up to its last word. Without that word, "winners" found others.
+# Never a file, as in "in the CLAUDE.md file": that is what the question is about.
+PLACE = re.compile(
+    r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s(?![^?.!]*\.\w)[^?.!]*"
+    r"|(?P<of>\s+of\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
+    re.IGNORECASE,
+)
+
+
+def topic_words(query: str) -> list[str]:
+    """The words that keywords search for. A name with dots in it, such as agents.md, is
+    one word, said with "dot" or not."""
+    spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
+    words = re.findall(r"\w+(?:\.\w+)*", spoken)
+    return [word for word in words if word not in COMMON_WORDS]
+
+
+def without_place(query: str, title: str) -> str:
+    """The query less where it says to look, if that shares a word with the title of the
+    video searched. Every passage is from there, so naming it only hid the answer."""
+    named = set(topic_words(title))
+
+    def cut(place: re.Match) -> str:
+        return place["of"] or "" if named & set(topic_words(place[0])) else place[0]
+
+    rest = PLACE.sub(cut, query)
+    return rest if topic_words(rest) else query
+
+
 def spoken_moment(seconds: float) -> str:
     """How Juno says a timestamp out loud, so the LLM never does the arithmetic."""
     minutes = round(seconds / 60)
@@ -192,20 +226,19 @@ class Videos:
             self._rows[video["id"]] = (start, len(self._passages))
         self._vectors = np.concatenate(vectors).astype(np.float32)
 
-        searched = (
-            (video["title"], text)
-            for video in videos
-            for _, text in passages(video["lines"])
-        )
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._db.execute(
             "create virtual table passages "
             "using fts5(title, text, tokenize='porter unicode61')"
         )
+        # The words a hit returns, with who says them: its run-on can start the answer.
         self._db.executemany(
             "insert into passages(rowid, title, text) values (?, ?, ?)",
-            ((row, title, text) for row, (title, text) in enumerate(searched)),
+            (
+                (row, video["title"], self._text(row, run_on=True))
+                for row, (video, *_) in enumerate(self._passages)
+            ),
         )
 
     @classmethod
@@ -259,27 +292,37 @@ class Videos:
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
-        """The best passages, at most two from any video, then the best others inside the
-        video of the first one. With `video_id`, the best ones in that video. With
-        `latest`, the best ones in the newest video."""
+        """The best passages, at most three from any video, then the best others inside the
+        video of the first one. The closest in meaning is always among them. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
-        vector = embed_query(query)
         if latest:
             video_id = self._newest
         if video_id:
-            best = self._rank(query, vector, *self._rows_of(video_id))
-            return self._hits(best[:HITS])
+            first, end = self._rows_of(video_id)
+            query = without_place(query, self._videos[video_id]["title"])
+            scores = self._meaning(query) + self._keyword(query)
+            inside = self._best(scores, first, end)
+            return self._hits(inside[: HITS + HITS_INSIDE])
 
+        meaning = self._meaning(query)
+        scores = meaning + self._keyword(query)
         rows, per_video = [], {}
-        for row in self._rank(query, vector, 0, len(self._passages)):
+        for row in self._best(scores, 0, len(self._passages)):
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
                 rows.append(row)
-        rows = rows[:HITS]
+            if len(rows) == HITS:
+                break
         best_video = self._passages[rows[0]][0]["id"]
-        inside = self._rank(query, vector, *self._rows_of(best_video))
+        inside = self._best(scores, *self._rows_of(best_video))
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        # When a question compares two things, the rarer name can fill the results:
+        # "subagent" hid every passage that says what a skill is.
+        closest = int(np.argmax(meaning))
+        if closest not in rows:
+            rows = [*rows[: HITS + HITS_INSIDE - 1], closest]
         return self._hits(rows)
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
@@ -287,26 +330,31 @@ class Videos:
             raise ValueError(f"no video with id {video_id!r}")
         return self._rows[video_id]
 
-    def _rank(self, query: str, vector: np.ndarray, first: int, end: int) -> list[int]:
-        """Rows from `first` up to `end`, best first, by keyword and by meaning."""
-        by_meaning = first + np.argsort(-(self._vectors[first:end] @ vector))[:30]
-        by_keyword = []
-        words = topic_words(query)
-        if words:
-            with self._lock:
-                by_keyword = self._db.execute(
-                    "select rowid from passages where passages match ? "
-                    "and rowid >= ? and rowid < ? order by bm25(passages) limit 30",
-                    (" OR ".join(f'"{word}"' for word in words), first, end),
-                ).fetchall()
+    def _meaning(self, query: str) -> np.ndarray:
+        """How close each passage is to the query in meaning."""
+        return self._vectors @ embed_query(query)
 
-        # Reciprocal rank fusion. The small constant lets a passage that is clearly best
-        # in one ranking win, so rare exact names are found. Tuned on known answers.
-        scores = {}
-        for weight, rows in ((1, by_meaning), (0.7, [row for (row,) in by_keyword])):
-            for rank, row in enumerate(rows):
-                scores[int(row)] = scores.get(int(row), 0) + weight / (5 + rank)
-        return sorted(scores, key=scores.get, reverse=True)
+    def _keyword(self, query: str) -> np.ndarray:
+        """What the query's words add to each passage's score."""
+        scores = np.zeros(len(self._passages), dtype=np.float32)
+        words = topic_words(query)
+        if not words:
+            return scores
+        with self._lock:
+            found = self._db.execute(
+                "select rowid, -bm25(passages) from passages where passages match ? "
+                "order by bm25(passages) limit ?",
+                (" OR ".join(f'"{word}"' for word in words), KEYWORD_ROWS),
+            ).fetchall()
+        if found:
+            rows, fits = zip(*found, strict=True)
+            scores[list(rows)] = KEYWORD_WEIGHT * np.array(fits) / fits[0]
+        return scores
+
+    def _best(self, scores: np.ndarray, first: int, end: int) -> list[int]:
+        """Rows from `first` up to `end`, best first."""
+        order = np.argsort(-scores[first:end], kind="stable")
+        return (first + order).tolist()
 
     def read(self, video_id: str, start_seconds: float) -> list[dict]:
         """About four minutes of one video, from the passage before `start_seconds`."""
