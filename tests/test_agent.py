@@ -590,6 +590,8 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
     if newer:  # After all the passages, or the model followed it less.
         assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
+    # Dates tell which passage holds when they disagree. Other answers got worse with them.
+    assert ("2026-05" in shown) == bool(newer)
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of four searches, or three from two.
@@ -1132,7 +1134,8 @@ async def test_a_search_for_the_new_version_goes_before_the_judge(
         ("own", None),
     ]
     assert events[-1] == "message"
-    assert model.offered[-1] == ["redeem_code"]  # No lookups are left.
+    everything = ["read_transcript", "redeem_code", "search_videos"]
+    assert model.offered == [everything, everything, ["redeem_code"]]
     assert len(model.shown("verdict")) == 1  # What they found isn't judged again.
 
 

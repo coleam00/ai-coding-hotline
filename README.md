@@ -23,15 +23,16 @@ about, as in "Can it still manage my tasks?", Juno is told to say which tool the
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
-doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. When the videos still
-don't cover it, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
-videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
-10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
-it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
-record](#the-call-record) is set up. [The site](#the-site) says how to call, [answers a few common questions in
-writing](#answer-pages), takes calls [in the browser](#calls-in-the-browser) once it is set up for them, sells the
-pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the
-ledger](#the-ledger).
+doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
+version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
+can take four searches in all. When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send
+links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any
+video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
+limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its
+keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site)
+says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
+browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
+answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
 ## Work on it
 

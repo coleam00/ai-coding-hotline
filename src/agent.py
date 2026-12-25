@@ -550,7 +550,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # video covers it.
 # The search for the new version leaves out what the caller asked, or it finds less of what the
 # tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
-# Without it, Juno said that the newer videos don't mention something they explain.
+# Without it, Juno said that the newer videos don't mention something they explain. That video
+# isn't the newest, so here each passage has its date: Juno gave its yes to using a Claude
+# subscription, which a later video takes back.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -630,7 +632,9 @@ WHAT_IS_NOW = (
     "and don't add from general knowledge how it could work. If they ask how to install or "
     "start with it, give today's steps, or say that the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
-    "for it, not even as something to try."
+    "for it, not even as something to try. When passages disagree, what the one published "
+    "last says holds now: answer with that. When one passage says both that something is "
+    "almost done and that it works right now, it works."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
@@ -1083,6 +1087,8 @@ class Juno(Agent):
             # that failed has no note.
             if worked := [call_id for call_id in checks if call_id in results]:
                 results[worked[-1]]["note"] += f" {WHAT_IS_NOW}"
+            for passage in [p for r in results.values() for p in r["passages"]]:
+                passage["published"] = self._videos.published(passage["video_id"])
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has
