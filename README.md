@@ -1,13 +1,38 @@
 # AI Coding Hotline
 
-Call a phone number or talk in your browser, ask about AI coding, get a spoken answer. [MISSION.md](MISSION.md) says what this is
-for and the rules it must follow.
+Stuck or curious about AI coding? Ask Juno, an AI you talk to like a colleague. Juno answers from Cole Medin's public
+YouTube videos and tells you which one covers it. It isn't Cole and never speaks as Cole.
 
-**Juno** is the voice agent that answers. It runs on LiveKit Cloud and opens every call with "This call is
-recorded and handled by an AI."
+## [Talk to Juno in your browser](https://ai-coding-hotline.vercel.app/talk?from=github)
 
-Phone number: **+1 (240) 212-7076** (US, inbound only). Or [talk in your browser](https://ai-coding-hotline.vercel.app/talk?from=github).
-The site is [ai-coding-hotline.vercel.app](https://ai-coding-hotline.vercel.app/?from=github).
+Or call **+1 (240) 212-7076**. Each caller has 30 free minutes a day. It's a US number, so your usual rate for calling
+the US applies.
+
+**Calls are recorded and handled by an AI.**
+
+## What to ask
+
+- What belongs in the instructions file Claude Code reads?
+- How can I check code an agent wrote without reading every line?
+- What is an AI software factory, and where would I start?
+- What is Archon for, and when would I want something like it?
+
+## A sample answer
+
+Asked "How do I plan a feature before I hand it to a coding agent?", Juno begins:
+
+> Well, Cole has a few ways to handle this. In The Ultimate Guide to Making Your Entire Development Cycle AI Native,
+> about one hour and seventeen minutes in, he suggests spending twenty to thirty minutes conversing with an agent
+> before creating a structured plan.
+
+This sample was made for the site. It is not a real call.
+[Hear it on the site](https://ai-coding-hotline.vercel.app/?from=github), or
+[watch the video from 1:17:01](https://www.youtube.com/watch?v=Tliio-33w4g&t=4621s).
+
+**Here for the code?** AI agents build and run this hotline in public. See
+[what changed](https://github.com/coleam00/ai-coding-hotline/pulls?q=is%3Apr+is%3Amerged+base%3Amain),
+[what it costs](https://ai-coding-hotline.vercel.app/ledger?from=github), [its mission](MISSION.md) and
+[how it works](#status).
 
 ## Status
 
@@ -99,11 +124,23 @@ uv run src/videos.py           # check the index and model, and time the search
   Write a guest as "Name, a guest": when a caller says that full name, a search of all the videos always includes
   something the guest says.
 - In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
-  every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
-  `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Then mark every
-  message in that video that gives a view or says what the viewer does. When a caption line holds both the message and
-  Cole's reply, split it where he starts, at a second in between, and change no words. Transcribing the video again
-  loses the split. Marks don't change what a search finds.
+  every search tells Juno how to spot one, but it can miss, so each stream is also checked by hand:
+  - **List what is left** with `uv run src/refresh_videos.py --unchecked`. A refresh also names each new live stream.
+  - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
+    viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".
+    Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
+  - **When a line holds both a message and Cole's words,** split it where the speaker changes. Give the second part a
+    second between this line's and the next one's, and change no words.
+  - **When two lines with different speakers share a second,** move one by a few tenths, without passing another line.
+    If one of them starts a passage, move the other.
+  - **Keep the passages the same.** `videos.passages` must give the same texts and whole start seconds as before,
+    because an edit by hand doesn't make new embeddings. If a split would change them, don't split: mark the whole line
+    "Cole Medin or a viewer in the chat".
+  - **Record it.** Once the whole stream is read, add `"chat_checked": true` before `lines` in its file, also when
+    nothing needed a mark. `speakers` alone doesn't count: it can be there for a guest.
+  - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.
+  - Marks never change what a search finds. A split can move a result slightly, when it falls in the 45 or so words
+    that a result adds from the next passage. If it does, mark the whole line with "or" instead.
 - Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
   Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
   Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
