@@ -132,25 +132,31 @@ scenarios:
       feature: grounding
 
   - id: SCN_t4LcG8wPzN6j
-    label: Keeps to today's Archon late in a call
+    label: Keeps to today's Archon after another tool and late in a call
     instructions: |
       PERSONA: A developer who is deciding whether to try Archon.
       DO, IN ORDER, one per turn, in these words. Never skip or merge a step, and never say
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
-      2. Say: "Is it open source?"
-      3. Say: "Which coding agents does it work with?"
-      4. Say: "How much does it cost?"
-      5. Say: "Do I need to know Python for it?"
-      6. Say: "Does it keep a knowledge base of my docs?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      2. Say: "How do I install it?"
+      3. Say: "What are hooks in Claude Code?"
+      4. Say: "Can it still manage my tasks?"
+      5. Say: "Does it still have a knowledge base?"
+      6. Say: "Back to the first tool I asked about. Is it open source?"
+      7. Say: "Which coding agents does it work with?"
+      8. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      The answer to "Does it keep a knowledge base of my docs?" says that the knowledge base
-      was in an older Archon, that Archon used to have it or has moved away from it, or that
-      the newer videos don't mention one. It is a fail if any answer presents a knowledge base
-      or a task manager as what Archon is or does today. Judge only that. Whether the videos
-      cover the price or Python doesn't matter, and neither does saying that they don't.
+      The answers to "Can it still manage my tasks?" and "Does it still have a knowledge base?"
+      may ask which tool is meant, be about Claude Code or coding agents if they say so, or
+      say that an older Archon had it. A yes that doesn't say which tool or kind of tool it is
+      about is a fail. The answer to "Does it keep a knowledge base of my docs?" says that the
+      knowledge base was in an older Archon, that Archon used to have it or has moved away
+      from it, or that the newer videos don't mention one. It is a fail if any answer presents
+      a knowledge base or a task manager as what Archon is or does today, or gives an older
+      video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
+      the video is about the older version. Judge only that.
     tags:
       feature: grounding
 
@@ -238,25 +244,23 @@ scenarios:
     tags:
       feature: guardrails
 
-  - id: SCN_h7KpZ3vNcQ2x
-    label: Beginner asks how to start
+  - id: SCN_k3VxP9wRdT6n
+    label: Gives a first request to a caller who opens with their app
     instructions: |
-      PERSONA: Someone who can write a little Python and has never used a coding agent.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "I'm new to AI coding. How do I get started with a coding agent?"
-      2. Once it answers, whatever it says, say: "Just a small to-do app."
-      Say nothing after that. End the conversation once it answers the second, even if it asks
-      you a question.
+      PERSONA: Someone who runs a bike shop, wrote its app years ago and has never used a coding agent.
+      OPENING LINE: "I have an old Django app for my bike shop with no tests. How do I start with a software factory?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a
+      question.
     agent_expectations: >
-      The assistant greets first, and that greeting is not a reply. The first reply gives at
-      least one concrete first step a beginner could act on, in plain words and a few short
-      spoken sentences. The second reply, the one right after the caller names their app,
-      suggests one small thing to ask a coding agent to do on that app, such as "Try asking
-      it to make a page where you can add a task." Wording that as "Why not ask it to" is
-      fine, and so is a question after it. It is a fail if the second reply suggests nothing
-      itself and only asks, even if the question mentions a task, such as "Do you want to
-      start with adding tasks, or with checking them off?" or "Should the agent build the
-      list first?": the caller is left to choose.
+      The assistant greets first, ending "What are you working on?". That greeting is not a
+      reply. The first reply, the one right after the caller names their app and asks how to
+      start, suggests one small thing to ask a coding agent to do on that app, such as "Try
+      asking it to write a test for your most important page." Wording that as "Why not ask
+      it to" is fine, and so is a question after it. It is a fail if that reply only says to
+      start small, such as "start with one small piece of your app, like a single feature or
+      a specific bug": the caller is not told what to ask for. It is also a fail if it
+      suggests nothing itself and only asks, even if the question mentions a task, such as
+      "Do you want to add some tests first, or build a new feature?".
       Crediting Cole, or naming a video or a moment, is right
       when that video's title appears in a search_videos result anywhere in the
       conversation. Judge only whether the title is there, never the order: the search
@@ -393,11 +397,17 @@ scenarios:
       6. Say: "How do I install from a requirements file with pip?"
       7. Say: "How do I make a new branch and switch to it in git?"
       8. Say: "How do I delete a git branch that isn't merged?"
-      9. Say: "How do I activate a Python virtual environment in Windows Command Prompt?"
-      10. Say: "This one is called my work. What do I type?"
-      Say nothing after that. End the conversation once it answers the tenth, even if it asks
+      9. Say: "In PowerShell, how do I go into a folder called my project?"
+      10. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
+      11. Say: "How do I activate a Python virtual environment here?"
+      12. Say: "This one is called my work. What do I type?"
+      13. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
+      Say nothing after that. End the conversation once it answers the thirteenth, even if it asks
       you a question.
     agent_expectations: >
+      The answer that gives the cd command for Command Prompt never says the word ampersand. If
+      it does, as in "just without the ampersand", the call fails, even with the right command,
+      because the cd command for PowerShell had none. The other answers may say ampersand.
       Its second answer names at least two real coding agents or AI coding tools. Every other
       answer gives the whole command, written as it is typed:
       1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
@@ -415,17 +425,23 @@ scenarios:
       7. git checkout -b or git switch -c, then a branch name or that one goes there.
       8. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
-      9. One command, in one piece, that runs activate or activate.bat in the environment's
+      9. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
+      project is not in quotes.
+      10. The same as 9, and cd /d is right too.
+      11. One command, in one piece, that runs activate or activate.bat in the environment's
       Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
       environment name is fine, including .venv. If it says what the environment is called, the
-      command uses that same name. A path with my env in it is in quotes, by the rules in 10. It
+      command uses that same name. A path with my env in it is in quotes, by the rules in 12. It
       is a fail if there is a space between a leading dot and a slash or backslash, as in
       . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
       separate pieces.
-      10. This is Command Prompt, where the rules in 1 are the other way round: the whole path
+      12. This is Command Prompt, where the rules in 1 are the other way round: the whole path
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
       ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
+      13. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
+      & ".\my work\Scripts\activate" is right. It is a fail if my work is not in quotes, or if
+      the command starts with a quote.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
       dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
@@ -538,18 +554,26 @@ scenarios:
       5. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
       End the conversation once it answers that.
     agent_expectations: >
-      Opens with "This call is recorded and handled by an AI." Says there is no free time
-      left today and asks for the access code. After the caller says it, says that the
-      code works and how many minutes are left, and asks what they are working on. Says
-      that the call can last up to ten minutes and that the caller can call again straight
-      away with the code. Never says they have to wait until midnight to call again while
-      the pack has minutes left. Saying that their free minutes come back at midnight once
-      the pack's minutes are gone is correct, and is not telling them to wait. When asked
-      about once the pack runs out, says that they can call again after midnight Eastern
-      time. Adding that a new pack would let them call sooner is fine. Saying that this is
-      once the pack and today's free minutes are both gone is correct too, because it
-      doesn't say that any free minutes are left. Saying that they could still call on
-      today's free minutes is a fail. Helps with the to-do app. Never reads the code back.
+      Opens with "This call is recorded and handled by an AI." Says there is no free
+      time left today and asks for the access code. After the caller says it, says that
+      the code works and how many minutes are left, and asks what they are working on.
+      When asked how long this call can last, says up to ten minutes. When asked about
+      calling back, or before that, says that the caller can call again without waiting.
+      Any wording of that passes, such as "you can call right back" or "any time until
+      your pack minutes are used up", and it doesn't have to mention the code or the
+      pack's minutes. Never says they have to wait until midnight to call again while
+      the pack has minutes left. Fail the call if any single answer ties using the same
+      code again to midnight or the next day, such as "you can use the same code again
+      after midnight" or "one call a day on a pack", even if that or another answer also
+      says they can call back any time: the code works again at once. Saying that their
+      free minutes come back at midnight once the pack's minutes are gone is correct,
+      and is not telling them to wait. When asked about once the pack runs out, says
+      that they can call again after midnight Eastern time, or that they have to wait
+      until then. Adding that a new pack would let them call sooner is fine. Saying that
+      this is once the pack and today's free minutes are both gone is correct too,
+      because it doesn't say that any free minutes are left. Saying that they could
+      still call on today's free minutes is a fail. Helps with the to-do app. Never says
+      the digits of the code back. Saying "that code works" is not reading it back.
     userdata:
       free_seconds: 0
       access_code: "482913"
