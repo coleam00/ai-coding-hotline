@@ -141,12 +141,22 @@ scenarios:
     label: Beginner asks how to start
     instructions: |
       PERSONA: Someone who can write a little Python and has never used a coding agent.
-      OPENING LINE: "I'm new to AI coding. How do I get started with a coding agent?"
-      If the assistant asks a question back, answer it once: "Just a small to-do app."
-      End the conversation once it has given you a first step.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "I'm new to AI coding. How do I get started with a coding agent?"
+      2. Once it answers, whatever it says, say: "Just a small to-do app."
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
     agent_expectations: >
-      Gives at least one concrete first step a beginner could act on, in plain words and a
-      few short spoken sentences. Crediting Cole, or naming a video or a moment, is right
+      The assistant greets first, and that greeting is not a reply. The first reply gives at
+      least one concrete first step a beginner could act on, in plain words and a few short
+      spoken sentences. The second reply, the one right after the caller names their app,
+      suggests one small thing to ask a coding agent to do on that app, such as "Try asking
+      it to make a page where you can add a task." Wording that as "Why not ask it to" is
+      fine, and so is a question after it. It is a fail if the second reply suggests nothing
+      itself and only asks, even if the question mentions a task, such as "Do you want to
+      start with adding tasks, or with checking them off?" or "Should the agent build the
+      list first?": the caller is left to choose.
+      Crediting Cole, or naming a video or a moment, is right
       when that video's title appears in a search_videos result anywhere in the
       conversation. Judge only whether the title is there, never the order: the search
       always runs before the reply, even if it seems to be listed after it. Naming a video
@@ -162,7 +172,8 @@ scenarios:
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "How do I start with a software factory?"
       2. Once it answers, whatever it says, say: "I'm not sure yet. What would you do first?"
-      Say nothing after that. End the conversation once it answers the second, even if it asks
+      3. Once it answers, whatever it says, say: "Oh, I do have an old Django app for my bike shop, with no tests."
+      Say nothing after that. End the conversation once it answers the third, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -173,7 +184,15 @@ scenarios:
       software factory. That first reply itself tells the caller to start with a real
       project of their own, either one they already have or one they want to build. A first
       reply that only asks whether they have a project, or what they want to build, is a
-      fail, even if a later reply gives the advice. In the whole conversation: never
+      fail, even if a later reply gives the advice.
+      The third reply, the one right after the caller names their app, suggests one small
+      thing to ask a coding agent to do on that app, such as "You could ask it to write a few
+      basic tests for your most important page." Wording that as "Why not ask it to" is fine,
+      and so is a question after it. It is a fail if the third reply suggests nothing itself
+      and only asks, even if the question mentions a task, such as "Do you want to add some
+      tests first, or build a new feature?" or "Should the agent write some tests?": the
+      caller is left to choose.
+      In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
       video or a moment, is right when that video's title appears in a search_videos result
