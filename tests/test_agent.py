@@ -200,7 +200,7 @@ HIT = {
     "title": "Agents That Test Themselves",
     "start_seconds": 725,
     "moment": "about 12 minutes in",
-    "text": "Have the agent run the tests itself before it hands the work back.",
+    "text": "[Cole Medin:] Have the agent run the tests itself before it hands the work back.",
 }
 
 

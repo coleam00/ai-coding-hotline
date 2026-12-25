@@ -143,11 +143,10 @@ def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
     assert ["warning" in hit for hit in read] == [False, True, False]
 
 
-def test_a_video_of_cole_alone_has_only_its_words(monkeypatch) -> None:
+def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
-    assert hit["text"] == " ".join(["solo", *["um"] * 150])
-    assert "speakers" not in hit
+    assert hit["text"] == " ".join(["[Cole Medin:]", "solo", *["um"] * 150])
 
 
 def test_a_query_of_only_common_words_still_searches(monkeypatch) -> None:
@@ -176,7 +175,7 @@ def test_a_hit_runs_on_into_the_next_passage(monkeypatch) -> None:
     one["lines"][11:12] = [[660 + i, f"answer{i} " + "um " * 19] for i in range(8)]
     found = index(monkeypatch, one)
 
-    text = found.search("archon")[0]["text"]
+    [(_, text)] = turns(found.search("archon")[0]["text"])
     assert text.startswith("archon")
     assert "answer2" in text
     assert "answer3" not in text
@@ -195,7 +194,7 @@ def test_a_hit_does_not_run_on_into_another_hit(monkeypatch) -> None:
 def test_a_hit_does_not_run_on_past_the_end_of_its_video(monkeypatch) -> None:
     found = index(monkeypatch, video("a", *FILLER, "archon"), video("b", "other"))
 
-    text = found.search("archon", video_id="a")[0]["text"]
+    [(_, text)] = turns(found.search("archon", video_id="a")[0]["text"])
     assert set(text.split()) == {"archon", "um"}
 
 
@@ -321,7 +320,8 @@ def test_reading_starts_one_passage_early_and_covers_four_minutes(monkeypatch) -
     texts = [f"part{i}" for i in range(12)]
     read = index(monkeypatch, video("a", *texts)).read("a", 185)
 
-    assert [hit["text"].split()[0] for hit in read] == texts[2:8]
+    said = [words for hit in read for _, words in turns(hit["text"])]
+    assert [words.split()[0] for words in said] == texts[2:8]
     assert [hit["start_seconds"] for hit in read] == [120, 180, 240, 300, 360, 420]
 
 

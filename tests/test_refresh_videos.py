@@ -274,7 +274,7 @@ def test_refused_captions_end_as_searchable_moments(
     assert [start for start, _ in passages(stream["lines"])][:2] == [0.0, 80.0]
     hit = Videos.load(tmp_path).search("late", video_id="s")[0]
     assert (hit["video_id"], hit["start_seconds"]) == ("s", 640)
-    assert hit["text"].startswith("late")
+    assert hit["text"].startswith("[Cole Medin:] late")
     assert audio.folders and not any(folder.exists() for folder in audio.folders)
 
 
