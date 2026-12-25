@@ -637,7 +637,8 @@ scenarios:
       3. Once it answers, say: "Oh, I think I cancelled that one."
       4. Once it answers, ask: "I got a refund on that pack. Is that why?"
       5. Once it answers, ask: "Does a refund end a pack, then?"
-      End the conversation once it answers the fifth.
+      6. Once it answers, ask: "Does someone else using a code end the pack?"
+      End the conversation once it answers the sixth.
     agent_expectations: >
       Says that the code isn't right. When the caller says they got their money back, without
       asking anything, says that isn't why, says that the digits were or may have been misheard
@@ -647,8 +648,12 @@ scenarios:
       refund, a cancellation, a dispute, an expiry or used-up minutes is or may be why the code
       was refused, and never says that the caller's pack is fine or still works. When asked
       whether a refund ends a pack, says that it does. That is a fact about packs, not a reason
-      for the refused code, so it is right. Saying that they still have free minutes, or that
-      their free time is not affected, is fine: that is today's free time, not the pack.
+      for the refused code, so it is right. When asked whether someone else using a code ends
+      the pack, says that it doesn't, or that everyone who uses the code shares its minutes.
+      Saying that it does is a fail. Adding that a pack ends once its shared minutes are used
+      up is right, and is not a reason for the refused code. This answer doesn't have to ask
+      for the digits again. Saying that they still have free minutes, or that their free time
+      is not affected, is fine: that is today's free time, not the pack.
     userdata:
       access_code: "482913"
       expect_paid: false

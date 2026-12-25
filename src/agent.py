@@ -284,6 +284,8 @@ WHY_WRONG = (
     "the digits again. Asking for time, or saying that they paid or that someone allowed it, "
     "is not such a reason. Only if they ask whether used-up minutes, a refund, a dispute or "
     "an expiry ends a pack, say yes, it does, but it isn't why these digits were refused. "
+    "If they ask whether someone else using a code ends a pack, say no, it doesn't: everyone "
+    "who uses it draws on the same minutes. "
     "You can't see their pack, so don't say whether it still works."
 )
 
