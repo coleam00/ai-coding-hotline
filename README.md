@@ -82,7 +82,7 @@ uv run src/videos.py           # check the index and model, and time the search
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
   says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
-  credits everything to Cole. A refresh keeps it.
+  credits everything to Cole, and a search for the guest's name misses what they said. A refresh keeps it.
 - Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
   Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
   Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
@@ -165,13 +165,34 @@ a phone number, a network address or a caller's words.
 
 ```console
 uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run
+uv run python -m hotline.setup_db --check               # say if the live database is behind, change nothing
 uv run python -m hotline.metrics --since 2026-12-21     # print the numbers as JSON
 ```
 
-Both commands read `DATABASE_URL` from the environment or `.env.local`. When `schema.sql` changes, run
-`hotline.setup_db` **before** deploying the site or the agent. Merging to `main` deploys the site, so run it from the
-branch before merging. An agent that reads a column the database doesn't have treats the record as down, and a new
-kind of event on the site is refused and only logged.
+All three read `DATABASE_URL` from the environment or `.env.local`.
+
+**When `schema.sql` changes,** the live database has to be updated too:
+
+- **What updates it:** `superloop-runtime`, the program that runs the hotline outside this repository. It looks for new
+  commits on `main` about every 10 minutes, and runs `hotline.setup_db` from the newest one before it deploys the agent.
+  If that command fails, the agent isn't deployed and an issue is filed, titled
+  `Deploy of <commit> stopped at schema (hotline.setup_db)`.
+- **The gap:** merging deploys the site at once. Until the database is updated, pages still work, but the site can lose
+  every count, and only its log says so.
+- **What checks it, and when:** `hotline.metrics` does, each time someone reads the numbers, as the daily business review
+  does. It still prints them, then exits with an error if the database doesn't match `schema.sql`. Nothing checks it
+  automatically before a merge.
+- **Before merging a change to `schema.sql`:** once it is reviewed, merge the latest `origin/main` into the branch and
+  run `--check` there. If it fails, run `hotline.setup_db` from the branch and merge straight away. This
+  shortens the gap but can't rule it out: a deploy of another commit in between puts `main`'s older definitions back. So
+  run `--check` again after merging, from an up-to-date `main`.
+- **When the check fails:** from an up-to-date checkout of `main`, run `uv run python -m hotline.setup_db`, then
+  `--check` again. If it can't connect, check `DATABASE_URL`. If `schema.sql` is wrong, fix it in a pull request. Counts
+  already lost can't be recovered.
+- **Never run `hotline.setup_db` from a branch that is behind `main`:** it puts older definitions back. A check from
+  `main` notices this.
+- **If you deploy the agent by hand,** run `hotline.setup_db` from the same commit first. An agent that reads a column
+  the database doesn't have treats the record as down.
 
 To set it up:
 
@@ -317,8 +338,8 @@ A home page visit or talk page view keeps one word: `youtube`, `github`, `search
 - **From the home page to the talk page,** the link itself carries the word. Nothing is stored in the browser for this.
 - **What is never kept:** the address a visitor came from, a search phrase, or a label that isn't on the list. The
   page's script never sends the first two.
-- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql) and run
-  `hotline.setup_db`.
+- **To add a word,** add it to `came_from_words()` in [`schema.sql`](src/hotline/schema.sql). Until the live
+  database is [updated](#the-call-record), it counts as `other`.
 
 ## Answer pages
 
