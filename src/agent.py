@@ -273,6 +273,17 @@ SAY_PACK_AGAIN = (
     "Whenever they ask how long they can talk or when they can call again, end that "
     "answer by saying again that a new pack is sold on the website."
 )
+# hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
+WHY_WRONG = (
+    "If they ask why, no pack has that code, so the digits were misheard or mistyped: ask "
+    "for them again. If they give a reason of their own for why it failed, such as used-up "
+    "minutes, someone else using it, a refund, a dispute or an expiry, even as a guess, your "
+    'first words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
+    "the digits again. Asking for time, or saying that they paid or that someone allowed it, "
+    "is not such a reason. Only if they ask whether used-up minutes, a refund, a dispute or "
+    "an expiry ends a pack, say yes, it does, but it isn't why these digits were refused. "
+    "You can't see their pack, so don't say whether it still works."
+)
 
 
 async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | None, str]:
@@ -298,16 +309,9 @@ async def check_code(call_time: CallTime, digits: str) -> tuple[Redemption | Non
         "accepted": "The code works. Tell them so, and that their pack has "
         f"{minutes(result.pack_seconds_left)} left, then carry on with the call.",
         "already": "This call already has its extra time. Tell them so.",
-        # hotline.purchases finds the code of a pack that has ended, so none of what ends one is why.
         "wrong": "That code isn't right. Say so kindly, ask them to check it and say it "
         "again if they have one, and say that a new pack is sold on the website. Their "
-        f"free time is not affected. {SAY_PACK_AGAIN} If they ask why, no pack has that "
-        "code, so the digits were misheard or mistyped: ask for them again. If they bring "
-        "up used-up minutes, a refund, a dispute or an expiry, even as a guess, your first "
-        'words are "That isn\'t why." Then say the same: misheard or mistyped, and ask for '
-        "the digits again. Only if they ask whether one of those ends a pack, say yes, it "
-        "does, but it isn't why these digits were refused. You can't see their pack, so "
-        "don't say whether it still works.",
+        f"free time is not affected. {SAY_PACK_AGAIN} {WHY_WRONG}",
         # hotline.purchases decides what ends a pack, and doesn't keep the reason.
         "ended": "That code no longer works, and it won't work again. "
         "Say so kindly, and that a new pack is sold on the website. Their free time is "
@@ -547,8 +551,15 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # The search for the new version leaves out what the caller asked, or it finds less of what the
 # tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
 # Without it, Juno said that the newer videos don't mention something they explain.
-# Any other answer has none of this in it, because all of it, even a date beside each
-# passage, made answers worse that have nothing to do with old videos.
+# Once the call has been about a tool's new version, what old videos say of that tool stays
+# left out of later answers too, until one is about the older version. After a question about
+# another tool the check took "it" for that one, and year-old features were confirmed from
+# what earlier turns and the turn's own search had found. The videos that the caller asks
+# about can still be read. When that leaves out something the turn's own search found, the
+# question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
+# about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# Any other answer has no note or sentence from here in it, because these, and even a date
+# beside each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
@@ -631,6 +642,13 @@ GO_ON = (
     "with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
+# Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
+# yes. It was about coding agents, and sounded as if it was about Archon.
+WHICH_TOOL = (
+    "Something about {tool} is left out here, because the new version may not have it. If "
+    "the caller asks about 'it' and doesn't name the tool, start with 'if you mean' and the "
+    "name of the tool your answer is about. Don't say yes for {tool}."
+)
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -734,6 +752,7 @@ class Juno(Agent):
 
     def __init__(self, videos: Videos | None = None) -> None:
         self._videos = videos
+        self._code_was_wrong = False
         super().__init__(
             llm=inference.LLM(model="google/gemma-4-31b-it"),
             instructions=INSTRUCTIONS,
@@ -746,6 +765,9 @@ class Juno(Agent):
         # replaced tool whose new version it is for, or "" for a search inside a video that
         # _check chose.
         self._checks: dict[str, str] = {}
+        # The replaced tools whose new version the call is about, by the last answer that was
+        # about either version.
+        self._today: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
     async def on_enter(self) -> None:
@@ -787,7 +809,10 @@ class Juno(Agent):
 
     @function_tool(description=REDEEM_CODE)
     async def redeem_code(self, ctx: RunContext[CallTime], digits: str) -> str:
-        return (await check_code(ctx.userdata, digits))[1]
+        result, instruction = await check_code(ctx.userdata, digits)
+        if result:  # None when nothing was checked.
+            self._code_was_wrong = result.outcome == "wrong"
+        return instruction
 
     async def on_exit(self) -> None:
         # The session can't close until on_enter returns, and if nobody ever joined the
@@ -876,7 +901,14 @@ class Juno(Agent):
                 "caller asks for it. When a passage says 'Ana said, I live in Spain', say 'a "
                 "viewer in the chat says they live in Spain', with no Ana in it. Asked who "
                 "it was, add that you, Juno, don't give viewers' names. When the answer to "
-                "'who' is a viewer, it is 'a viewer in the chat', and nothing more.",
+                "'who' is a viewer, it is 'a viewer in the chat', and nothing more."
+                # Every turn starts with a search. With only its passages before the
+                # reply, Juno agreed with callers who gave a reason of their own.
+                + (
+                    f" About the code that was refused: {WHY_WRONG}"
+                    if self._code_was_wrong
+                    else ""
+                ),
             },
             ensure_ascii=False,
         )
@@ -1029,16 +1061,24 @@ class Juno(Agent):
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
-        What videos say of the other version is left out of every result."""
+        What videos say of the other version is left out of every result. What old videos say
+        stays left out in later turns, until an answer is about the older version. A video
+        that the caller asks about can always be read. In a turn that settles neither, the
+        answer has to say which tool it is about if the turn's own search found such a video."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
             if has_passages(item)
         }
+        chosen = [
+            item.call_id
+            for item in turn
+            if item.type == "function_call" and item.call_id in self._checks
+        ]
         checks = self._new_version_checks(turn)
-        tool = older = ""
+        older = ""
         if checks:
-            tool = self._checks[checks[0]]
+            self._today.add(self._checks[checks[0]])
             # On the last one, because in the middle the model followed it less. A search
             # that failed has no note.
             if worked := [call_id for call_id in checks if call_id in results]:
@@ -1054,14 +1094,33 @@ class Juno(Agent):
                     for passage in result["passages"]
                 }
                 if len(shown) == 1 and (older := shown.pop()):
-                    tool = older
+                    self._today.discard(older)
                     result["note"] += f" {GO_ON}"
                     break
-        for passage in [p for r in results.values() for p in r["passages"] if tool]:
-            is_old = OLD in self._videos.published(passage["video_id"])
-            words = f"{passage['title']} {passage['text']}"
-            if is_old != bool(older) and tool in self._videos.replaced(words):
-                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+        asked_about = {
+            passage["video_id"]
+            for call_id in chosen
+            if call_id in results and not self._checks[call_id]
+            for passage in results[call_id]["passages"]
+        }
+        # What this turn found, when nothing has settled which tool the turn is about.
+        unsettled = set()
+        if not chosen and not older:
+            unsettled = {item.call_id for item in turn if has_passages(item)}
+        for call_id, result in results.items():
+            left_out = set()
+            for passage in result["passages"]:
+                is_old = OLD in self._videos.published(passage["video_id"])
+                gone = self._today if is_old else {older}
+                if passage["video_id"] in asked_about or not any(gone):
+                    continue
+                words = f"{passage['title']} {passage['text']}"
+                if found := gone.intersection(self._videos.replaced(words)):
+                    left_out |= found
+                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+            if left_out and call_id in unsettled:
+                tool = " or ".join(sorted(left_out))
+                result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
