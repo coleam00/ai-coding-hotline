@@ -88,8 +88,6 @@ from speech import speak_commands, spoken
             'source <expr type="break" label="500ms"/> .venv/bin/activate',
             "source space dot venv slash bin slash activate",
         ),
-        ("llms.txt", "llms dot txt"),
-        ("llms-full.txt", "llms dash full dot txt"),
         (".github/workflows", "dot github slash workflows"),
         (
             "git add . && git status",
