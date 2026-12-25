@@ -93,12 +93,12 @@ MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
     for misheard, name in (
         (
-            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?<!google\s)\b(?:cloud|claud|clowd|clod|clawed|clog|quad)"
             r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
             "Claude",
         ),
         (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
-        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:cloud|claud|clowd|clod)\.md\b", "CLAUDE.md"),
         (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
@@ -116,7 +116,7 @@ MISHEARD = tuple(
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
-            r"(?:cloud|claud|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
+            r"(?:cloud|claud|clowd|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
             r"\1claude",
         ),
     )
@@ -186,6 +186,13 @@ def embed_query(query: str) -> np.ndarray:
 PLACE = re.compile(
     r"\s+(?:in|at|from|during)\s+(?:the|this|that)\s(?![^?.!]*\.\w)[^?.!]*"
     r"|(?P<of>\s+of\s+(?:the|this|that)\s+)(?:[^\s?.!]+\s+){2,}(?=[^\s?.!]+(?:[?.!]|$))",
+    re.IGNORECASE,
+)
+
+# "Where do I put my skills?" can be asking for a folder, but a passage that names one often
+# has no word like "put". So this and its verb become "which folder". Never "Where do I go?"
+WHERE = re.compile(
+    r"\bwhere\b(?P<what>[^?.!]*?)\s+(?:put|save|keep|live|(?<!\bI )(?:go|goes))\b",
     re.IGNORECASE,
 )
 
@@ -337,8 +344,9 @@ class Videos:
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one. The closest in meaning is always among them. With
-        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
+        video of the first one. The closest in meaning is always among them, and so is the
+        best one about a folder when the query asks where to put something. With `video_id`,
+        as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -362,11 +370,19 @@ class Videos:
         best_video = self._passages[rows[0]][0]["id"]
         inside = self._best(scores, *self._rows_of(best_video))
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
-        # When a question compares two things, the rarer name can fill the results:
-        # "subagent" hid every passage that says what a skill is.
-        closest = int(np.argmax(meaning))
-        if closest not in rows:
-            rows = [*rows[: HITS + HITS_INSIDE - 1], closest]
+        # These must be among the results. The closest in meaning: when a question compares
+        # two things, the rarer name can fill the results, and "subagent" hid every passage
+        # that says what a skill is. And the best for "which folder": skills go in one. Only
+        # that passage, because hooks go in a settings file, which the query itself finds.
+        needed = [int(np.argmax(meaning))]
+        folder = WHERE.sub(r"which folder\g<what>", query)
+        if folder != query:
+            scores = self._meaning(folder) + self._keyword(folder)
+            needed.append(int(np.argmax(scores)))
+        missing = [row for row in dict.fromkeys(needed) if row not in rows]
+        excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
+        dropped = [row for row in reversed(rows) if row not in needed][:excess]
+        rows = [row for row in rows if row not in dropped] + missing
         return self._hits(rows)
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
@@ -473,11 +489,12 @@ def main() -> None:
         "What is Archon?",
         "Which Claude Code features should a beginner learn first?",
         "Is it still worth learning to program?",
+        "Where do I put my Claude Code skills in a project?",
     ]
     timings = []
     for i in range(100):
         started = time.perf_counter()
-        hits = videos.search(questions[i % len(questions)], latest=i % 10 == 9)
+        hits = videos.search(questions[i % len(questions)], latest=i % 10 == 8)
         timings.append((time.perf_counter() - started) * 1000)
         if not hits:
             raise SystemExit("search found nothing")

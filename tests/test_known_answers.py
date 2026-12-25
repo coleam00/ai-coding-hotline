@@ -253,6 +253,35 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
             ".claude/skills folder",
         ),
         (
+            "Where do I put my Claude Code skills in a project?",
+            "Tliio-33w4g",
+            2230,
+            2280,
+            ".claude/skills/",
+        ),
+        (
+            "Where do I put a Claude Code skill?",
+            "Tliio-33w4g",
+            2230,
+            2280,
+            ".claude/skills/",
+        ),
+        (
+            "Where do I save my own skill in my repo?",
+            "srx9iwnjK2M",
+            3850,
+            3900,
+            ".claude skills",
+        ),
+        # Not a folder. Asked only as "which folder", it found a plugin's hooks folder.
+        (
+            "Where do Claude Code hooks go?",
+            "amEUIuBKwvg",
+            1837,
+            1837,
+            "settings.local.json",
+        ),
+        (
             "Is cloud code open source?",
             "lK9o5Wu2upU",
             2850,
