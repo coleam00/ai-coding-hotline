@@ -209,7 +209,7 @@ def videos_returning_hit() -> SimpleNamespace:
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
-            f"2025-08, {OLD}" if video_id == "old" else "2026-05"
+            f"2025-08, {OLD}" if video_id.startswith("old") else "2026-05"
         ),
         replaced=lambda name: "Archon" if "archon" in name else "",
     )
@@ -550,20 +550,22 @@ async def test_the_check_knows_the_tool_a_caller_named_long_before(
     assert "Answer number 4." in model.checked_from[-1]
 
 
+@pytest.mark.parametrize(("asked", "goes_in"), [("old too", True), ("recent", False)])
 async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
-    monkeypatch, voice
+    monkeypatch, voice, asked, goes_in
 ) -> None:
     """A search for "What else does he say in it?" doesn't find that video. Without its
-    video_id Juno answered from another one."""
+    video_id Juno answered from another one. The check is for old videos only: into a
+    recent one, it took the place of a search that words its query better."""
     videos = videos_returning_hit()
     inside = []
 
     def search(query, latest, video_id) -> list[dict]:
         inside.append(video_id)
-        return [HIT | {"video_id": "asked" if query == "his agents video" else "old"}]
+        return [HIT | {"video_id": asked if query == "his agents video" else "old"}]
 
     videos.search = search
-    model = CheckingLLM("what else he says", video_id="asked")
+    model = CheckingLLM("what else he says", video_id=asked)
     await ask(
         monkeypatch,
         voice,
@@ -573,11 +575,11 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
         "What else does he say in it?",
     )
 
-    assert "asked" in model.checked_from[-1]
-    # Each question's own search, and after the follow-up's, the one inside that video.
-    assert inside == [None, None, "asked"]
+    assert asked in model.checked_from[-1]
+    # Each question's own search, and after it the one inside that video, if it is old.
+    assert inside == [None, *([asked] if goes_in else [])] * 2
     # A caller who asked for the older version hears that this is it.
-    assert agent.WHAT_WAS_THEN[:40] in model.answered_from[-1]
+    assert (agent.WHAT_WAS_THEN[:40] in model.answered_from[-1]) == goes_in
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
