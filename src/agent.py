@@ -530,8 +530,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # for the new version of a tool that was replaced. Juno._as_of_now decides in every turn
 # whether the answer is about an older version:
 # - After a search for the new version it isn't.
-# - When all it can come from is old videos about a replaced tool it is, and Juno says OLDER
-#   first.
+# - When a search made for the answer found only old videos about a replaced tool it is, and
+#   Juno says OLDER first. What the first search found in other videos can still be read, so
+#   _check doesn't search there for a question that isn't about the caller's tool.
 # Either way, what videos say of the other version is left out, also in the results of
 # earlier searches. Only told not to trust it, the model gave some of it as today's, and
 # after OLDER it gave today's steps. LEFT_OUT stands in its place, or the model said that no
@@ -544,6 +545,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, and old videos asked for by what they were about.
 NEW_VERSION = "the new version of"
+OLDER_VERSION = "the older version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
     "answer, call search_videos once more. Take the first of these that fits. "
@@ -558,10 +560,13 @@ SEARCH_AGAIN = (
     "3. Did the caller say, now or earlier in the call, that the tool they have is an older "
     "one? They seldom say 'old'. They say when they got it, such as 'the 2025 version', 'since "
     "last summer' or 'we never upgraded', or what it had, such as 'the one with the knowledge "
-    "base'. Asking about an older video doesn't mean that they have one. Then a question about "
-    "the tool, such as how to install it, how to do something with it or where something is in "
-    "it, is about that one, unless they ask for today's. Search inside the best video here "
-    "that is about the older version, with its video_id, for what they asked. "
+    "base'. Asking about an older video doesn't mean that they have one. And is their question "
+    "now about that tool, by name, as 'it', or as something that only that tool has, such as "
+    "'the UI', and not about today's? Then search inside the best video here that is about "
+    f"the older version, with its video_id. The query is '{OLDER_VERSION}', the name of the "
+    "tool and what they ask about it. A question that makes sense for any coding agent, such "
+    "as 'what are subagents' or 'how do I run several agents at once', isn't about that tool, "
+    "even if the tool could help with it: take 5. "
     "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
     "works with, how to start with it or where something is in it, by name, as 'it' or as a "
     "part such as 'the UI'? Then "
@@ -569,6 +574,18 @@ SEARCH_AGAIN = (
     "part such as 'MCP server', nothing else, and no video_id. "
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
     "with AI coding itself? Then the query is 'nothing'."
+)
+# Asked on its own, without the rest of the call. As a part of SEARCH_AGAIN, in every wording
+# tried, many questions that had nothing to do with the caller's tool still went into a video
+# about it, such as "How do I keep my API costs down?". The call before it misled it too.
+ABOUT_THEIRS = (
+    "Someone runs a tool called {tool} on their computer. On a call about AI coding they say: "
+    '"{question}"\n'
+    "Is that about coding agents or AI coding in general, so that anyone who works with coding "
+    "agents could ask it with no {tool} at all? Or can it only be answered by knowing {tool} "
+    'itself, because it names {tool}, points at it with a word such as "it", or is about '
+    "setting up, running or fixing what is on their computer? Answer yes if it is about "
+    "{tool}, or no if anyone could ask it."
 )
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
@@ -985,6 +1002,10 @@ class Juno(Agent):
                 async for chunk in stream:
                     calls += chunk.delta.tool_calls if chunk.delta else []
             asked = json.loads(calls[0].arguments) if calls else {}
+            query, video_id = asked.get("query") or "", asked.get("video_id")
+            theirs = query.lower().startswith(OLDER_VERSION) and video_id
+            if theirs and not await self._is_about_theirs(video_id, messages[-1]):
+                return None
         except (APIError, json.JSONDecodeError) as error:
             logger.warning("could not check: %s", type(error).__name__)
             return None
@@ -995,17 +1016,34 @@ class Juno(Agent):
         # What old videos say of a tool that is still the same holds. Left to judge that
         # from the passages, the model withheld the steps to install one, or gave old steps
         # for one that was replaced.
-        name = (asked.get("query") or "").lower().partition(NEW_VERSION)[2]
+        name = query.lower().partition(NEW_VERSION)[2]
         tool = next(iter(self._videos.replaced(name)), "")
-        if not tool and not asked.get("video_id"):
+        if not tool and not video_id:
             return None
-        call = calls[0]
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
-            query = json.dumps({"query": f"{NEW_VERSION} {tool}"})
-            call = call.model_copy(update={"arguments": query})
+            asked = {"query": f"{NEW_VERSION} {tool}"}
+        elif theirs:
+            asked["query"] = query[len(OLDER_VERSION) :].strip()
+        call = calls[0].model_copy(update={"arguments": json.dumps(asked)})
         self._checks[call.call_id] = tool
         return call
+
+    async def _is_about_theirs(self, video_id: str, question: llm.ChatMessage) -> bool:
+        """Whether a caller who has the older version of a tool asks about that. If not, the
+        videos about it have no place in the answer."""
+        tool = self._videos.shows_older(video_id)
+        if not tool:
+            return True
+        words = ABOUT_THEIRS.format(tool=tool, question=question.text_content)
+        reply = ""
+        async with self.llm.chat(
+            chat_ctx=llm.ChatContext([llm.ChatMessage(role="user", content=[words])]),
+            extra_kwargs={"max_completion_tokens": 10},
+        ) as stream:
+            async for chunk in stream:
+                reply += (chunk.delta and chunk.delta.content) or ""
+        return "yes" in reply.lower()
 
     async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
         """Stands in for the model at the start of a turn: searches for what the caller

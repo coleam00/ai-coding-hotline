@@ -386,12 +386,22 @@ class SilentJuno(agent.Juno):
         yield rtc.AudioFrame.create(24000, 1, 240)
 
 
+def text_chunk(text: str) -> llm.ChatChunk:
+    return llm.ChatChunk(
+        id="reply", delta=llm.ChoiceDelta(role="assistant", content=text)
+    )
+
+
 class CheckingLLM(TaggedLLM):
     """Searches for `query` when it has to search, inside `video_id` if there is one, and
-    else answers. Without a query it gets stuck when it has to search, and calls nothing."""
+    else answers. Without a query it gets stuck when it has to search, and calls nothing.
+    Asked whether a question is about the caller's tool, it says `theirs`."""
 
-    def __init__(self, query: str | None, video_id: str | None = None) -> None:
+    def __init__(
+        self, query: str | None, video_id: str | None = None, theirs: str = "Yes."
+    ) -> None:
         super().__init__()
+        self.theirs = theirs
         self.query = query
         self.video_id = video_id
         self.checked_from: list[str] = []
@@ -408,6 +418,10 @@ class CheckingLLM(TaggedLLM):
         **_,
     ):
         shown = str(chat_ctx.to_dict())
+        if agent.ABOUT_THEIRS[:20] in shown:
+            return TheirsStream(
+                self, chat_ctx=chat_ctx, tools=[], conn_options=conn_options
+            )
         if not isinstance(tool_choice, dict):
             self.answered_from.append(shown)
             self.answering.set()
@@ -418,6 +432,11 @@ class CheckingLLM(TaggedLLM):
         return CheckStream(
             self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
         )
+
+
+class TheirsStream(llm.LLMStream):
+    async def _run(self) -> None:
+        self._event_ch.send_nowait(text_chunk(self._llm.theirs))
 
 
 class CheckStream(llm.LLMStream):
@@ -636,6 +655,33 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert "the older version of Archon" in model.checked_from[0]
 
 
+@pytest.mark.parametrize("theirs", ["Yes.", "No."])
+async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its_videos(
+    monkeypatch, voice, theirs
+) -> None:
+    """A caller who had said they have the older Archon heard "This is about the older
+    version of Archon" before an answer about subagents."""
+    videos = videos_returning_hit()
+    searched = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        searched.append((query, video_id))
+        return [HIT | {"video_id": id_} for id_ in [video_id or "abc", "old Archon"]]
+
+    videos.search = search
+    model = CheckingLLM(f"{agent.OLDER_VERSION} Archon ports", "old Archon", theirs)
+    spoken = []
+    question = "Do agents test themselves?"
+    await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+
+    about = theirs == "Yes."
+    inside = [("Archon ports", "old Archon")] if about else []
+    assert searched == [(question, None), *inside]
+    assert spoken[0].startswith(IS_OLDER) == about
+    # If not, the answer is written from what it would be without a check.
+    assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
+
+
 async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
     monkeypatch, voice
 ) -> None:
@@ -652,12 +698,6 @@ async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_
 
     assert agent.LEFT_OUT in model.answered_from[-1]
     assert "Archon in 2025" not in model.answered_from[-1]
-
-
-def text_chunk(text: str) -> llm.ChatChunk:
-    return llm.ChatChunk(
-        id="reply", delta=llm.ChoiceDelta(role="assistant", content=text)
-    )
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
