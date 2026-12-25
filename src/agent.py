@@ -1019,7 +1019,10 @@ class Juno(Agent):
         # for one that was replaced.
         name = query.lower().partition(NEW_VERSION)[2]
         tool = next(iter(self._videos.replaced(name)), "")
-        if not tool and not video_id:
+        # A recent video is left to the search that the note with the passages asks for,
+        # which words its query better.
+        old = {v["video_id"] for v in now + earlier if OLD in v["published"]}
+        if not tool and video_id not in old:
             return None
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
