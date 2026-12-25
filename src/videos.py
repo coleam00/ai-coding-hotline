@@ -61,6 +61,8 @@ READ_SECONDS = 4 * 60
 # LLM gave words without a name to the guest a caller asked about, or said that guest
 # wasn't in the videos, a few questions into a call.
 COLE_ALONE = ((0, "Cole Medin"),)
+# How `speakers` names a guest, unlike someone in a clip.
+GUEST = re.compile(r"(.+), a guest")
 # Who Juno is told is speaking where a video's `speakers` names several people, joined by
 # "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
 # Cole late in a call, when the caller asked what Cole says.
@@ -138,6 +140,11 @@ def correct_names(text: str) -> str:
 
 def _names(text: str, tool: str) -> bool:
     return bool(re.search(rf"\b{tool}\b", text, re.IGNORECASE))
+
+
+def _plain(text: str) -> str:
+    """Only the words, so that a hyphen or a "'s" doesn't hide a name."""
+    return " ".join(re.findall(r"\w+", text.lower()))
 
 
 def _cut(lines: list) -> list[tuple[int, int]]:
@@ -269,6 +276,7 @@ class Videos:
                 (video, lines[first][0], first, end) for first, end in found
             ]
             self._rows[video["id"]] = (start, len(self._passages))
+        self._guests = self._find_guests()
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
         self._vectors = np.concatenate(vectors).astype(np.float32)
@@ -384,8 +392,9 @@ class Videos:
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        that names the folder of each thing a "where" question is about. With `video_id`,
-        as many from that video alone. With `latest`, from the newest alone."""
+        that names the folder of each thing a "where" question is about, and one where each
+        guest that the query names in full speaks. With `video_id`, as many from that video
+        alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -411,14 +420,36 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. And the folder that something goes in: Juno said only
-        # "the skills directory".
+        # that says what a skill is. The folder that something goes in: Juno said only "the
+        # skills directory". And one of each guest it names: a strong topic hid the guest,
+        # and Juno said that person isn't in the videos.
         needed = [int(np.argmax(meaning)), *self._folders_for(query)]
+        needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
         return self._hits(rows)
+
+    def _find_guests(self) -> dict[str, list[int]]:
+        """The passages in which each guest speaks, by the words of the guest's name. People
+        joined by "or" have none, because Juno isn't told their names."""
+        guests = {}
+        for video_id, video in self._videos.items():
+            for label in {who for _, who in video.get("speakers", ())}:
+                if guest := GUEST.fullmatch(label):
+                    guests.setdefault(_plain(guest[1]), []).extend(
+                        row
+                        for row in range(*self._rows[video_id])
+                        if f"[{label}:]" in self._text(row, run_on=False)
+                    )
+        return {name: rows for name, rows in guests.items() if rows}
+
+    def _said_by(self, query: str) -> list[list[int]]:
+        """The passages of each guest that the query names in full. "Max" alone is also a
+        Claude plan."""
+        words = f" {_plain(query)} "
+        return [rows for name, rows in self._guests.items() if f" {name} " in words]
 
     def _rows_of(self, video_id: str) -> tuple[int, int]:
         if video_id not in self._rows:
