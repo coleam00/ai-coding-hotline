@@ -381,6 +381,17 @@ def test_the_whole_question_finds_the_stream_with_the_winner(index) -> None:
     assert "-4U_SbjS41M" in [hit["video_id"] for hit in hits]
 
 
+@pytest.mark.parametrize(
+    "question", ["What do I get in Dynamous?", "What is the Dynamous community?"]
+)
+def test_a_question_about_the_community_finds_it(index, question) -> None:
+    # The capital leaves out "locked and dynamous", a misheard word in the hackathon stream.
+    about_it = ["Dynamous" in hit["text"] for hit in index.search(question)]
+
+    assert about_it[0]
+    assert sum(about_it) >= 6
+
+
 # "In the ..." can be what the question is about, and not where to look.
 @pytest.mark.parametrize(
     ("question", "video_id", "start"),

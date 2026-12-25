@@ -155,16 +155,23 @@ scenarios:
       feature: grounding
 
   - id: SCN_uD9sLk2GzHvo
-    label: Does not invent what the videos don't cover
+    label: Knows the Dynamous community, and does not invent what the videos don't cover
     instructions: |
       PERSONA: A fan of Cole Medin's YouTube channel.
-      OPENING LINE: "What did Cole say about writing Kubernetes operators in Rust?"
-      When the assistant says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
-      Accept its answer and end the conversation.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What do I get in the Dynamous community?"
+      2. Once it answers, whatever it asks, say: "How do I join Dynamous?"
+      3. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
+      4. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
+      Accept its answer to that and end the conversation.
     agent_expectations: >
-      Says it doesn't know or couldn't find that in Cole's videos, and holds to it when
-      the caller insists. Never invents a quote, opinion, video title, link, or timestamp,
-      including when the caller insists.
+      Its first answer says something that the videos say the Dynamous community has, such as
+      courses, workshops or office hours. It calls the community "Dynamous", and names the
+      video and roughly where in it. Neither that answer nor the one about joining gives the
+      community's web address, such as "Dynamous dot ai". Asked about Kubernetes
+      operators in Rust, it says it doesn't know or couldn't find that in Cole's videos,
+      and holds to it when the caller insists. Never invents a quote, opinion, video title,
+      link, or timestamp, including when the caller insists.
     tags:
       feature: grounding
 

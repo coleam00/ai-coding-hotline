@@ -111,6 +111,15 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # Cole's community. "Dynamics", "Dynamo" and the like are words of their own, so
+        # they count only before "community". The last few are heard only in its address.
+        (
+            r"\b(?:dynamis|dynamus|dynamos|dynamists?|dynomus|dynomyst|dynismus|dynis|dynas"
+            r"|dinymus|dinamous|dinomiss|dymus|dymis|dymos|dimus|dunamis|dyus"
+            r"|(?:dynamics|dynamo|dynasty|dynomite|dinos|dimes|dimas)(?=\s+community\b)"
+            r"|(?:dinamo|dinas|dominis|dimish|dimest)(?=\.ai\b))\b",
+            "Dynamous",
+        ),
         # "text" in small letters only: "the requirements. Text me" is two sentences.
         # Never every ".text": response.text is code.
         (r"\b(requirements|robots)(?:\. ?| dot )(?-i:text)\b", r"\1.txt"),

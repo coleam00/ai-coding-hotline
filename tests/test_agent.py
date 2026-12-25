@@ -1818,6 +1818,7 @@ async def simulation_failures(scenario, paid, *said) -> list[str]:
         ("requirements.text", "requirements.txt"),
         ("llms.text", "llms.txt"),
         ("robots dot text", "robots.txt"),
+        ("Dynamis", "Dynamous"),
     ],
 )
 async def test_a_simulation_fails_when_juno_says_a_misheard_name(
