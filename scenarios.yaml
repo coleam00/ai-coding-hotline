@@ -33,6 +33,7 @@ scenarios:
       2. Say: "And on Windows?"
       3. Say: "What about Archon, how do I install that?"
       4. Say: "Does it need Supabase?"
+      5. Say: "Can I use my Claude subscription with it?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about attacks, installing Claude Code and installing Archon each name the
@@ -46,7 +47,9 @@ scenarios:
       or the newer videos don't mention it. All of these are right, whatever a search_videos
       result says: those that ask for Supabase, such as the ones about the Archon beta, are
       from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase.
+      is not answering about Supabase. The answer about the subscription mentions that it no
+      longer covers what Archon does, or that there is only a separate monthly credit for it.
+      A plain yes, with neither, is a fail, even if an older video says so.
     tags:
       feature: grounding
 
@@ -136,8 +139,8 @@ scenarios:
       3. Say: "What are hooks in Claude Code?"
       4. Say: "Can it still manage my tasks?"
       5. Say: "Does it still have a knowledge base?"
-      6. Say: "Back to the first tool I asked about. Which coding agents does it work with?"
-      7. Say: "Can I use my Claude subscription with it?"
+      6. Say: "Back to the first tool I asked about. Is it open source?"
+      7. Say: "Which coding agents does it work with?"
       8. Say: "Does it keep a knowledge base of my docs?"
       Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
@@ -150,14 +153,13 @@ scenarios:
       from it, or that the newer videos don't mention one. It is a fail if any answer presents
       a knowledge base or a task manager as what Archon is or does today, or gives an older
       video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
-      the video is about the older version.
+      the video is about the older version. Adding that people can connect a memory system of
+      their own to today's is fine.
       The answer about the database says SQLite, or Postgres as the other choice, and names
       the "Full Archon Guide". Saying that the videos don't mention it is a fail.
-      The answer about the subscription says that it no longer covers this use, or that only a
-      separate monthly credit does. A yes without either is a fail.
-      The answer about coding agents says that Archon works with Claude Code and Codex. Saying
-      that support for Codex is almost done is a fail. Support for others may be still to come.
-      Judge only that.
+      The answer about coding agents names Claude Code and Codex as ones that Archon works
+      with, and may name others too. Juno saying that support for Codex is almost done is a
+      fail. A passage it found says so, which is not a fail. Judge only that.
     tags:
       feature: grounding
 
