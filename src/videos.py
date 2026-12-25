@@ -203,19 +203,43 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# The folders that Claude Code and Archon read, and what callers call the things that go in
-# each. Never what they ask about them: a list of ways to ask always lacked one. "Agent" or
-# "command" alone isn't here, because it nearly always means a coding agent or a shell
-# command, and so does "my command prompt". "My AGENTS.md" is a file, not agents.
+# The folders that Claude Code and Archon read, and the names in a question that mean what
+# goes in each. Never what it asks about them: a list of ways to ask always lacked one.
+# A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
+# Without a tool, only names that seldom mean anything else do: "agent" alone is a coding
+# agent, and "command" a shell command.
+_CLAUDE = r"(?=.*\bclaude\b(?!\.md)).*"
+_NO_TOOL = r"(?!.*\b(?:claude|archon)\b).*"
 FOLDERS = {
-    folder: re.compile(rf"\b(?:{names})\b", re.IGNORECASE)
+    folder: re.compile("|".join(names), re.IGNORECASE | re.DOTALL)
     for folder, names in {
-        ".claude/skills": r"skills?",  # Also in "SKILL.md".
-        ".claude/agents": r"sub[- ]?agents?"
-        r"|(?:claude code|custom|my) agents(?!(?:\.|\s+dot\s+)md\b)",
-        ".claude/commands": r"(?:slash|custom) commands?|(?:claude code|my) commands",
-        ".claude/settings": r"(?:claude code|my) settings|settings\.json",
-        ".archon/workflows": r"archon workflows?",
+        # Naming the tool isn't enough here, because people have skills too: "Will Claude
+        # Code make my skills worse?" One skill, or a folder of them, is seldom a person's.
+        ".claude/skills": (
+            r".*\bskill(?:\.|\s+dot\s+)md\b",
+            r".*\b(?:a|the|this|my|own|new) skill\b(?! (?:level|set)\b)",
+            r".*\b(?:claude(?: code)?(?:'s)?|agent|custom) skills?\b",
+            r".*\bskills?(?: \w+)? (?:in|for) claude\b",
+            r"(?=.*\b(?:folder|directory|files?)\b).*\bskills?\b",
+        ),
+        ".claude/agents": (
+            r".*\bsub[- ]?agents?\b",
+            # Not AGENTS.md, nor what only has "agent" in its name.
+            _CLAUDE + r"(?<!coding )(?<!ai )\bagents?\b"
+            r"(?!(?:\.|\s+dot\s+)md\b|\s+(?:sdk|teams?|skills?|harness)\b)",
+            _NO_TOOL + r"\b(?:custom agents?|my agents)\b(?!(?:\.|\s+dot\s+)md\b)",
+        ),
+        ".claude/commands": (
+            _CLAUDE + r"\bcommands?\b(?! (?:prompt|line)\b)",
+            _NO_TOOL + r"\b(?:(?:slash|custom) commands?|my commands)\b",
+        ),
+        ".claude/settings": (
+            _CLAUDE + r"\bsettings\b",
+            _NO_TOOL + r"\b(?:my settings|settings\.json)\b",
+        ),
+        ".archon/workflows": (
+            r"(?=.*\barchon\b).*(?<!github )(?<!actions )\bworkflows?\b",
+        ),
     }.items()
 }
 
@@ -387,7 +411,7 @@ class Videos:
     def _folders_for(self, query: str) -> list[int]:
         """The passages that name the folders of the things that the query names."""
         return [
-            row for name, row in self._folders.items() if FOLDERS[name].search(query)
+            row for name, row in self._folders.items() if FOLDERS[name].match(query)
         ]
 
     def search(

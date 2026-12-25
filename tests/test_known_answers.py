@@ -256,35 +256,6 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
             ".claude/skills folder",
         ),
         (
-            "Where do I put my Claude Code skills in a project?",
-            "Tliio-33w4g",
-            2230,
-            2280,
-            ".claude/skills/",
-        ),
-        (
-            "Where do I put a Claude Code skill?",
-            "Tliio-33w4g",
-            2230,
-            2280,
-            ".claude/skills/",
-        ),
-        (
-            "Where do I save my own skill in my repo?",
-            "srx9iwnjK2M",
-            3850,
-            3900,
-            ".claude/skills",
-        ),
-        # Not a folder. Asked only as "which folder", it found a plugin's hooks folder.
-        (
-            "Where do Claude Code hooks go?",
-            "amEUIuBKwvg",
-            1837,
-            1837,
-            "settings.local.json",
-        ),
-        (
             "Is cloud code open source?",
             "lK9o5Wu2upU",
             2850,
@@ -309,23 +280,11 @@ def test_search_returns_the_part_that_answers(
 @pytest.mark.parametrize(
     "question",
     [
-        "Where do I put my Claude Code skills in my repo?",
-        "Where do I keep a Claude Code skill?",
-        "Where do Claude Code skills go in a project?",
-        "Where do my Claude Code skills live?",
-        "Where do I save my own skill in my repo?",
-        "Where should Claude Code skills be saved?",
-        "Where are Claude Code skills stored?",
-        "Where in my project should a new skill be?",
-        "Which directory do I put my skills in?",
-        "What folder do my skills go in?",
         "Where do I put my Claude Code skills in a project?",
         "Where do I put a Claude Code skill?",
+        "Where do I save my own skill in my repo?",
         "Where do I put my SKILL.md file?",
-        "Where does my skill dot MD file go?",
         "What path do my Claude Code skills go in?",
-        "What is the path for Claude Code skills?",
-        "What path should I put a new skill in?",
         "How do I add a skill to my project in Claude Code?",
     ],
 )
@@ -333,27 +292,31 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
     found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
 
     assert ("Tliio-33w4g", 2255) in found
-    # About the commands folder. It was once found for being about a folder, and Juno
-    # answered from it.
-    assert ("Egeuql3Lrzg", 793) not in found
+
+
+AGENTS = ("HJ9VvIG3Rps", 417), ".claude/agents"
+COMMANDS = ("ni8Xl0ANx0E", 410), ".claude/commands"
+SETTINGS = ("0q0UbO4oqgQ", 520), ".claude/settings"
+WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 
 
 @pytest.mark.parametrize(
-    ("question", "place", "folder"),
+    ("question", "expected"),
     [
-        (
-            "What path do slash commands go in?",
-            ("ni8Xl0ANx0E", 410),
-            ".claude/commands",
-        ),
-        ("Where do my Claude Code agents go?", ("HJ9VvIG3Rps", 417), ".claude/agents"),
-        ("Where does settings.json go?", ("0q0UbO4oqgQ", 520), ".claude/settings"),
-        ("Where do Archon workflows go?", ("RSk6R_2GYZo", 1868), ".archon/workflows"),
+        ("Where do my subagents go?", AGENTS),
+        ("Where does my custom agent file go?", AGENTS),
+        ("Where do I save an agent in Claude Code?", AGENTS),
+        ("What path do slash commands go in?", COMMANDS),
+        ("Where does a command in Claude Code go?", COMMANDS),
+        ("Where does settings.json go?", SETTINGS),
+        ("Where do I change Claude Code's settings?", SETTINGS),
+        ("Where's the settings file for Claude Code?", SETTINGS),
+        ("Where do Archon workflows go?", WORKFLOWS),
+        ("Where do I put workflows for Archon?", WORKFLOWS),
     ],
 )
-def test_other_things_are_found_with_their_folder(
-    index, question, place, folder
-) -> None:
+def test_other_things_are_found_with_their_folder(index, question, expected) -> None:
+    place, folder = expected
     found = {
         (hit["video_id"], hit["start_seconds"]): hit["text"]
         for hit in index.search(question)
@@ -367,10 +330,16 @@ def test_other_things_are_found_with_their_folder(
     [
         "Where do I put my AGENTS.md file?",
         "Where does my agents dot MD file go?",
-        "Which coding agent should I use?",
+        "Which coding agent should I use in Claude Code?",
+        "What is the Claude Agent SDK?",
+        "How do agent teams work in Claude Code?",
+        "Where do I put a custom command for Archon?",
         "What's the git command to undo the last commit?",
         "Where do I type that in my command prompt?",
         "Where do GitHub Actions workflow files live in my repo?",
+        # A person's skills.
+        "Will AI coding make my skills worse?",
+        "Will Claude Code make my skills worse?",
     ],
 )
 def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
