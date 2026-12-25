@@ -307,15 +307,19 @@ def test_only_a_guest_named_in_full_is_given_a_place(
     assert hits[-1] == CLOSEST
 
 
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch) -> None:
-    def results(**speakers) -> list[tuple[str, int]]:
-        stream = video("a", *FILLER, "message", *FILLER) | speakers
+@pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
+def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
+    def results(speakers: list) -> list[tuple[str, int]]:
+        stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
-        hits = found.search("What did a viewer in the chat say?")
+        # Unclear marks reach the LLM as "someone in the video", and would match "someone".
+        hits = found.search("Did someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    marks = [[0, "Cole Medin"], [600, "a viewer in the chat"], [660, "Cole Medin"]]
-    assert results(speakers=marks) == results()
+    cole = [[0, "Cole Medin"]]
+    chat = "a viewer in the chat"
+    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
+    assert results(marks + after) == results(cole + after)
 
 
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
