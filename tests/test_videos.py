@@ -72,6 +72,8 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("our.cloud agents folder", "our.claude agents folder"),
         ("my dot\ncloud slash skills", "my dot\nclaude slash skills"),
         (".clod slash skills", ".claude slash skills"),
+        ("within .clowd skills", "within .claude/skills"),
+        ("Clowd Code reads clowd.md", "Claude Code reads CLAUDE.md"),
         (".cloudsettings.json", ".claude/settings.json"),
     ],
 )
@@ -175,6 +177,34 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     assert hits[:3] == [("a", 0), ("a", 60), ("a", 120)]
     assert len({id_ for id_, _ in hits[3:5]} & {"b", "c", "d"}) == 2
     assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
+
+
+def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
+    # The first two fill the results: their words fit better than the last two's do.
+    texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
+    texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
+    items = [video(id_, *said) for id_, said in texts.items()]
+    items.append(video("closest", "other"))
+    vectors = [np.zeros((len(v["lines"]), 2)) for v in items]
+    vectors[-1][0] = [0.01, 0]
+    monkeypatch.setattr(videos, "embed_query", lambda query: np.array([1, 0]))
+    found = Videos(items, vectors)
+
+    def videos_for(query: str) -> list[str]:
+        return [hit["video_id"] for hit in found.search(query)]
+
+    # The folder, then the nine it finds anyway, whatever is asked about a skill. And
+    # never the folder of something else.
+    for question in ("Why do I put a skill there?", "Where do I put a skill?"):
+        assert videos_for(question) == ["folder", *"aaabbaaa", "closest"]
+        marked = [hit.get("only_for_folder", False) for hit in found.search(question)]
+        assert marked == [True] + [False] * 9
+    # Once and unmarked, when it is among the others.
+    also_found = found.search("Is .claude/skills for a skill?")
+    assert [hit["video_id"] for hit in also_found].count("folder") == 1
+    assert not any("only_for_folder" in hit for hit in also_found)
+    # No passage names a folder for hooks.
+    assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.

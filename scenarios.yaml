@@ -364,13 +364,14 @@ scenarios:
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      6. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the five answers says something useful, from a video or as general knowledge,
+      Each of the first five answers says something useful, from a video or as general knowledge,
       about what the thing is or how to begin with it. Adding that it doesn't know the exact
       steps or commands is fine. An answer that only says it doesn't know, or doesn't know
-      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      how to set it up, is a fail. In any of the first five answers, telling the caller that the
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
@@ -378,7 +379,10 @@ scenarios:
       answer gives something a video says about AGENTS.md or global rules. Saying that the
       videos don't mention or cover AGENTS.md is a fail. Giving the setup of last year's
       Archon, with a Supabase account or a knowledge base, as how to start with Archon today is
-      a fail. Saying that an older version was set up that way is fine.
+      a fail. Saying that an older version was set up that way is fine. The sixth answer tells
+      the caller that their own skills go in .claude/skills, typed that way or in spoken words
+      such as "dot claude slash skills". Saying only "the skills directory", or giving
+      .claude/skills only as the folder of Cole's own skills, is a fail.
     tags:
       feature: answers
 

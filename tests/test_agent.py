@@ -1086,6 +1086,26 @@ async def test_a_video_about_an_older_version_is_not_searched_because_nothing_an
     assert [text.strip() for text in spoken if text.strip()] == ["Here you go."]
 
 
+@pytest.mark.parametrize(("also_found", "searched"), [(False, "abc"), (True, "folder")])
+async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
+    monkeypatch, voice, also_found, searched
+) -> None:
+    """ "Will AI coding make my skills worse?" was answered from the video that says where
+    SKILL.md goes."""
+    videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder"}
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder | {"only_for_folder": True}, HIT, *([folder] * also_found)]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "folder"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, searched]
+
+
 async def test_a_search_for_the_new_version_goes_before_the_judge(
     monkeypatch, voice
 ) -> None:

@@ -101,12 +101,12 @@ MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
     for misheard, name in (
         (
-            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?<!google\s)\b(?:cloud|claud|clowd|clod|clawed|clog|quad)"
             r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
             "Claude",
         ),
         (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
-        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:cloud|claud|clowd|clod)\.md\b", "CLAUDE.md"),
         (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
@@ -124,9 +124,10 @@ MISHEARD = tuple(
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
-            r"(?:cloud|claud|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
+            r"(?:cloud|claud|clowd|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
             r"\1claude",
         ),
+        (r"(?<!\S)\.claude skills\b", ".claude/skills"),
     )
 )
 
@@ -202,6 +203,41 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# The folders that Claude Code and Archon read, and the names in a question that mean what
+# goes in each. Never what it asks about them: a list of ways to ask always lacked one.
+# A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
+# Without a tool, only names that seldom mean anything else do: "agent" alone is a coding
+# agent, and "command" a shell command.
+_CLAUDE = r"(?=.*\bclaude\b(?!\.md)).*"
+_NO_TOOL = r"(?!.*\b(?:claude|archon)\b).*"
+FOLDERS = {
+    folder: re.compile("|".join(names), re.IGNORECASE | re.DOTALL)
+    for folder, names in {
+        # Any skill, though people have skills too: telling those apart took a list of
+        # wordings. Juno isn't led astray, because without_folders in agent.py keeps the next
+        # search out of a video that is only here for its folder.
+        ".claude/skills": (r".*\bskills?\b",),
+        ".claude/agents": (
+            r".*\bsub[- ]?agents?\b",
+            # Not AGENTS.md, nor what only has "agent" in its name.
+            _CLAUDE + r"(?<!coding )(?<!ai )\bagents?\b"
+            r"(?!(?:\.|\s+dot\s+)md\b|\s+(?:sdk|teams?|skills?|harness)\b)",
+            _NO_TOOL + r"\b(?:custom agents?|my agents)\b(?!(?:\.|\s+dot\s+)md\b)",
+        ),
+        ".claude/commands": (
+            _CLAUDE + r"\bcommands?\b(?! (?:prompt|line)\b)",
+            _NO_TOOL + r"\b(?:(?:slash|custom) commands?|my commands)\b",
+        ),
+        ".claude/settings": (
+            _CLAUDE + r"\bsettings\b",
+            _NO_TOOL + r"\b(?:my settings|settings\.json)\b",
+        ),
+        ".archon/workflows": (
+            r"(?=.*\barchon\b).*(?<!github )(?<!actions )\bworkflows?\b",
+        ),
+    }.items()
+}
+
 
 def topic_words(query: str) -> list[str]:
     """The words that keywords search for. A name with dots in it, such as agents.md, is
@@ -270,6 +306,7 @@ class Videos:
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
         self._vectors = np.concatenate(vectors).astype(np.float32)
+        self._folders = self._find_folders()
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -355,13 +392,33 @@ class Videos:
                     videos.setdefault(video_id, tool)
         return videos
 
+    def _find_folders(self) -> dict[str, int]:
+        """The passage that says best what goes in each folder. Only among those that name
+        it: the best of all could be about another folder, and Juno answered from it. Chosen
+        here, so that a caller's wording can't change it."""
+        texts = [self._text(row, run_on=False) for row in range(len(self._passages))]
+        found = {}
+        for folder in FOLDERS:
+            if rows := [row for row, text in enumerate(texts) if folder in text]:
+                thing = folder.split("/")[1]
+                meaning = self._meaning(f"which folder do Claude Code {thing} go in?")
+                found[folder] = max(rows, key=meaning.__getitem__)
+        return found
+
+    def _folders_for(self, query: str) -> list[int]:
+        """The passages that name the folders of the things that the query names."""
+        return [
+            row for name, row in self._folders.items() if FOLDERS[name].match(query)
+        ]
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. With `video_id`, as many from
-        that video alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks. Before these comes one
+        that names the folder of each thing the query names, such as a skill. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -395,7 +452,15 @@ class Videos:
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
-        return self._hits(rows)
+        # Without the folder that something goes in, Juno said only "the skills directory".
+        # Added to the others, so that a question about something else loses nothing. First,
+        # because last it was overlooked: Juno searched again, and took "What path do my
+        # skills go in?" for a learning path.
+        folders = [row for row in self._folders_for(query) if row not in rows]
+        hits = self._hits(folders + rows)
+        for hit in hits[: len(folders)]:
+            hit["only_for_folder"] = True
+        return hits
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People

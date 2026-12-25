@@ -277,6 +277,76 @@ def test_search_returns_the_part_that_answers(
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Where do I put my Claude Code skills in a project?",
+        "Where do I put a Claude Code skill?",
+        "Where do I save my own skill in my repo?",
+        "Where do I put my SKILL.md file?",
+        "What path do my Claude Code skills go in?",
+        "How do I add a skill to my project in Claude Code?",
+        "Where does Claude Code look for skills?",
+        "Where do I save skills so Claude Code finds them?",
+        "Where do my skills go?",
+        "What path do skills go in?",
+    ],
+)
+def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> None:
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
+
+    assert ("Tliio-33w4g", 2255) in found
+
+
+AGENTS = ("HJ9VvIG3Rps", 417), ".claude/agents"
+COMMANDS = ("ni8Xl0ANx0E", 410), ".claude/commands"
+SETTINGS = ("0q0UbO4oqgQ", 520), ".claude/settings"
+WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Where do my subagents go?", AGENTS),
+        ("Where does my custom agent file go?", AGENTS),
+        ("Where do I save an agent in Claude Code?", AGENTS),
+        ("What path do slash commands go in?", COMMANDS),
+        ("Where does a command in Claude Code go?", COMMANDS),
+        ("Where does settings.json go?", SETTINGS),
+        ("Where do I change Claude Code's settings?", SETTINGS),
+        ("Where's the settings file for Claude Code?", SETTINGS),
+        ("Where do Archon workflows go?", WORKFLOWS),
+        ("Where do I put workflows for Archon?", WORKFLOWS),
+    ],
+)
+def test_other_things_are_found_with_their_folder(index, question, expected) -> None:
+    place, folder = expected
+    found = {
+        (hit["video_id"], hit["start_seconds"]): hit["text"]
+        for hit in index.search(question)
+    }
+
+    assert folder in found.get(place, "")
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Where do I put my AGENTS.md file?",
+        "Where does my agents dot MD file go?",
+        "Which coding agent should I use in Claude Code?",
+        "What is the Claude Agent SDK?",
+        "How do agent teams work in Claude Code?",
+        "Where do I put a custom command for Archon?",
+        "What's the git command to undo the last commit?",
+        "Where do I type that in my command prompt?",
+        "Where do GitHub Actions workflow files live in my repo?",
+    ],
+)
+def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
+    assert len(index.search(question)) == 9
+
+
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
 # Each place is a video and the first and last second at which its passage may start.
 @pytest.mark.parametrize(
