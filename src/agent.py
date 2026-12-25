@@ -597,8 +597,8 @@ WHAT_IS_NOW = (
     "something of it that these passages don't mention, say that the newer videos don't "
     "mention it and that it may have been in the older version. Don't say that the videos "
     "don't cover it, and don't add from general knowledge how it could work. If they ask how "
-    "to start with it, say what a newer video tells them to do first, with its moment. If they "
-    "ask how to install it, give today's steps, or say that the newer videos don't give them. "
+    "to install or start with it, say what a newer video tells them to do, with its moment. "
+    "Only if none does, say that the newer videos don't give the steps. "
     "The older version's steps don't work for it: never offer them, or an older video or "
     "guide, for it, not even as something to try."
 )
