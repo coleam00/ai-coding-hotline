@@ -1,11 +1,12 @@
 import asyncio
+import contextlib
 import functools
 import json
 import logging
 import re
 import textwrap
 import time
-from collections.abc import AsyncIterable, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator
 from types import SimpleNamespace
 
 from dotenv import load_dotenv
@@ -388,7 +389,7 @@ async def answer(
     tools: list[llm.Tool],
     model_settings: ModelSettings,
     apology: str,
-) -> AsyncIterator[llm.ChatChunk | str]:
+) -> AsyncGenerator[llm.ChatChunk | str]:
     """The model's reply, or `apology` when its request still fails after LiveKit's
     retries. Without one the caller hears nothing."""
     started = False
@@ -414,16 +415,17 @@ async def answer(
 
 
 async def starting_with(
-    opening: str, reply: AsyncIterator[llm.ChatChunk | str]
+    opening: str, reply: AsyncGenerator[llm.ChatChunk | str]
 ) -> AsyncIterator[llm.ChatChunk | str]:
     """The model's reply with `opening` before its first words. Nothing goes before a tool
     call, or before the apology for a request that failed."""
-    async for chunk in reply:
-        delta = getattr(chunk, "delta", None)
-        if opening and delta and delta.content and delta.content.strip():
-            yield f"{opening} "
-            opening = ""
-        yield chunk
+    async with contextlib.aclosing(reply):
+        async for chunk in reply:
+            delta = getattr(chunk, "delta", None)
+            if opening and delta and delta.content and delta.content.strip():
+                yield f"{opening} "
+                opening = ""
+            yield chunk
 
 
 class AskForCode(AgentTask[Redemption | None]):
@@ -524,16 +526,18 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first: inside the video
-# the caller asked about or an old one when they want the older version, or for the new
-# version of a tool that was replaced. Juno._as_of_now then decides, for that one turn,
+# the caller asked about, inside an old one when the older version is the one they have, or
+# for the new version of a tool that was replaced. Juno._as_of_now decides in every turn
 # whether the answer is about an older version:
-# - After a search for the new version it isn't. What old videos say of the tool is left out,
-#   also in the results of earlier searches. Only told not to trust it, the model gave some
-#   of it as today's. LEFT_OUT stands in its place, or the model said that no video covers it.
-# - After one inside an old video that shows a replaced tool it is, and Juno says OLDER first.
-#
-# A turn that needs no check has none of this in it, because all of it, even a date beside
-# each passage, made answers worse that have nothing to do with old videos.
+# - After a search for the new version it isn't.
+# - When all it can come from is old videos about a replaced tool it is, and Juno says OLDER
+#   first.
+# Either way, what videos say of the other version is left out, also in the results of
+# earlier searches. Only told not to trust it, the model gave some of it as today's, and
+# after OLDER it gave today's steps. LEFT_OUT stands in its place, or the model said that no
+# video covers it.
+# Any other answer has none of this in it, because all of it, even a date beside each
+# passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
@@ -542,19 +546,27 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 NEW_VERSION = "the new version of"
 SEARCH_AGAIN = (
     "Some passages here are from old videos, and what they show may be gone. Before you "
-    "answer, call search_videos once more. Did the caller ask what is in a video, with "
-    "words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
-    "that video, with its video_id. Do the same when they go on about a video you just "
-    "answered from, with words like 'what else does he say in it', 'how did it work' or "
-    "'what did he use'. Do the same when they ask for the older version of a tool, because "
-    "they still use it or want to see it, or for the older video about it: search inside the "
-    "old video here that shows it. Did they ask anything else about a tool, such as what it "
-    "is, what it can do, what it works with, how to start with it or where something is in "
-    "it, by name, as 'it' or as a part such as 'the UI'? Then "
+    "answer, call search_videos once more. Take the first of these that fits. "
+    "1. Do they say thanks, give an access code, ask you to send a link, or ask where to find "
+    "a video or how this call works? Then the query is 'nothing'. "
+    "2. Did the caller ask what is in a video, with words like 'his video about', 'the video "
+    "where' or 'in his guide'? Then search inside that video, with its video_id. Do the same "
+    "when they go on about a video you just answered from, with words like 'what else does he "
+    "say in it', 'how did it work' or 'what did he use', and when they ask for the older video "
+    "about a tool. "
+    "3. Is the version of the tool that the caller has an older one, and do they ask about "
+    "theirs, whatever they ask, also where something is in it or how to install it? They may "
+    "have said so earlier in the call, and seldom say 'old'. They say when they got it, such "
+    "as 'the one from 2025', 'since last summer' or 'we never upgraded', or what it had, such "
+    "as 'the one with the knowledge base'. Then search inside the best video here that is about "
+    "the older version, with its video_id, for what they asked. "
+    "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
+    "works with, how to start with it or where something is in it, by name, as 'it' or as a "
+    "part such as 'the UI', or do they now ask about today's version? Then "
     f"the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
-    "Anything else, such as thanks, an access code, a git or Python command, how to write a "
-    "file, or how to start with AI coding itself? Then the query is 'nothing'."
+    "5. Anything else, such as a git or Python command, how to write a file, or how to start "
+    "with AI coding itself? Then the query is 'nothing'."
 )
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
@@ -578,6 +590,7 @@ GO_ON = (
     "with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
+NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 
@@ -777,29 +790,24 @@ class Juno(Agent):
             spoke = item.type == "message" and item.role == "user"
             turn = [] if spoke else [*turn, item]
         first = turn[1] if len(turn) > 1 else None
-        checked = {item.call_id for item in turn if hasattr(item, "call_id")}
-        checked &= self._checks.keys()
         # A check is for one turn. Left in, it made later answers worse.
-        over = self._checks.keys() - checked
-        chat_ctx = chat_ctx.copy()
-        chat_ctx.items = [
+        over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        items = [
             self._tagged.get(item.id, item)
             for item in chat_ctx.items
             if getattr(item, "call_id", None) not in over
         ]
+        chat_ctx = chat_ctx.copy()
+        chat_ctx.items, opening = self._as_of_now(items, turn)
+        # Once a turn: the model can speak and then look something up.
+        spoken = [item.text_content or "" for item in turn if item.type == "message"]
+        if any(opening in words for words in spoken):
+            opening = ""
         if first and first is last and self._may_be_old(said):
-            return self._check_or_answer(said, chat_ctx, tools, model_settings)
-        if checked:
-            chat_ctx.items, opening = self._as_of_now(
-                chat_ctx.items, said, checked.pop()
-            )
-            # Once a turn: the model can speak and then look something up.
-            if opening and not any(item.type == "message" for item in turn):
-                return starting_with(
-                    opening,
-                    answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE),
-                )
-        return answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
+            reply = self._check_or_answer(said, chat_ctx, tools, model_settings)
+        else:
+            reply = answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
+        return starting_with(opening, reply)
 
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
@@ -832,56 +840,62 @@ class Juno(Agent):
             if has_passages(result)
             for passage in json.loads(result.output)["passages"]
         }
-        return [
-            {
+        found = []
+        for video_id, title in videos.items():
+            video = {
                 "video_id": video_id,
                 "title": title,
                 "published": self._videos.published(video_id),
             }
-            for video_id, title in videos.items()
-        ]
+            if tool := self._videos.shows_older(video_id):
+                video["about"] = f"the older version of {tool}"
+            found.append(video)
+        return found
 
     def _as_of_now(
-        self, items: list[llm.ChatItem], said: list[llm.ChatItem], call_id: str
+        self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
     ) -> tuple[list[llm.ChatItem], str]:
-        """What the model reads after the search that _check chose, and what Juno says before
-        the model's answer, or "".
+        """What the model reads for its answer in this turn, and what Juno says before the
+        answer, or "".
 
-        After a search for a tool's new version, what old videos say of the tool is left out
-        of every result. After one inside an old video that shows a replaced tool, the answer
-        is about the older version, and Juno says so first."""
-
-        def older(passage: dict, tool: str) -> bool:
-            words = f"{passage['title']} {passage['text']}"
-            is_old = OLD in self._videos.published(passage["video_id"])
-            return is_old and tool in self._videos.replaced(words)
-
+        The answer is about a replaced tool's new version after a search for that, and about
+        the older one when it comes from old videos about the tool. Then Juno says so first.
+        What videos say of the other version is left out of every result."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
             if has_passages(item)
         }
-        # Without passages when that search failed. The earlier results are still there.
-        checked = results.get(call_id, {"passages": [], "note": ""})
-        opening = ""
-        if tool := self._checks[call_id]:
-            for result in results.values():
-                for passage in result["passages"]:
-                    if older(passage, tool):
-                        passage["text"] = LEFT_OUT
-            checked["note"] += f" {WHAT_IS_NOW}"
+        checks = [
+            item.call_id
+            for item in turn
+            if item.type == "function_call" and self._checks.get(item.call_id)
+        ]
+        tool = older = ""
+        if checks:
+            tool = self._checks[checks[0]]
+            if checks[0] in results:  # Or that search failed.
+                results[checks[0]]["note"] += f" {WHAT_IS_NOW}"
         else:
-            # The title too, because a caller can ask about a video without naming the tool.
-            words = [message.text_content or "" for message in caller_messages(said)]
-            words += [passage["title"] for passage in checked["passages"]]
-            shown = [
-                tool
-                for tool in self._videos.replaced("\n".join(words))
-                if any(older(passage, tool) for passage in checked["passages"])
-            ]
-            if shown:
-                opening = OLDER.format(tool=shown[0])
-                checked["note"] += f" {GO_ON}"
+            # The first search is for whatever the caller said, and a later one is where the
+            # answer was looked for. Which passage an answer uses is known only once it has
+            # been spoken, so a result with other videos in it says nothing.
+            found = [results[item.call_id] for item in turn if has_passages(item)]
+            for result in found[1:] or found:
+                shown = {
+                    self._videos.shows_older(passage["video_id"])
+                    for passage in result["passages"]
+                }
+                if len(shown) == 1 and (older := shown.pop()):
+                    tool = older
+                    result["note"] += f" {GO_ON}"
+                    break
+        for passage in [p for r in results.values() for p in r["passages"] if tool]:
+            is_old = OLD in self._videos.published(passage["video_id"])
+            words = f"{passage['title']} {passage['text']}"
+            if is_old != bool(older) and tool in self._videos.replaced(words):
+                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+        opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
@@ -897,7 +911,7 @@ class Juno(Agent):
         chat_ctx: llm.ChatContext,
         tools: list[llm.Tool],
         model_settings: ModelSettings,
-    ) -> AsyncIterator[llm.ChatChunk | str]:
+    ) -> AsyncGenerator[llm.ChatChunk | str]:
         """The search that _check chooses, or the answer when nothing needs checking.
 
         Most turns need no check, and the caller is waiting. So the answer starts at the same

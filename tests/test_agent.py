@@ -209,8 +209,9 @@ def videos_returning_hit() -> SimpleNamespace:
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
-            f"2025-08, {OLD}" if video_id == "old" else "2026-05"
+            f"2025-08, {OLD}" if video_id in ("old", "old Archon") else "2026-05"
         ),
+        shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
     )
 
@@ -464,16 +465,19 @@ async def ask(
 
 
 @pytest.mark.parametrize(
-    "query",
+    ("old", "query"),
     [
-        f"{agent.NEW_VERSION} Archon",
-        f"{agent.NEW_VERSION} Archon MCP server",  # Only the tool is searched for.
-        f"{agent.NEW_VERSION} Claude Code",  # Not replaced, so old videos still hold.
-        "manage tasks",
-        None,
+        (None, f"{agent.NEW_VERSION} Archon"),
+        (2, f"{agent.NEW_VERSION} Archon"),
+        (0, f"{agent.NEW_VERSION} Archon MCP server"),  # Only the tool is searched for.
+        (
+            0,
+            f"{agent.NEW_VERSION} Claude Code",
+        ),  # Not replaced, so old videos still hold.
+        (0, "manage tasks"),
+        (0, None),
     ],
 )
-@pytest.mark.parametrize("old", [None, 0, 2])
 async def test_an_old_passage_makes_juno_check_before_answering(
     monkeypatch, voice, old, query
 ) -> None:
@@ -591,36 +595,32 @@ IS_OLDER = agent.OLDER.format(tool="Archon")
 
 
 @pytest.mark.parametrize(
-    ("question", "title", "video_id", "query", "is_older"),
+    ("first", "inside", "query", "is_older"),
     [
         # Whether the model marks its answer is not up to the model.
-        ("Do agents run in Archon?", HIT["title"], "old", "how", True),
-        # A caller can describe the video without naming the tool.
-        ("Do agents test themselves?", "The Archon Agents", "old", "how", True),
-        ("Do agents test themselves?", HIT["title"], "old", "how", False),
-        ("Do agents run in Archon?", HIT["title"], "newer", "how", False),
-        (
-            "Do agents run in Archon?",
-            HIT["title"],
-            None,
-            f"{agent.NEW_VERSION} Archon",
-            False,
-        ),
+        (["old Archon", "abc"], "old Archon", "how", True),
+        # Without a second search, when nothing else was found.
+        (["old Archon", "old Archon"], None, "nothing", True),
+        (["old Archon", "abc"], None, "nothing", False),
+        # An old video that only mentions the tool, though the caller named it.
+        (["old Archon", "old"], "old", "how", False),
+        (["old Archon", "abc"], "abc", "how", False),
+        (["old Archon", "old Archon"], None, f"{agent.NEW_VERSION} Archon", False),
     ],
 )
-async def test_an_answer_from_an_old_video_of_a_replaced_tool_says_so(
-    monkeypatch, voice, question, title, video_id, query, is_older
+async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
+    monkeypatch, voice, first, inside, query, is_older
 ) -> None:
     """In the reply itself, so that later turns read a marked answer. Unmarked, the model
     gave its own older answer as today's."""
     videos = videos_returning_hit()
-    about = "Archon" if "Archon" in question else "It"
-    hit = HIT | {"title": title, "text": f"{about} runs the tests."}
-    videos.search = lambda _query, _latest, inside: [
-        hit | {"video_id": inside or "old"}
+    videos.search = lambda _query, _latest, video_id: [
+        HIT | {"video_id": found, "text": "Archon runs the tests."}
+        for found in ([video_id] if video_id else first)
     ]
-    model = CheckingLLM(query, video_id=video_id)
+    model = CheckingLLM(query, video_id=inside)
     spoken = []
+    question = "Do agents run in Archon?"
     await ask(monkeypatch, voice, videos, model, question, "And then?", spoken=spoken)
 
     assert len(model.checked_from) == 2
@@ -628,7 +628,12 @@ async def test_an_answer_from_an_old_video_of_a_replaced_tool_says_so(
     assert [text.strip() for text in spoken] == [f"{opening}{VOICED_REPLY}"] * 2
     # A later turn's answer is written from the marked one.
     assert model.seen[-1] == [f"{opening}{TAGGED_REPLY}"]
-    assert (agent.GO_ON[:40] in model.answered_from[-1]) == is_older
+    shown = model.answered_from[-1]
+    assert (agent.GO_ON[:40] in shown) == is_older
+    # Left in, today's steps were given after the opening.
+    assert (agent.NEWER_LEFT_OUT in shown) == (is_older and "abc" in first)
+    # The check can't tell from every title which videos show the older version.
+    assert "the older version of Archon" in model.checked_from[0]
 
 
 async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
@@ -686,7 +691,7 @@ async def test_an_answer_that_reads_on_first_says_once_that_it_is_older(
             # The first answer is dropped for the check, and the second reads on.
             if isinstance(tool_choice, dict) or len(self.answered_from) != 2:
                 return stream
-            read = {"video_id": "old", "start_seconds": 725}
+            read = {"video_id": "old Archon", "start_seconds": 725}
             call = llm.FunctionToolCall(
                 name="read_transcript", arguments=json.dumps(read), call_id="read"
             )
@@ -710,10 +715,10 @@ async def test_an_answer_that_reads_on_first_says_once_that_it_is_older(
             self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
 
     videos = videos_returning_hit()
-    model = ReadingOnLLM("how", video_id="old")
+    model = ReadingOnLLM("how", video_id="old Archon")
     spoken = []
     question = "Do agents run in Archon?"
-    videos.search = lambda *_: [HIT | {"video_id": "old", "text": "Archon runs them."}]
+    videos.search = videos.read = lambda *_: [HIT | {"video_id": "old Archon"}]
     turns = await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
 
     assert turns[0].count("function_call") == 3
