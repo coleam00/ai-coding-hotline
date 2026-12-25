@@ -535,7 +535,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     searched = []
 
     def search(query, latest, video_id) -> list[dict]:
-        searched.append(query)
+        searched.append((query, video_id))
         return passages
 
     videos.search = search
@@ -548,18 +548,27 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
-    assert searched == [asked[0], *checked, asked[1], *checked]
+    expected = []
+    for words in asked:
+        expected.append((words, None))
+        if newer:
+            # The newer video explains what they ask about, which the search for the new
+            # version leaves out. Juno said that no newer video mentions it.
+            expected.append((agent.NEW_VERSION_SEARCH.format(tool="Archon"), None))
+            expected.append((words, "1" if old == 0 else "0"))
+    assert searched == expected
     lookup = ["function_call", "function_call_output"]
-    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
+    assert turns == [[*lookup * (3 if newer else 1), "message"]] * 2
     # Old passages about the tool are left out, also those of earlier turns: left in, some
     # were given as today's. A turn without a check has no trace of one, or it got worse.
     shown = model.answered_from[-1]
-    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
+    assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
+    if newer:  # After all the passages, or the model followed it less.
+        assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
-    # The rest stays: two passages from each of three searches, or three from two.
-    assert shown.count(HIT["text"]) == 6
+    # The rest stays: two passages from each of four searches, or three from two.
+    assert shown.count(HIT["text"]) == (8 if newer else 6)
 
 
 @pytest.mark.parametrize(
@@ -711,22 +720,35 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
 
 
-async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
-    monkeypatch, voice
+@pytest.mark.parametrize(
+    ("finds", "fails", "lookups", "noted"),
+    [
+        (["old", "abc"], "new version", 2, False),
+        (["old", "abc"], "inside", 3, True),
+        (["old"], None, 2, True),  # No newer video to look in.
+    ],
+)
+async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
+    monkeypatch, voice, finds, fails, lookups, noted
 ) -> None:
     videos = videos_returning_hit()
 
     def search(query, latest, video_id) -> list[dict]:
-        if agent.NEW_VERSION in query:
+        how = "new version" if agent.NEW_VERSION in query else video_id and "inside"
+        if how and how == fails:
             raise RuntimeError("no videos")
-        return [HIT | {"video_id": "old", "text": "Archon in 2025"}]
+        return [HIT | {"video_id": id_, "text": f"Archon in {id_}"} for id_ in finds]
 
     videos.search = search
     model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
-    await ask(monkeypatch, voice, videos, model, "Do agents run in Archon?")
+    question = "Do agents run in Archon?"
+    [events] = await ask(monkeypatch, voice, videos, model, question)
 
-    assert agent.LEFT_OUT in model.answered_from[-1]
-    assert "Archon in 2025" not in model.answered_from[-1]
+    assert events == [*["function_call", "function_call_output"] * lookups, "message"]
+    shown = model.answered_from[-1]
+    assert agent.LEFT_OUT in shown
+    assert "Archon in old" not in shown
+    assert (agent.WHAT_IS_NOW[:40] in shown) == noted
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
@@ -990,20 +1012,62 @@ async def test_a_video_about_an_older_version_is_not_searched_because_nothing_an
 async def test_a_search_for_the_new_version_goes_before_the_judge(
     monkeypatch, voice
 ) -> None:
+    """The search inside the newer video comes with it, so it doesn't take the last lookup
+    from Juno, and a turn that uses every lookup still ends in an answer."""
     videos, made = videos_returning_hit(), []
 
-    def search(query, *_) -> list[dict]:
-        made.append(query)
-        return [HIT | {"video_id": "old"}]
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        return [HIT | {"video_id": "old"}, HIT]
 
     videos.search = search
     newer = f"{agent.NEW_VERSION} Archon"
-    model = JudgingLLM(["no"], [{"query": newer}])
+    model = JudgingLLM(["no"], [{"query": newer}], ["Um.", {"query": "own"}])
     asked = "Do agents test themselves?"
-    await ask(monkeypatch, voice, videos, model, asked)
+    [events] = await ask(monkeypatch, voice, videos, model, asked)
 
-    assert made == [asked, agent.NEW_VERSION_SEARCH.format(tool="Archon")]
-    assert len(model.shown("verdict")) == 1  # What it found isn't judged again.
+    assert made == [
+        (asked, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (asked, "abc"),
+        ("own", None),
+    ]
+    assert events[-1] == "message"
+    assert model.offered[-1] == ["redeem_code"]  # No lookups are left.
+    assert len(model.shown("verdict")) == 1  # What they found isn't judged again.
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Which database does it use?", "what database do you want to use? SQL Lite"),
+        (
+            "How does it log in to Claude, do I need an API key?",
+            "how do you want to authenticate with Claude?",
+        ),
+    ],
+)
+async def test_what_a_caller_asks_about_todays_archon_is_found(
+    monkeypatch, voice, question, phrase
+) -> None:
+    """With the real videos. The setup walkthrough answers both, about 59 minutes in, and
+    neither the caller's words nor the search for the new version finds it. So Juno said that
+    the newer videos don't mention it."""
+    videos, found = agent.Videos.load(), []
+    search = videos.search
+
+    def recorded(*args) -> list[dict]:
+        hits = search(*args)
+        found.extend(hits)
+        return hits
+
+    monkeypatch.setattr(videos, "search", recorded)
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
+
+    assert any(
+        hit["video_id"] == "srx9iwnjK2M" and phrase in hit["text"] for hit in found
+    ), [(hit["video_id"], hit["start_seconds"]) for hit in found]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
