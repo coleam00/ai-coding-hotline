@@ -213,15 +213,10 @@ _NO_TOOL = r"(?!.*\b(?:claude|archon)\b).*"
 FOLDERS = {
     folder: re.compile("|".join(names), re.IGNORECASE | re.DOTALL)
     for folder, names in {
-        # Naming the tool isn't enough here, because people have skills too: "Will Claude
-        # Code make my skills worse?" One skill, or a folder of them, is seldom a person's.
-        ".claude/skills": (
-            r".*\bskill(?:\.|\s+dot\s+)md\b",
-            r".*\b(?:a|the|this|my|own|new) skill\b(?! (?:level|set)\b)",
-            r".*\b(?:claude(?: code)?(?:'s)?|agent|custom) skills?\b",
-            r".*\bskills?(?: \w+)? (?:in|for) claude\b",
-            r"(?=.*\b(?:folder|directory|files?)\b).*\bskills?\b",
-        ),
+        # Any skill, though people have skills too: telling those apart took a list of
+        # wordings. Juno isn't led astray, because without_folders in agent.py keeps the next
+        # search out of a video that is only here for its folder.
+        ".claude/skills": (r".*\bskills?\b",),
         ".claude/agents": (
             r".*\bsub[- ]?agents?\b",
             # Not AGENTS.md, nor what only has "agent" in its name.
@@ -462,7 +457,10 @@ class Videos:
         # because last it was overlooked: Juno searched again, and took "What path do my
         # skills go in?" for a learning path.
         folders = [row for row in self._folders_for(query) if row not in rows]
-        return self._hits(folders + rows)
+        hits = self._hits(folders + rows)
+        for hit in hits[: len(folders)]:
+            hit["only_for_folder"] = True
+        return hits
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People

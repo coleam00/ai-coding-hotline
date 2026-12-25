@@ -197,8 +197,12 @@ def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     # never the folder of something else.
     for question in ("Why do I put a skill there?", "Where do I put a skill?"):
         assert videos_for(question) == ["folder", *"aaabbaaa", "closest"]
-    # Once, when it is among the others.
-    assert videos_for("Is .claude/skills for a skill?").count("folder") == 1
+        marked = [hit.get("only_for_folder", False) for hit in found.search(question)]
+        assert marked == [True] + [False] * 9
+    # Once and unmarked, when it is among the others.
+    also_found = found.search("Is .claude/skills for a skill?")
+    assert [hit["video_id"] for hit in also_found].count("folder") == 1
+    assert not any("only_for_folder" in hit for hit in also_found)
     # No passage names a folder for hooks.
     assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 

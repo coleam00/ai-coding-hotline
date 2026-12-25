@@ -712,6 +712,18 @@ def has_passages(item: llm.ChatItem) -> bool:
     )
 
 
+def without_folders(item: llm.ChatItem) -> llm.ChatItem:
+    """A search result less what is there only to name a folder. Any question with "skills"
+    gets that, even one about a person's own, and the next search was limited to its video."""
+    if not has_passages(item):
+        return item
+    result = json.loads(item.output)
+    result["passages"] = [
+        passage for passage in result["passages"] if not passage.get("only_for_folder")
+    ]
+    return item.model_copy(update={"output": json.dumps(result)})
+
+
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
     """The lookups of a turn. The first is the search that Juno._search_first made, and the
     rest are Juno's own."""
@@ -1184,6 +1196,7 @@ class Juno(Agent):
         question over all videos, then a short question inside one of those found. None when
         there is nothing to look for, or when `drafted`, the answer's own lookup inside one
         video, is the one to make."""
+        turn = [without_folders(item) for item in turn]
         titles = [
             item.model_copy(
                 update={"output": json.dumps({"videos": self._found([item])})}
@@ -1204,9 +1217,8 @@ class Juno(Agent):
                 return call.model_copy(update={"arguments": arguments})
         if drafted:
             return None
-        # The first is that of the best passage, or of the one that names a folder. A video
-        # about a tool's older version is only for _check to choose: anything Juno says after
-        # a search there starts with OLDER.
+        # The first is that of the best passage. A video about a tool's older version is only
+        # for _check to choose: anything Juno says after a search there starts with OLDER.
         inside = [
             video["video_id"]
             for video in self._found(turn[-1:]) + self._found(turn)

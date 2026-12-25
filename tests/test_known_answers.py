@@ -286,6 +286,10 @@ def test_search_returns_the_part_that_answers(
         "Where do I put my SKILL.md file?",
         "What path do my Claude Code skills go in?",
         "How do I add a skill to my project in Claude Code?",
+        "Where does Claude Code look for skills?",
+        "Where do I save skills so Claude Code finds them?",
+        "Where do my skills go?",
+        "What path do skills go in?",
     ],
 )
 def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> None:
@@ -337,9 +341,6 @@ def test_other_things_are_found_with_their_folder(index, question, expected) -> 
         "What's the git command to undo the last commit?",
         "Where do I type that in my command prompt?",
         "Where do GitHub Actions workflow files live in my repo?",
-        # A person's skills.
-        "Will AI coding make my skills worse?",
-        "Will Claude Code make my skills worse?",
     ],
 )
 def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
