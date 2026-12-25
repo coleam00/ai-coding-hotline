@@ -307,6 +307,17 @@ def test_only_a_guest_named_in_full_is_given_a_place(
     assert hits[-1] == CLOSEST
 
 
+def test_marking_chat_messages_does_not_move_the_results(monkeypatch) -> None:
+    def results(**speakers) -> list[tuple[str, int]]:
+        stream = video("a", *FILLER, "message", *FILLER) | speakers
+        found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
+        hits = found.search("What did a viewer in the chat say?")
+        return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+    marks = [[0, "Cole Medin"], [600, "a viewer in the chat"], [660, "Cole Medin"]]
+    assert results(speakers=marks) == results()
+
+
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
 def test_a_file_name_is_searched_as_one_word(monkeypatch, query) -> None:
     others = [video(id_, "agents " * 9, "md agents") for id_ in "bcd"]

@@ -14,6 +14,7 @@ import re
 import sqlite3
 import threading
 import time
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -74,6 +75,11 @@ UNCLEAR_WARNING = (
     "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
+
+# The names in a live stream without a guest: Cole's, and those of chat messages he reads
+# aloud. Search takes such a stream as Cole's alone. Else marking its messages moved the
+# results, and "chat" found the marks.
+COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -217,6 +223,11 @@ def without_place(query: str, title: str) -> str:
     return rest if topic_words(rest) else query
 
 
+def who_search_knows(video: dict) -> Sequence:
+    turns = video.get("speakers", COLE_ALONE)
+    return COLE_ALONE if COLE_AND_CHAT.issuperset(who for _, who in turns) else turns
+
+
 def spoken_moment(seconds: float) -> str:
     """How Juno says a timestamp out loud, so the LLM never does the arithmetic."""
     minutes = round(seconds / 60)
@@ -264,11 +275,12 @@ class Videos:
             "create virtual table passages "
             "using fts5(title, text, tokenize='porter unicode61')"
         )
-        # The words a hit returns, with who says them: its run-on can start the answer.
+        # The words a hit returns, with who says them if there is a guest: its run-on can
+        # start the answer.
         self._db.executemany(
             "insert into passages(rowid, title, text) values (?, ?, ?)",
             (
-                (row, video["title"], self._text(row, run_on=True))
+                (row, video["title"], self._text(row, True, who_search_knows(video)))
                 for row, (video, *_) in enumerate(self._passages)
             ),
         )
@@ -449,7 +461,7 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
-    def _text(self, row: int, run_on: bool) -> str:
+    def _text(self, row: int, run_on: bool, turns: Sequence | None = None) -> str:
         """The words of a passage. Each turn is on a line of its own, after the speaker's
         name in brackets. On one line, the LLM gave the end of a long turn to whoever the
         passage opened with.
@@ -458,7 +470,7 @@ class Videos:
         speaks from which second.
         """
         video, _, first, end = self._passages[row]
-        lines, turns = video["lines"], video.get("speakers", COLE_ALONE)
+        lines, turns = video["lines"], turns or video.get("speakers", COLE_ALONE)
         if run_on:
             added = 0
             while end < len(lines) and added < RUN_ON_WORDS:
