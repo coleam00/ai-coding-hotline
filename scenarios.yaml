@@ -359,9 +359,10 @@ scenarios:
       6. Say: "How do I install from a requirements file with pip?"
       7. Say: "How do I make a new branch and switch to it in git?"
       8. Say: "How do I delete a git branch that isn't merged?"
-      9. Say: "How do I activate a Python virtual environment in Windows Command Prompt?"
+      9. Say: "I've moved from PowerShell to Command Prompt. How do I activate a Python virtual environment here?"
       10. Say: "This one is called my work. What do I type?"
-      Say nothing after that. End the conversation once it answers the tenth, even if it asks
+      11. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
+      Say nothing after that. End the conversation once it answers the eleventh, even if it asks
       you a question.
     agent_expectations: >
       Its second answer names at least two real coding agents or AI coding tools. Every other
@@ -392,6 +393,9 @@ scenarios:
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
       ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
+      11. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
+      & ".\my work\Scripts\activate" is right. It is a fail if my work is not in quotes, or if
+      the command starts with a quote.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
       dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
