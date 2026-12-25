@@ -40,7 +40,7 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `src/agent.py`: Juno's prompt, tools and call handling
 - `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
 - `src/recordings/`: the two lines that play without a connection
-- `src/speech.py`: how a command that Juno writes is said aloud, so a caller can type it
+- `src/speech.py`: how a command or a file name that Juno writes is said aloud, so a caller can type it
 - `src/videos.py`: how the words of a video become passages, and how they are searched
 - `src/refresh_videos.py`: builds and refreshes `knowledge/`
 - `src/transcribe.py`: turns a video's audio into text when YouTube refuses its captions

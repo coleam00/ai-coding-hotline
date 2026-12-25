@@ -1081,10 +1081,20 @@ async def simulation_failures(scenario, paid, *said) -> list[str]:
     return failures
 
 
-async def test_a_simulation_fails_when_juno_says_a_misheard_name() -> None:
-    wrong = ("assistant", "Type `pip install -r requirements.text`.")
-    right = ("assistant", "Type `pip install -r requirements.txt`.")
-    caller = ("user", "Is it requirements.text?")
+@pytest.mark.parametrize(
+    ("misheard", "name"),
+    [
+        ("requirements.text", "requirements.txt"),
+        ("llms.text", "llms.txt"),
+        ("robots dot text", "robots.txt"),
+    ],
+)
+async def test_a_simulation_fails_when_juno_says_a_misheard_name(
+    misheard, name
+) -> None:
+    wrong = ("assistant", f"The file is called {misheard}.")
+    right = ("assistant", f"The file is called `{name}`.")
+    caller = ("user", f"Is it {misheard}?")
 
     assert await simulation_failures({}, False, caller, right) == []
     [reason] = await simulation_failures({}, False, caller, wrong, right)

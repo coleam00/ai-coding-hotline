@@ -671,7 +671,7 @@
 [2491.0, "Um but what I have been doing and let me actually let me search for this here."],
 [2496.0, "I've been working on this other MCP server called Crawl for AI Rag."],
 [2500.0, "And this is kind of like a more general version of Archon and just focused on the knowledge component."],
-[2507.0, "And so you can scrape any website and it handles like a ton of different formats that you have, like llms.text and sitemaps and it can like recursively crawl full websites and like figure out uh all the pages that it needs to crawl."],
+[2507.0, "And so you can scrape any website and it handles like a ton of different formats that you have, like llms.txt and sitemaps and it can like recursively crawl full websites and like figure out uh all the pages that it needs to crawl."],
 [2518.0, "If you just like dump in a homepage URL and it creates a knowledge base around those things."],
 [2523.0, "And then you can use that as an MCP server."],
 [2525.0, "Like you can just go ahead and plug it right into, you know, like your windsurf or your cursor or N8N or your custom agent."],

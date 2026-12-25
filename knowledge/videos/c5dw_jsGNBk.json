@@ -62,7 +62,7 @@
 [170.0, "block scrapers and request you to not scrape, and it is"],
 [173.0, "important to follow those rules. The way that you can check generally"],
 [177.0, "is if you go to a website like youtube.com and then you add"],
-[180.0, "in robots.text, you'll see some rules right here that help"],
+[180.0, "in robots.txt, you'll see some rules right here that help"],
 [183.0, "you understand when and how you can scrape. A lot of"],
 [187.0, "times they'll say don't scrape at all. The terms of use is"],
 [190.0, "also another good place to check for any given website, or platform,"],

@@ -340,7 +340,7 @@
 [793.0, "you, you can use an AI coding assistant to make it even easier."],
 [797.0, "And so going back to the official MCP documentation, they literally have a"],
 [802.0, "tab for building MCP with LLMs. So you go here, and then you"],
-[806.0, "can visit this page for the LLMs-full.text, and this gives you"],
+[806.0, "can visit this page for the llms-full.txt, and this gives you"],
 [811.0, "the full documentation for MCP in markdown formats. You can copy everything"],
 [817.0, "here, and then paste that as a part of your prompt to your"],
 [820.0, "LLM, so it now understands everything with MCP. It's super nice."],
