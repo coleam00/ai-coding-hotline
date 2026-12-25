@@ -523,7 +523,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [f"{agent.NEW_VERSION} Archon"] if newer else []
+    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
     assert searched == [asked[0], *checked, asked[1], *checked]
     lookup = ["function_call", "function_call_output"]
     assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
