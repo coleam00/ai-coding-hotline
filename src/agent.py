@@ -548,8 +548,15 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # earlier searches. Only told not to trust it, the model gave some of it as today's, and
 # after OLDER it gave today's steps. LEFT_OUT stands in its place, or the model said that no
 # video covers it.
-# Any other answer has none of this in it, because all of it, even a date beside each
-# passage, made answers worse that have nothing to do with old videos.
+# Once the call has been about a tool's new version, what old videos say of that tool stays
+# left out of later answers too, until one is about the older version. After a question about
+# another tool the check took "it" for that one, and year-old features were confirmed from
+# what earlier turns and the turn's own search had found. The videos that the caller asks
+# about can still be read. When that leaves out something the turn's own search found, the
+# question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
+# about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# Any other answer has no note or sentence from here in it, because these, and even a date
+# beside each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
@@ -628,6 +635,13 @@ GO_ON = (
     "with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
+# Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
+# yes. It was about coding agents, and sounded as if it was about Archon.
+WHICH_TOOL = (
+    "Something about {tool} is left out here, because the new version may not have it. If "
+    "the caller asks about 'it' and doesn't name the tool, start with 'if you mean' and the "
+    "name of the tool your answer is about. Don't say yes for {tool}."
+)
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -742,6 +756,9 @@ class Juno(Agent):
         # The searches that _check chose, by call id: the replaced tool whose new version it
         # is for, or "" for a search inside one video.
         self._checks: dict[str, str] = {}
+        # The replaced tools whose new version the call is about, by the last answer that was
+        # about either version.
+        self._today: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
     async def on_enter(self) -> None:
@@ -1005,20 +1022,24 @@ class Juno(Agent):
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
-        What videos say of the other version is left out of every result."""
+        What videos say of the other version is left out of every result. What old videos say
+        stays left out in later turns, until an answer is about the older version. A video
+        that the caller asks about can always be read. In a turn that settles neither, the
+        answer has to say which tool it is about if the turn's own search found such a video."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
             if has_passages(item)
         }
-        checks = [
+        chosen = [
             item.call_id
             for item in turn
-            if item.type == "function_call" and self._checks.get(item.call_id)
+            if item.type == "function_call" and item.call_id in self._checks
         ]
-        tool = older = ""
+        checks = [call_id for call_id in chosen if self._checks[call_id]]
+        older = ""
         if checks:
-            tool = self._checks[checks[0]]
+            self._today.add(self._checks[checks[0]])
             if checks[0] in results:  # Or that search failed.
                 results[checks[0]]["note"] += f" {WHAT_IS_NOW}"
         else:
@@ -1032,14 +1053,33 @@ class Juno(Agent):
                     for passage in result["passages"]
                 }
                 if len(shown) == 1 and (older := shown.pop()):
-                    tool = older
+                    self._today.discard(older)
                     result["note"] += f" {GO_ON}"
                     break
-        for passage in [p for r in results.values() for p in r["passages"] if tool]:
-            is_old = OLD in self._videos.published(passage["video_id"])
-            words = f"{passage['title']} {passage['text']}"
-            if is_old != bool(older) and tool in self._videos.replaced(words):
-                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+        asked_about = {
+            passage["video_id"]
+            for call_id in chosen
+            if call_id in results and not self._checks[call_id]
+            for passage in results[call_id]["passages"]
+        }
+        # What this turn found, when nothing has settled which tool the turn is about.
+        unsettled = set()
+        if not chosen and not older:
+            unsettled = {item.call_id for item in turn if has_passages(item)}
+        for call_id, result in results.items():
+            left_out = set()
+            for passage in result["passages"]:
+                is_old = OLD in self._videos.published(passage["video_id"])
+                gone = self._today if is_old else {older}
+                if passage["video_id"] in asked_about or not any(gone):
+                    continue
+                words = f"{passage['title']} {passage['text']}"
+                if found := gone.intersection(self._videos.replaced(words)):
+                    left_out |= found
+                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+            if left_out and call_id in unsettled:
+                tool = " or ".join(sorted(left_out))
+                result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
