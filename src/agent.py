@@ -895,10 +895,10 @@ class Juno(Agent):
                 "viewer in the chat says they live in Spain', with no Ana in it. Asked who "
                 "it was, add that you, Juno, don't give viewers' names. When the answer to "
                 "'who' is a viewer, it is 'a viewer in the chat', and nothing more. A web "
-                "address is the other thing in a passage that you never give, even when it is "
-                "the whole answer. When a passage says 'just go to example.ai to join', say "
-                "'Cole gives the address to join there, but I can't read addresses out', with "
-                "no 'example dot ai' in it."
+                "address, unless it is the hotline's own, is the other thing in a passage that "
+                "you never give, even when it is the whole answer. When a passage says 'just go "
+                "to example.ai to join', say 'Cole gives the address to join there, but I can't "
+                "read addresses out', with no 'example dot ai' in it."
                 # Every turn starts with a search. With only its passages before the
                 # reply, Juno agreed with callers who gave a reason of their own.
                 + (
