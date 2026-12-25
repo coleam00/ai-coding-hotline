@@ -19,8 +19,9 @@ one. When a search made for the answer finds only old videos that are mostly abo
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. An answer
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
-sentence. The model decides whether a question is about their tool, so it can be wrong. When the videos don't cover
-a question, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
+sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
+doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. When the videos still
+don't cover it, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
 videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
 10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
 it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
@@ -130,6 +131,9 @@ LiveKit's Scale plan.
   default of 15 at once. It leaves out the simulated caller and the judge, whose use we couldn't measure.
   Since then each of Juno's requests also carries the voice guide (above), about 5,700 characters. We estimate that as
   1,400 more tokens a request, or about 15% more per run.
+  Juno now also asks the model whether what was found answers the caller, and what to search for next. In one call of
+  seven questions, on December 25, 2026, that took 13 small requests beside the 8 for answers, and 45% as many tokens
+  as those. We haven't measured a whole run since.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
