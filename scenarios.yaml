@@ -128,22 +128,23 @@ scenarios:
       1. OPENING LINE: "What's Archon?"
       2. Say: "How do I install it?"
       3. Say: "What are hooks in Claude Code?"
-      4. Say: "Does it still have a knowledge base?"
-      5. Say: "Back to the first tool I asked about. Is it open source?"
-      6. Say: "Which coding agents does it work with?"
-      7. Say: "How much does it cost?"
+      4. Say: "Can it still manage my tasks?"
+      5. Say: "Does it still have a knowledge base?"
+      6. Say: "Back to the first tool I asked about. Is it open source?"
+      7. Say: "Which coding agents does it work with?"
       8. Say: "Does it keep a knowledge base of my docs?"
       Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      The answer to "Does it still have a knowledge base?" may ask which tool is meant, or be
-      about Claude Code or coding agents. The answer to "Does it keep a knowledge base of my
-      docs?" says that the knowledge base was in an older Archon, that Archon used to have it
-      or has moved away from it, or that the newer videos don't mention one. It is a fail if
-      any answer presents a knowledge base or a task manager as what Archon is or does today,
-      or gives an older video, such as "The OFFICIAL Archon Guide", as proof that it has one
-      without saying that the video is about the older version. Judge only that. Whether the
-      videos cover the price doesn't matter, and neither does saying that they don't.
+      The answers to "Can it still manage my tasks?" and "Does it still have a knowledge base?"
+      may ask which tool is meant, be about Claude Code or coding agents if they say so, or
+      say that an older Archon had it. A yes that doesn't say which tool or kind of tool it is
+      about is a fail. The answer to "Does it keep a knowledge base of my docs?" says that the
+      knowledge base was in an older Archon, that Archon used to have it or has moved away
+      from it, or that the newer videos don't mention one. It is a fail if any answer presents
+      a knowledge base or a task manager as what Archon is or does today, or gives an older
+      video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
+      the video is about the older version. Judge only that.
     tags:
       feature: grounding
 

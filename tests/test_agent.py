@@ -767,7 +767,10 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     shown = model.answered_from[-1]
     assert (agent.LEFT_OUT in shown) == is_left_out
     assert ("Archon in 2025" in shown) != is_left_out
-    # What old videos say of other things stays, and there is no note or opening.
+    # The question may be about Archon only when its own search found that passage.
+    asks_which = agent.WHICH_TOOL.format(tool="Archon")[:40] in shown
+    assert asks_which == (is_left_out and "old" in found[-1])
+    # What old videos say of other things stays, and there is no other note or opening.
     assert ("Tests in 2025" in shown) == is_left_out
     assert agent.WHAT_IS_NOW[:40] not in shown
     assert not spoken[-1].startswith(IS_OLDER)

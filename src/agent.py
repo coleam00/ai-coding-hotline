@@ -542,7 +542,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
 # what earlier turns and the turn's own search had found. The videos that the caller asks
-# about can still be read.
+# about can still be read. When that leaves out something the turn's own search found, the
+# question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
+# about. Said in LEFT_OUT instead, among the passages, it was often missed.
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -623,6 +625,13 @@ GO_ON = (
     "with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
+# Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
+# yes. It was about coding agents, and sounded as if it was about Archon.
+WHICH_TOOL = (
+    "Something about {tool} is left out here, because the new version may not have it. If "
+    "the caller asks about 'it' and doesn't name the tool, start with 'if you mean' and the "
+    "name of the tool your answer is about. Don't say yes for {tool}."
+)
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -907,7 +916,8 @@ class Juno(Agent):
         the older one when it comes from old videos about the tool. Then Juno says so first.
         What videos say of the other version is left out of every result. What old videos say
         stays left out in later turns, until an answer is about the older version. A video
-        that the caller asks about can always be read."""
+        that the caller asks about can always be read. In a turn that settles neither, the
+        answer has to say which tool it is about if the turn's own search found such a video."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
@@ -944,14 +954,24 @@ class Juno(Agent):
             if call_id in results and not self._checks[call_id]
             for passage in results[call_id]["passages"]
         }
-        for passage in [p for r in results.values() for p in r["passages"]]:
-            is_old = OLD in self._videos.published(passage["video_id"])
-            gone = self._today if is_old else {older}
-            if passage["video_id"] in asked_about or not any(gone):
-                continue
-            words = f"{passage['title']} {passage['text']}"
-            if gone.intersection(self._videos.replaced(words)):
-                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+        # What this turn found, when nothing has settled which tool the turn is about.
+        unsettled = set()
+        if not chosen and not older:
+            unsettled = {item.call_id for item in turn if has_passages(item)}
+        for call_id, result in results.items():
+            left_out = set()
+            for passage in result["passages"]:
+                is_old = OLD in self._videos.published(passage["video_id"])
+                gone = self._today if is_old else {older}
+                if passage["video_id"] in asked_about or not any(gone):
+                    continue
+                words = f"{passage['title']} {passage['text']}"
+                if found := gone.intersection(self._videos.replaced(words)):
+                    left_out |= found
+                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+            if left_out and call_id in unsettled:
+                tool = " or ".join(sorted(left_out))
+                result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
