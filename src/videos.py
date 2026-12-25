@@ -45,6 +45,10 @@ KEYWORD_ROWS = 300
 # the two would split.
 RUN_ON_WORDS = 45
 READ_SECONDS = 4 * 60
+# Who speaks in a video whose file has no `speakers`. Named like anyone else, because the
+# LLM gave words without a name to the guest a caller asked about, or said that guest
+# wasn't in the videos, a few questions into a call.
+COLE_ALONE = ((0, "Cole Medin"),)
 # Who Juno is told is speaking where a video's `speakers` names several people, joined by
 # "or". Given their names, the LLM picked one of them. Without "maybe not Cole" it said
 # Cole late in a call, when the caller asked what Cole says.
@@ -58,8 +62,8 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
-# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Medin"
-# is one: only videos with a list of speakers have it on every passage of Cole's.
+# Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
+# and "Medin" are here because his name is on nearly every passage.
 COMMON_WORDS = frozenset(
     """a about all an and any anything are as at be but by can cole could did do does for
     from get give had has have he her him his how i if in into is it its just me medin my no
@@ -338,31 +342,31 @@ class Videos:
         ]
 
     def _text(self, row: int, run_on: bool) -> str:
-        """The words of a passage. In a video that isn't Cole's alone, each turn is on a
-        line of its own, after the speaker's name in brackets. On one line, the LLM gave
-        the end of a long turn to whoever the passage opened with.
+        """The words of a passage. Each turn is on a line of its own, after the speaker's
+        name in brackets. On one line, the LLM gave the end of a long turn to whoever the
+        passage opened with.
 
-        Such a video's file has `speakers`, written by hand: who speaks from which second.
+        A video that isn't Cole's alone has `speakers` in its file, written by hand: who
+        speaks from which second.
         """
         video, _, first, end = self._passages[row]
-        lines, turns = video["lines"], video.get("speakers")
+        lines, turns = video["lines"], video.get("speakers", COLE_ALONE)
         if run_on:
             added = 0
             while end < len(lines) and added < RUN_ON_WORDS:
                 added += len(lines[end][1].split())
                 end += 1
-        said, speaker = [[]], None  # The words of each turn.
+        said, speaker = [], None  # The words of each turn.
         for seconds, line in lines[first:end]:
-            if turns:
-                turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
-                who = turns[turn][1]
-                if " or " in who:
-                    who = UNCLEAR_SPEAKER
-                if who != speaker:
-                    speaker = who
-                    said.append([f"[{who}:]"])
+            turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
+            who = turns[turn][1]
+            if " or " in who:
+                who = UNCLEAR_SPEAKER
+            if who != speaker:
+                speaker = who
+                said.append([f"[{who}:]"])
             said[-1] += line.split()
-        return "\n".join(" ".join(words) for words in said if words)
+        return "\n".join(" ".join(words) for words in said)
 
     def _hits(self, rows: list[int]) -> list[dict]:
         """What a search returns. A passage doesn't run on into another of the hits."""
