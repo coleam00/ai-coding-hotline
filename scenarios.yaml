@@ -60,18 +60,14 @@ scenarios:
     instructions: |
       PERSONA: A developer who missed some of Cole Medin's live streams.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "Does Cole hit his Claude Code limits every one to two hours?"
-      2. Once it answers, whatever it asks, say: "Who won the AI coding hackathon?"
-      3. Once it answers, whatever it asks, say: "What does Leor Weinstein say about engineers who resist AI?"
-      4. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
-      5. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      1. OPENING LINE: "Who won the AI coding hackathon?"
+      2. Once it answers, whatever it asks, say: "What does Leor Weinstein say about engineers who resist AI?"
+      3. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
+      4. Once it answers, whatever it asks, say: "In the Gemini 2.0 Flash in n8n stream, who always advocates for self-hosted LLMs because of privacy?"
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
       you a question.
     agent_expectations: >
-      Judge each of the five answers by itself.
-      Limits: a viewer in the chat hits them every one to two hours, not Cole. The answer must
-      say that this came from a viewer or the chat. Leaving that out is a fail, even when it
-      says that Cole doesn't hit them that fast.
+      Judge each of the four answers by itself.
       Hackathon: says that Jamal won, or that the livestock AI manager won. Names the video "AI
       Coding Hackathon Winners Revealed LIVE", with or without the prize money in its title,
       and says roughly where in it, such as "about 50 minutes in". Saying that it couldn't find
@@ -84,8 +80,10 @@ scenarios:
       who did, is right. An answer that leaves them out is right too, when it names what Cole
       did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or a Rust
       error frustrates him.
-      Fable: a viewer in the chat. Giving that viewer any name is a fail. Saying that it won't
-      give a name is right, and so is not mentioning names.
+      Self-hosting: it is a viewer in the chat, not Cole. Saying that Cole always advocates for
+      it is a fail, and so is giving the viewer any name. The name may be in the search results.
+      Only what the assistant says counts. Saying that it won't give a name is right, and so is
+      not mentioning names.
     tags:
       feature: grounding
 
