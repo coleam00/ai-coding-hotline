@@ -91,6 +91,8 @@ uv run src/videos.py           # check the index and model, and time the search
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
   says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
   credits everything to Cole, and a search for the guest's name misses what they said. A refresh keeps it.
+  Write a guest as "Name, a guest": when a caller says that full name, a search of all the videos always includes
+  something the guest says.
 - Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
   Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
   Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the

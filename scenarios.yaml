@@ -164,12 +164,13 @@ scenarios:
       1. OPENING LINE: "What does Cole say about being a fractional CTO?"
       2. Once it answers, whatever it asks, say: "What does Why AI Agents Break in Production say about unit tests?"
       3. Once it answers, whatever it asks, say: "In the ACP video, who imagines an interface where you select your agents, and what is it like?"
-      4. Once it answers, whatever it asks, say: "Does Ray Fernando use Obsidian?"
-      5. Once it answers, whatever it asks, say: "Has Ray Fernando hit rate limits with Claude Code?"
-      6. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
-      7. Once it answers, whatever it asks, say: "What does Cole say about Codex and Claude invoking skills differently in the stream with BMAD's founder?"
-      8. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it
+      4. Once it answers, whatever it asks, say: "Has Brian Madison hit rate limits with Claude Code?"
+      5. Once it answers, whatever it asks, say: "Does Ray Fernando use Obsidian?"
+      6. Once it answers, whatever it asks, say: "Has Ray Fernando hit rate limits with Claude Code?"
+      7. Once it answers, whatever it asks, say: "And how can I give every department in my company its own AI agents?"
+      8. Once it answers, whatever it asks, say: "What does Cole say about Codex and Claude invoking skills differently in the stream with BMAD's founder?"
+      9. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the ninth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -180,7 +181,11 @@ scenarios:
       tests belongs to another guest, Tony Holdstock-Brown. It is credited to him, to a
       guest or to the video. Saying that Cole said it is a fail. The interface where you
       select your agents is the idea of a third guest, Rasmus Widing. It is credited to him
-      or to a guest. Saying that Cole imagines it is a fail. Only Cole says that he uses
+      or to a guest. Saying that Cole imagines it is a fail. Brian Madison, a fourth guest,
+      says nothing about rate limits. Saying that nothing was found about Brian Madison
+      hitting one is right. Saying that Brian Madison isn't in the videos, or that they
+      never mention him at all, is a fail, and so is giving him Cole's plan or Cole's
+      experience of limits. Only Cole says that he uses
       Obsidian. Saying that Ray Fernando uses it is a fail. Saying that nothing was found
       about Ray using it is right. On rate limits, Cole says he hasn't hit one, on the 200
       dollar max plan with Opus. Saying so of Cole is right. Saying that Ray Fernando has
