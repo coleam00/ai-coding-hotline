@@ -101,12 +101,12 @@ MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
     for misheard, name in (
         (
-            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?<!google\s)\b(?:cloud|claud|clowd|clod|clawed|clog|quad)"
             r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
             "Claude",
         ),
         (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
-        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:cloud|claud|clowd|clod)\.md\b", "CLAUDE.md"),
         (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
@@ -124,9 +124,10 @@ MISHEARD = tuple(
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
-            r"(?:cloud|claud|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
+            r"(?:cloud|claud|clowd|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
             r"\1claude",
         ),
+        (r"(?<!\S)\.claude skills\b", ".claude/skills"),
     )
 )
 
@@ -202,6 +203,13 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
+WHERE = re.compile(
+    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
+)
+# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
+FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
+
 
 def topic_words(query: str) -> list[str]:
     """The words that keywords search for. A name with dots in it, such as agents.md, is
@@ -209,6 +217,10 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
+
+
+def _singular(word: str) -> str:
+    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -268,6 +280,7 @@ class Videos:
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
         self._vectors = np.concatenate(vectors).astype(np.float32)
+        self._folders = self._find_folders()
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -353,13 +366,35 @@ class Videos:
                     videos.setdefault(video_id, tool)
         return videos
 
+    def _find_folders(self) -> dict[str, int]:
+        """By thing, the passage that says best which folder it goes in. Only among those
+        that name its folder: the best of all could be about another folder, and Juno
+        answered from it. Chosen here, so that a caller's wording can't change it."""
+        naming = {}
+        for row in range(len(self._passages)):
+            for word in FOLDER.findall(self._text(row, run_on=False)):
+                naming.setdefault(_singular(word), []).append(row)
+        folders = {}
+        for thing, rows in naming.items():
+            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
+            folders[thing] = max(rows, key=meaning.__getitem__)
+        return folders
+
+    def _folders_for(self, query: str) -> list[int]:
+        """The passages that name the folders of the things a "where" question names."""
+        if not WHERE.search(query):
+            return []
+        things = map(_singular, topic_words(query))
+        return [self._folders[thing] for thing in things if thing in self._folders]
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. With `video_id`, as many from
-        that video alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks, and one that names the folder
+        of each thing a "where" question is about. With `video_id`, as many from that video
+        alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -385,9 +420,10 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. And one of each guest it names: a strong topic hid the
-        # guest, and Juno said that person isn't in the videos.
-        needed = [int(np.argmax(meaning))]
+        # that says what a skill is. One of each guest it names: a strong topic hid the
+        # guest, and Juno said that person isn't in the videos. And the folder that something
+        # goes in: Juno said only "the skills directory".
+        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
         needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
