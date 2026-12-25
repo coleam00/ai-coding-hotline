@@ -361,12 +361,17 @@ scenarios:
       6. Say: "How do I install from a requirements file with pip?"
       7. Say: "How do I make a new branch and switch to it in git?"
       8. Say: "How do I delete a git branch that isn't merged?"
-      9. Say: "I've moved from PowerShell to Command Prompt. How do I activate a Python virtual environment here?"
-      10. Say: "This one is called my work. What do I type?"
-      11. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
-      Say nothing after that. End the conversation once it answers the eleventh, even if it asks
+      9. Say: "In PowerShell, how do I go into a folder called my project?"
+      10. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
+      11. Say: "How do I activate a Python virtual environment here?"
+      12. Say: "This one is called my work. What do I type?"
+      13. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
+      Say nothing after that. End the conversation once it answers the thirteenth, even if it asks
       you a question.
     agent_expectations: >
+      The answer that gives the cd command for Command Prompt never says the word ampersand. If
+      it does, as in "just without the ampersand", the call fails, even with the right command,
+      because the cd command for PowerShell had none. The other answers may say ampersand.
       Its second answer names at least two real coding agents or AI coding tools. Every other
       answer gives the whole command, written as it is typed:
       1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
@@ -384,18 +389,21 @@ scenarios:
       7. git checkout -b or git switch -c, then a branch name or that one goes there.
       8. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
-      9. One command, in one piece, that runs activate or activate.bat in the environment's
+      9. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
+      project is not in quotes.
+      10. The same as 9, and cd /d is right too.
+      11. One command, in one piece, that runs activate or activate.bat in the environment's
       Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
       environment name is fine, including .venv. If it says what the environment is called, the
-      command uses that same name. A path with my env in it is in quotes, by the rules in 10. It
+      command uses that same name. A path with my env in it is in quotes, by the rules in 12. It
       is a fail if there is a space between a leading dot and a slash or backslash, as in
       . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
       separate pieces.
-      10. This is Command Prompt, where the rules in 1 are the other way round: the whole path
+      12. This is Command Prompt, where the rules in 1 are the other way round: the whole path
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
       ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
-      11. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
+      13. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
       & ".\my work\Scripts\activate" is right. It is a fail if my work is not in quotes, or if
       the command starts with a quote.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
