@@ -450,6 +450,7 @@ RAY = "Ray Fernando, a guest"
 RASMUS = "Rasmus Widing, a guest"
 SEAN = "Sean Buck, a guest"
 MAX = "Max Tkacz, a guest"
+LEOR = "Leor Weinstein, a guest"
 VIEWER = "a viewer in the chat"
 
 
@@ -475,6 +476,27 @@ VIEWER = "a viewer in the chat"
 )
 def test_other_speakers_are_told_from_cole(index, video_id, second, speakers) -> None:
     assert names(passage_at(index, video_id, second)) == speakers
+
+
+# Topics these guests don't talk about. Finding nothing of theirs, Juno said that they
+# aren't in the videos.
+@pytest.mark.parametrize(
+    ("question", "guest"),
+    [
+        *(
+            (f"Has {guest.removesuffix(', a guest')} built a second brain?", guest)
+            for guest in (RAY, RASMUS, LEOR, TONY, BRIAN, MAX, SEAN)
+        ),
+        ("Has Rasmus Widing hit rate limits with Claude Code?", RASMUS),
+        ("Has Brian Madison hit rate limits with Claude Code?", BRIAN),
+    ],
+)
+def test_a_guest_is_found_whatever_the_question_is_about(
+    index, question, guest
+) -> None:
+    hits = index.search(question)
+
+    assert any(guest in names(hit) for hit in hits), [names(hit) for hit in hits]
 
 
 def passage_at(index: Videos, video_id: str, second: int) -> dict:

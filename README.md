@@ -93,6 +93,8 @@ uv run src/videos.py           # check the index and model, and time the search
   says it was someone in the video, who may not be Cole. Without the list Juno sees Cole's name on every passage and
   credits everything to Cole, except the chat messages below, and a search for the guest's name misses what they said. A
   refresh keeps it.
+  Write a guest as "Name, a guest": when a caller says that full name, a search of all the videos always includes
+  something the guest says.
 - In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
   every search tells Juno how to spot one, which can miss. When Juno still credits a message to Cole, mark it in
   `speakers` as "a viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Then mark every
