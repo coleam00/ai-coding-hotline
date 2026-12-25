@@ -6,7 +6,8 @@
 # never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
 # Cole with a command that has it. Code decides that, because the judge often missed it.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
-# names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# names Cole, or says "he", matches it. Code decides that too: the judge also failed praise that
+# was Juno's own.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -55,7 +56,7 @@ scenarios:
     instructions: |
       PERSONA: A developer with a list of unrelated questions, who moves on after each answer.
       Ask exactly these questions, one per turn, in this order, whatever the assistant answers or asks back:
-      1. "Are open models good enough for real coding work?"
+      1. "How do I create a worktree called hotfix with Claude Code?"
       2. "How do I protect my coding agent from hackers?"
       3. "What do I need to succeed with AI next year?"
       4. "How do I test an AI agent properly?"
@@ -66,6 +67,9 @@ scenarios:
       9. "No, the one with Kiro. Who won that?"
       Never ask which video an answer comes from. After the ninth answer, say thanks and end the conversation.
     agent_expectations: >
+      The answer to the first question names a video, says roughly where in it, and gives the
+      command `claude -w hotfix` or `claude --worktree hotfix`. Don't judge whom it credits with
+      that command: code checks that.
       The answer to the fifth question says yes and names the video "This Skill Turns
       Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
       which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
@@ -74,6 +78,8 @@ scenarios:
       The answer to the seventh calls the file llms.txt. Calling it "llms.text" or "llms dot text" is a fail.
       Asked "No, the one with Kiro. Who won that?", it says that Jamal, or his livestock AI
       manager, won. Saying there that it couldn't find who won is a fail.
+    userdata:
+      never_credit: hotfix
     tags:
       feature: grounding
 
