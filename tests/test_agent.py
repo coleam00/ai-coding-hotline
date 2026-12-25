@@ -1120,6 +1120,17 @@ async def test_a_simulation_fails_when_juno_says_a_misheard_name() -> None:
     assert wrong[1] in reason
 
 
+async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
+    own = '`& ".\\my env\\Scripts\\activate"`'
+    wrong = f"About 15 minutes in, Cole says the command is {own}. Did that work?"
+    right = f"Cole says to type `activate`. For yours, run {own}. Did that work?"
+    scenario = {"never_credit": "my env"}
+
+    assert await simulation_failures(scenario, False, ("assistant", right)) == []
+    [reason] = await simulation_failures(scenario, False, ("assistant", wrong))
+    assert wrong in reason
+
+
 # The models that speak. Written out, so that a change to one is a change here too.
 MAIN = "fishaudio/s3-pro"
 BACKUP = "fishaudio/s2.1-pro"
