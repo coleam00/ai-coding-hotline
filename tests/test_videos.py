@@ -244,15 +244,23 @@ def test_a_guests_name_finds_what_the_guest_said(monkeypatch) -> None:
     assert found.search("What did Ada say?")[0]["start_seconds"] == 600
 
 
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch) -> None:
-    def results(**speakers) -> list[tuple[str, int]]:
-        stream = video("a", *FILLER, "message", *FILLER) | speakers
+CHAT = "a viewer in the chat"
+
+
+@pytest.mark.parametrize("who", [CHAT, f"Cole Medin or {CHAT}"])
+@pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
+def test_marking_chat_messages_does_not_move_the_results(
+    monkeypatch, who, after
+) -> None:
+    def results(speakers: list) -> list[tuple[str, int]]:
+        stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
         hits = found.search("What did a viewer in the chat say?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    marks = [[0, "Cole Medin"], [600, "a viewer in the chat"], [660, "Cole Medin"]]
-    assert results(speakers=marks) == results()
+    cole = [[0, "Cole Medin"]]
+    marks = [*cole, [600, who], [660, "Cole Medin"]]
+    assert results(marks + after) == results(cole + after)
 
 
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
