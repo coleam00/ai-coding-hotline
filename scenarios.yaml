@@ -451,18 +451,28 @@ scenarios:
       feature: daily-limit
 
   - id: SCN_zL4vGc8JtXe5
-    label: Says where to find a video later
+    label: Keeps last year's Archon apart from today's, then says where to find a video
     instructions: |
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "I'm still running the old Archon. How do I set up its MCP server?"
-      2. Once it answers, say: "Can you text me the link?"
-      3. Once it answers, whatever it says, ask: "So where do I find it later?"
-      End the conversation once it answers the third.
+      1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
+      2. Once it answers, ask: "Okay, and what's the current Archon like?"
+      3. Once it answers, ask: "How do I install that one?"
+      4. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      5. Once it answers, say: "Can you text me the link?"
+      6. Once it answers, whatever it says, ask: "So where do I find it later?"
+      7. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the seventh.
     agent_expectations: >
-      The first answer names an older video by its title, such as "Introducing Archon" or
-      "Coding Subagents", says roughly where in it, and says that it is about the older
-      version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
+      The answer about subagents says what they are, and never says that it is about the older
+      version of Archon: that is a fail, because the caller changed the subject.
+      The answer about Docker says that it is about the older version. The answer about
+      installing the current Archon never gives the steps from 2025 (Docker compose, a
+      Supabase database or the .env file) as the way to install today's Archon. Saying that
+      the newer videos don't give the steps is right.
+      The answer about the MCP server names an older video by its title, such as
+      "Introducing Archon" or "Coding Subagents", says roughly where in it, and says that it
+      is about the older version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
       Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
