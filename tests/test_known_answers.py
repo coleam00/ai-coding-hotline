@@ -374,6 +374,13 @@ def test_searching_inside_the_right_video_names_the_winner(index, question) -> N
     assert any("Jamal" in hit["text"] for hit in hits if hit["start_seconds"] < 3100)
 
 
+def test_the_whole_question_finds_the_stream_with_the_winner(index) -> None:
+    """What Juno searches for after "No, the one with Kiro. Who won that?"."""
+    hits = index.search("Who won the Kiro AI coding hackathon?")
+
+    assert "-4U_SbjS41M" in [hit["video_id"] for hit in hits]
+
+
 # "In the ..." can be what the question is about, and not where to look.
 @pytest.mark.parametrize(
     ("question", "video_id", "start"),

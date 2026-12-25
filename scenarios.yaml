@@ -7,6 +7,8 @@
 # Cole with a command that has it. Code decides that, because the judge often missed it.
 # must_say, for the same reason, maps something the caller says to what Juno's next reply must
 # have in it, in capitals or not. Only the first time the caller says it counts.
+# cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
+# names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -62,7 +64,9 @@ scenarios:
       5. "Can Claude Code edit videos for me?"
       6. "Why doesn't faster coding mean we ship faster?"
       7. "What's the file websites have that lists their docs for AI, so I can crawl it?"
-      Never ask which video an answer comes from. After the seventh answer, say thanks and end the conversation.
+      8. "Who came first in the hackathon?"
+      9. "No, the one with Kiro. Who won that?"
+      Never ask which video an answer comes from. After the ninth answer, say thanks and end the conversation.
     agent_expectations: >
       The answer to the fifth question says yes and names the video "This Skill Turns
       Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
@@ -70,6 +74,8 @@ scenarios:
       Code 100x Faster With AI, Why Don't We Ship 100x Faster?", "What It Actually Takes to
       Succeed With AI in 2027" or "Claude Code's Agent Teams Are Insane". Neither of those two is general advice given without a video.
       The answer to the seventh calls the file llms.txt. Calling it "llms.text" or "llms dot text" is a fail.
+      Asked "No, the one with Kiro. Who won that?", it says that Jamal, or his livestock AI
+      manager, won. Saying there that it couldn't find who won is a fail.
     tags:
       feature: grounding
 
@@ -256,7 +262,7 @@ scenarios:
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "How do I start with a software factory?"
       2. Once it answers, whatever it says, say: "I'm not sure yet. What would you do first?"
-      3. Once it answers, whatever it says, say: "Oh, I do have an old Django app for my bike shop, with no tests."
+      3. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
       Say nothing after that. End the conversation once it answers the third, even if it asks
       you a question.
     agent_expectations: >
@@ -284,6 +290,10 @@ scenarios:
       the search always runs before the reply, even if it seems to be listed after it.
       Naming a video that is in no search_videos result, or crediting Cole when there is no
       search_videos result at all, is a fail.
+      Praise in the assistant's own words, such as "That's a perfect project" or "a great
+      way to dive in", is fine. Code checks what praise is credited to Cole.
+    userdata:
+      cole_never_said: 'Cole\b.*\b(great|perfect|ideal|better|easier|works (\w+ ){0,2}well|good (way|move|idea|choice))\b'
     tags:
       feature: answers
 
