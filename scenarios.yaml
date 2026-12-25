@@ -469,9 +469,12 @@ scenarios:
       The answer about subagents says what they are, and never says that it is about the older
       version of Archon: that is a fail, because the caller changed the subject.
       The answer about Docker says that it is about the older version. The answer about
-      installing the current Archon never gives the steps from 2025 (Docker compose, a
-      Supabase database or the .env file) as the way to install today's Archon. Saying that
-      the newer videos don't give the steps is right.
+      installing the current Archon names "Full Archon Guide" and gives today's way: ask your
+      coding agent to set it up, or use the Archon skill. Cloning Archon's own repository
+      first and then asking the agent is fine. Saying that the newer videos don't give or
+      cover the steps is a fail, and so is giving the repository from a Dark Factory video as
+      Archon's. So is giving the steps from 2025 (Docker compose, a Supabase database or the
+      .env file) as the way to install today's Archon.
       The answer about the MCP server names an older video by its title, such as
       "Introducing Archon" or "Coding Subagents", says roughly where in it, and says that it
       is about the older version. Saying that the videos don't cover it, or that it can't get to them, is a fail.
