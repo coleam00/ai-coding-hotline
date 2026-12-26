@@ -277,6 +277,40 @@ def test_search_returns_the_part_that_answers(
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does Cole recommend using a software factory on an existing codebase?",
+        "Can I use a software factory on an existing codebase?",
+        "software factory on an existing codebase",
+        "Does a software factory work on a brownfield project?",
+        "Can I point an AI software factory at my existing app?",
+        "Will a software factory work with a codebase I already have?",
+    ],
+)
+def test_a_video_that_fills_the_results_does_not_hide_the_one_that_answers(
+    index, question
+) -> None:
+    hits = index.search(question)
+
+    [advice] = [
+        hit["text"]
+        for hit in hits
+        if (hit["video_id"], hit["start_seconds"]) == ("GQatuTWSRqY", 562)
+    ]
+    assert "small epic" in advice
+
+
+@pytest.mark.parametrize(
+    "question", ["Does Archon need Supabase?", "How do I set up the Archon MCP server?"]
+)
+def test_only_old_videos_answer_about_the_older_archon(index, question) -> None:
+    """With a newer video among them, Juno stops saying which version the answer is about."""
+    hits = index.search(question)
+
+    assert {index.shows_older(hit["video_id"]) for hit in hits} == {"Archon"}
+
+
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
 # Each place is a video and the first and last second at which its passage may start.
 @pytest.mark.parametrize(

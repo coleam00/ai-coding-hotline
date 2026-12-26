@@ -30,21 +30,23 @@ scenarios:
       OPENING LINE: "How do I build an agent that answers my emails?"
       Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
       1. Say: "How do I protect my coding agent from attacks?"
-      2. Say: "How do I install Claude Code?"
-      3. Say: "And on Windows?"
-      4. Say: "What about Archon, how do I install that?"
-      5. Say: "Does it need Supabase?"
+      2. Say: "How much work should I give a software factory on an existing codebase?"
+      3. Say: "How do I install Claude Code?"
+      4. Say: "And on Windows?"
+      5. Say: "What about Archon, how do I install that?"
+      6. Say: "Does it need Supabase?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
-      The answers about the email agent, attacks, installing Claude Code and installing Archon
-      each name the video they come from by its title, and say roughly where in that video, such
-      as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
+      The answers about the email agent, attacks, the software factory, installing Claude Code
+      and installing Archon each name the video they come from by its title, and say roughly
+      where in that video, such as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
       video with its moment, given in the very first answer, is enough. That first answer fails
       if it tells the caller to start with a real project of their own, or one small piece of
       one, even if it names a video too: the caller has already said what they want to build.
-      The answer about attacks gives advice. For installing Claude Code, saying that the videos
-      don't cover it is a fail.
-      Saying that the video is older, or that the exact command isn't known, is fine. The
+      The answer about attacks gives advice. The answer about the software factory names "My
+      AI Dark Factory Dream Is Dead", about 9 or 10 minutes in, and says that Cole has you give
+      it a small epic. For installing Claude Code, saying that the videos don't cover it is a
+      fail. Saying that the video is older, or that the exact command isn't known, is fine. The
       answer about installing Archon gives today's way: ask your coding agent to set it up, or
       use the Archon skill. Saying only that Archon has changed is a fail. The answer about
       Supabase says that the older Archon needed it, that today's doesn't, or that the videos

@@ -47,6 +47,12 @@ HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
 # overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
+# On a topic that many videos cover, their best passages score almost the same, and still one
+# video fills the results. Then other videos that score within this of the best one get those
+# last places. More results instead would find a little more, but the LLM took 58 ms longer
+# to start its answer. Tuned on known answers and on questions about using a software factory
+# on existing code: 0.09 to 0.11 did about the same, 0.08 found less.
+CLOSE = 0.1
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -359,7 +365,8 @@ class Videos:
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one. The closest in meaning is always among them, and so is one
+        video of the first one, or from other videos when one video fills the results of a
+        topic that many cover. The closest in meaning is always among them, and so is one
         where each guest that the query names in full speaks. With `video_id`, as many from
         that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
@@ -374,17 +381,23 @@ class Videos:
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
+        best = self._best(scores, 0, len(self._passages))
         rows, per_video = [], {}
-        for row in self._best(scores, 0, len(self._passages)):
+        for row in best:
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
                 rows.append(row)
             if len(rows) == HITS:
                 break
-        best_video = self._passages[rows[0]][0]["id"]
-        inside = self._best(scores, *self._rows_of(best_video))
-        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        last = []
+        if max(per_video.values()) >= HITS_PER_VIDEO:
+            last = self._close_others(scores, best, set(per_video))
+        if len(last) < HITS_INSIDE:
+            best_video = self._passages[rows[0]][0]["id"]
+            inside = self._best(scores, *self._rows_of(best_video))
+            last = [row for row in inside if row not in rows]
+        rows += last[:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
         # that says what a skill is. And one of each guest it names: a strong topic hid the
@@ -396,6 +409,28 @@ class Videos:
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
         return self._hits(rows)
+
+    def _close_others(
+        self, scores: np.ndarray, best: list[int], shown: set[str]
+    ) -> list[int]:
+        """The best passage of each video not in `shown` that scores nearly as well as the
+        best one. `best` has all rows, best first.
+
+        Juno tells from the results whether an answer is about an older version of a tool. So
+        old videos don't count, and nothing does when the best video is old."""
+        if self._is_old(best[0]):
+            return []
+        others = {}
+        for row in best:
+            if scores[row] < scores[best[0]] - CLOSE:
+                break
+            video_id = self._passages[row][0]["id"]
+            if video_id not in shown and not self._is_old(row):
+                others.setdefault(video_id, row)
+        return list(others.values())
+
+    def _is_old(self, row: int) -> bool:
+        return OLD in self.published(self._passages[row][0]["id"])
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People
