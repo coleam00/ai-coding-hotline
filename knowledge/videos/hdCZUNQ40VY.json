@@ -5,6 +5,321 @@
 "published": "2026-04-02",
 "duration": 7606,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1830,
+"a viewer in the chat"
+],
+[
+1833,
+"Cole Medin"
+],
+[
+1836,
+"a viewer in the chat"
+],
+[
+1839,
+"Cole Medin"
+],
+[
+2468,
+"a viewer in the chat"
+],
+[
+2475,
+"Cole Medin"
+],
+[
+2505,
+"a viewer in the chat"
+],
+[
+2510,
+"Cole Medin"
+],
+[
+3162,
+"a viewer in the chat"
+],
+[
+3168,
+"Cole Medin"
+],
+[
+3181,
+"a viewer in the chat"
+],
+[
+3185,
+"Cole Medin"
+],
+[
+3320,
+"a viewer in the chat"
+],
+[
+3322,
+"Cole Medin"
+],
+[
+3324,
+"a viewer in the chat"
+],
+[
+3327,
+"Cole Medin"
+],
+[
+3329,
+"a viewer in the chat"
+],
+[
+3333,
+"Cole Medin"
+],
+[
+3336,
+"a viewer in the chat"
+],
+[
+3343,
+"Cole Medin"
+],
+[
+3399,
+"a viewer in the chat"
+],
+[
+3403,
+"Cole Medin"
+],
+[
+3412,
+"a viewer in the chat"
+],
+[
+3418,
+"Cole Medin"
+],
+[
+3432,
+"a viewer in the chat"
+],
+[
+3437,
+"Cole Medin"
+],
+[
+3464,
+"a viewer in the chat"
+],
+[
+3468,
+"Cole Medin"
+],
+[
+3489,
+"a viewer in the chat"
+],
+[
+3497,
+"Cole Medin"
+],
+[
+3507,
+"a viewer in the chat"
+],
+[
+3509,
+"Cole Medin"
+],
+[
+3575,
+"a viewer in the chat"
+],
+[
+3576,
+"Cole Medin"
+],
+[
+3841,
+"a viewer in the chat"
+],
+[
+3845,
+"Cole Medin or a viewer in the chat"
+],
+[
+3848,
+"Cole Medin"
+],
+[
+5147,
+"a viewer in the chat"
+],
+[
+5150,
+"Cole Medin"
+],
+[
+5167,
+"a viewer in the chat"
+],
+[
+5174,
+"Cole Medin"
+],
+[
+5745,
+"a viewer in the chat"
+],
+[
+5746,
+"Cole Medin"
+],
+[
+5758.5,
+"a viewer in the chat"
+],
+[
+5771,
+"Cole Medin"
+],
+[
+5867,
+"a viewer in the chat"
+],
+[
+5877,
+"Cole Medin"
+],
+[
+6450,
+"a viewer in the chat"
+],
+[
+6456,
+"Cole Medin"
+],
+[
+6471,
+"a viewer in the chat"
+],
+[
+6476,
+"Cole Medin"
+],
+[
+6497,
+"a viewer in the chat"
+],
+[
+6498,
+"Cole Medin"
+],
+[
+6626,
+"a viewer in the chat"
+],
+[
+6628,
+"Cole Medin"
+],
+[
+6631,
+"a viewer in the chat"
+],
+[
+6633,
+"Cole Medin"
+],
+[
+6967,
+"Cole Medin or a viewer in the chat"
+],
+[
+6967.5,
+"Cole Medin"
+],
+[
+7062,
+"a viewer in the chat"
+],
+[
+7064,
+"Cole Medin"
+],
+[
+7094,
+"Cole Medin or a viewer in the chat"
+],
+[
+7096,
+"Cole Medin"
+],
+[
+7098,
+"Cole Medin or a viewer in the chat"
+],
+[
+7102,
+"Cole Medin"
+],
+[
+7119,
+"a viewer in the chat"
+],
+[
+7120,
+"Cole Medin"
+],
+[
+7134,
+"a viewer in the chat"
+],
+[
+7137,
+"Cole Medin"
+],
+[
+7145,
+"a viewer in the chat"
+],
+[
+7147,
+"Cole Medin"
+],
+[
+7198,
+"a viewer in the chat"
+],
+[
+7201,
+"Cole Medin"
+],
+[
+7315,
+"a viewer in the chat"
+],
+[
+7316,
+"Cole Medin"
+],
+[
+7331,
+"a viewer in the chat"
+],
+[
+7333,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "All right, we are live. Welcome everyone"],
 [5.0, "to a showcase here of Archon and my"],
@@ -1743,7 +2058,7 @@
 [5748.0, "Oh, we're having a good time."],
 [5749.0, "We're having a really good time."],
 [5758.0, "Let's see."],
-[5758.0, "The token providers put pressure on us to refine our systems."],
+[5758.5, "The token providers put pressure on us to refine our systems."],
 [5761.0, "So the main uh workflows are on the 120 billion open source models."],
 [5766.0, "These new changes from Anthropic are just the first sneak peek, annoying."],
 [5771.0, "Yeah, so yeah, I something that I have been experimenting with,"],
@@ -1974,8 +2289,10 @@
 [6606.0, "Um, so, what is left to be built or what is being built right now? I just want to ask it this cuz I'm kind of curious."],
 [6615.0, "Uh, okay. I guess it already said this right here. So, we really don't need this, so I could just try to knock it out or try to run it right now."],
 [6622.0, "But, anyway, I'll let it answer the question first here."],
-[6626.0, "Love your stuff, very inspirational. I appreciate it a lot. Thank you very much."],
-[6631.0, "Totally worth joining if you haven't already. Thanks Sean."],
+[6626.0, "Love your stuff, very inspirational."],
+[6628.0, "I appreciate it a lot. Thank you very much."],
+[6631.0, "Totally worth joining if you haven't already."],
+[6633.0, "Thanks Sean."],
 [6636.0, "Thank you, Amen. Awesome. Well, welcome to Dinymus, my friend."],
 [6639.0, "And I hope to see you at the the workshop tomorrow. But again, even if you can't make it to the the 4-hour second brain workshop tomorrow, it's going to be recorded."],
 [6647.0, "Actually, all of the workshops and events in Dinymus are recorded and posted after."],
@@ -2067,7 +2384,7 @@
 [6957.0, "I mean, having the rotation in the camera that that has to be intentional because it make takes more effort to do this than not, honestly."],
 [6965.0, "All right."],
 [6967.0, "That is gold."],
-[6967.0, "It is golden."],
+[6967.5, "It is golden."],
 [6970.0, "Yeah, I don't know."],
 [6971.0, "So, I I did check the wild tab."],
 [6972.0, "I don't really know what the wild tab is actually doing."],
@@ -2145,7 +2462,8 @@
 [7196.0, "Let's go."],
 [7198.0, "Amazing energy."],
 [7199.0, "Keep it up."],
-[7200.0, "dancing. Wow, I love the encouragement here."],
+[7200.0, "dancing."],
+[7201.0, "Wow, I love the encouragement here."],
 [7203.0, "Okay, let's go back let's go back to our"],
 [7206.0, "sub agent"],
 [7208.0, "and see or our sub agent see if they came back with an answer here."],

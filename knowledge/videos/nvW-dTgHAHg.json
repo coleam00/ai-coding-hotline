@@ -5,6 +5,257 @@
 "published": "2026-06-07",
 "duration": 6310,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+106,
+"Cole Medin or a viewer in the chat"
+],
+[
+107,
+"Cole Medin"
+],
+[
+118,
+"Cole Medin or a viewer in the chat"
+],
+[
+119,
+"Cole Medin"
+],
+[
+276,
+"a viewer in the chat"
+],
+[
+277,
+"Cole Medin"
+],
+[
+795,
+"a viewer in the chat"
+],
+[
+799,
+"Cole Medin"
+],
+[
+1253,
+"a viewer in the chat"
+],
+[
+1254,
+"Cole Medin"
+],
+[
+1295,
+"a viewer in the chat"
+],
+[
+1298,
+"Cole Medin"
+],
+[
+1575,
+"a viewer in the chat"
+],
+[
+1577,
+"Cole Medin"
+],
+[
+1583,
+"a viewer in the chat"
+],
+[
+1588,
+"Cole Medin"
+],
+[
+1630,
+"a viewer in the chat"
+],
+[
+1636,
+"Cole Medin"
+],
+[
+1651,
+"a viewer in the chat"
+],
+[
+1655,
+"Cole Medin"
+],
+[
+2074.5,
+"a viewer in the chat"
+],
+[
+2075.5,
+"Cole Medin"
+],
+[
+2100,
+"a viewer in the chat"
+],
+[
+2101,
+"Cole Medin"
+],
+[
+2170,
+"Cole Medin or a viewer in the chat"
+],
+[
+2173,
+"Cole Medin"
+],
+[
+2183,
+"a viewer in the chat"
+],
+[
+2185,
+"Cole Medin"
+],
+[
+2270,
+"a viewer in the chat"
+],
+[
+2271.5,
+"Cole Medin"
+],
+[
+2335.3,
+"a viewer in the chat"
+],
+[
+2340,
+"Cole Medin"
+],
+[
+2830,
+"a viewer in the chat"
+],
+[
+2835,
+"Cole Medin"
+],
+[
+3064,
+"a viewer in the chat"
+],
+[
+3070,
+"Cole Medin"
+],
+[
+3078,
+"a viewer in the chat"
+],
+[
+3085,
+"Cole Medin"
+],
+[
+3259,
+"a viewer in the chat"
+],
+[
+3266,
+"Cole Medin"
+],
+[
+3600,
+"a viewer in the chat"
+],
+[
+3603,
+"Cole Medin"
+],
+[
+3691,
+"a viewer in the chat"
+],
+[
+3694,
+"Cole Medin"
+],
+[
+3724,
+"a viewer in the chat"
+],
+[
+3731,
+"Cole Medin"
+],
+[
+3912,
+"a viewer in the chat"
+],
+[
+3920,
+"Cole Medin"
+],
+[
+4300,
+"a viewer in the chat"
+],
+[
+4303,
+"Cole Medin"
+],
+[
+4309.5,
+"a viewer in the chat"
+],
+[
+4311,
+"Cole Medin"
+],
+[
+4565,
+"a viewer in the chat"
+],
+[
+4567,
+"Cole Medin"
+],
+[
+5264,
+"Cole Medin or a viewer in the chat"
+],
+[
+5267,
+"Cole Medin"
+],
+[
+5511,
+"a viewer in the chat"
+],
+[
+5519,
+"Cole Medin or a viewer in the chat"
+],
+[
+5523,
+"Cole Medin"
+],
+[
+5773,
+"a viewer in the chat"
+],
+[
+5774,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "Welcome everyone to the AI Q&A and chess live stream."],
 [6.0, "And uh this is actually going to be me be me playing chess."],
@@ -38,7 +289,8 @@
 [98.0, "But yeah, good to see all you guys here."],
 [100.0, "Um, all right."],
 [101.0, "I have no idea how many people are going to tune in for today, but uh I'm just going to have fun with it."],
-[105.0, "So, all right, it's going to be fun."],
+[105.0, "So, all right,"],
+[106.0, "it's going to be fun."],
 [107.0, "I appreciate it."],
 [108.0, "Sean, thanks for being here."],
 [110.0, "Hey, Scott."],
@@ -310,7 +562,8 @@
 [1242.0, "I think it's like an honest estimate. But, it's fun. I've never been this high in a"],
 [1247.0, "online chess account ever."],
 [1250.0, "So, all right."],
-[1253.0, "Never surrender. That's right. Yeah. I just kept all Well, I guess he surrendered."],
+[1253.0, "Never surrender."],
+[1254.0, "That's right. Yeah. I just kept all Well, I guess he surrendered."],
 [1257.0, "Well, okay, here's the thing. They tell you to never surrender, but like in chess,"],
 [1261.0, "it's sort of like an expected thing."],
 [1265.0, "It's like the culture of chess is like when you when you like really don't have much of a"],
@@ -320,7 +573,8 @@
 [1282.0, "uh you're you're saving face a little bit. I don't know. Maybe maybe most people don't actually"],
 [1286.0, "think like that. That's just me, but yeah."],
 [1290.0, "All right."],
-[1295.0, "If you are a 2067 player, you wouldn't have given up that game. I don't think that's true."],
+[1295.0, "If you are a 2067 player, you wouldn't have given up that game."],
+[1298.0, "I don't think that's true."],
 [1300.0, "When you lose your queen like when you're that when you're rated at that level, like you you"],
 [1304.0, "just kind of know that like they're probably also not going to drop their queen and give you a"],
 [1308.0, "chance to win."],
@@ -528,7 +782,9 @@
 [2060.0, "like this is my best bet."],
 [2065.0, "Yeah, I'll do this."],
 [2069.0, "All right."],
-[2074.0, "Let's see. Move pawn forward. If you're talking about this one, I don't"],
+[2074.0, "Let's see."],
+[2074.5, "Move pawn forward."],
+[2075.5, "If you're talking about this one, I don't"],
 [2077.0, "I I can't do that."],
 [2080.0, "Uh, what is my rating?"],
 [2082.0, "Uh, so, we'll we'll right here in the the rapid version of Lichess"],
@@ -558,7 +814,8 @@
 [2176.0, "don't think that applies to to me. Hopefully not."],
 [2179.0, "I got a business to run here."],
 [2182.0, "All right."],
-[2183.0, "Appreciate the news aggregation idea. Yeah, you're welcome."],
+[2183.0, "Appreciate the news aggregation idea."],
+[2185.0, "Yeah, you're welcome."],
 [2186.0, "It's really powerful. And the best part is it evolves itself over time,"],
 [2190.0, "right? Like if your second brain is responsible for pulling the news and"],
 [2194.0, "understanding the news you care about, it's understanding is better over time and"],
@@ -581,7 +838,8 @@
 [2261.0, "And then I have then I could maybe, yeah, this is probably fine."],
 [2265.0, "I don't know, it was a little stuck between those two."],
 [2269.0, "All right."],
-[2270.0, "Put pressure on the bishop with the knight. Yep, that's what I'm doing."],
+[2270.0, "Put pressure on the bishop with the knight."],
+[2271.5, "Yep, that's what I'm doing."],
 [2273.0, "That's what I'm doing. The problem is though, I I don't think I"],
 [2276.0, "can take cuz that that looks like bad news."],
 [2280.0, "It might actually be okay."],
@@ -601,7 +859,7 @@
 [2323.0, "So, I'm left left like a little stuck."],
 [2327.0, "But this this is looking actually kind of okay."],
 [2335.0, "All right."],
-[2335.0, "You got Cavade syndrome both times, gained 50 lbs."],
+[2335.3, "You got Cavade syndrome both times, gained 50 lbs."],
 [2340.0, "I actually don't know what Cavade syndrome is. I I assume it's like"],
 [2344.0, "like a sympathetic pregnancy kind of thing."],
 [2347.0, "Cavade syndrome."],
@@ -812,7 +1070,8 @@
 [3054.0, "We'll see."],
 [3055.0, "I mean, I actually probably won't do that cuz like that's the point of this is the chat with"],
 [3058.0, "you guys as we're playing here."],
-[3063.0, "Well, yeah, uh another problem with A2A"],
+[3063.0, "Well, yeah, uh"],
+[3064.0, "another problem with A2A"],
 [3066.0, "was the network latency added on top of the interface latency, right?"],
 [3070.0, "Yeah."],
 [3071.0, "So, it was slower in the first place."],
@@ -1133,7 +1392,8 @@
 [3901.0, "Maybe, oh, that might have already gone out of the comment list, unfortunately."],
 [3907.0, "Someone was asking about my second brain."],
 [3910.0, "Oh, here it is."],
-[3911.0, "Andrew's asking, in your second brain course, we'll be learning how to build that personalized news YouTube aggregator system that you built."],
+[3911.0, "Andrew's asking,"],
+[3912.0, "in your second brain course, we'll be learning how to build that personalized news YouTube aggregator system that you built."],
 [3918.0, "Seems pretty compelling."],
 [3920.0, "Hey, I appreciate it, Andrew."],
 [3921.0, "Um, and so it's not a part of the second brain course itself, but there is a follow-up workshop that I did in the community where I show you exactly how to build it."],
@@ -1221,7 +1481,8 @@
 [4293.0, "I'd hope my moon my move nine I don't, but you never know what I'm trying to talk at the same time."],
 [4300.0, "Sicilian is a very deep opening."],
 [4303.0, "Uh, yes. There is a lot that goes into it."],
-[4307.0, "Um, oh, your 2000 Elo, that's awesome, dude. Cool. C4, I always mirror."],
+[4307.0, "Um, oh, your 2000 Elo, that's awesome, dude. Cool."],
+[4309.5, "C4, I always mirror."],
 [4311.0, "Yeah, okay. I I respect that."],
 [4314.0, "But at the same time, in my experience, when you mirror a C4, the game is just kind of boring, right? So, like maybe if I really wanted to play optimally and play it safe, I would would have mirrored, but like since I'm doing a live stream here, I don't really want to just like get into some super lockdown position where I'm like kind of fumbling like, whoa, what do I even do right now? You know what I mean?"],
 [4334.0, "So, I don't know."],
