@@ -185,6 +185,10 @@ LiveKit's Scale plan.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
 - **The voice has its own limit:** see [the voice](#the-voice).
+- **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
+  can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
+  A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
+  refusing requests (a 400 error) in 2 of 4 runs.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -294,6 +298,10 @@ room for a dropped call. It is counted in minutes because minutes are what cost 
 minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py) decides all of this, for free
 time and for [packs](#the-minute-pack).
 
+- **Before the end:** about a minute before a call's time runs out, Juno says so once, so the caller can pick a last
+  question. It waits for a pause, never between a question and its answer. If no pause comes before the last 20
+  seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it is said
+  before the new end, even if it was said before. The call ends at the same moment either way.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
