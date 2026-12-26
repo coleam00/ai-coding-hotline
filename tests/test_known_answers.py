@@ -557,6 +557,31 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("use GLM for implementation", glm) == [COLE]
 
 
+def test_chat_messages_in_the_factory_streams_are_told_from_his_replies(index) -> None:
+    art = passage_at(index, "Xg0tNz9pICI", 7043)
+    assert who_says("The appearance of value is very important", art) == [VIEWER]
+    assert who_says("is the norm of the future", art) == [VIEWER]
+    assert who_says("people crave individual attention", art) == [COLE]
+
+    game = passage_at(index, "IsWEWB-Ownk", 2054)
+    assert who_says("the gaming industry needs this", game) == [VIEWER]
+    assert who_says("a lot of gamers that like will refuse", game) == [COLE]
+
+    stats = passage_at(index, "qSs8hC2Cz8k", 3446)
+    assert who_says("I have forked and added a stats page", stats) == [VIEWER]
+    assert who_says("I love those kinds of stats", stats) == [COLE]
+
+    # His reply is the first of two lines on the same second.
+    plans = passage_at(index, "qGm6gtHpJq0", 1547)
+    assert who_says("I have a workflow just to make plans", plans) == [VIEWER]
+    assert who_says("Yeah, I love that", plans) == [COLE]
+
+    # His reply was on the message's last line, split by hand.
+    qwen = passage_at(index, "C1dS-oFoyhk", 4589)
+    assert who_says("Archon works pretty well for implementation", qwen) == [VIEWER]
+    assert who_says("That's cool.", qwen) == [COLE]
+
+
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
