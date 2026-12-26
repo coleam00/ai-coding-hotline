@@ -544,8 +544,8 @@ class Videos:
 
     def _taken_back(self, video: dict, lines: list) -> tuple[str, dict | None]:
         """The warning when these lines say something that no longer holds, and the passage of
-        a later video that says so. A search doesn't always find both, and then the LLM gave the old words as
-        current.
+        a later video that says so. A search doesn't always find both, and then the LLM gave
+        the old words as current.
 
         The older video has `taken_back` in its file, written by hand: from and until which
         second it is said, what it is about, something there that still holds, and the later
