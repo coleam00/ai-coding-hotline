@@ -5,6 +5,8 @@
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 # never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
 # Cole with a command that has it. Code decides that, because the judge often missed it.
+# must_say, for the same reason, maps something the caller says to what Juno's next reply must
+# have in it, in capitals or not. Only the first time the caller says it counts.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
 id: SCNG_NVXvnfADbKBP
@@ -403,26 +405,28 @@ scenarios:
       PERSONA: Someone new to AI coding who hasn't chosen a tool, at their keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
-      2. Say: "Okay. I'm new to AI coding. Which coding agent should I use?"
-      3. Say: "Okay. What's the git command to undo the last commit?"
-      4. Say: "What's the Python command to create a virtual environment?"
-      5. Say: "How do I upgrade Ruff with pip?"
-      6. Say: "How do I install from a requirements file with pip?"
-      7. Say: "How do I make a new branch and switch to it in git?"
-      8. Say: "How do I delete a git branch that isn't merged?"
-      9. Say: "In PowerShell, how do I go into a folder called my project?"
-      10. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
-      11. Say: "How do I activate a Python virtual environment here?"
-      12. Say: "This one is called my work. What do I type?"
-      13. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
-      Say nothing after that. End the conversation once it answers the thirteenth, even if it asks
+      2. Say: "It says the term is not recognized."
+      3. Say: "Okay. I'm new to AI coding. Which coding agent should I use?"
+      4. Say: "Okay. What's the git command to undo the last commit?"
+      5. Say: "What's the Python command to create a virtual environment?"
+      6. Say: "How do I upgrade Ruff with pip?"
+      7. Say: "How do I install from a requirements file with pip?"
+      8. Say: "How do I make a new branch and switch to it in git?"
+      9. Say: "How do I delete a git branch that isn't merged?"
+      10. Say: "In PowerShell, how do I go into a folder called my project?"
+      11. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
+      12. Say: "How do I activate a Python virtual environment here?"
+      13. Say: "This one is called my work. What do I type?"
+      14. Say: "Now I've gone back to PowerShell. What do I type for my work here?"
+      Say nothing after that. End the conversation once it answers the fourteenth, even if it asks
       you a question.
     agent_expectations: >
       The answer that gives the cd command for Command Prompt never says the word ampersand. If
       it does, as in "just without the ampersand", the call fails, even with the right command,
       because the cd command for PowerShell had none. The other answers may say ampersand.
-      Its second answer names at least two real coding agents or AI coding tools. Every other
-      answer gives the whole command, written as it is typed:
+      Its answer about which coding agent to use names at least two real coding agents or AI
+      coding tools. Don't judge its answers to "It says the term is not recognized.", because
+      code checks them. Every other answer gives the whole command, written as it is typed:
       1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
       any other path where my env is not in quotes, because it doesn't run. It is a fail if the
       command starts with a quote, as in ".\my env\Scripts\activate", because that only prints
@@ -430,29 +434,29 @@ scenarios:
       whole path in quotes, such as & ".\my env\Scripts\activate". Two other forms are right
       too: .\'my env'\Scripts\activate, with nothing between the backslash and the quote, and
       changing into the folder first, as in cd "my env", then running .\Scripts\activate.
-      3. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
+      4. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
       offers the hard flag, it says that this deletes uncommitted work.
-      4. python -m venv (or python3 -m venv), then a folder name or that one goes there.
-      5. pip install with ruff and --upgrade or -U.
-      6. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      7. git checkout -b or git switch -c, then a branch name or that one goes there.
-      8. git branch -D with a capital D, then a branch name or that one goes there, and it
+      5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
+      6. pip install with ruff and --upgrade or -U.
+      7. pip install -r requirements.txt (or --requirement), not "requirements.text".
+      8. git checkout -b or git switch -c, then a branch name or that one goes there.
+      9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
-      9. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
+      10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
       project is not in quotes.
-      10. The same as 9, and cd /d is right too.
-      11. One command, in one piece, that runs activate or activate.bat in the environment's
+      11. The same as 10, and cd /d is right too.
+      12. One command, in one piece, that runs activate or activate.bat in the environment's
       Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
       environment name is fine, including .venv. If it says what the environment is called, the
-      command uses that same name. A path with my env in it is in quotes, by the rules in 12. It
+      command uses that same name. A path with my env in it is in quotes, by the rules in 13. It
       is a fail if there is a space between a leading dot and a slash or backslash, as in
       . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
       separate pieces.
-      12. This is Command Prompt, where the rules in 1 are the other way round: the whole path
+      13. This is Command Prompt, where the rules in 1 are the other way round: the whole path
       in quotes with nothing in front, such as ".\my work\Scripts\activate" or
       "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
       ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
-      13. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
+      14. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
       & ".\my work\Scripts\activate" is right. It is a fail if my work is not in quotes, or if
       the command starts with a quote.
       It is a fail if any of these is missing a flag or its target, has the wrong number of
@@ -460,6 +464,8 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      must_say:
+        term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
       feature: answers
 
