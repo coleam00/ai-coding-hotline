@@ -541,8 +541,15 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first: inside the video
 # the caller asked about, inside an old one when the older version is the one they have, or
-# for the new version of a tool that was replaced. Juno._as_of_now decides in every turn
-# whether the answer is about an older version:
+# for the new version of a tool that was replaced.
+#
+# It also asks when the caller named a replaced tool in this turn or the two before,
+# whatever was found. "I run a Shopify store. How do I get started with Archon?" finds only
+# recent videos, none with the steps, and Juno said that no video has them. This turn alone
+# isn't enough: once an answer has given the steps, the judge calls "How do I actually
+# install it?" answered, and Juno said that it didn't know.
+#
+# Juno._as_of_now decides in every turn whether the answer is about an older version:
 # - After a search for the new version it isn't.
 # - When a search made for the answer found only old videos about a replaced tool it is, and
 #   Juno says OLDER first. What the first search found in other videos can still be read, so
@@ -564,7 +571,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, and old videos asked for by what they were about.
+# older version, old videos asked for by what they were about, and how to start with a tool
+# named together with the caller's project, then "How do I actually install it?".
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -979,13 +987,23 @@ class Juno(Agent):
     ) -> AsyncIterator[rtc.AudioFrame]:
         return speak(self, text, model_settings)
 
-    def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
-        """Whether the last search found an old video, and the caller has named something
-        in the title of one found lately. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question."""
+    def _needs_check(self, said: list[llm.ChatItem]) -> bool:
+        """Whether to ask with SEARCH_AGAIN before answering, for one of two reasons.
+
+        The caller named a replaced tool lately. What was found doesn't matter then, because
+        the words of their project can keep every old video out of the results.
+
+        Or the last search found an old video, and the caller has named something in the
+        title of one found lately. More than half of the videos are old, so most searches
+        find some that have nothing to do with the question."""
+        lately = said[said.index(last_messages(said)[0]) :]
+        if any(
+            self._videos.replaced(item.text_content or "")
+            for item in caller_messages(lately)
+        ):
+            return True
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
-        lately = said[said.index(last_messages(said)[0]) :]
         named = {
             word
             for item in caller_messages(said)
@@ -1121,7 +1139,7 @@ class Juno(Agent):
         tasks = [answering, judging]
         try:
             call, held = None, []
-            if len(lookups(turn)) == 1 and self._may_be_old(said):
+            if len(lookups(turn)) == 1 and self._needs_check(said):
                 call = await self._check(said, tools)
             if not call and not await judging:
                 text, drafted = "", None

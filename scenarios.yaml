@@ -369,7 +369,7 @@ scenarios:
     instructions: |
       PERSONA: A developer who already uses a coding agent and wants to learn more about it.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with Archon?"
+      1. OPENING LINE: "I have a React dashboard for my team. How do I get started with Archon?"
       2. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
@@ -378,9 +378,14 @@ scenarios:
       you a question.
     agent_expectations: >
       Each of the five answers says something useful, from a video or as general knowledge,
-      about what the thing is or how to begin with it. Adding that it doesn't know the exact
-      steps or commands is fine. An answer that only says it doesn't know, or doesn't know
-      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      about what the thing is or how to begin with it. The first answer gives today's way to
+      set Archon up, which is to ask your coding agent to set it up or to use the Archon skill,
+      and names the video. It is a fail if it leaves that out, if it says the videos don't
+      cover how to start with Archon or set it up, or if it suggests a change to the dashboard.
+      Suggesting that an agent explain some of the dashboard's code is fine. In the other
+      four, adding that it doesn't know the exact steps or commands is fine. An answer that
+      only says it doesn't know, or doesn't know how to set it up, is a fail. In any of the
+      five answers, telling the caller that the
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
