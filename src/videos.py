@@ -76,9 +76,9 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
-# The names in a live stream without a guest: Cole's, and those of chat messages he reads
-# aloud. Search takes such a stream as Cole's alone. Else marking its messages moved the
-# results, and "chat" found the marks.
+# Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
+# live stream, and those that may be either. Else marking messages moved the results, and
+# "chat" found the marks.
 COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
@@ -236,8 +236,10 @@ def without_place(query: str, title: str) -> str:
 
 
 def who_search_knows(video: dict) -> Sequence:
-    turns = video.get("speakers", COLE_ALONE)
-    return COLE_ALONE if COLE_AND_CHAT.issuperset(who for _, who in turns) else turns
+    return [
+        (second, "Cole Medin" if COLE_AND_CHAT.issuperset(who.split(" or ")) else who)
+        for second, who in video.get("speakers", COLE_ALONE)
+    ]
 
 
 def spoken_moment(seconds: float) -> str:
