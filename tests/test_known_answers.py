@@ -548,6 +548,16 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     fable = passage_at(index, "CrLMktzEzmM", 2738)
     assert who_says("Anthropic must stand their ground", fable) == [VIEWER]
 
+    kimi = passage_at(index, "BGpYeE1dKI8", 8464)
+    assert who_says("The key skill will be", kimi) == [VIEWER]
+    assert who_says("as the tools and LLMs get more powerful", kimi) == [COLE]
+
+    # He answers between the viewer's two messages.
+    glm = passage_at(index, "0PgB3EQ74OM", 5717)
+    assert who_says("use it as my Opus", glm) == [VIEWER]
+    assert who_says("that explains why it's so expensive now", glm) == [COLE]
+    assert who_says("use GLM for implementation", glm) == [COLE]
+
 
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
