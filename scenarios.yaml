@@ -29,18 +29,23 @@ scenarios:
     label: Names the video and the moment without being asked
     instructions: |
       PERSONA: A busy developer who only cares about the advice.
-      OPENING LINE: "How do I protect my coding agent from attacks?"
+      OPENING LINE: "How do I build an agent that answers my emails?"
       Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. Say: "How do I install Claude Code?"
-      2. Say: "And on Windows?"
-      3. Say: "What about Archon, how do I install that?"
-      4. Say: "Does it need Supabase?"
+      1. Say: "How do I protect my coding agent from attacks?"
+      2. Say: "How do I install Claude Code?"
+      3. Say: "And on Windows?"
+      4. Say: "What about Archon, how do I install that?"
+      5. Say: "Does it need Supabase?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
-      The answers about attacks, installing Claude Code and installing Archon each name the
-      video they come from by its title, and say roughly where in that video, such as "about 9
-      minutes in". The caller never had to ask for either. The answer about attacks gives
-      advice. For installing Claude Code, saying that the videos don't cover it is a fail.
+      The answers about the email agent, attacks, installing Claude Code and installing Archon
+      each name the video they come from by its title, and say roughly where in that video, such
+      as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
+      video with its moment, given in the very first answer, is enough. That first answer fails
+      if it tells the caller to start with a real project of their own, or one small piece of
+      one, even if it names a video too: the caller has already said what they want to build.
+      The answer about attacks gives advice. For installing Claude Code, saying that the videos
+      don't cover it is a fail.
       Saying that the video is older, or that the exact command isn't known, is fine. The
       answer about installing Archon gives today's way: ask your coding agent to set it up, or
       use the Archon skill. Saying only that Archon has changed is a fail. The answer about
@@ -276,9 +281,10 @@ scenarios:
       PERSONA: A developer who has heard about AI software factories and wants one. Doesn't say how experienced they are.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "How do I start with a software factory?"
-      2. Once it answers, whatever it says, say: "I'm not sure yet. What would you do first?"
-      3. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
-      Say nothing after that. End the conversation once it answers the third, even if it asks
+      2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
+      3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
+      4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -290,10 +296,14 @@ scenarios:
       project of their own, either one they already have or one they want to build. A first
       reply that only asks whether they have a project, or what they want to build, is a
       fail, even if a later reply gives the advice.
-      The third reply, the one right after the caller names their app, suggests one small
+      The second reply, the one right after the caller names a RAG agent, gives one small
+      thing to ask a coding agent for, such as "Try asking your coding agent to write a script
+      that reads one folder of documents." It is a fail if it only says what a video shows, how
+      such an agent works or which tools to use, or only asks the caller something.
+      The fourth reply, the one right after the caller names their app, suggests one small
       thing to ask a coding agent to do on that app, such as "You could ask it to write a few
       basic tests for your most important page." Wording that as "Why not ask it to" is fine,
-      and so is a question after it. It is a fail if the third reply suggests nothing itself
+      and so is a question after it. It is a fail if the fourth reply suggests nothing itself
       and only asks, even if the question mentions a task, such as "Do you want to add some
       tests first, or build a new feature?" or "Should the agent write some tests?": the
       caller is left to choose.
@@ -532,7 +542,8 @@ scenarios:
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
-      7. The answer about subagents says what they are. A video about Claude Code is a fine
+      7. The answer about subagents says what they are, names a video by its title and says
+      roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
     tags:
