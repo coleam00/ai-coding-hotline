@@ -557,6 +557,29 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("use GLM for implementation", glm) == [COLE]
 
 
+def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> None:
+    may = passage_at(index, "X1yn84n5lIY", 6800)
+    assert who_says("2026 is the year of cognition", may) == [VIEWER]
+    assert who_says("the year for like protocols", may) == [COLE]
+    college = passage_at(index, "X1yn84n5lIY", 6670)
+    assert who_says("college is more about politics", college) == [VIEWER]
+
+    april = passage_at(index, "jSDLMYZAfac", 5646)
+    assert who_says("Vibe coding won't solve that gap", april) == [VIEWER]
+    assert who_says("That's really what I've been saying", april) == [COLE]
+    degree = passage_at(index, "jSDLMYZAfac", 1144)
+    assert who_says("computer science degree is still a good idea", degree) == [COLE]
+
+    n8n = passage_at(index, "56D91EcaUnM", 3216)
+    assert who_says("I always advocate for self-hosted", n8n) == [VIEWER]
+    reply = passage_at(index, "56D91EcaUnM", 3223)
+    assert who_says("it just depends a lot", reply) == [COLE]
+
+    bolt = passage_at(index, "_YzTntvUWN4", 1160)
+    assert who_says("You're missing a source of income", bolt) == [VIEWER]
+    assert who_says("I want my channel to continue", bolt) == [COLE]
+
+
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
