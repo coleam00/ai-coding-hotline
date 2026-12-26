@@ -141,11 +141,11 @@ uv run src/videos.py           # check the index and model, and time the search
   - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.
   - Marks never change what a search finds. A split can move a result slightly, when it falls in the 45 or so words
     that a result adds from the next passage. If it does, mark the whole line with "or" instead.
-- Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
-  Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
-  Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
-  videos already saved. A simulated call fails when Juno says a listed spelling, whatever the judge writes. List only
-  spellings that mean nothing else in these videos.
+- Transcripts often mishear names, such as "cloud code" for Claude Code, "Dynamis" for Dynamous (Cole's community) or
+  `requirements.text` for `requirements.txt`. Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a
+  video is saved, and in what a caller asks. So is Claude Code's `.claude` folder, often heard as `.cloud`. After you
+  add to the list, the next refresh corrects the videos already saved. A simulated call fails when Juno says a listed
+  spelling, whatever the judge writes. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
