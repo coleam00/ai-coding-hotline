@@ -56,6 +56,8 @@ KEYWORD_ROWS = 300
 # How far a hit's text runs on into the next passage, for an answer that the cut between
 # the two would split.
 RUN_ON_WORDS = 45
+# Where a sentence ends, for a passage that starts in the middle of one.
+SENTENCE_ENDS = (".", "?", "!")
 READ_SECONDS = 4 * 60
 # Who speaks in a video whose file has no `speakers`. Named like anyone else, because the
 # LLM gave words without a name to the guest a caller asked about, or said that guest
@@ -81,7 +83,8 @@ UNCLEAR_WARNING = (
 TAKEN_BACK_WARNING = (
     "What this passage says about {about} no longer holds. If the caller asks about any "
     "part of that, say what taken_back_later says, with its title and moment, even if you "
-    "also give something from this passage."
+    "also give something from this passage. The rest of it, such as {holds}, still holds: if "
+    "the caller asks about that, answer with it."
 )
 
 # Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
@@ -378,7 +381,7 @@ class Videos:
             query = without_place(query, self._videos[video_id]["title"])
             scores = self._meaning(query) + self._keyword(query)
             inside = self._best(scores, first, end)
-            return self._hits(inside[: HITS + HITS_INSIDE])
+            return self._hits(inside[: HITS + HITS_INSIDE], whole_sentence=True)
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
@@ -471,9 +474,18 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
-    def _lines(self, row: int, run_on: bool) -> list:
+    def _lines(self, row: int, run_on: bool, whole_sentence: bool = False) -> list:
+        """The lines of a passage. With `whole_sentence`, from where its first sentence
+        starts, if that is near. One started with "plan? I think yes", and the LLM gave
+        Cole's yes as the answer to what the caller had asked about a plan."""
         video, _, first, end = self._passages[row]
         lines = video["lines"]
+        if whole_sentence:
+            start = first
+            while start and not lines[start - 1][1].endswith(SENTENCE_ENDS):
+                start -= 1
+            before = sum(len(words.split()) for _, words in lines[start:first])
+            first = start if before <= RUN_ON_WORDS else first
         if run_on:
             added = 0
             while end < len(lines) and added < RUN_ON_WORDS:
@@ -490,8 +502,11 @@ class Videos:
         speaks from which second.
         """
         turns = turns or self._passages[row][0].get("speakers", COLE_ALONE)
+        return self._said(self._lines(row, run_on), turns)
+
+    def _said(self, lines: list, turns: Sequence) -> str:
         said, speaker = [], None  # The words of each turn.
-        for seconds, line in self._lines(row, run_on):
+        for seconds, line in lines:
             turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
             who = turns[turn][1]
             if " or " in who:
@@ -502,16 +517,19 @@ class Videos:
             said[-1] += line.split()
         return "\n".join(" ".join(words) for words in said)
 
-    def _hits(self, rows: list[int]) -> list[dict]:
+    def _hits(self, rows: list[int], whole_sentence: bool = False) -> list[dict]:
         """What a search returns. A passage doesn't run on into another of the hits."""
-        return [self._hit(row, run_on=row + 1 not in rows) for row in rows]
+        return [self._hit(row, row + 1 not in rows, whole_sentence) for row in rows]
 
-    def _hit(self, row: int, run_on: bool = False) -> dict:
+    def _hit(
+        self, row: int, run_on: bool = False, whole_sentence: bool = False
+    ) -> dict:
         video, start, *_ = self._passages[row]
-        text = self._text(row, run_on)
-        about, later = self._taken_back(row, run_on)
+        lines = self._lines(row, run_on, whole_sentence)
+        text = self._said(lines, video.get("speakers", COLE_ALONE))
+        taken_back, later = self._taken_back(video, lines)
         warnings = [UNCLEAR_WARNING] if f"[{UNCLEAR_SPEAKER}:]" in text else []
-        warnings += [TAKEN_BACK_WARNING.format(about=about)] if later else []
+        warnings += [taken_back] if later else []
         return {
             "video_id": video["id"],
             "title": video["title"],
@@ -524,20 +542,20 @@ class Videos:
             **({"warning": " ".join(warnings)} if warnings else {}),
         }
 
-    def _taken_back(self, row: int, run_on: bool) -> tuple[str, dict | None]:
-        """What this passage says that no longer holds, and the passage of a later video that
-        says so. A search doesn't always find both, and then the LLM gave the old words as
+    def _taken_back(self, video: dict, lines: list) -> tuple[str, dict | None]:
+        """The warning when these lines say something that no longer holds, and the passage of
+        a later video that says so. A search doesn't always find both, and then the LLM gave the old words as
         current.
 
         The older video has `taken_back` in its file, written by hand: from and until which
-        second it is said, what it is about, and the later video and second."""
-        for since, until, about, video_id, at in self._passages[row][0].get(
-            "taken_back", ()
-        ):
-            if any(since <= second < until for second, _ in self._lines(row, run_on)):
+        second it is said, what it is about, something there that still holds, and the later
+        video and second."""
+        for since, until, about, holds, video_id, at in video.get("taken_back", ()):
+            if any(since <= second < until for second, _ in lines):
                 first, end = self._rows_of(video_id)
                 later = max(r for r in range(first, end) if self._passages[r][1] <= at)
-                return about, self._hit(later)
+                warning = TAKEN_BACK_WARNING.format(about=about, holds=holds)
+                return warning, self._hit(later)
         return "", None
 
 

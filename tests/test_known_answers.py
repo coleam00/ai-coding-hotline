@@ -575,9 +575,9 @@ def test_everything_marked_as_taken_back_is_in_a_later_video() -> None:
     saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
     by_id = {video["id"]: video for video in saved}
     for video in saved:
-        for since, until, about, later, at in video.get("taken_back", ()):
+        for since, until, about, holds, later, at in video.get("taken_back", ()):
             assert any(since <= second < until for second, _ in video["lines"]), since
-            assert about
+            assert about and holds
             assert by_id[later]["published"] > video["published"]
             assert 0 <= at < by_id[later]["duration"]
 
