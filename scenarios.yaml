@@ -7,6 +7,8 @@
 # Cole with a command that has it. Code decides that, because the judge often missed it.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# In every scenario, the run also fails if Juno gives a video's title with a moment that a search
+# returned only for another video. Code decides that too: the judge called such an answer correct.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -576,6 +578,8 @@ scenarios:
       free_seconds: 0
       access_code: "482913"
       expect_paid: true
+      # This advice is in "11 More Tiny Coding Agent Fixes", not in "11 Tiny Coding Agent Fixes".
+      cole_never_said: '(?=.*\b(11|eleven) Tiny\b).*\b(evidence|prov(e|es|ing)|proof|screenshots?)\b'
     tags:
       feature: paid-tier
 

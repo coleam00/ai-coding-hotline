@@ -53,6 +53,7 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
+from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
 from videos import OLD, Videos, correct_names, topic_words
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
@@ -712,6 +713,28 @@ def has_passages(item: llm.ChatItem) -> bool:
     )
 
 
+def title_beside_moment(result: dict) -> dict:
+    """A lookup's result as the model reads it. With the title and the moment apart, Juno
+    gave one video's title with the moment of another whose title is nearly the same. Told
+    which word sets such a title apart, it also stopped leaving that word out."""
+    passages = []
+    for passage in result["passages"]:
+        shown = {}
+        for key, value in passage.items():
+            if key == "moment":
+                shown["title_and_moment"] = f"{passage['title']}, {value}"
+            elif key != "title":
+                shown[key] = value
+        passages.append(shown)
+    titles = list(dict.fromkeys(passage["title"] for passage in result["passages"]))
+    note = result["note"] + "".join(
+        f" When you name '{title}', never leave out '{word}': without it, that is the "
+        "title of another video."
+        for title, word in telling_words(titles)
+    )
+    return {**result, "passages": passages, "note": note}
+
+
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
     """The lookups of a turn. The first is the search that Juno._search_first made, and the
     rest are Juno's own."""
@@ -1087,7 +1110,8 @@ class Juno(Agent):
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            output = json.dumps(results[item.call_id], ensure_ascii=False)
+            result = title_beside_moment(results[item.call_id])
+            output = json.dumps(result, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
@@ -1421,9 +1445,9 @@ def credits_cole(reply: str, name: str) -> bool:
 
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text", or credited Cole with a command that has
-    the caller's own name in it or with words the scenario lists as never his, whatever
-    the judge makes of it."""
+    misheard name such as "requirements.text", gave a video's title with a moment of another
+    video, or credited Cole with a command that has the caller's own name in it or with
+    words the scenario lists as never his, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1432,10 +1456,17 @@ async def check_simulation(ctx: SimulationContext) -> None:
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
-    for message in session.history.messages():
-        if message.role != "assistant":
+    passages = []  # Everything Juno was shown so far, latest first.
+    for item in session.history.items:
+        if has_passages(item):
+            passages[:0] = json.loads(item.output)["passages"]
+        if item.type != "message" or item.role != "assistant":
             continue
-        text = message.text_content or ""
+        text = item.text_content or ""
+        for moment in misplaced_in(text, passages):
+            reasons.append(
+                f"Juno gave a title with a moment of another video, {moment}: {text}"
+            )
         if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
         if own_name and credits_cole(text, own_name):

@@ -4,6 +4,7 @@ Standard library only: the site imports this too.
 """
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 _ONES = """zero one two three four five six seven eight nine ten eleven twelve thirteen
@@ -42,32 +43,74 @@ def used_in(reply: str, passages: list[dict]) -> list[Source]:
     them were never used, so when it isn't clear which one a reply names, it has no source:
     missing one is better than listing one that wasn't used.
 
+    When the video named with a moment has no passage there, no other video gets the credit.
+    """
+    found = {}
+    for moment, titles in _said_moments(reply, passages):
+        matches = _at(moment, titles, passages)
+        if len({passage["video_id"] for passage in matches}) == 1:
+            best = matches[0]
+            source = Source(best["video_id"], best["title"], best["start_seconds"])
+            found[source.video_id, source.start_seconds] = source
+    return list(found.values())
+
+
+def misplaced_in(reply: str, passages: list[dict]) -> list[str]:
+    """The moments a reply gives with the title of a video that has no passage there, so a
+    caller who opens that video hears something else."""
+    return [
+        moment
+        for moment, titles in _said_moments(reply, passages)
+        if not _at(moment, titles, passages)
+    ]
+
+
+def telling_words(titles: list[str]) -> list[tuple[str, str]]:
+    """Each title that becomes another of `titles` when words are left out, with the first
+    word that tells it apart: "More" in "11 More Tiny Fixes" beside "11 Tiny Fixes"."""
+    found = {}
+    for title in titles:
+        written = {word.lower(): word for word in re.findall(r"\w+", title)}
+        words = [word for word, _ in _words(title)]
+        for other in titles:
+            left = [word for word, _ in _words(other)]
+            extra = []
+            for word in words:
+                if left and word == left[0]:
+                    left.pop(0)
+                else:
+                    extra.append(word)
+            if extra and not left:
+                found[title, written.get(extra[0], extra[0])] = None
+    return list(found)
+
+
+def _at(moment: str, titles: list[str], passages: list[dict]) -> list[dict]:
+    """The passages of the videos with these titles at a moment."""
+    return [
+        passage
+        for passage in passages
+        if passage["moment"] == moment and passage["title"] in titles
+    ]
+
+
+def _said_moments(reply: str, passages: list[dict]) -> Iterator[tuple[str, list[str]]]:
+    """Each moment of the passages that a reply gives, with the titles it can belong to.
+
     A moment belongs to the title said last before it, or else to the first one after it.
-    When that video has no passage at the moment, no other video gets the credit. The whole
-    moment has to match, "about" included, or "12 minutes in" would be found inside
-    "1 hour and 12 minutes in".
+    The whole moment has to match, "about" included, or "12 minutes in" would be found
+    inside "1 hour and 12 minutes in".
     """
     said = _words(reply)
     heard = [word for word, _ in said]
     named = _named_titles({passage["title"] for passage in passages}, said)
-    found = {}
     for moment in dict.fromkeys(passage["moment"] for passage in passages):
         phrase = [word for word, _ in _words(moment)]
         for place in range(len(heard)):
             if not named or heard[place : place + len(phrase)] != phrase:
                 continue
             before = [span for span in named if span[0] < place]
-            titles = named[max(before) if before else min(named)]
-            matches = [
-                passage
-                for passage in passages
-                if passage["moment"] == moment and passage["title"] in titles
-            ]
-            if len({passage["video_id"] for passage in matches}) == 1:
-                best = matches[0]
-                source = Source(best["video_id"], best["title"], best["start_seconds"])
-                found[source.video_id, source.start_seconds] = source
-    return list(found.values())
+            yield moment, named[max(before) if before else min(named)]
 
 
 def _named_titles(
@@ -76,10 +119,14 @@ def _named_titles(
     """The titles a reply names, by the first and last place of their words in it.
 
     The model says a title's opening words but often drops the rest. It keeps the title's
-    capitals, and two capitalized words are what tell a title from everyday words: "How to
-    Actually Run" names a video, and "how to set up" doesn't.
+    capitals, except on a first word such as "The" in mid-sentence, and two capitalized
+    words are what tell a title from everyday words: "How to Actually Run" names a video,
+    and "how to set up" doesn't.
+
+    A title said whole names only its own video, also when another title goes on from there.
     """
     spans = {}
+    whole = {}  # The same, but only the titles said to their last word.
     for title in titles:
         words = _words(title)
         for start in range(len(said)):
@@ -87,15 +134,18 @@ def _named_titles(
             for (word, capital), (heard, heard_capital) in zip(
                 words, said[start:], strict=False
             ):
-                if word != heard or (capital and not heard_capital):
+                if word != heard or (matched and capital and not heard_capital):
                     break
                 matched += 1
-                capitals += capital
+                capitals += capital and heard_capital
             if capitals >= 2:
-                spans.setdefault((start, start + matched - 1), []).append(title)
+                span = start, start + matched - 1
+                spans.setdefault(span, []).append(title)
+                if matched == len(words):
+                    whole.setdefault(span, []).append(title)
     # Many titles hold the opening words of another one, which isn't named by that.
     return {
-        span: names
+        span: whole.get(span, names)
         for span, names in spans.items()
         if not any(
             other != span and other[0] <= span[0] and span[1] <= other[1]
