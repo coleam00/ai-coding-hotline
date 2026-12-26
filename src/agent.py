@@ -286,7 +286,10 @@ WHY_WRONG = (
     "is not such a reason. Only if they ask whether used-up minutes, a refund, a dispute or "
     "an expiry ends a pack, say yes, it does, but it isn't why these digits were refused. "
     "If they ask whether someone else using a code ends a pack, say no, it doesn't: everyone "
-    "who uses it draws on the same minutes. It isn't why these digits were refused either. "
+    "who uses it draws on the same minutes. But if they ask about someone using up all the "
+    "minutes, say yes, that ends it. None of this is why these digits were refused. If they "
+    "then say that it is, or that someone used theirs, your first words are still "
+    '"That isn\'t why." '
     "You can't see their pack, so don't say whether it still works."
 )
 
