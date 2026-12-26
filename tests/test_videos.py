@@ -307,6 +307,68 @@ def test_only_a_guest_named_in_full_is_given_a_place(
     assert hits[-1] == CLOSEST
 
 
+def many_videos(monkeypatch, best: dict, *others: tuple[str, float, str]) -> Videos:
+    """An index where meaning alone decides. The passages of `best` fill the results, and
+    each of `others` is a video's id, how far its best passage scores below them and its
+    date."""
+    items = [best]
+    vectors = [np.array([[1.0, 0]] * len(best["lines"]))]
+    for id_, below, published in others:
+        items.append(video(id_, "talk", "talk", published=published))
+        vectors.append(np.array([[1 - below, 0], [0.5, 0]]))
+    order = sorted(range(len(items)), key=lambda i: items[i]["published"])
+    monkeypatch.setattr(videos, "embed_query", lambda query: np.array([1, 0]))
+    return Videos([items[i] for i in order], [vectors[i] for i in order])
+
+
+NOW, LONG_AGO = "2026-01-01", "2024-01-01"
+# These two take the places that the best video's three passages leave.
+SHOWN = [("shown", 0.01, NOW), ("shown too", 0.02, NOW)]
+CLOSE_ONES = [(f"close {i}", 0.03 + i / 100, NOW) for i in range(4)]
+TOP = [("best", 0), ("best", 60), ("best", 120), ("shown", 0), ("shown too", 0)]
+MORE_OF_THE_BEST = [("best", 180), ("best", 240), ("best", 300), ("best", 360)]
+
+
+def test_a_video_that_fills_the_results_leaves_places_to_others(monkeypatch) -> None:
+    best = video("best", *["talk"] * 10)
+    others = [("old", 0.025, LONG_AGO), *SHOWN, *CLOSE_ONES, ("fifth", 0.09, NOW)]
+    found = many_videos(monkeypatch, best, *others)
+
+    assert places(found, "?") == [*TOP, *((id_, 0) for id_, *_ in CLOSE_ONES)]
+
+
+@pytest.mark.parametrize(
+    ("published", "last"),
+    [
+        (NOW, ("far", 0.11, NOW)),
+        (NOW, ("old", 0.05, LONG_AGO)),
+        # Juno says that an answer is about an older version when only old videos have it.
+        (LONG_AGO, CLOSE_ONES[-1]),
+    ],
+)
+def test_the_best_video_keeps_the_places_when_few_others_are_close(
+    monkeypatch, published, last
+) -> None:
+    best = video("best", *["talk"] * 10, published=published)
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:-1], last)
+
+    assert places(found, "?") == [*TOP, *MORE_OF_THE_BEST]
+
+
+def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
+    monkeypatch,
+) -> None:
+    best = video("best", *["talk"] * 10)
+    # Its first two passages take places and "close 0" the fifth, so four others are close.
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES, ("fifth", 0.09, NOW))
+    rows = range(*found._rows["best"])
+    found._vectors[rows[2:]] = [0.5, 0]
+
+    hits = places(found, "?")
+    assert hits[:2] == TOP[:2]
+    assert hits[5:] == [("best", 120), *MORE_OF_THE_BEST[:3]]
+
+
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
 def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
