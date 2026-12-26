@@ -5,6 +5,289 @@
 "published": "2026-04-11",
 "duration": 9931,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+118.3,
+"a viewer in the chat"
+],
+[
+119.3,
+"Cole Medin"
+],
+[
+128.0,
+"a viewer in the chat"
+],
+[
+133.0,
+"Cole Medin"
+],
+[
+170.3,
+"a viewer in the chat"
+],
+[
+173,
+"Cole Medin"
+],
+[
+180.1,
+"Cole Medin or a viewer in the chat"
+],
+[
+183.0,
+"Cole Medin"
+],
+[
+1869.9,
+"a viewer in the chat"
+],
+[
+1874.3,
+"Cole Medin"
+],
+[
+1875.6,
+"Cole Medin or a viewer in the chat"
+],
+[
+1878.1,
+"a viewer in the chat"
+],
+[
+1881.7,
+"Cole Medin"
+],
+[
+1915.0,
+"a viewer in the chat"
+],
+[
+1920.1,
+"Cole Medin"
+],
+[
+2230.7,
+"a viewer in the chat"
+],
+[
+2231.7,
+"Cole Medin"
+],
+[
+5535.0,
+"a viewer in the chat"
+],
+[
+5539.0,
+"Cole Medin"
+],
+[
+5670.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+5671.0,
+"Cole Medin"
+],
+[
+5747.0,
+"a viewer in the chat"
+],
+[
+5748.2,
+"Cole Medin"
+],
+[
+5845.0,
+"a viewer in the chat"
+],
+[
+5847.0,
+"Cole Medin"
+],
+[
+5855.4,
+"a viewer in the chat"
+],
+[
+5858.0,
+"Cole Medin"
+],
+[
+5988.2,
+"a viewer in the chat"
+],
+[
+5993.0,
+"Cole Medin"
+],
+[
+6000.0,
+"a viewer in the chat"
+],
+[
+6000.4,
+"Cole Medin"
+],
+[
+6394.0,
+"a viewer in the chat"
+],
+[
+6394.7,
+"Cole Medin"
+],
+[
+6398,
+"a viewer in the chat"
+],
+[
+6403.0,
+"Cole Medin"
+],
+[
+6589.0,
+"a viewer in the chat"
+],
+[
+6594.7,
+"Cole Medin"
+],
+[
+6704.7,
+"Cole Medin or a viewer in the chat"
+],
+[
+6708.0,
+"a viewer in the chat"
+],
+[
+6714.3,
+"Cole Medin"
+],
+[
+6801,
+"a viewer in the chat"
+],
+[
+6813.0,
+"Cole Medin"
+],
+[
+6813.2,
+"a viewer in the chat"
+],
+[
+6817.8,
+"Cole Medin"
+],
+[
+6845.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+6847.0,
+"a viewer in the chat"
+],
+[
+6848.7,
+"Cole Medin"
+],
+[
+6857.7,
+"a viewer in the chat"
+],
+[
+6865.4,
+"Cole Medin"
+],
+[
+6939.7,
+"a viewer in the chat"
+],
+[
+6940.7,
+"Cole Medin"
+],
+[
+7268.0,
+"a viewer in the chat"
+],
+[
+7273.0,
+"Cole Medin"
+],
+[
+7552.3,
+"a viewer in the chat"
+],
+[
+7554.0,
+"Cole Medin"
+],
+[
+7796.0,
+"a viewer in the chat"
+],
+[
+7810.0,
+"Cole Medin"
+],
+[
+8004.0,
+"a viewer in the chat"
+],
+[
+8009.0,
+"Cole Medin"
+],
+[
+8020.0,
+"a viewer in the chat"
+],
+[
+8021.0,
+"Cole Medin"
+],
+[
+8554.7,
+"a viewer in the chat"
+],
+[
+8561.0,
+"Cole Medin"
+],
+[
+8769.4,
+"a viewer in the chat"
+],
+[
+8776.0,
+"Cole Medin"
+],
+[
+8861.0,
+"a viewer in the chat"
+],
+[
+8864.0,
+"Cole Medin"
+],
+[
+9484.0,
+"a viewer in the chat"
+],
+[
+9494.0,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [4.0, "All right. We are live."],
 [7.0, "Welcome everybody to the"],
@@ -59,8 +342,10 @@
 [110.0, "monitor right here so I can actually"],
 [112.0, "switch to share my screen here. And"],
 [115.0, "then I can pop up chats like this"],
-[118.0, "right here. Hey, Cole, can forward this"],
-[119.0, "one. I appreciate it very much."],
+[118.0, "right here."],
+[118.3, "Hey, Cole, can forward this"],
+[119.0, "one."],
+[119.3, "I appreciate it very much."],
 [121.0, "Yeah, so I I was checking out the"],
 [123.0, "chat as I was getting things started"],
 [124.0, "here. It's it's exciting to see uh"],
@@ -85,11 +370,14 @@
 [162.0, "limitless here. And I think as I"],
 [165.0, "really introduce Archon to you guys right"],
 [167.0, "now, you'll see what I'm talking about."],
-[170.0, "Cool. All good sitting down. You still"],
-[172.0, "look great, Cole. Appreciate it, Eric."],
+[170.0, "Cool."],
+[170.3, "All good sitting down. You still"],
+[172.0, "look great, Cole."],
+[173, "Appreciate it, Eric."],
 [174.0, "Yeah, it feels weird to me, but,"],
 [177.0, "um, yeah, I definitely need it right"],
-[179.0, "now. It's exactly right. Never skip leg"],
+[179.0, "now. It's exactly right."],
+[180.1, "Never skip leg"],
 [181.0, "day."],
 [183.0, "Yeah. So, so I I started doing"],
 [185.0, "so I was doing a lot of crossfit"],
@@ -717,16 +1005,22 @@
 [1850.0, "I'll walk you through it right now as well. But, yeah, before we do that, I'm going to uh switch"],
 [1855.0, "here to my full frame. Uh let's let's chat a little bit. So, I'll I'll pop up some questions"],
 [1860.0, "in the chat here and uh spend some time for a Q&A."],
-[1868.0, "All right. Uh Jared said you said the magic words, \"customize B-mad for inspiration into custom"],
-[1874.0, "workflow.\" That's exactly right. Um so it works the way you need it, just the way"],
-[1879.0, "I need it. This is fire or what I've been looking for. Yeah, I appreciate it a lot."],
+[1868.0, "All right. Uh Jared said"],
+[1869.9, "you said the magic words, \"customize B-mad for inspiration into custom"],
+[1874.0, "workflow.\""],
+[1874.3, "That's exactly right. Um"],
+[1875.6, "so it works the way you need it,"],
+[1878.1, "just the way"],
+[1879.0, "I need it. This is fire or what I've been looking for."],
+[1881.7, "Yeah, I appreciate it a lot."],
 [1883.0, "Um and that exactly. Like that's that's the thing is, you can just like fork B-mad and"],
 [1889.0, "you could just run it and change it yourself. But that's a lot more involved than creating"],
 [1894.0, "an Archon workflow. I'll show you in a little bit what it looks like to customize um a workflow"],
 [1899.0, "taking inspiration from something like B-mad. I'm going to use GSD as an example because it's"],
 [1904.0, "a bit simpler and easier to do, but you could do the same thing with B-mad."],
 [1910.0, "Um all right."],
-[1915.0, "So, basically, we could call Archon Stripe minions, but open source. Exactly. Yep."],
+[1915.0, "So, basically, we could call Archon Stripe minions, but open source."],
+[1920.1, "Exactly. Yep."],
 [1921.0, "And I'd even go further to say that like Stripe minions is just a single harness. Archon"],
 [1926.0, "can allow you to build anything, like Archon allows you to build Stripe minions, but for"],
 [1931.0, "your company or yourself. Yeah."],
@@ -789,7 +1083,9 @@
 [2216.0, "let me know when they're done and I can review the pull request, or I can even have it like"],
 [2220.0, "run the validate PR pull requests after as well.\""],
 [2223.0, "Um, so yeah, like I said, I'm always using Archon to build Archon."],
-[2230.0, "All right. Visualization is fantastic. I appreciate it. I assume you're talking about the the"],
+[2230.0, "All right."],
+[2230.7, "Visualization is fantastic."],
+[2231.7, "I appreciate it. I assume you're talking about the the"],
 [2235.0, "web UI here. But yeah, there's a lot of work that we've been putting into the visualization"],
 [2239.0, "here."],
 [2242.0, "Um, can I use this with open code? Uh, yeah. So, not yet, but we want to add support for"],
@@ -1726,7 +2022,8 @@
 [5735.0, "I haven't added that yet because I haven't found a clear use for it for me personally."],
 [5740.0, "But uh, you're not the first one to ask about it, and so like we are definitely interested"],
 [5744.0, "in adding support for that."],
-[5747.0, "Show us some love and hit the like, I appreciate it a lot."],
+[5747.0, "Show us some love and hit the like,"],
+[5748.2, "I appreciate it a lot."],
 [5749.0, "Yeah, if you guys want to like the stream, I of course would appreciate that."],
 [5754.0, "Like the stream and uh and subscribe, because I'm going to be putting out a lot of content"],
 [5760.0, "on Archon."],
@@ -1755,7 +2052,8 @@
 [5845.0, "Dynamis community is great."],
 [5847.0, "Yeah, thank you very much for all of you guys who are in the community uh here in the stream."],
 [5851.0, "Always appreciate you guys being a part of it."],
-[5855.0, "Yeah, appreciate your passion and sharing of knowledge."],
+[5855.0, "Yeah,"],
+[5855.4, "appreciate your passion and sharing of knowledge."],
 [5858.0, "Yeah, you're very welcome."],
 [5859.0, "It is my pleasure."],
 [5861.0, "Yeah, I mean, I'm I'm excited like we had the question earlier of like why open source"],
@@ -1795,12 +2093,14 @@
 [5982.0, "make sure that Archon is available to everyone."],
 [5986.0, "Cool."],
 [5988.0, "All right."],
-[5988.0, "John said, my brain is online thanks to Colin and the community, couldn't have done it"],
+[5988.0, "John said,"],
+[5988.2, "my brain is online thanks to Colin and the community, couldn't have done it"],
 [5991.0, "without the crew."],
 [5993.0, "I appreciate a lot, John."],
 [5994.0, "Yeah, I appreciate you being uh an active member of the community."],
 [5999.0, "All right,"],
-[6000.0, "is join the community. Thank you very much. Welcome"],
+[6000.0, "is join the community."],
+[6000.4, "Thank you very much. Welcome"],
 [6001.0, "to Dynamis, my friend. I'm going to"],
 [6004.0, "be um so yeah, I'm I'm a dynamis"],
 [6006.0, "like literally every single day. So, I've been"],
@@ -1969,9 +2269,11 @@
 [6387.0, "time. So, it's not uh super token"],
 [6389.0, "heavy."],
 [6392.0, "All right."],
-[6394.0, "Uh working on something similar. And yeah,"],
+[6394.0, "Uh working on something similar."],
+[6394.7, "And yeah,"],
 [6395.0, "thank you for the $5 donation. I"],
-[6397.0, "appreciate it a lot. Uh would love to"],
+[6397.0, "appreciate it a lot."],
+[6398, "Uh would love to"],
 [6399.0, "discuss with you about how we could potentially"],
 [6401.0, "partner if there's something you're open to."],
 [6403.0, "Yeah, so Archon is an open source"],
@@ -2054,7 +2356,8 @@
 [6589.0, "Uh to reach these limits, you have to"],
 [6590.0, "have the product first cuz you can't"],
 [6592.0, "code multiple things without having verticals that do"],
-[6594.0, "not conflict. That's true. Yeah. Yeah,"],
+[6594.0, "not conflict."],
+[6594.7, "That's true. Yeah. Yeah,"],
 [6596.0, "when you're first getting started, it's like"],
 [6598.0, "you can't really do as much work in"],
 [6600.0, "Well, it's more once you have the thing established and you're just"],
@@ -2100,11 +2403,13 @@
 [6698.0, "here, I'll show you what it looks"],
 [6699.0, "like to literally just like take inspiration from"],
 [6702.0, "GSD and like build it as an"],
-[6703.0, "Archon workflow. Archon is very powerful."],
+[6703.0, "Archon workflow."],
+[6704.7, "Archon is very powerful."],
 [6708.0, "I'm going to scrap the Gitlab AI"],
 [6709.0, "review that I developed yesterday and use Archon"],
 [6711.0, "instead. Archon offers much more room for"],
-[6714.0, "expansion. Very cool. Yeah, I appreciate"],
+[6714.0, "expansion."],
+[6714.3, "Very cool. Yeah, I appreciate"],
 [6716.0, "it. And you know what you can"],
 [6718.0, "do is not scrap what you built,"],
 [6720.0, "but uh point the Archon repo to"],
@@ -2143,13 +2448,16 @@
 [6791.0, "to even um in a better way,"],
 [6793.0, "take how you work and use coding agents"],
 [6796.0, "with that."],
-[6800.0, "Um, yeah, Rasmus, same here. Use"],
+[6800.0, "Um, yeah, Rasmus,"],
+[6801, "same here. Use"],
 [6802.0, "it every day since November, no bands using"],
 [6804.0, "the Claude agent SDK with the Anthropic"],
 [6806.0, "subscription."],
-[6813.0, "Oh yeah, when are there going to be"],
+[6813.0, "Oh yeah,"],
+[6813.2, "when are there going to be"],
 [6814.0, "Archon hoodies in merch? I would be"],
-[6817.0, "interested. Yeah. Um, yeah, I"],
+[6817.0, "interested."],
+[6817.8, "Yeah. Um, yeah, I"],
 [6821.0, "mean merch for Dynamos and or Archon"],
 [6823.0, "would be pretty cool. I don't know"],
 [6824.0, "like how much of an interest that would"],
@@ -2161,12 +2469,15 @@
 [6838.0, "or sweater that or something that I wear"],
 [6839.0, "when I'm recording. Yeah."],
 [6845.0, "All right. Yeah, very cool. We'll"],
-[6847.0, "meld Archon and my QA bot. That's"],
+[6847.0, "meld Archon and my QA bot."],
+[6848.7, "That's"],
 [6849.0, "the way to do it. Meld it with"],
 [6851.0, "what you've already got, 100%. All"],
-[6857.0, "right. At peak, I had 30 something"],
+[6857.0, "right."],
+[6857.7, "At peak, I had 30 something"],
 [6862.0, "Archon workflows running in parallel across four"],
-[6865.0, "projects. You know, with the Anthropic rate"],
+[6865.0, "projects."],
+[6865.4, "You know, with the Anthropic rate"],
 [6868.0, "limits now, you probably won't be able"],
 [6869.0, "to do that, but uh that's very"],
 [6871.0, "cool. We we've been spoiled at some"],
@@ -2199,8 +2510,10 @@
 [6930.0, "a little costly, but I mean the point"],
 [6932.0, "of using these smaller models is it won't"],
 [6933.0, "get too costly."],
-[6938.0, "All right. Yeah, that's right, Sean. Spicy"],
-[6940.0, "mango shirts. Man, spicy mango hasn't"],
+[6938.0, "All right. Yeah, that's right, Sean."],
+[6939.7, "Spicy"],
+[6940.0, "mango shirts."],
+[6940.7, "Man, spicy mango hasn't"],
 [6942.0, "come up in a while now. I'll I'll"],
 [6944.0, "need to fit that into more YouTube videos,"],
 [6946.0, "but it's like an ongoing joke where um"],
@@ -2397,7 +2710,8 @@
 [7541.0, "And then we have the interactive PRD that I'm just going to kind of abandon because I don't want to spend time on that right now."],
 [7548.0, "All right."],
 [7551.0, "Oh, yeah, thank you very much."],
-[7552.0, "Yeah, congrats on the 200,000 subs."],
+[7552.0, "Yeah,"],
+[7552.3, "congrats on the 200,000 subs."],
 [7554.0, "I appreciate it."],
 [7555.0, "Yeah, so that happened literally just yesterday."],
 [7557.0, "I I reached 200,000 subscribers."],
@@ -2759,7 +3073,8 @@
 [8540.0, "but more just to show how like Archon goes above any existing harness because it allows you to build any of them."],
 [8547.0, "That's the power of it."],
 [8550.0, "All right."],
-[8554.0, "Um okay, what if this could also be task-centric?"],
+[8554.0, "Um okay,"],
+[8554.7, "what if this could also be task-centric?"],
 [8557.0, "Pick the right workflow and the workflow combinations according to the task."],
 [8561.0, "I mean, you can basically already do that because you can have Archon load the Archon skill,"],
 [8566.0, "look at all the workflows that it has access to,"],
@@ -2806,7 +3121,8 @@
 [8759.0, "Like it'll give us the plan to review if we want."],
 [8764.0, "All right."],
 [8768.0, "Cool."],
-[8769.0, "Um, why define a model in the workflow?"],
+[8769.0, "Um,"],
+[8769.4, "why define a model in the workflow?"],
 [8772.0, "What if we want AI to judge the model on the fly based on complexity?"],
 [8776.0, "That's a that's a very fair question."],
 [8778.0, "So, the main reason is how do you tell, like, the the the main AI agent that invokes the workflow,"],
