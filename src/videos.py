@@ -373,9 +373,11 @@ class Videos:
         that name its folder: the best of all could be about another folder, and Juno
         answered from it. Chosen here, so that a caller's wording can't change it."""
         naming = {}
-        for row in range(len(self._passages)):
-            for word in FOLDER.findall(self._text(row, run_on=False)):
-                naming.setdefault(_singular(word), []).append(row)
+        for row, (video, _, first, end) in enumerate(self._passages):
+            # Every line is read while the agent starts, so only those with a "/" are matched.
+            for _, line in video["lines"][first:end]:
+                for word in FOLDER.findall(line) if "/" in line else ():
+                    naming.setdefault(_singular(word), []).append(row)
         folders = {}
         for thing, rows in naming.items():
             meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
