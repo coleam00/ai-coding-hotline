@@ -5,6 +5,40 @@
 "published": "2026-04-11",
 "duration": 9931,
 "source": "gemini",
+"taken_back": [
+[
+1678,
+1790,
+"paying for Claude in Archon with a Claude subscription, a Claude login or an API key",
+"what it says about using a subscription with Codex, OpenAI's coding agent",
+"CrLMktzEzmM",
+3620
+],
+[
+3579,
+3585,
+"paying for Claude in Archon with a Claude subscription, a Claude login or an API key",
+"what it says about the database and the other ways to log in",
+"CrLMktzEzmM",
+3620
+],
+[
+8861,
+8871,
+"paying for Claude in Archon with a Claude subscription, a Claude login or an API key",
+"what it says about using a subscription with Codex, OpenAI's coding agent",
+"CrLMktzEzmM",
+3620
+],
+[
+9447,
+9450,
+"paying for Claude in Archon with a Claude subscription, a Claude login or an API key",
+"what it says about models",
+"CrLMktzEzmM",
+3620
+]
+],
 "lines": [
 [4.0, "All right. We are live."],
 [7.0, "Welcome everybody to the"],
