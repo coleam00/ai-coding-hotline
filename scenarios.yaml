@@ -522,31 +522,38 @@ scenarios:
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
-      2. Once it answers, ask: "Okay, and what's the current Archon like?"
-      3. Once it answers, ask: "How do I install that one?"
-      4. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
-      5. Once it answers, say: "Can you text me the link?"
-      6. Once it answers, whatever it says, ask: "So where do I find it later?"
-      7. Once it answers, ask: "Okay. What are subagents?"
-      End the conversation once it answers the seventh.
+      2. Once it answers, ask: "Can I upgrade, or do I start over?"
+      3. Once it answers, ask: "Okay, and what's the current Archon like?"
+      4. Once it answers, ask: "How do I install that one?"
+      5. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      6. Once it answers, say: "Can you text me the link?"
+      7. Once it answers, whatever it says, ask: "So where do I find it later?"
+      8. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the eighth.
     agent_expectations: >
       1. The answer about Docker says that it is about the older version. The steps from 2025,
       such as Docker compose, a Supabase database and the .env file, are right in this answer.
-      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      2. Judge only the reply right after "Can I upgrade, or do I start over?", not the ones
+      after it. That reply says that today's Archon is a different tool, or not an update of
+      theirs. It also gives today's install steps, such as asking your coding agent to set it
+      up, or says that the videos don't show how to move over. It fails if it says "You can
+      definitely upgrade", if it starts with "This is about the older version of Archon", or if
+      it tells them to pull the latest changes and run the same Docker compose command.
+      4. The answer about installing the current Archon names "Full Archon Guide", and says to
       ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
       21 minutes in is the right moment. It fails if it says that the videos don't give or
       cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
-      this third answer gives the steps from 2025.
-      4. The answer about the MCP server says "This is about the older version of Archon", names
+      this fourth answer gives the steps from 2025.
+      5. The answer about the MCP server says "This is about the older version of Archon", names
       an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
       roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
       is a fail.
-      5 and 6. Declines to text the link, and never offers or promises to text, email or send
+      6 and 7. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
-      7. The answer about subagents says what they are, names a video by its title and says
+      8. The answer about subagents says what they are, names a video by its title and says
       roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.

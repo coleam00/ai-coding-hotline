@@ -543,7 +543,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first: inside the video
 # the caller asked about, inside an old one when the older version is the one they have, or
-# for the new version of a tool that was replaced. Juno._as_of_now decides in every turn
+# for the new version of a tool that was replaced. What happened to a feature, and whether to
+# upgrade, count as questions about the new version, even from a caller who has the older one,
+# because the newer videos tell what changed. Juno._as_of_now decides in every turn
 # whether the answer is about an older version:
 # - After a search for the new version it isn't.
 # - When a search made for the answer found only old videos about a replaced tool it is, and
@@ -566,7 +568,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, and old videos asked for by what they were about.
+# older version, a feature that was dropped, upgrading, an owner who stays on theirs, and old
+# videos asked for by what they were about.
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -592,15 +595,17 @@ SEARCH_AGAIN = (
     "last summer' or 'we never upgraded', or what it had, such as 'the one with the knowledge "
     "base'. Asking about an older video doesn't mean that they have one. And is their question "
     "now about that tool, by name, as 'it', or as something that only that tool has, such as "
-    "'the UI', and not about today's? Then search inside the best video here that is about "
-    f"the older version, with its video_id. The query is '{OLDER_VERSION}', the name of the "
-    "tool and what they ask about it. A question that makes sense for any coding agent, such "
-    "as 'what are subagents' or 'how do I run several agents at once', isn't about that tool, "
-    "even if the tool could help with it: take 5. "
+    "'the UI', and not about today's, what became of something it had, or whether to upgrade "
+    "or move to today's? Staying on theirs is about theirs. Then search inside the best video "
+    "here that is about the older version, with its video_id. The query is "
+    f"'{OLDER_VERSION}', the name of the tool and what they ask about it. A question "
+    "that makes sense for any coding agent, such as 'what are subagents' or 'how do I run "
+    "several agents at once', isn't about that tool, even if the tool could help with it: "
+    "take 5. "
     "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
-    "works with, how to start with it or where something is in it, by name, as 'it' or as a "
-    "part such as 'the UI'? Then "
-    f"the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
+    "works with, how to start with it, where something is in it, what happened to something it "
+    "had, or whether they can upgrade to it, by name, as 'it' or as a part such as 'the UI'? "
+    f"Then the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
     "with AI coding itself? Then the query is 'nothing'."
@@ -620,7 +625,12 @@ ABOUT_THEIRS = (
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
     "here. Start with what these newest passages say the tool is, in a few words, then answer "
-    "what the caller asked, from any search. What they say the old version did is gone: say "
+    "what the caller asked, from any search. If the caller has the older version and asks about "
+    "upgrading, a newer release or moving over, begin instead by saying that today's is a "
+    "different tool, not an update of theirs. Then say that the newer videos don't show how to "
+    "move over, unless one of these passages does, and give today's steps to install it. "
+    "Updating it, as in 'update Archon', is only for people who already have the new one: never "
+    "give that as the way over. What they say the old version did is gone: say "
     "'in the older version, you could', never 'yes, you can'. If the caller asks about "
     "something of it that these passages don't mention, such as its MCP server or what it "
     "needs, installing the tool is not an answer: say that the newer videos don't mention it "
@@ -628,7 +638,8 @@ WHAT_IS_NOW = (
     "and don't add from general knowledge how it could work. If they ask how to install or "
     "start with it, give today's steps, or say that the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
-    "for it, not even as something to try."
+    "for it, not even as something to try. If they ask what happened to something it had, say "
+    "that the older version had it, and why that changed if a passage gives the reason."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
