@@ -5,6 +5,349 @@
 "published": "2024-12-28",
 "duration": 8691,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+832.1,
+"a viewer in the chat"
+],
+[
+833.2,
+"Cole Medin"
+],
+[
+855.5,
+"a viewer in the chat"
+],
+[
+859.7,
+"Cole Medin"
+],
+[
+945.3,
+"a viewer in the chat"
+],
+[
+948.8,
+"Cole Medin"
+],
+[
+1317.8,
+"a viewer in the chat"
+],
+[
+1319.6,
+"Cole Medin or a viewer in the chat"
+],
+[
+1322.2,
+"Cole Medin"
+],
+[
+1524,
+"Cole Medin or a viewer in the chat"
+],
+[
+1526,
+"a viewer in the chat"
+],
+[
+1530.1,
+"Cole Medin"
+],
+[
+1570.2,
+"a viewer in the chat"
+],
+[
+1571,
+"Cole Medin"
+],
+[
+1597.5,
+"a viewer in the chat"
+],
+[
+1599.5,
+"Cole Medin"
+],
+[
+2173.1,
+"a viewer in the chat"
+],
+[
+2175,
+"Cole Medin"
+],
+[
+2374,
+"Cole Medin or a viewer in the chat"
+],
+[
+2378,
+"Cole Medin"
+],
+[
+2662.1,
+"a viewer in the chat"
+],
+[
+2668,
+"Cole Medin"
+],
+[
+2797.7,
+"a viewer in the chat"
+],
+[
+2802,
+"Cole Medin"
+],
+[
+2903.7,
+"a viewer in the chat"
+],
+[
+2905,
+"Cole Medin"
+],
+[
+2906,
+"a viewer in the chat"
+],
+[
+2912,
+"Cole Medin"
+],
+[
+2956.1,
+"a viewer in the chat"
+],
+[
+2959,
+"Cole Medin"
+],
+[
+3005,
+"a viewer in the chat"
+],
+[
+3009,
+"Cole Medin"
+],
+[
+3019.5,
+"a viewer in the chat"
+],
+[
+3021,
+"Cole Medin"
+],
+[
+3023,
+"a viewer in the chat"
+],
+[
+3031,
+"Cole Medin"
+],
+[
+3210.3,
+"a viewer in the chat"
+],
+[
+3211,
+"Cole Medin"
+],
+[
+3213,
+"a viewer in the chat"
+],
+[
+3221,
+"Cole Medin"
+],
+[
+4813.6,
+"a viewer in the chat"
+],
+[
+4819,
+"Cole Medin"
+],
+[
+4927,
+"a viewer in the chat"
+],
+[
+4935,
+"Cole Medin"
+],
+[
+5054.3,
+"a viewer in the chat"
+],
+[
+5055,
+"Cole Medin"
+],
+[
+5056,
+"a viewer in the chat"
+],
+[
+5064,
+"Cole Medin"
+],
+[
+5109.1,
+"a viewer in the chat"
+],
+[
+5109.2,
+"Cole Medin"
+],
+[
+5110,
+"a viewer in the chat"
+],
+[
+5114,
+"Cole Medin"
+],
+[
+5977.5,
+"a viewer in the chat"
+],
+[
+5980.5,
+"Cole Medin"
+],
+[
+6109.5,
+"a viewer in the chat"
+],
+[
+6111.1,
+"Cole Medin"
+],
+[
+6113,
+"a viewer in the chat"
+],
+[
+6121.6,
+"Cole Medin"
+],
+[
+7438.3,
+"a viewer in the chat"
+],
+[
+7444,
+"Cole Medin"
+],
+[
+7494.1,
+"a viewer in the chat"
+],
+[
+7495.9,
+"Cole Medin"
+],
+[
+7515.1,
+"a viewer in the chat"
+],
+[
+7521,
+"Cole Medin"
+],
+[
+7684.5,
+"a viewer in the chat"
+],
+[
+7691,
+"Cole Medin"
+],
+[
+7693,
+"a viewer in the chat"
+],
+[
+7699,
+"Cole Medin"
+],
+[
+7953.2,
+"a viewer in the chat"
+],
+[
+7960,
+"Cole Medin"
+],
+[
+8071.4,
+"a viewer in the chat"
+],
+[
+8076.4,
+"Cole Medin"
+],
+[
+8166.9,
+"a viewer in the chat"
+],
+[
+8169,
+"Cole Medin"
+],
+[
+8196.8,
+"a viewer in the chat"
+],
+[
+8200.5,
+"Cole Medin"
+],
+[
+8213.4,
+"Cole Medin or a viewer in the chat"
+],
+[
+8219,
+"Cole Medin"
+],
+[
+8219.2,
+"a viewer in the chat"
+],
+[
+8224,
+"Cole Medin"
+],
+[
+8281.3,
+"a viewer in the chat"
+],
+[
+8281.6,
+"Cole Medin"
+],
+[
+8293.8,
+"a viewer in the chat"
+],
+[
+8296.1,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [2.0, "All right, I think I'm live. I'm just going to"],
 [5.0, "wait a second here to have it pop up on my"],
@@ -358,8 +701,10 @@
 [824.0, "wanted to spend some time on that, um,"],
 [826.0, "because that is just something so exciting going"],
 [828.0, "on right now. Um, so, yeah, RX3"],
-[832.0, "said, I already got some agents ready to"],
-[833.0, "go. That is awesome. Yeah, feel free to"],
+[832.0, "said,"],
+[832.1, "I already got some agents ready to"],
+[833.0, "go."],
+[833.2, "That is awesome. Yeah, feel free to"],
 [835.0, "submit those. I mean, yeah, you don't have"],
 [837.0, "to do too much to participate in the"],
 [838.0, "competition if you already have some awesome,"],
@@ -369,9 +714,11 @@
 [849.0, "I literally got the blank canvas here for"],
 [851.0, "N8N, so we're going to build up an"],
 [852.0, "agent from scratch here. Um, let's see."],
-[855.0, "Gambi said, less than 8 minutes into this"],
+[855.0, "Gambi said,"],
+[855.5, "less than 8 minutes into this"],
 [857.0, "live stream and 2 and a half minutes"],
-[859.0, "of ads. Okay, I'm really sorry about that."],
+[859.0, "of ads."],
+[859.7, "Okay, I'm really sorry about that."],
 [863.0, "So, a couple people mentioned in my last"],
 [865.0, "stream that there was a lot of ads,"],
 [866.0, "so I specifically set the setting to have"],
@@ -410,8 +757,10 @@
 [939.0, "actually try the agent and then you can"],
 [941.0, "download it for free. So, that's super"],
 [942.0, "important to keep in mind. Um, yeah,"],
-[945.0, "Nexus says, excited to see Gemini 2 in"],
-[946.0, "action for custom agents. And yes, I"],
+[945.0, "Nexus says,"],
+[945.3, "excited to see Gemini 2 in"],
+[946.0, "action for custom agents."],
+[948.8, "And yes, I"],
 [950.0, "am as well. I mean, it works so,"],
 [952.0, "so well. Just the speed at which it"],
 [954.0, "can process my prompts is super important, especially"],
@@ -574,9 +923,12 @@
 [1308.0, "uh, answer all the questions and make this"],
 [1311.0, "casual. So, yeah, let me scroll through a"],
 [1313.0, "bit here. Uh, Kevin asked what does N8N"],
-[1316.0, "cost? And then Rasbin said, if you self-host,"],
-[1319.0, "it is free. And I have a good tutorial"],
-[1321.0, "on how to set it up. So, yes, that"],
+[1316.0, "cost? And then Rasbin said,"],
+[1317.8, "if you self-host,"],
+[1319.0, "it is free."],
+[1319.6, "And I have a good tutorial"],
+[1321.0, "on how to set it up."],
+[1322.2, "So, yes, that"],
 [1323.0, "is true. You can N8N is open source."],
 [1325.0, "You can literally download it and then host it"],
 [1327.0, "yourself with Docker, with NPM, and really the"],
@@ -658,7 +1010,8 @@
 [1520.0, "So, that'd be my recommendation. Um, yeah,"],
 [1524.0, "so, yeah, next question, I like the UI"],
 [1526.0, "for N8N, does that work for mapping out"],
-[1528.0, "multi-agent workflows as well? Uh, yes, you"],
+[1528.0, "multi-agent workflows as well?"],
+[1530.1, "Uh, yes, you"],
 [1531.0, "can certainly do multi-agent workflows within N8N,"],
 [1534.0, "um, because you can take this agent node"],
 [1536.0, "and you can have multiple of them. So,"],
@@ -674,7 +1027,8 @@
 [1561.0, "orchestration agents and things like that. And you"],
 [1563.0, "can do all that in N8N as well,"],
 [1565.0, "for sure. Um, so, yeah. Uh, yeah,"],
-[1570.0, "Matt said, \"Thanks man, sorry I just joined.\""],
+[1570.0, "Matt said,"],
+[1570.2, "\"Thanks man, sorry I just joined.\""],
 [1571.0, "Yeah, you're totally good. I hope that that"],
 [1572.0, "quick explanation helped you understand what this agent"],
 [1575.0, "can do. Um, so, yeah, uh, Zaru"],
@@ -686,8 +1040,10 @@
 [1589.0, "many amazing ones out there, and I have heard"],
 [1591.0, "good things about relevance. I just haven't gotten"],
 [1593.0, "a chance to try it. Um, yeah,"],
-[1597.0, "RX3 said, \"Got to set up an automation"],
-[1599.0, "to delay ads.\" I guess I do. I"],
+[1597.0, "RX3 said,"],
+[1597.5, "\"Got to set up an automation"],
+[1599.0, "to delay ads.\""],
+[1599.5, "I guess I do. I"],
 [1600.0, "I think when I kick off the live stream,"],
 [1603.0, "I can completely turn off ads. Um, I'll"],
 [1606.0, "have to look into that. I might just do"],
@@ -840,7 +1196,8 @@
 [2146.0, "That's kind of like, honestly, the most complicated part of setting up this entire agent is just getting to that point where we have an understanding of how this node is actually used to invoke a tool, and how we initially set up that tool."],
 [2158.0, "And the rest of this is just going to be a walk in the park because it's actually a pretty simple workflow overall to make this tool happen."],
 [2166.0, "Um, so yeah, let me pause and then scroll up and see if there are any questions here."],
-[2173.0, "Um, your N8N expert was very cool by the way."],
+[2173.0, "Um,"],
+[2173.1, "your N8N expert was very cool by the way."],
 [2175.0, "Thank you very much."],
 [2176.0, "I appreciate that."],
 [2178.0, "Um, yeah, let me keep scrolling."],
@@ -969,7 +1326,7 @@
 [2649.0, "which tool I actually want to go down the route of in this work this sub workflow here."],
 [2654.0, "So, we'll get to that in a second here."],
 [2662.0, "Let's see."],
-[2662.0, "Really like Pydantic AI, but struggling to integrate it with N8N workflows."],
+[2662.1, "Really like Pydantic AI, but struggling to integrate it with N8N workflows."],
 [2666.0, "Any tips?"],
 [2667.0, "Big follower and fan, by the way."],
 [2668.0, "Well, first of all, thank you very much and that is a good question."],
@@ -1009,7 +1366,8 @@
 [2784.0, "Um, so yeah, I hope that helps."],
 [2787.0, "Let's see here."],
 [2788.0, "Any other questions?"],
-[2797.0, "Yeah, a rule said I tried and in a while back,"],
+[2797.0, "Yeah, a rule said"],
+[2797.7, "I tried and in a while back,"],
 [2799.0, "not finding it the best fit for my project."],
 [2802.0, "Yeah, I mean, it's all up to personal preference."],
 [2806.0, "Like if you're a very technical person and you understand very easily"],
@@ -1049,7 +1407,8 @@
 [2894.0, "and you can ask questions about that repo."],
 [2895.0, "So, just public repos."],
 [2902.0, "Um, okay."],
-[2903.0, "So, Hungry List, thanks for the live session."],
+[2903.0, "So, Hungry List,"],
+[2903.7, "thanks for the live session."],
 [2905.0, "You're welcome."],
 [2906.0, "Really interesting."],
 [2907.0, "How do you make your agents call for other agents?"],
@@ -1065,7 +1424,8 @@
 [2946.0, "and when you would call it."],
 [2947.0, "So, yeah, I generally set those up as tools there."],
 [2954.0, "Um, okay."],
-[2955.0, "Blue Google said, Valky, a Redis fork is greater than Redis."],
+[2955.0, "Blue Google said,"],
+[2956.1, "Valky, a Redis fork is greater than Redis."],
 [2959.0, "Um, yeah, I could get behind that."],
 [2961.0, "Redis, it's kind of unfortunate."],
 [2963.0, "Okay, so for those of you who don't know,"],
@@ -1087,7 +1447,8 @@
 [3011.0, "Like, did you actually build your own generative"],
 [3014.0, "AI model? That would be super cool."],
 [3015.0, "But, yeah, let me know a bit more."],
-[3019.0, "Um, John said that answers my question perfectly."],
+[3019.0, "Um, John said"],
+[3019.5, "that answers my question perfectly."],
 [3021.0, "Okay, awesome. I'm glad that that did."],
 [3023.0, "I'm mostly using local models with with much smaller"],
 [3026.0, "context lengths."],
@@ -1177,7 +1538,8 @@
 [3204.0, "Oh, no, that's that's the same question."],
 [3206.0, "I scrolled back up a little bit."],
 [3208.0, "Um, all right."],
-[3210.0, "Harsh said, \"Hi, Cole, love your content."],
+[3210.0, "Harsh said,"],
+[3210.3, "\"Hi, Cole, love your content."],
 [3211.0, "Thank you very very much."],
 [3213.0, "What is your view on production use of locally"],
 [3215.0, "hosted LLMs?"],
@@ -1875,7 +2237,8 @@
 [4803.0, "Um, yeah, let me scroll up and try to find"],
 [4806.0, "where there was a last, okay, here we go."],
 [4809.0, "All right."],
-[4813.0, "Okay, so Kumar said, \"I'm trying"],
+[4813.0, "Okay, so Kumar said,"],
+[4813.6, "\"I'm trying"],
 [4814.0, "this for a local repo and trying Langflow."],
 [4817.0, "Should I shift to this approach?"],
 [4819.0, "You know, Langflow is pretty good."],
@@ -1985,7 +2348,8 @@
 [5044.0, "So, if anything, I would I would prototype"],
 [5046.0, "in flow-wise and then build your agent with"],
 [5048.0, "Pydantic AI."],
-[5054.0, "Naramas, great work, Cole."],
+[5054.0, "Naramas,"],
+[5054.3, "great work, Cole."],
 [5055.0, "Thank you very much."],
 [5056.0, "In November live session, I mentioned a live"],
 [5059.0, "session with 25 agents working simultaneously to"],
@@ -2016,8 +2380,9 @@
 [5103.0, "to do that at some point."],
 [5104.0, "I just don't have a set date and"],
 [5105.0, "time for that."],
-[5109.0, "Um, perfect project."],
-[5109.0, "Thank you, Spacer."],
+[5109.0, "Um,"],
+[5109.1, "perfect project."],
+[5109.2, "Thank you, Spacer."],
 [5110.0, "Needed utility leveraging agents."],
 [5112.0, "Can we make it autonomous?"],
 [5114.0, "I'm not really sure why you'd want to"],
@@ -2266,7 +2631,9 @@
 [5963.0, "Um, but I'll get there."],
 [5964.0, "I'll definitely get there."],
 [5969.0, "Okay, so Cloudways AI asked a very, very good question, um, that I will be talking about a lot on my video on the 1st."],
-[5977.0, "He said 2025 will be a turbulent time in my opinion, um, and I definitely agree for AI."],
+[5977.0, "He said"],
+[5977.5, "2025 will be a turbulent time in my opinion,"],
+[5980.5, "um, and I definitely agree for AI."],
 [5983.0, "Um, he asked what are your views on what will be big changes that we will see."],
 [5987.0, "So, very good question."],
 [5988.0, "I don't want to tease too much about what I'm going to be talking about on my video on the 1st, but I'm going to be answering this question exactly."],
@@ -2312,12 +2679,15 @@
 [6100.0, "it, but still, it'd be nice to not lose my voice."],
 [6102.0, "So, let me get through a couple of more questions"],
 [6104.0, "here, and then I will make this agent compatible with"],
-[6107.0, "the live agent studio. So, next question. Might be"],
-[6110.0, "a stupid question. No question is stupid. Um, but"],
+[6107.0, "the live agent studio. So, next question."],
+[6109.5, "Might be"],
+[6110.0, "a stupid question."],
+[6111.1, "No question is stupid. Um, but"],
 [6113.0, "can you recommend any courses or books for non tech"],
 [6116.0, "to understand and work with AI agents? There's a"],
 [6118.0, "bombardment of info, but a majority of them leave"],
-[6121.0, "me lost. That is totally fair. Um, so the"],
+[6121.0, "me lost."],
+[6121.6, "That is totally fair. Um, so the"],
 [6124.0, "first thing that I'll say is that, um, my"],
 [6128.0, "series I've been working on, like with this live stream"],
 [6130.0, "and videos that I got coming out on my channel,"],
@@ -2804,7 +3174,8 @@
 [7429.0, "going up pretty far here."],
 [7433.0, "Um, okay, here we go."],
 [7434.0, "I finally found it."],
-[7438.0, "All right, by the way, I'm watching for"],
+[7438.0, "All right,"],
+[7438.3, "by the way, I'm watching for"],
 [7439.0, "every AI YouTuber, every video for 2.5"],
 [7442.0, "years."],
 [7442.0, "You are the best, absolutely the number one."],
@@ -2832,8 +3203,10 @@
 [7486.0, "Super easy to get started, implementing any of"],
 [7489.0, "these agents yourself."],
 [7490.0, "So I hope that helps."],
-[7493.0, "A spiritual AI said 8N makes sense"],
-[7495.0, "for small businesses, and I definitely agree."],
+[7493.0, "A spiritual AI said"],
+[7494.1, "8N makes sense"],
+[7495.0, "for small businesses,"],
+[7495.9, "and I definitely agree."],
 [7497.0, "Like it's so easy even for a non-technical"],
 [7500.0, "business owner to automate a lot with 8N,"],
 [7503.0, "without even having to spend too much time."],
@@ -2841,7 +3214,8 @@
 [7507.0, "especially when you don't want to pay a"],
 [7509.0, "bunch of developers to build complex things for"],
 [7510.0, "you."],
-[7514.0, "Um, okay, timer asked, I just added other"],
+[7514.0, "Um, okay, timer asked,"],
+[7515.1, "I just added other"],
 [7516.0, "AIs in one big AI."],
 [7518.0, "Is it in 8N?"],
 [7519.0, "How can I do this?"],
@@ -2923,7 +3297,8 @@
 [7671.0, "more coming this year for that kind of"],
 [7672.0, "stuff."],
 [7683.0, "Let's see."],
-[7684.0, "Rita said, I remember now why I couldn't"],
+[7684.0, "Rita said,"],
+[7684.5, "I remember now why I couldn't"],
 [7686.0, "get Supabase to work locally."],
 [7687.0, "You can't set the embedding size."],
 [7691.0, "Hm."],
@@ -3015,7 +3390,8 @@
 [7937.0, "Um, is 54 better than 01? I don't think that"],
 [7942.0, "54 is better than 01. 01 is an insanely powerful close source reasoning model. 54 is"],
 [7947.0, "open source, which is cool. Don't think it's better than 01 though."],
-[7953.0, "Um, can you run the Hugging Face Inference"],
+[7953.0, "Um,"],
+[7953.2, "can you run the Hugging Face Inference"],
 [7956.0, "API with the N8N AI agent? I tried, but"],
 [7960.0, "okay, um, I'm not sure if there's an integration."],
 [7963.0, "Let me check that quick. Well, we'll go back to the agent and uh see if we can"],
@@ -3040,8 +3416,10 @@
 [8058.0, "right to the open source repo where you can download the workflow JSON for this guy and then"],
 [8063.0, "import it right into your N8N instance. So, yeah, super easy and accessible. That's the"],
 [8068.0, "goal of open source after all."],
-[8071.0, "Cam said, \"What up, bro? Another super helpful"],
-[8073.0, "video. Keep it up. Can't wait to see what you build in 2025.\" Thank you, Cam. I appreciate"],
+[8071.0, "Cam said,"],
+[8071.4, "\"What up, bro? Another super helpful"],
+[8073.0, "video. Keep it up. Can't wait to see what you build in 2025.\""],
+[8076.4, "Thank you, Cam. I appreciate"],
 [8078.0, "it, my man."],
 [8080.0, "Uh, oh, I think I missed a question. It's"],
 [8082.0, "really hard to scroll through the YouTube comments within my streaming window here."],
@@ -3063,20 +3441,25 @@
 [8152.0, "for um how you can have the AI respond in the database and stuff for everything that it's"],
 [8156.0, "doing and its final response as well. Um so yeah, anything that you want to output you"],
 [8160.0, "can definitely do that just through the database instead of the API response."],
-[8166.0, "A timer said, \"It kind of worked. I used it.\""],
+[8166.0, "A timer said,"],
+[8166.9, "\"It kind of worked. I used it.\""],
 [8169.0, "I assume you're talking about the GitHub agent. And the fact that it kind of worked is, I"],
 [8173.0, "mean, that's all I'm looking for right now because it is just a prototype. And it's not always"],
 [8177.0, "going to answer every question, right? Uh maybe it'll like and it'll look at the file structure"],
 [8183.0, "and try to answer a question just with that instead of looking at specific files like the"],
 [8187.0, "readme. I've seen that happen before with this prototype as I'm testing it out, but overall"],
 [8191.0, "it's a good prototype. Um so, yeah."],
-[8196.0, "Digital Alchemist, \"Good morning, by the way."],
-[8198.0, "It's nice to have a free moment for a change. Glad that you have a free moment. Sometimes"],
+[8196.0, "Digital Alchemist,"],
+[8196.8, "\"Good morning, by the way."],
+[8198.0, "It's nice to have a free moment for a change."],
+[8200.5, "Glad that you have a free moment. Sometimes"],
 [8203.0, "life can be crazy. I am with you, man."],
 [8207.0, "All right."],
-[8211.0, "All right. Let me keep scrolling. I do not"],
+[8211.0, "All right. Let me keep scrolling."],
+[8213.4, "I do not"],
 [8214.0, "have paid Gemini. I'm just using the free one right now actually."],
-[8219.0, "Um, the issue I'm facing in N8N, my agent is hallucinating"],
+[8219.0, "Um,"],
+[8219.2, "the issue I'm facing in N8N, my agent is hallucinating"],
 [8222.0, "when I have too many messages stored in the memory."],
 [8224.0, "Uh, that's interesting. If you one thing you can do to adjust it is you can change"],
 [8229.0, "the context window size. So this is the window buffer memory. And then if I go into my"],
@@ -3091,11 +3474,15 @@
 [8266.0, "I don't have that established yet, but I'm basically going to be doing it for the month"],
 [8270.0, "of January. Um, so probably either like all of my Sunday videos or all of my Wednesday videos"],
 [8277.0, "are going to be on this mini-series."],
-[8281.0, "All right. Uh, great stream. Thank you very"],
+[8281.0, "All right. Uh,"],
+[8281.3, "great stream."],
+[8281.6, "Thank you very"],
 [8282.0, "much. Appreciate that. I'm going to answer a couple more questions and then I'm going to"],
 [8286.0, "call it here cuz I'm I'm definitely starting to lose my voice, like, it has been over two"],
-[8291.0, "hours of talking. Um, so yeah, a couple more questions here. How can I contact you? I"],
-[8295.0, "want to give you my AI. Well, I would just say, if you want to give me your AI to put"],
+[8291.0, "hours of talking. Um, so yeah, a couple more questions here."],
+[8293.8, "How can I contact you? I"],
+[8295.0, "want to give you my AI."],
+[8296.1, "Well, I would just say, if you want to give me your AI to put"],
 [8299.0, "on the live agent studio, just go to the submit agent page here on studio.automator.ai."],
 [8306.0, "You can just submit with this form and then boom, there you go. That is what I would"],
 [8309.0, "say."],
