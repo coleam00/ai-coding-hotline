@@ -6,6 +6,7 @@ inside such a folder puts LiveKit's native library past the 260-character path l
 so checks running side by side never share one: C:/sv/<hash> on Windows, the default .venv elsewhere.
 
 Scenarios that fail are run once more, alone: only one that fails twice fails the check.
+A run whose agent did not register with LiveKit in time is run once more too.
 Simulations share the model's quota with real callers. README.md, "Simulations", has the numbers.
 """
 
@@ -62,6 +63,9 @@ SCENARIOS = root / "scenarios.yaml"
 CONCURRENCY = 5
 # LiveKit counts the quota over the last 60 seconds.
 QUOTA_WAIT_SECONDS = 60
+# lk gives the agent 20 seconds to register and has no option to change that. A busy machine can take longer,
+# so wait for the load to pass.
+REGISTER_WAIT_SECONDS = 30
 
 steps = [
     [tool("uv"), "sync", "--dev", "--quiet"],
@@ -94,6 +98,7 @@ class Result(NamedTuple):
     passed: set[str]
     failed: set[str]
     refused: set[str]  # those of the failed that the model quota refused (a 429)
+    unregistered: bool  # the agent did not register in time, so no scenario ran
 
     def explains_failure(self, labels: set[str]) -> bool:
         """Whether scenarios failed, and the report says how each of these went. If not, the run itself broke."""
@@ -101,6 +106,20 @@ class Result(NamedTuple):
 
 
 def simulate(scenarios: Path) -> Result:
+    """Runs the scenarios, and once more if the agent did not register in time."""
+    result = simulate_once(scenarios)
+    if not result.unregistered:
+        return result
+    print(
+        "validate: the agent did not register with LiveKit in time, so no scenario ran. "
+        f"Waiting {REGISTER_WAIT_SECONDS} seconds, then running the simulations once more.",
+        flush=True,
+    )
+    time.sleep(REGISTER_WAIT_SECONDS)
+    return simulate_once(scenarios)
+
+
+def simulate_once(scenarios: Path) -> Result:
     cmd = [*simulations, "--scenarios", str(scenarios)]
     print("$ " + " ".join(cmd), flush=True)
     output = b""
@@ -132,7 +151,16 @@ def simulate(scenarios: Path) -> Result:
         if re.search(r"^Error: .*status_code=429", body, re.M)
         or any(room in body for room in refused_rooms)
     }
-    return Result(lk.returncode, passed, set(failed), refused)
+    unregistered = (
+        lk.returncode != 0
+        and not labels
+        and bool(
+            re.search(
+                r"^timed out after \S+ waiting for the agent to register", report, re.M
+            )
+        )
+    )
+    return Result(lk.returncode, passed, set(failed), refused, unregistered)
 
 
 def main() -> int:
@@ -148,11 +176,12 @@ def main() -> int:
         return 0
     header, blocks = split_scenarios(SCENARIOS.read_text("utf-8"))
     if not first.explains_failure(set(blocks)):
-        print(
-            "validate: FAILED. The report does not say how every scenario went, "
-            f"so nothing was rerun (exit {first.code}).",
-            flush=True,
+        reason = (
+            "The agent did not register with LiveKit in time, twice, so no scenario ran"
+            if first.unregistered
+            else "The report does not say how every scenario went, so nothing was rerun"
         )
+        print(f"validate: FAILED. {reason} (exit {first.code}).", flush=True)
         return first.code
 
     print("validate: these scenarios failed. Rerunning only them, once:")
