@@ -5,6 +5,209 @@
 "published": "2026-05-03",
 "duration": 4930,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+735.3,
+"Cole Medin or a viewer in the chat"
+],
+[
+737.7,
+"Cole Medin"
+],
+[
+1017.1,
+"a viewer in the chat"
+],
+[
+1019.1,
+"Cole Medin"
+],
+[
+1767.0,
+"a viewer in the chat"
+],
+[
+1769.0,
+"Cole Medin"
+],
+[
+1779.0,
+"a viewer in the chat"
+],
+[
+1781.0,
+"Cole Medin"
+],
+[
+1785.0,
+"a viewer in the chat"
+],
+[
+1786.0,
+"Cole Medin"
+],
+[
+2131.0,
+"a viewer in the chat"
+],
+[
+2133.0,
+"Cole Medin"
+],
+[
+2720.1,
+"a viewer in the chat"
+],
+[
+2723.6,
+"Cole Medin"
+],
+[
+2925.5,
+"Cole Medin or a viewer in the chat"
+],
+[
+2927.8,
+"Cole Medin"
+],
+[
+2936.5,
+"a viewer in the chat"
+],
+[
+2940.1,
+"Cole Medin"
+],
+[
+2961.8,
+"a viewer in the chat"
+],
+[
+2965.7,
+"Cole Medin"
+],
+[
+2988.0,
+"a viewer in the chat"
+],
+[
+2991,
+"Cole Medin"
+],
+[
+3028.0,
+"a viewer in the chat"
+],
+[
+3030.0,
+"Cole Medin"
+],
+[
+3063.0,
+"a viewer in the chat"
+],
+[
+3065.0,
+"Cole Medin"
+],
+[
+3212.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+3215.0,
+"Cole Medin"
+],
+[
+3221.0,
+"a viewer in the chat"
+],
+[
+3228.0,
+"Cole Medin"
+],
+[
+3971.0,
+"a viewer in the chat"
+],
+[
+3976.0,
+"Cole Medin"
+],
+[
+4005.7,
+"a viewer in the chat"
+],
+[
+4006.0,
+"Cole Medin"
+],
+[
+4014.0,
+"a viewer in the chat"
+],
+[
+4015.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+4016.0,
+"Cole Medin"
+],
+[
+4025.0,
+"a viewer in the chat"
+],
+[
+4035.0,
+"Cole Medin"
+],
+[
+4185.0,
+"a viewer in the chat"
+],
+[
+4191.0,
+"Cole Medin"
+],
+[
+4299.4,
+"a viewer in the chat"
+],
+[
+4303.0,
+"Cole Medin"
+],
+[
+4520.0,
+"a viewer in the chat"
+],
+[
+4524.0,
+"Cole Medin"
+],
+[
+4726.3,
+"a viewer in the chat"
+],
+[
+4729.0,
+"Cole Medin"
+],
+[
+4919.5,
+"Cole Medin or a viewer in the chat"
+],
+[
+4921.2,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "actually live. Okay, there we go."],
 [2.0, "I wasn't actually live. Okay,"],
@@ -321,7 +524,9 @@
 [720.0, "everything generated completely from scratch. There's a lot of coordination that has to happen"],
 [724.0, "with the audio and video. So it's pretty impressive everything that that is going on under the hood"],
 [729.0, "here. Very cool that we can encode this entire process as an Archon workflow."],
-[735.0, "Um, my GitHub repo links to a 404. Oh, you know what? This might be a private repo,"],
+[735.0, "Um,"],
+[735.3, "my GitHub repo links to a 404."],
+[737.7, "Oh, you know what? This might be a private repo,"],
 [741.0, "isn't it? Dang. Okay, I need to I need to actually fork this and make it public."],
 [748.0, "Remotion video. Hold on. Archon on remotion, Archon video generation. I'm going to"],
 [754.0, "have to change this here. Uh Archon Archon workflow. I'll get this published for you guys"],
@@ -381,7 +586,9 @@
 [1000.0, "until budget pattern gets you to what I'd call L4 autonomy. The agent keeps going without you"],
 [1006.0, "holding its hand on every turn. But without structured plan/implement/validate"],
 [1012.0, "It doesn't quite sound like me. Like I don't it feels so high pitch."],
-[1016.0, "I don't know. Um, need to use V2. V3 is bad. Um, you know the thing is Thomas, I did try"],
+[1016.0, "I don't know. Um,"],
+[1017.1, "need to use V2. V3 is bad."],
+[1019.1, "Um, you know the thing is Thomas, I did try"],
 [1022.0, "V2 and it didn't work that well. Let me try it again. I was trying to play with some of these"],
 [1029.0, "parameters here."],
 [1031.0, "Like they they all like default 50% and it still wasn't the best. Um,"],
@@ -811,9 +1018,11 @@
 [2704.0, "it's just writing out stuff right now. Okay,"],
 [2707.0, "cool. So, I'll go back to the chat"],
 [2708.0, "here. All right. Let's see. All"],
-[2720.0, "right. It did a good job with mine,"],
+[2720.0, "right."],
+[2720.1, "It did a good job with mine,"],
 [2721.0, "but after a while I started developing a"],
-[2723.0, "British accent. That's funny. Well, I hope"],
+[2723.0, "British accent."],
+[2723.6, "That's funny. Well, I hope"],
 [2725.0, "that I hope that doesn't happen for me."],
 [2727.0, "You know, one thing that 11 Labs has"],
 [2729.0, "now when you create a voice is you"],
@@ -875,21 +1084,27 @@
 [2917.0, "now we're just in the QA review. Okay,"],
 [2918.0, "that's pretty cool. So, we're actually already almost"],
 [2920.0, "done with uh the Lord generation here."],
-[2925.0, "Um, so, 11 Labs calls the API bit"],
-[2927.0, "and gets back the audio, right? So, we"],
+[2925.0, "Um, so,"],
+[2925.5, "11 Labs calls the API bit"],
+[2927.0, "and gets back the audio, right?"],
+[2927.8, "So, we"],
 [2928.0, "have the script in that one stage to"],
 [2931.0, "to call the API."],
-[2936.0, "All right. Archon giving you an unfair advantage"],
-[2938.0, "in the ever-changing AI landscape. Hey, that's"],
+[2936.0, "All right."],
+[2936.5, "Archon giving you an unfair advantage"],
+[2938.0, "in the ever-changing AI landscape."],
+[2940.1, "Hey, that's"],
 [2941.0, "right. Yeah, I mean, so, okay, here's the"],
 [2944.0, "thing. That's a good elevator pitch for one"],
 [2947.0, "sentence, but that doesn't explain what Archon does"],
 [2949.0, "or why it is able to do what"],
 [2952.0, "it does. But, um, that is that is"],
 [2954.0, "kind of like a tagline, if you will."],
-[2961.0, "All right. Um, I could show the Archon"],
+[2961.0, "All right. Um,"],
+[2961.8, "I could show the Archon"],
 [2963.0, "series I created and not publish yet to"],
-[2964.0, "see how it could look like. Uh,"],
+[2964.0, "see how it could look like."],
+[2965.7, "Uh,"],
 [2966.0, "if you want to give me a link"],
 [2967.0, "to that, Thomas, I I definitely could. I"],
 [2968.0, "just don't remember the exact link. But if"],
@@ -900,7 +1115,8 @@
 [2979.0, "this exact workflow, but you used a similar"],
 [2982.0, "one. All right."],
 [2988.0, "The thing is we need people on Windows"],
-[2990.0, "for testing out stuff. Well, yeah, so if"],
+[2990.0, "for testing out stuff."],
+[2991, "Well, yeah, so if"],
 [2992.0, "I if I switch off windows because I'm"],
 [2994.0, "so frustrated with it right now, I would"],
 [2997.0, "dual boot Linux, but I wouldn't get rid"],
@@ -1174,7 +1390,8 @@
 [3987.0, "So we'll see what we can do here."],
 [3989.0, "And it's cool because I don't know exactly how I'd fix this or how I might re-prompt or fix 11 labs, but I'm just going to allow Claude code to figure that out and and iterate, right?"],
 [3998.0, "So no matter what goes wrong in the workflow, I just give the problem to Claude and let it figure it out."],
-[4005.0, "All right, onslaught."],
+[4005.0, "All right,"],
+[4005.7, "onslaught."],
 [4006.0, "Yeah, it kind of did sound like onslaught."],
 [4008.0, "It definitely did."],
 [4010.0, "Yeah."],
@@ -1262,7 +1479,8 @@
 [4286.0, "Like we can inject any skills in."],
 [4287.0, "So, we really don't have to have a direct integration for Archon for you to use Git Nexus."],
 [4293.0, "And I think this is a really good example of what I was talking about earlier with that."],
-[4299.0, "Yeah, get Nexus is graphified, but especially for code bases only."],
+[4299.0, "Yeah,"],
+[4299.4, "get Nexus is graphified, but especially for code bases only."],
 [4303.0, "It makes sense."],
 [4303.0, "Yeah, it's really cool."],
 [4305.0, "Maybe there is some kind of opportunity to integrate it more directly into Archon, but I feel like I would rather just recommend leaning on the flexibility of Archon."],
@@ -1370,7 +1588,7 @@
 [4720.0, "We had a successful execution with a little bit of iteration."],
 [4724.0, "So that's pretty cool."],
 [4726.0, "That's pretty good."],
-[4726.0, "That was a lot better, pretty amazing."],
+[4726.3, "That was a lot better, pretty amazing."],
 [4729.0, "Yeah, I appreciate it."],
 [4729.0, "I I think that the workflow in Archon did a a great job here."],
 [4733.0, "So, pretty cool."],
@@ -1440,8 +1658,10 @@
 [4908.0, "can use Claude code to help you set up"],
 [4910.0, "the a whole Archon, you know, CLI and"],
 [4913.0, "web UI and everything in just minutes. So,"],
-[4916.0, "all right. Cool guys, yeah, I appreciate informative"],
-[4920.0, "content. Thank you very much. Uh thank you"],
+[4916.0, "all right. Cool guys, yeah, I appreciate"],
+[4919.5, "informative"],
+[4920.0, "content. Thank you very much."],
+[4921.2, "Uh thank you"],
 [4922.0, "everyone for being here. I hope that you"],
 [4924.0, "guys have a great rest of your weekend"],
 [4928.0, "and I'll see you all"]
