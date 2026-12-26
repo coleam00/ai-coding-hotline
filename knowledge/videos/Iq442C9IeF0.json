@@ -5,6 +5,133 @@
 "published": "2026-05-15",
 "duration": 4071,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+652,
+"a viewer in the chat"
+],
+[
+653.5,
+"Cole Medin"
+],
+[
+658,
+"a viewer in the chat"
+],
+[
+664,
+"Cole Medin"
+],
+[
+1016,
+"a viewer in the chat"
+],
+[
+1024,
+"Cole Medin"
+],
+[
+1586,
+"a viewer in the chat"
+],
+[
+1596,
+"Cole Medin"
+],
+[
+1741,
+"a viewer in the chat"
+],
+[
+1746,
+"Cole Medin"
+],
+[
+1754,
+"Cole Medin or a viewer in the chat"
+],
+[
+1755.5,
+"Cole Medin"
+],
+[
+1804,
+"a viewer in the chat"
+],
+[
+1806,
+"Cole Medin"
+],
+[
+1809,
+"a viewer in the chat"
+],
+[
+1810,
+"Cole Medin"
+],
+[
+2028,
+"a viewer in the chat"
+],
+[
+2030,
+"Cole Medin"
+],
+[
+2031,
+"a viewer in the chat"
+],
+[
+2042,
+"Cole Medin"
+],
+[
+2774,
+"a viewer in the chat"
+],
+[
+2781,
+"Cole Medin"
+],
+[
+2793,
+"a viewer in the chat"
+],
+[
+2796,
+"Cole Medin"
+],
+[
+2798,
+"a viewer in the chat"
+],
+[
+2803,
+"Cole Medin"
+],
+[
+2808,
+"a viewer in the chat"
+],
+[
+2809,
+"Cole Medin"
+],
+[
+2835,
+"a viewer in the chat"
+],
+[
+2839,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [2.0, "All right."],
 [4.0, "Welcome everyone to the next Archon stream."],
@@ -123,7 +250,8 @@
 [632.0, "And then I'm going to uh run a compaction here,"],
 [636.0, "because in this conversation I'll I'll go ahead and run the workflow too."],
 [643.0, "All right, so let's wait for this one. I'll go to the chat while uh while we're waiting for it here."],
-[652.0, "Pleasure to be here with you, Cole. Well, pleasure to have you here."],
+[652.0, "Pleasure to be here with you, Cole."],
+[653.5, "Well, pleasure to have you here."],
 [655.0, "Welcome to the stream."],
 [658.0, "Um, have you seen Anthropic is making us pay for SDK usage now from the 15th of June onwards?"],
 [664.0, "Yes, I did see."],
@@ -396,7 +524,8 @@
 [1741.0, "Uh, is the live stream keeps starting and stopping for you guys, or is it just me?"],
 [1746.0, "Um, sorry if that's happening for you. I don't really know why it would be."],
 [1750.0, "I would be curious if it is happening for anyone else as well."],
-[1754.0, "Uh, it's good for you. No re-starts. Okay, good. Yeah, that would be unfortunate."],
+[1754.0, "Uh, it's good for you. No re-starts."],
+[1755.5, "Okay, good. Yeah, that would be unfortunate."],
 [1758.0, "But yeah, let me know, guys, cuz I definitely don't want that to happen."],
 [1764.0, "All right."],
 [1774.0, "Um, okay. Well, yeah, while we're waiting for this to run,"],
@@ -406,8 +535,10 @@
 [1794.0, "Added new marketplace workflow, change log. Okay, fixed."],
 [1798.0, "Look"],
 [1800.0, "Great. All right, cool. So we'll continue with creating the release"],
-[1803.0, "here. Okay, smooth as butter, all okay."],
-[1806.0, "Okay, good. I'm glad, guys. Yeah, thanks for confirming. Must be Verizon."],
+[1803.0, "here. Okay,"],
+[1804.0, "smooth as butter, all okay."],
+[1806.0, "Okay, good. I'm glad, guys. Yeah, thanks for confirming."],
+[1809.0, "Must be Verizon."],
 [1810.0, "Yeah, must be using Verizon. I actually do have Verizon as my carrier."],
 [1816.0, "So, it's funny to say. I mean, personally, I think that Verizon is good, but yeah."],
 [1820.0, "I mean, I guess it depends on where you are in the world."],
@@ -451,7 +582,8 @@
 [2017.0, "All right, cool. So, while we wait for that, let's see where we're at here."],
 [2023.0, "Okay, it's still thinking."],
 [2025.0, "All right."],
-[2028.0, "Uh, we're training on a CPU. Okay, interesting."],
+[2028.0, "Uh, we're training on a CPU."],
+[2030.0, "Okay, interesting."],
 [2031.0, "Architecture uses ternary weights and deterministic embedding system, which makes it far lighter than traditional, um, FP 16 or 32 Transformer models."],
 [2042.0, "That is interesting. Sounds like you have got a full research report to write on that if you're actually using a CPU to train."],
 [2049.0, "That's interesting."],
@@ -646,7 +778,8 @@
 [2783.0, "I would highly recommend to use speech to text"],
 [2787.0, "when you're working with AI coding assistance."],
 [2789.0, "Just speeds things up so much."],
-[2793.0, "I have a few Archon specific data set trained models, very cool."],
+[2793.0, "I have a few Archon specific data set trained models,"],
+[2796.0, "very cool."],
 [2798.0, "Um, I'm still polishing up a plan on sharing them in the Dinamous portal soon."],
 [2802.0, "Just been busy, but they are pretty cool."],
 [2803.0, "I'm looking forward to seeing it, John."],

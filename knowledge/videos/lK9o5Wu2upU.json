@@ -5,6 +5,325 @@
 "published": "2026-05-17",
 "duration": 5786,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+346,
+"a viewer in the chat"
+],
+[
+347,
+"Cole Medin"
+],
+[
+1073,
+"a viewer in the chat"
+],
+[
+1076,
+"Cole Medin"
+],
+[
+1088,
+"a viewer in the chat"
+],
+[
+1090,
+"Cole Medin"
+],
+[
+1366,
+"Cole Medin or a viewer in the chat"
+],
+[
+1369,
+"Cole Medin"
+],
+[
+1598,
+"a viewer in the chat"
+],
+[
+1606,
+"Cole Medin"
+],
+[
+1776,
+"a viewer in the chat"
+],
+[
+1778,
+"Cole Medin"
+],
+[
+2207,
+"a viewer in the chat"
+],
+[
+2212,
+"Cole Medin"
+],
+[
+2328,
+"a viewer in the chat"
+],
+[
+2329,
+"Cole Medin"
+],
+[
+2516,
+"a viewer in the chat"
+],
+[
+2520,
+"Cole Medin"
+],
+[
+2593,
+"Cole Medin or a viewer in the chat"
+],
+[
+2594,
+"a viewer in the chat"
+],
+[
+2597,
+"Cole Medin"
+],
+[
+2614,
+"a viewer in the chat"
+],
+[
+2616,
+"Cole Medin"
+],
+[
+2617,
+"a viewer in the chat"
+],
+[
+2622,
+"Cole Medin"
+],
+[
+2861,
+"a viewer in the chat"
+],
+[
+2866,
+"Cole Medin"
+],
+[
+3131,
+"a viewer in the chat"
+],
+[
+3133,
+"Cole Medin"
+],
+[
+3156,
+"Cole Medin or a viewer in the chat"
+],
+[
+3161,
+"Cole Medin"
+],
+[
+3163,
+"a viewer in the chat"
+],
+[
+3168,
+"Cole Medin"
+],
+[
+3237,
+"a viewer in the chat"
+],
+[
+3239,
+"Cole Medin"
+],
+[
+3255,
+"a viewer in the chat"
+],
+[
+3263,
+"Cole Medin"
+],
+[
+3696,
+"a viewer in the chat"
+],
+[
+3698,
+"Cole Medin"
+],
+[
+3742,
+"a viewer in the chat"
+],
+[
+3751,
+"Cole Medin"
+],
+[
+3874,
+"a viewer in the chat"
+],
+[
+3875,
+"Cole Medin"
+],
+[
+3908,
+"a viewer in the chat"
+],
+[
+3911,
+"Cole Medin"
+],
+[
+3919,
+"a viewer in the chat"
+],
+[
+3926,
+"Cole Medin"
+],
+[
+4017,
+"a viewer in the chat"
+],
+[
+4023,
+"Cole Medin"
+],
+[
+4068,
+"a viewer in the chat"
+],
+[
+4069.5,
+"Cole Medin"
+],
+[
+4073,
+"Cole Medin or a viewer in the chat"
+],
+[
+4080,
+"a viewer in the chat"
+],
+[
+4085,
+"Cole Medin"
+],
+[
+4102,
+"a viewer in the chat"
+],
+[
+4105,
+"Cole Medin"
+],
+[
+4296,
+"a viewer in the chat"
+],
+[
+4299,
+"Cole Medin"
+],
+[
+4411,
+"a viewer in the chat"
+],
+[
+4414,
+"Cole Medin"
+],
+[
+4415,
+"a viewer in the chat"
+],
+[
+4418,
+"Cole Medin"
+],
+[
+4437,
+"a viewer in the chat"
+],
+[
+4440,
+"Cole Medin"
+],
+[
+4770,
+"a viewer in the chat"
+],
+[
+4775,
+"Cole Medin"
+],
+[
+4806,
+"a viewer in the chat"
+],
+[
+4807,
+"Cole Medin"
+],
+[
+4808,
+"a viewer in the chat"
+],
+[
+4817,
+"Cole Medin"
+],
+[
+4888,
+"a viewer in the chat"
+],
+[
+4890,
+"Cole Medin"
+],
+[
+4964,
+"a viewer in the chat"
+],
+[
+4965,
+"Cole Medin"
+],
+[
+4977,
+"a viewer in the chat"
+],
+[
+4980,
+"Cole Medin"
+],
+[
+5608,
+"a viewer in the chat"
+],
+[
+5610,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "I'm going to dive into Pi. This is a coding agent. It's been around for"],
 [5.0, "a while now, like at least a few months, but I've just started to like really,"],
@@ -498,7 +817,8 @@
 [1352.0, "So, this is working, that's good."],
 [1354.0, "And then, what else do we have here? Stash, uh slow mode, notify."],
 [1360.0, "I'm going to go back to my second brain and see if we got a summary."],
-[1365.0, "Um, let's see. Pi MCP adapter is also useful."],
+[1365.0, "Um, let's see."],
+[1366.0, "Pi MCP adapter is also useful."],
 [1369.0, "Yeah, for if I want to use MCP servers, 100%."],
 [1371.0, "I wasn't really planning on using any for the live stream today, but uh maybe, if we have time, we'll see how far we get."],
 [1377.0, "Uh, okay."],
@@ -918,13 +1238,18 @@
 [2580.0, "them in responses. So, that's not what we're going for cuz that's for the agent that"],
 [2584.0, "we always see in our terminal, but I mean that's still pretty neat."],
 [2588.0, "All right."],
-[2592.0, "Cool. Sean just broke Pi."],
-[2594.0, "Failed to load extension, cannot find module PiTY. You know what you should probably"],
+[2592.0, "Cool."],
+[2593.0, "Sean just broke Pi."],
+[2594.0, "Failed to load extension, cannot find module PiTY."],
+[2597.0, "You know what you should probably"],
 [2600.0, "do, Sean, is just give this to Pi and ask it to fix it. Or if this actually stops"],
 [2605.0, "Pi from working at all, then you could give that error to Claude and tell it to research"],
 [2609.0, "Pi and fix that. I'm sure it can resolve for you really fast."],
-[2614.0, "Uh, I've been setting up a full local LLM stack on a DGX Spark. Very cool. I think"],
-[2619.0, "getting Pi to run on it and invoke Archon workflows would be incredibly useful. And yes,"],
+[2614.0, "Uh, I've been setting up a full local LLM stack on a DGX Spark."],
+[2616.0, "Very cool."],
+[2617.0, "I think"],
+[2619.0, "getting Pi to run on it and invoke Archon workflows would be incredibly useful."],
+[2622.0, "And yes,"],
 [2623.0, "it would. You'll have an unlimited token budget then, which is really neat."],
 [2628.0, "Um, personally, I mean I don't have a DGX Spark myself. So, I can't run as big of models"],
 [2631.0, "as you, but there are some pretty impressive models that are reasonably small for AI coding"],
@@ -1199,7 +1524,8 @@
 [3685.0, "Maybe I can even do it in this conversation, right? Did slash new after it makes the fix"],
 [3689.0, "here."],
 [3691.0, "All right."],
-[3696.0, "Anthropic is just a terrible company. You should stop giving them money. I mean, I wouldn't"],
+[3696.0, "Anthropic is just a terrible company. You should stop giving them money."],
+[3698.0, "I mean, I wouldn't"],
 [3700.0, "take it that far and honestly, I still like Claude Code because of how good it is, but"],
 [3704.0, "I mean, I it's frustrating. Like I'm I'm with you to an extent. It's the rate limits"],
 [3708.0, "are frustrating."],
@@ -1243,7 +1569,8 @@
 [3864.0, "So, yeah, that's why I resume the other conversation where we actually built the extension"],
 [3868.0, "to continue to iterate on it."],
 [3872.0, "So, this is good."],
-[3874.0, "Oh, the Docker request is for Archon. Okay, got it. Yeah. So, I haven't really worked"],
+[3874.0, "Oh, the Docker request is for Archon."],
+[3875.0, "Okay, got it. Yeah. So, I haven't really worked"],
 [3879.0, "on on Docker for Archon, that's been something that Thomas has been working on."],
 [3883.0, "Um, and so it'd be good to reach out to him in the community."],
 [3888.0, "Thomas Ritter. Um, yeah. I mean, like obviously you could create an issue for it as well, so"],
@@ -1252,7 +1579,8 @@
 [3898.0, "yeah, definitely feel free to make a post in the Dynamis community."],
 [3901.0, "We'll help you out with that."],
 [3905.0, "All right."],
-[3908.0, "After I'm I finish my CIC mastery, I'm doing Docker. Sounds good, Sean. Yeah, it's good"],
+[3908.0, "After I'm I finish my CIC mastery, I'm doing Docker."],
+[3911.0, "Sounds good, Sean. Yeah, it's good"],
 [3913.0, "good skills to be investing time into, for sure."],
 [3916.0, "Nice."],
 [3919.0, "Um, or start with like a small Quinn 3 for tool calls and have it invoke Kimmy for doing"],
@@ -1290,7 +1618,9 @@
 [4056.0, "how to work with these new parameters."],
 [4059.0, "Or that that's supposed to be a question. That is a question."],
 [4063.0, "Might speech text just put a period at the end there."],
-[4067.0, "All right, it stands for prime intellect. Okay, that's cool. I didn't know that."],
+[4067.0, "All right,"],
+[4068.0, "it stands for prime intellect."],
+[4069.5, "Okay, that's cool. I didn't know that."],
 [4071.0, "That's neat."],
 [4073.0, "Salvation extension does similar as well. Okay, very cool. Yeah."],
 [4080.0, "Time to close Pi, I'm not seeing any extensions I've installed. We'll pick up tomorrow."],
