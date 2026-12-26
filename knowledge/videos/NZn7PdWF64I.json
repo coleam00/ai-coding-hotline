@@ -5,6 +5,421 @@
 "published": "2026-01-03",
 "duration": 9128,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+135.0,
+"a viewer in the chat"
+],
+[
+138.0,
+"Cole Medin"
+],
+[
+492.2,
+"a viewer in the chat"
+],
+[
+493.3,
+"Cole Medin"
+],
+[
+520.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+522.0,
+"Cole Medin"
+],
+[
+2838.3,
+"a viewer in the chat"
+],
+[
+2844.0,
+"Cole Medin"
+],
+[
+2983.0,
+"a viewer in the chat"
+],
+[
+2988.0,
+"Cole Medin"
+],
+[
+3023.0,
+"a viewer in the chat"
+],
+[
+3028.0,
+"Cole Medin"
+],
+[
+3148.0,
+"a viewer in the chat"
+],
+[
+3150.0,
+"Cole Medin"
+],
+[
+3237.0,
+"a viewer in the chat"
+],
+[
+3239.4,
+"Cole Medin"
+],
+[
+3357.4,
+"Cole Medin or a viewer in the chat"
+],
+[
+3360.0,
+"Cole Medin"
+],
+[
+3363.0,
+"a viewer in the chat"
+],
+[
+3369.0,
+"Cole Medin"
+],
+[
+3436.0,
+"a viewer in the chat"
+],
+[
+3443.0,
+"Cole Medin"
+],
+[
+3476.0,
+"a viewer in the chat"
+],
+[
+3480.0,
+"Cole Medin"
+],
+[
+3565.0,
+"a viewer in the chat"
+],
+[
+3566.4,
+"Cole Medin"
+],
+[
+3581.0,
+"a viewer in the chat"
+],
+[
+3584.0,
+"Cole Medin"
+],
+[
+3671.0,
+"a viewer in the chat"
+],
+[
+3671.8,
+"Cole Medin"
+],
+[
+3678.0,
+"a viewer in the chat"
+],
+[
+3682.7,
+"Cole Medin"
+],
+[
+3737.2,
+"a viewer in the chat"
+],
+[
+3742.9,
+"Cole Medin"
+],
+[
+3807.0,
+"a viewer in the chat"
+],
+[
+3808.2,
+"Cole Medin"
+],
+[
+3884.0,
+"a viewer in the chat"
+],
+[
+3888.0,
+"Cole Medin"
+],
+[
+3944.5,
+"a viewer in the chat"
+],
+[
+3947.3,
+"Cole Medin"
+],
+[
+3954.0,
+"a viewer in the chat"
+],
+[
+3955.6,
+"Cole Medin"
+],
+[
+3967.7,
+"a viewer in the chat"
+],
+[
+3969.8,
+"Cole Medin"
+],
+[
+3996.4,
+"Cole Medin or a viewer in the chat"
+],
+[
+4001.0,
+"Cole Medin"
+],
+[
+4200.0,
+"a viewer in the chat"
+],
+[
+4203.0,
+"Cole Medin"
+],
+[
+4203.4,
+"a viewer in the chat"
+],
+[
+4204.0,
+"Cole Medin"
+],
+[
+4371.0,
+"a viewer in the chat"
+],
+[
+4378.0,
+"Cole Medin"
+],
+[
+4384.0,
+"a viewer in the chat"
+],
+[
+4387.0,
+"Cole Medin"
+],
+[
+4576.0,
+"a viewer in the chat"
+],
+[
+4581.0,
+"Cole Medin"
+],
+[
+4668.0,
+"a viewer in the chat"
+],
+[
+4672.0,
+"Cole Medin"
+],
+[
+6872.0,
+"a viewer in the chat"
+],
+[
+6875.0,
+"Cole Medin"
+],
+[
+6908.0,
+"a viewer in the chat"
+],
+[
+6911.0,
+"Cole Medin"
+],
+[
+6940.0,
+"a viewer in the chat"
+],
+[
+6943.0,
+"Cole Medin"
+],
+[
+6976.0,
+"a viewer in the chat"
+],
+[
+6977.0,
+"Cole Medin"
+],
+[
+6982.0,
+"a viewer in the chat"
+],
+[
+6984.0,
+"Cole Medin"
+],
+[
+6990.0,
+"a viewer in the chat"
+],
+[
+6994.0,
+"Cole Medin"
+],
+[
+6997.0,
+"a viewer in the chat"
+],
+[
+7000.0,
+"Cole Medin"
+],
+[
+7019.1,
+"a viewer in the chat"
+],
+[
+7029.0,
+"Cole Medin"
+],
+[
+7139.0,
+"a viewer in the chat"
+],
+[
+7143.0,
+"Cole Medin"
+],
+[
+7154.0,
+"a viewer in the chat"
+],
+[
+7155.0,
+"Cole Medin"
+],
+[
+7160.0,
+"a viewer in the chat"
+],
+[
+7163.0,
+"Cole Medin"
+],
+[
+8168.0,
+"a viewer in the chat"
+],
+[
+8171.0,
+"Cole Medin"
+],
+[
+8181.0,
+"a viewer in the chat"
+],
+[
+8184.0,
+"Cole Medin"
+],
+[
+8204.0,
+"a viewer in the chat"
+],
+[
+8211.0,
+"Cole Medin"
+],
+[
+8459.0,
+"a viewer in the chat"
+],
+[
+8463.0,
+"Cole Medin"
+],
+[
+8491.0,
+"a viewer in the chat"
+],
+[
+8499.0,
+"Cole Medin"
+],
+[
+8554.0,
+"a viewer in the chat"
+],
+[
+8555.0,
+"Cole Medin"
+],
+[
+8558.0,
+"a viewer in the chat"
+],
+[
+8561.0,
+"Cole Medin"
+],
+[
+8564.0,
+"a viewer in the chat"
+],
+[
+8567.0,
+"Cole Medin"
+],
+[
+8687.0,
+"a viewer in the chat"
+],
+[
+8688.0,
+"Cole Medin"
+],
+[
+8689.7,
+"a viewer in the chat"
+],
+[
+8699.0,
+"Cole Medin"
+],
+[
+8861.0,
+"a viewer in the chat"
+],
+[
+8861.8,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [4.0, "All right. Welcome everyone to the Chero Hackathon"],
 [7.0, "kickoff live stream. I've been waiting all"],
@@ -237,8 +652,10 @@
 [481.0, "any like monetary gain on my part."],
 [485.0, "Um, so I hope that makes sense."],
 [488.0, "All right."],
-[491.0, "Um, so I think yeah, thanks Chero."],
-[493.0, "Thanks Cole. Yeah, you're welcome. I'm I'm"],
+[491.0, "Um, so I think yeah,"],
+[492.2, "thanks Chero."],
+[493.0, "Thanks Cole."],
+[493.3, "Yeah, you're welcome. I'm I'm"],
 [494.0, "really excited for this. I'm excited to"],
 [496.0, "see what you guys build."],
 [498.0, "Um, so yeah, I think we can go"],
@@ -1107,7 +1524,8 @@
 [2826.0, "And I'm going to try to focus on the questions that I think would apply to the most people as well."],
 [2831.0, "Because I want to make sure that, uh, I don't like spend an hour on questions here."],
 [2838.0, "All right."],
-[2838.0, "So, um, in one month I burned through at least 2,500 credits."],
+[2838.0, "So, um,"],
+[2838.3, "in one month I burned through at least 2,500 credits."],
 [2844.0, "Yep."],
 [2844.0, "So that, um, sounds about right."],
 [2848.0, "I mean, that's in the end, like the free credits that you guys get from registering and what you'll get as a part of the hackathon,"],
@@ -1203,7 +1621,7 @@
 [3231.0, "Like, generally, Claude is the model that you use with Kiro."],
 [3237.0, "Uh, really recommend the course."],
 [3239.0, "It's a gold mine."],
-[3239.0, "Well, I appreciate that a lot."],
+[3239.4, "Well, I appreciate that a lot."],
 [3240.0, "Thank you very much."],
 [3241.0, "Yeah, the Agenta coding course is something that I have put an extreme amount of effort into, uh, for the last half of last year."],
 [3250.0, "And, so, I'm like, yeah, I'm honestly pretty proud of it."],
@@ -1233,7 +1651,8 @@
 [3355.0, "Windows can run on WSL?"],
 [3356.0, "Correct."],
 [3356.0, "Yep."],
-[3357.0, "Yep, Kiro runs on Windows via WSL."],
+[3357.0, "Yep,"],
+[3357.4, "Kiro runs on Windows via WSL."],
 [3360.0, "Yep, yep, that's what I do."],
 [3363.0, "So, if you register in Kiro, you get 500 credits."],
 [3365.0, "Then when you the it starts, you get like 2,000 more additional."],
@@ -1287,7 +1706,7 @@
 [3565.0, "Yeah, who cares?"],
 [3565.0, "It's free."],
 [3566.0, "Try it out."],
-[3566.0, "Yeah, that's right."],
+[3566.4, "Yeah, that's right."],
 [3567.0, "Yeah, exactly."],
 [3568.0, "Just have fun with this and it's um yeah, you learn something, no matter what, you can win something."],
 [3573.0, "I mean, it's just an awesome thing."],
@@ -1319,13 +1738,16 @@
 [3663.0, "leave that up to you to kind of make that judgment"],
 [3666.0, "call."],
 [3669.0, "All right."],
-[3671.0, "So cool. Cool. Thanks for organizing. You're"],
+[3671.0, "So cool. Cool. Thanks for organizing."],
+[3671.8, "You're"],
 [3672.0, "very welcome. It's my pleasure. I'm so excited"],
 [3675.0, "for this. I know I've said it like 10 times already,"],
-[3677.0, "but it's very true. I don't even want to"],
+[3677.0, "but it's very true."],
+[3678.0, "I don't even want to"],
 [3679.0, "know how much time and energy you put into"],
 [3681.0, "this, but you can see how well thought out"],
-[3682.0, "everything is. Yeah, thank you very much."],
+[3682.0, "everything is."],
+[3682.7, "Yeah, thank you very much."],
 [3684.0, "Yeah, um, this hackathon has been a lot"],
 [3687.0, "of work and I also put a lot of work into"],
 [3690.0, "the hackathon that I hosted about a year"],
@@ -1348,10 +1770,12 @@
 [3730.0, "for you guys. And I think it's turned out"],
 [3732.0, "really well."],
 [3736.0, "Oh, okay. I appreciate the kind words a"],
-[3737.0, "lot. Just look at the template you prepared for"],
+[3737.0, "lot."],
+[3737.2, "Just look at the template you prepared for"],
 [3739.0, "us. It's incredible what you've accomplished in"],
 [3740.0, "the last few months. Thanks for the opportunity,"],
-[3742.0, "Cole. Happy to be a part of it. That"],
+[3742.0, "Cole. Happy to be a part of it."],
+[3742.9, "That"],
 [3743.0, "means the world to me. Thank you very much."],
 [3745.0, "And uh yeah, I put a lot of work"],
 [3747.0, "into the template for sure. Cuz honestly,"],
@@ -1381,7 +1805,8 @@
 [3799.0, "you're building something awesome and um yeah,"],
 [3801.0, "I think like compared to the last hackathon,"],
 [3803.0, "it's just so much easier to get started now."],
-[3807.0, "Thanks for being genuine. You're very, very"],
+[3807.0, "Thanks for being genuine."],
+[3808.2, "You're very, very"],
 [3809.0, "welcome."],
 [3812.0, "Can we use other models or IDE if we"],
 [3814.0, "get stuck at something? That's a good question."],
@@ -1438,17 +1863,22 @@
 [3935.0, "recommend joining Dynamis. And this will take"],
 [3937.0, "you right to the link to register. Uh"],
 [3939.0, "but again, not a requirement for the hackathon."],
-[3944.0, "All right, if you've used Windows and have"],
-[3946.0, "used Ubuntu WSL, it works. Yes, it does."],
+[3944.0, "All right,"],
+[3944.5, "if you've used Windows and have"],
+[3946.0, "used Ubuntu WSL, it works."],
+[3947.3, "Yes, it does."],
 [3948.0, "And I'll show you guys in the live demo"],
 [3950.0, "I'll do in a bit that that's exactly what"],
 [3952.0, "I'm using and it works really well."],
-[3954.0, "Antigravity will corrupt your files. I've not"],
+[3954.0, "Antigravity will corrupt your files."],
+[3955.6, "I've not"],
 [3956.0, "had that happen myself, but if that actually"],
 [3959.0, "happened to you, then uh that is kind"],
 [3961.0, "of scary."],
-[3967.0, "Yeah, exactly. AWS gets engagement. We get"],
-[3969.0, "another framework. That's right. Yeah. That's"],
+[3967.0, "Yeah, exactly."],
+[3967.7, "AWS gets engagement. We get"],
+[3969.0, "another framework."],
+[3969.8, "That's right. Yeah. That's"],
 [3971.0, "the benefit. Like it's it's not like they're"],
 [3974.0, "paying me. It's not like they're expecting everyone"],
 [3976.0, "to pay them. But um engagement's always good."],
@@ -1458,7 +1888,8 @@
 [3987.0, "legitimately impressed with Kiro myself and I"],
 [3990.0, "think a lot of you guys will be as"],
 [3991.0, "you use it as well. Like just very genuine."],
-[3996.0, "And yes, correct. You're you can use the"],
+[3996.0, "And yes, correct."],
+[3996.4, "You're you can use the"],
 [3997.0, "ID, but encourage to use the CLI."],
 [4001.0, "Uh is there a yolo mode in the Kiro"],
 [4003.0, "CLI? Um yes, there is actually."],
@@ -1543,7 +1974,8 @@
 [4197.0, "a lot. Thank you very much, Kubi."],
 [4200.0, "I believe the only pay for coal is from viewers' donations."],
 [4203.0, "That's right."],
-[4203.0, "Yeah, thank you for hosting this event."],
+[4203.0, "Yeah,"],
+[4203.4, "thank you for hosting this event."],
 [4204.0, "You're very welcome and thank you for the donation."],
 [4206.0, "That means a lot."],
 [4209.0, "Does the Kiro CLI support powers or is that only for the IDE?"],
@@ -2600,7 +3032,7 @@
 [7000.0, "Yeah, my I work day in and day out, both on YouTube and in the Dynamis community, just to keep you guys on the cutting edge of uh building AI agents and leveraging AI coding assistants, like I'm showing you guys right now."],
 [7015.0, "All right."],
 [7019.0, "Let's see."],
-[7019.0, "When I was using the Kiro IDE in the past before the CLI and tried to build using WSL, Kiro was unable to run bash commands in Ubuntu."],
+[7019.1, "When I was using the Kiro IDE in the past before the CLI and tried to build using WSL, Kiro was unable to run bash commands in Ubuntu."],
 [7027.0, "Has that been resolved?"],
 [7028.0, "It was very painful."],
 [7029.0, "Yes, so I have encountered that before, actually, Jason, and I have not recently."],
@@ -3020,7 +3452,7 @@
 [8687.0, "No critique, just an observation."],
 [8688.0, "That's fair."],
 [8689.0, "Yeah, I I appreciate the observation on the on the um user story."],
-[8689.0, "Okay, yeah, I was kidding."],
+[8689.7, "Okay, yeah, I was kidding."],
 [8697.0, "I know it's the idea and the execution that matters."],
 [8699.0, "Okay, got you, got you."],
 [8703.0, "Um, can we use integrations with existing projects with C-Rex and G and Docker,"],
@@ -3073,7 +3505,7 @@
 [8850.0, "because in the end, it will help your score your score the most if it is easy for us to spin it up ourselves."],
 [8859.0, "Uh, yes, you're welcome for clarifying."],
 [8861.0, "In short, lightweight."],
-[8861.0, "Yeah."],
+[8861.8, "Yeah."],
 [8862.0, "Exactly, keep it light."],
 [8865.0, "Now, for very complex applications,"],
 [8867.0, "sometimes a really good idea does require some complexity,"],
