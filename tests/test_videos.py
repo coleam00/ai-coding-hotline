@@ -359,8 +359,8 @@ def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
     monkeypatch,
 ) -> None:
     best = video("best", *["talk"] * 10)
-    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES)
-    # Only its first two passages are among the first five.
+    # Its first two passages take places and "close 0" the fifth, so four others are close.
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES, ("fifth", 0.09, NOW))
     rows = range(*found._rows["best"])
     found._vectors[rows[2:]] = [0.5, 0]
 
