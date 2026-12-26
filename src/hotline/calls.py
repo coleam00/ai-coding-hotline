@@ -38,7 +38,8 @@ class CallTime:
     """How long this call may last, and whether it must end now. The only thing that says
     so while it runs."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_seconds: float) -> None:
+        self.max_seconds = max_seconds  # The longest it may last, whatever is granted.
         # What the caller is granted when they join. Never known if nobody joins.
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
@@ -99,7 +100,7 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
     starting the agent, and leaves out the ringing before the room and the network on the
     way to the caller's ear.
     """
-    time = CallTime()
+    time = CallTime(max_seconds)
     try:
         _record_call(ctx, session, max_seconds, time)
     except Exception as error:
@@ -112,7 +113,10 @@ def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
     """Give a simulated call the time and the code in its scenario's `userdata`.
 
     `code_outcome` is the purchases.Outcome of saying `access_code`: "accepted" if left out.
+    `call_seconds` lowers the maximum call length. It can't raise it.
     """
+    max_seconds = min(max_seconds, scenario.get("call_seconds", max_seconds))
+    time.max_seconds = max_seconds
     free = Grant(scenario.get("free_seconds", max_seconds))
     outcome = scenario.get("code_outcome", "accepted")
 

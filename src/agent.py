@@ -106,10 +106,18 @@ PACK_LIMIT_MESSAGE = (
 
 SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
+# Said once before the end of a call, in a pause. True however late the pause comes.
+NOTICE = (
+    "Just so you know, this call ends in less than a minute, so pick one last question."
+)
+NOTICE_SECONDS = 60  # How long before the end it is due.
+NOTICE_LATEST_SECONDS = 20  # With less left, there is no time for a last question.
+NOTICE_MIN_CALL_SECONDS = 70  # A call granted less gets no notice.
 
-def goodbye(grant: Grant | None) -> tuple[str, str]:
+
+def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
     """What Juno says when this grant has run out, and the reason that is logged."""
-    if grant is None or grant.seconds >= MAX_CALL_SECONDS:
+    if grant is None or grant.seconds >= max_seconds:
         return TIME_LIMIT_MESSAGE, "maximum call length reached"
     if grant.paid:
         return PACK_LIMIT_MESSAGE, "minute pack used up"
@@ -364,6 +372,16 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     """The last thing said or returned by a tool, which says whose turn it is."""
     said = all_said(chat_ctx)
     return said[-1] if said else None
+
+
+def is_notice(item: llm.ChatItem) -> bool:
+    """Whether this is NOTICE, or the part of it said before the caller cut in."""
+    return (
+        item.type == "message"
+        and item.role == "assistant"
+        and bool(item.text_content)
+        and NOTICE.startswith(item.text_content)
+    )
 
 
 def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatContext:
@@ -784,7 +802,7 @@ class Juno(Agent):
         await asyncio.wait(
             [asyncio.ensure_future(disclosure.wait_for_playout())], timeout=20
         )
-        message, reason = goodbye(grant)
+        message, reason = goodbye(grant, call_time.max_seconds)
         if call_time.check_code:
             try:
                 result = await AskForCode(self.llm)
@@ -949,6 +967,8 @@ class Juno(Agent):
             self._tagged.get(item.id, item)
             for item in chat_ctx.items
             if getattr(item, "call_id", None) not in over
+            # After reading it, the model says a goodbye of its own while there is time left.
+            and not is_notice(item)
         ]
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
@@ -1380,32 +1400,79 @@ async def end_call(
         ctx.shutdown(reason=reason)
 
 
+async def wait_for_pause(session: AgentSession) -> None:
+    """Wait until nobody is speaking and the caller isn't waiting for an answer."""
+    while True:
+        await session.wait_for_idle()
+        # LiveKit counts a session as idle while a tool runs, such as a search for the
+        # answer. The agent is "thinking" then.
+        if session.agent_state == "listening":
+            return
+        await asyncio.sleep(0.1)
+
+
+async def give_notice(session: AgentSession, ends: float, before: float) -> None:
+    """Say NOTICE in the first pause from `before` seconds before the call ends. Skipped
+    when no pause comes in time. Never raises."""
+    await asyncio.sleep(ends - before - time.monotonic())
+    try:
+        await asyncio.wait_for(
+            wait_for_pause(session), ends - NOTICE_LATEST_SECONDS - time.monotonic()
+        )
+        session.say(NOTICE)
+    except asyncio.TimeoutError:
+        logger.info("no pause to say that the call is about to end")
+    except Exception as error:
+        logger.warning(
+            "could not say that the call is about to end: %s", type(error).__name__
+        )
+
+
 async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
     """End the call when its time or the maximum call length runs out, or at once when no
-    voice works.
+    voice works. The caller hears NOTICE beforehand, once for each end the call is given.
 
     Follows the grant, which an access code can raise during the call.
     """
     started = time.monotonic()
-    while True:
-        call_time.changed.clear()
-        if call_time.over:
-            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice works")
-            return
-        grant = call_time.grant
-        if grant and not grant.seconds:
-            # Juno ends a refused call. The maximum is kept here in case that fails.
-            grant = None
-        seconds = min(grant.seconds, MAX_CALL_SECONDS) if grant else MAX_CALL_SECONDS
-        try:
-            await asyncio.wait_for(
-                call_time.changed.wait(), started + seconds - time.monotonic()
-            )
-        except asyncio.TimeoutError:
-            break
-    await end_call(ctx, session, *goodbye(grant))
+    max_seconds = call_time.max_seconds
+    # Its own task, so that waiting for a pause can't move the end.
+    notice: asyncio.Task[None] | None = None
+    notice_for = None  # The length of call that `notice` was planned for.
+    try:
+        while True:
+            call_time.changed.clear()
+            if call_time.over:
+                last_words = NO_VOICE_MESSAGE, "no voice works"
+                break
+            grant = call_time.grant
+            if grant and not grant.seconds:
+                # Juno ends a refused call. The maximum is kept here in case that fails.
+                grant = None
+            seconds = min(grant.seconds, max_seconds) if grant else max_seconds
+            if grant and seconds != notice_for:
+                if notice:
+                    notice.cancel()
+                notice_for = seconds
+                if seconds >= NOTICE_MIN_CALL_SECONDS:
+                    # Never in the first half of the call.
+                    before = min(NOTICE_SECONDS, seconds / 2)
+                    notice = asyncio.create_task(
+                        give_notice(session, started + seconds, before)
+                    )
+            try:
+                await asyncio.wait_for(
+                    call_time.changed.wait(), started + seconds - time.monotonic()
+                )
+            except asyncio.TimeoutError:
+                last_words = goodbye(grant, max_seconds)
+                break
+    finally:
+        if notice:
+            notice.cancel()
+    await end_call(ctx, session, *last_words)
 
 
 def sentences_about_cole(reply: str) -> list[str]:
