@@ -129,13 +129,16 @@ uv run src/videos.py           # check the index and model, and time the search
   - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
     viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".
     Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
-  - **When a line holds both a message and Cole's words,** split it where the speaker changes. Give the second part a
+  - **When a guest reads messages aloud,** mark them the same way, and go back to the guest after each one. Where it isn't
+    clear, name the guest first, as in "Leor Weinstein, a guest or a viewer in the chat". Answers that viewers send
+    another way, such as through a form, count as chat messages. `OcTMwjqje5Q.json` has examples of all three.
+  - **When a line holds both a message and the reader's words,** split it where the speaker changes. Give the second part a
     second between this line's and the next one's, and change no words.
   - **When two lines with different speakers share a second,** move one by a few tenths, without passing another line.
     If one of them starts a passage, move the other.
   - **Keep the passages the same.** `videos.passages` must give the same texts and whole start seconds as before,
     because an edit by hand doesn't make new embeddings. If a split would change them, don't split: mark the whole line
-    "Cole Medin or a viewer in the chat".
+    as unclear, with "or".
   - **Record it.** Once the whole stream is read, add `"chat_checked": true` before `lines` in its file, also when
     nothing needed a mark. `speakers` alone doesn't count: it can be there for a guest.
   - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.

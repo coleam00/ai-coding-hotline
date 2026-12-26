@@ -308,18 +308,22 @@ def test_only_a_guest_named_in_full_is_given_a_place(
 
 
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
+@pytest.mark.parametrize("reader", ["Cole Medin", "Ada Park, a guest"])
+def test_marking_chat_messages_does_not_move_the_results(
+    monkeypatch, reader, after
+) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
         # Unclear marks reach the LLM as "someone in the video", and would match "someone".
-        hits = found.search("Did someone or a viewer in the chat say it?")
+        # "Ada" matches a guest's turn, also where it is all viewers' messages.
+        hits = found.search("Did Ada, someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    cole = [[0, "Cole Medin"]]
+    turn = [[0, "Cole Medin"], [300, reader]]
     chat = "a viewer in the chat"
-    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
-    assert results(marks + after) == results(cole + after)
+    marks = [*turn, [600, chat], [660, f"{reader} or {chat}"], [720, reader]]
+    assert results(marks + after) == results(turn + after)
 
 
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])
