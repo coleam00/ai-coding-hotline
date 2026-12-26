@@ -5,6 +5,29 @@
 "published": "2024-06-17",
 "duration": 42899,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+18413,
+"a viewer in the chat"
+],
+[
+18423,
+"Cole Medin"
+],
+[
+19008.5,
+"a viewer in the chat"
+],
+[
+19023.5,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "All right, we are live for the Sunday grind."],
 [3.0, "I'm going to be working all day for this"],
@@ -5454,11 +5477,13 @@
 [18989.0, "This is not a u- or a bot card anymore. It's"],
 [18993.0, "a user card."],
 [19003.0, "Like that. Uh, second to fix this up. Okay."],
-[19007.0, "Uh, hey, Seth, my client has a support team and the"],
+[19007.0, "Uh, hey, Seth,"],
+[19008.5, "my client has a support team and the"],
 [19011.0, "K base articles that agencies regularly are managed by third-party."],
 [19015.0, "It's quite expensive. So we're moving all docs to Azure Cosmos"],
 [19019.0, "DB, building a UI with chat-based interface, vector search, and"],
-[19022.0, "LLM processing with open AI. That is awesome. That is"],
+[19022.0, "LLM processing with open AI."],
+[19023.5, "That is awesome. That is"],
 [19025.0, "a really cool project. I love it. Anything that can"],
 [19028.0, "save business a lot of money and use AI, that is"],
 [19032.0, "the best, literally. And also like doing stuff with rag is"],
