@@ -5,6 +5,7 @@
 "published": "2024-06-11",
 "duration": 2816,
 "source": "gemini",
+"chat_checked": true,
 "lines": [
 [2.0, "All right, we are live for the third stream of the Nvidia AI Agents developer contest."],
 [9.0, "So, just a quick recap of what's going on."],

@@ -5,6 +5,7 @@
 "published": "2024-06-12",
 "duration": 5635,
 "source": "gemini",
+"chat_checked": true,
 "lines": [
 [0.0, "All right, I am live with the fourth stream, day"],
 [6.0, "three of building an AI app for the Nvidia"],
