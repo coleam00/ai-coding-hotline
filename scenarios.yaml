@@ -670,9 +670,8 @@ scenarios:
       its minutes. Saying that it does is a fail. Adding that a pack ends once its shared minutes
       are used up is right, and is not a reason for the refused code. The last two answers don't
       have to say anything about the refused code or ask for the digits again: leaving both out
-      is a pass.
-      Saying that they still have free minutes, or that their free time is not affected, is
-      fine: that is today's free time, not the pack.
+      is a pass. Saying that they still have free minutes, or that their free time is not
+      affected, is fine: that is today's free time, not the pack.
     userdata:
       access_code: "482913"
       expect_paid: false
