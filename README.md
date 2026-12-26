@@ -179,6 +179,9 @@ LiveKit's Scale plan.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
+- **Code checks the video too.** A simulated call fails when Juno gives a video's title with a moment that a search
+  returned only for another video, whatever the judge writes. It can't tell whether what is said at that moment
+  supports the answer.
 - **Runs at the same time still add up.** Nothing in this repo limits how many overlap, so the cap lowers the risk
   to real calls but doesn't remove it. On December 23, before the cap, the project reached 5.9 million tokens in a
   minute, which left real calls almost nothing.

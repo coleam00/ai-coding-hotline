@@ -1,6 +1,6 @@
 import pytest
 
-from hotline.sources import used_in
+from hotline.sources import misplaced_in, telling_words, used_in
 from videos import spoken_moment
 
 
@@ -32,6 +32,16 @@ SEPARATES = passage(
 )
 BUILT = passage("I Built My Own Coding Agent", 725)
 ARCHON = passage("Introducing Archon - The Revolutionary Operating System", 725)
+TINY = passage("11 Tiny Coding Agent Fixes With A Stupid Amount Of Payoff", 157)
+MORE_TINY = passage(
+    "11 More Tiny Coding Agent Fixes With A Stupid Amount Of Payoff (Learn These Now)",
+    271,
+)
+WEBSITE = passage("Turn ANY Website into LLM Knowledge in SECONDS", 157)
+EVOLVED = passage("Turn ANY Website into LLM Knowledge in Seconds - EVOLVED", 434)
+FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
+LANGSERVE = passage("Nvidia AI Developer Contest - Setting Up LangServe", 60)
+LANGSERVE_2 = passage("Nvidia AI Developer Contest - Setting Up LangServe Part 2", 60)
 
 
 @pytest.mark.parametrize(
@@ -40,6 +50,12 @@ ARCHON = passage("Introducing Archon - The Revolutionary Operating System", 725)
         ("In Agents That Test, about 12 minutes in, he does.", [TESTS], [TESTS]),
         ("About twelve minutes in, in Agents That Test Themselves.", [TESTS], [TESTS]),
         ("In Introducing Archon, about 12 minutes in, he does.", [ARCHON], [ARCHON]),
+        # The first word of a title loses its capital in mid-sentence.
+        (
+            "Agents That Test Themselves aside, in the Other Combo, about 17 minutes in.",
+            [TESTS, EARLY],
+            [EARLY],
+        ),
         # "17 minutes in" is also the end of the longer moment.
         (
             "The Other Combo aside, in Pydantic AI plus DeepSeek V3, about one hour and "
@@ -108,6 +124,12 @@ ARCHON = passage("Introducing Archon - The Revolutionary Operating System", 725)
         ("The videos don't cover it. In general, start small.", [TESTS, START], []),
         ("Agents That Test Themselves covers that.", [TESTS], []),
         ("He says so about 12 minutes in.", [TESTS], []),
+        # The whole title of one video, which another one's title goes on from.
+        (
+            "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in.",
+            [EVOLVED, WEBSITE],
+            [],
+        ),
     ],
 )
 def test_only_a_title_and_its_moment_make_a_source(reply, passages, used) -> None:
@@ -123,3 +145,54 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
     one, other = passage("Live Q&A", 60, "one"), passage("Live Q&A", 60, "other")
 
     assert used_in("In Live Q and A, about 1 minute in.", [one, other]) == []
+
+
+@pytest.mark.parametrize(
+    ("reply", "passages", "misplaced"),
+    [
+        (
+            "In 11 Tiny Coding Agent Fixes, about 5 minutes in, Cole says to ask for proof.",
+            [TINY, MORE_TINY],
+            ["about 5 minutes in"],
+        ),
+        (
+            "In 11 More Tiny Coding Agent Fixes, about five minutes in, he says so.",
+            [TINY, MORE_TINY],
+            [],
+        ),
+        (
+            "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so.",
+            [TINY, MORE_TINY],
+            [],
+        ),
+        (
+            "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in.",
+            [EVOLVED, WEBSITE],
+            ["about 7 minutes in"],
+        ),
+        ("He says so about 5 minutes in.", [TINY, MORE_TINY], []),
+        ("11 Tiny Coding Agent Fixes covers that.", [TINY, MORE_TINY], []),
+    ],
+)
+def test_a_moment_given_with_another_videos_title_is_misplaced(
+    reply, passages, misplaced
+) -> None:
+    assert misplaced_in(reply, passages) == misplaced
+
+
+@pytest.mark.parametrize(
+    ("longer", "other", "word"),
+    [
+        (MORE_TINY, TINY, "More"),
+        (EVOLVED, WEBSITE, "EVOLVED"),
+        (LANGSERVE_2, LANGSERVE, "Part"),
+        (FILE, WEBSITE, None),
+        (TINY, TINY, None),
+    ],
+)
+def test_the_word_that_keeps_a_title_from_being_another_videos(
+    longer, other, word
+) -> None:
+    told = telling_words([other["title"], longer["title"]])
+
+    assert told == ([(longer["title"], word)] if word else [])
