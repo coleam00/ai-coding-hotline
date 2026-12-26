@@ -557,6 +557,29 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("use GLM for implementation", glm) == [COLE]
 
 
+def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
+    # A guest reads the answers that viewers sent.
+    coaching = passage_at(index, "OcTMwjqje5Q", 762)
+    assert who_says("coaching requires human-to-human", coaching) == [VIEWER]
+    assert who_says("This is funny", coaching) == [LEOR]
+
+    trees = passage_at(index, "63HbCXbc0gM", 1940)
+    assert who_says("Cole made a great video on that", trees) == [VIEWER]
+    assert who_says("Just kind of curious", trees) == [RAY]
+
+    limits = passage_at(index, "63HbCXbc0gM", 4065)
+    assert who_says("no rate limits for me", limits) == [VIEWER]
+    assert who_says("good to try different coding assistants", limits) == [COLE]
+
+    bloated = passage_at(index, "-4U_SbjS41M", 8522)
+    assert who_says("insanely bloated, over-engineered", bloated) == [VIEWER]
+    assert who_says("definitely the most powerful coding agent", bloated) == [COLE]
+
+    glitches = passage_at(index, "BN2ozB7LfvE", 6272)
+    assert who_says("Tried the browser use feature", glitches) == [VIEWER]
+    assert who_says("a very unrefined technology", glitches) == [COLE]
+
+
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
