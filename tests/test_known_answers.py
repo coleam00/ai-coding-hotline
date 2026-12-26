@@ -556,6 +556,14 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    # The only two in the longest stream. Cole says the viewer's name before each.
+    nvidia = passage_at(index, "QDy5ZXurI6c", 18391)
+    assert who_says("Hoping to start a multi agentic workflow", nvidia) == [VIEWER]
+    assert who_says("That sounds super exciting", nvidia) == [COLE]
+    nvidia = passage_at(index, "QDy5ZXurI6c", 18977)
+    assert who_says("moving all docs to Azure Cosmos", nvidia) == [VIEWER]
+    assert who_says("That is awesome", nvidia) == [COLE]
+
 
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
