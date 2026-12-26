@@ -5,6 +5,573 @@
 "published": "2026-04-14",
 "duration": 8615,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1718,
+"a viewer in the chat"
+],
+[
+1719,
+"Cole Medin"
+],
+[
+1744,
+"a viewer in the chat"
+],
+[
+1748,
+"Cole Medin"
+],
+[
+1826,
+"a viewer in the chat"
+],
+[
+1832,
+"Cole Medin"
+],
+[
+1880,
+"a viewer in the chat"
+],
+[
+1884.6,
+"Cole Medin"
+],
+[
+1968,
+"a viewer in the chat"
+],
+[
+1977,
+"Cole Medin"
+],
+[
+2100,
+"a viewer in the chat"
+],
+[
+2109,
+"Cole Medin"
+],
+[
+2174,
+"a viewer in the chat"
+],
+[
+2177,
+"Cole Medin"
+],
+[
+2178.8,
+"a viewer in the chat"
+],
+[
+2188,
+"Cole Medin"
+],
+[
+2205,
+"a viewer in the chat"
+],
+[
+2209,
+"Cole Medin"
+],
+[
+2281,
+"a viewer in the chat"
+],
+[
+2284,
+"Cole Medin"
+],
+[
+3304.3,
+"a viewer in the chat"
+],
+[
+3307.1,
+"Cole Medin"
+],
+[
+3315,
+"a viewer in the chat"
+],
+[
+3318.6,
+"Cole Medin"
+],
+[
+3325,
+"a viewer in the chat"
+],
+[
+3328.1,
+"Cole Medin"
+],
+[
+3341,
+"a viewer in the chat"
+],
+[
+3343.5,
+"Cole Medin"
+],
+[
+3428,
+"a viewer in the chat"
+],
+[
+3431,
+"Cole Medin"
+],
+[
+3490,
+"a viewer in the chat"
+],
+[
+3493.8,
+"Cole Medin"
+],
+[
+3564,
+"a viewer in the chat"
+],
+[
+3566.9,
+"Cole Medin"
+],
+[
+4028,
+"a viewer in the chat"
+],
+[
+4032,
+"Cole Medin or a viewer in the chat"
+],
+[
+4032.9,
+"Cole Medin"
+],
+[
+4095.5,
+"Cole Medin or a viewer in the chat"
+],
+[
+4098,
+"Cole Medin"
+],
+[
+4324,
+"a viewer in the chat"
+],
+[
+4326,
+"Cole Medin"
+],
+[
+4442,
+"a viewer in the chat"
+],
+[
+4451,
+"Cole Medin"
+],
+[
+4648,
+"a viewer in the chat"
+],
+[
+4651,
+"Cole Medin"
+],
+[
+4793.3,
+"a viewer in the chat"
+],
+[
+4794.3,
+"Cole Medin"
+],
+[
+4796,
+"a viewer in the chat"
+],
+[
+4798,
+"Cole Medin"
+],
+[
+4803,
+"a viewer in the chat"
+],
+[
+4806,
+"Cole Medin"
+],
+[
+4818,
+"a viewer in the chat"
+],
+[
+4824,
+"Cole Medin"
+],
+[
+4851,
+"a viewer in the chat"
+],
+[
+4854,
+"Cole Medin"
+],
+[
+4857,
+"a viewer in the chat"
+],
+[
+4863,
+"Cole Medin"
+],
+[
+4874,
+"a viewer in the chat"
+],
+[
+4876,
+"Cole Medin"
+],
+[
+5068,
+"a viewer in the chat"
+],
+[
+5071.1,
+"Cole Medin"
+],
+[
+5074.7,
+"a viewer in the chat"
+],
+[
+5080,
+"Cole Medin"
+],
+[
+5134,
+"a viewer in the chat"
+],
+[
+5139,
+"Cole Medin"
+],
+[
+5191.8,
+"a viewer in the chat"
+],
+[
+5197.3,
+"Cole Medin"
+],
+[
+5476,
+"a viewer in the chat"
+],
+[
+5482,
+"Cole Medin"
+],
+[
+5546,
+"a viewer in the chat"
+],
+[
+5558,
+"Cole Medin"
+],
+[
+5699.6,
+"Cole Medin or a viewer in the chat"
+],
+[
+5701,
+"Cole Medin"
+],
+[
+5992,
+"a viewer in the chat"
+],
+[
+5997,
+"Cole Medin"
+],
+[
+6000,
+"a viewer in the chat"
+],
+[
+6009,
+"Cole Medin"
+],
+[
+6124,
+"a viewer in the chat"
+],
+[
+6126,
+"Cole Medin"
+],
+[
+6183,
+"a viewer in the chat"
+],
+[
+6187,
+"Cole Medin or a viewer in the chat"
+],
+[
+6193,
+"Cole Medin"
+],
+[
+6227,
+"a viewer in the chat"
+],
+[
+6235,
+"Cole Medin"
+],
+[
+6258,
+"a viewer in the chat"
+],
+[
+6262,
+"Cole Medin"
+],
+[
+6301,
+"a viewer in the chat"
+],
+[
+6303,
+"Cole Medin"
+],
+[
+6321,
+"a viewer in the chat"
+],
+[
+6327,
+"Cole Medin"
+],
+[
+6343,
+"a viewer in the chat"
+],
+[
+6347,
+"Cole Medin"
+],
+[
+6406,
+"a viewer in the chat"
+],
+[
+6410,
+"Cole Medin"
+],
+[
+6516,
+"a viewer in the chat"
+],
+[
+6520,
+"Cole Medin"
+],
+[
+6970,
+"a viewer in the chat"
+],
+[
+6974,
+"Cole Medin"
+],
+[
+6991,
+"a viewer in the chat"
+],
+[
+6993,
+"Cole Medin"
+],
+[
+7011,
+"a viewer in the chat"
+],
+[
+7013,
+"Cole Medin"
+],
+[
+7014,
+"a viewer in the chat"
+],
+[
+7020,
+"Cole Medin"
+],
+[
+7043,
+"a viewer in the chat"
+],
+[
+7052,
+"Cole Medin"
+],
+[
+7067,
+"a viewer in the chat"
+],
+[
+7077,
+"Cole Medin"
+],
+[
+7117,
+"a viewer in the chat"
+],
+[
+7122,
+"Cole Medin"
+],
+[
+7177,
+"Cole Medin or a viewer in the chat"
+],
+[
+7185.1,
+"Cole Medin"
+],
+[
+7192,
+"a viewer in the chat"
+],
+[
+7195,
+"Cole Medin"
+],
+[
+7234,
+"a viewer in the chat"
+],
+[
+7236,
+"Cole Medin"
+],
+[
+7351,
+"a viewer in the chat"
+],
+[
+7362,
+"Cole Medin"
+],
+[
+7530,
+"a viewer in the chat"
+],
+[
+7539,
+"Cole Medin"
+],
+[
+7545,
+"a viewer in the chat"
+],
+[
+7547,
+"Cole Medin"
+],
+[
+7563,
+"a viewer in the chat"
+],
+[
+7572,
+"Cole Medin"
+],
+[
+7593,
+"a viewer in the chat"
+],
+[
+7594,
+"Cole Medin"
+],
+[
+7603,
+"a viewer in the chat"
+],
+[
+7606,
+"Cole Medin"
+],
+[
+7858,
+"a viewer in the chat"
+],
+[
+7860,
+"Cole Medin"
+],
+[
+7868,
+"a viewer in the chat"
+],
+[
+7876,
+"Cole Medin"
+],
+[
+8290,
+"a viewer in the chat"
+],
+[
+8297,
+"Cole Medin"
+],
+[
+8317,
+"a viewer in the chat"
+],
+[
+8326,
+"Cole Medin"
+],
+[
+8353,
+"a viewer in the chat"
+],
+[
+8354,
+"Cole Medin"
+],
+[
+8385,
+"a viewer in the chat"
+],
+[
+8396,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "a dark factory today. And I know it sounds kind of spooky, but"],
 [2.0, "uh I'll start things off by explaining what that actually is. This is"],
@@ -555,7 +1122,8 @@
 [1863.0, "So that's what I want to figure out for you guys for real. Is like, if we actually put a lot of effort into using Archon"],
 [1869.0, "and building a lot of reliability through a government's layer, like how reliable can we really make it?"],
 [1873.0, "And I'm excited to find out. We're going to do it together."],
-[1880.0, "Um, you don't trust that if it's secure, more than everything is working. I mean,"],
+[1880.0, "Um, you don't trust that if it's secure, more than everything is working."],
+[1884.6, "I mean,"],
 [1885.0, "Okay, sorry, this is the question to follow up from the other one. But I mean, I I would say personally that like"],
 [1890.0, "security is a big concern for AI coding assistants."],
 [1892.0, "They do introduce more security issues than seasoned engineers."],
@@ -617,7 +1185,8 @@
 [2172.0, "Let's see."],
 [2174.0, "Got to be one year to experiment."],
 [2177.0, "Oh, let's see."],
-[2178.0, "The comment above, I'm thinking of creating some kind of architecture for local businesses here if I can and provide them."],
+[2178.0, "The comment above,"],
+[2178.8, "I'm thinking of creating some kind of architecture for local businesses here if I can and provide them."],
 [2183.0, "So got to be safe, easy to set up and manage for them and myself and I don't get sued."],
 [2188.0, "Oh yeah, I mean, I'm curious what kind of architecture you're talking about."],
 [2191.0, "Like if it's an agentic system or if it's um like if it's an AI agent or like four AI coding."],
@@ -977,17 +1546,20 @@
 [3297.0, "we'll see what we have to do"],
 [3298.0, "once it once it builds it here."],
 [3304.0, "All right."],
-[3304.0, "Mini Max is designed to many max"],
-[3306.0, "out those credits. I hope not. We'll"],
+[3304.3, "Mini Max is designed to many max"],
+[3306.0, "out those credits."],
+[3307.1, "I hope not. We'll"],
 [3308.0, "see. I'm down to switch to something"],
 [3311.0, "else like GLM if I need to."],
 [3314.0, "All right."],
 [3315.0, "Auto building it messed up last month,"],
-[3318.0, "never doing it again. Okay, that's too"],
+[3318.0, "never doing it again."],
+[3318.6, "Okay, that's too"],
 [3319.0, "bad. I will keep that in mind,"],
 [3321.0, "probably not do that myself."],
 [3325.0, "Um, use the Mini Max subscription, gives"],
-[3327.0, "good value for money. Okay, cool, yeah."],
+[3327.0, "good value for money."],
+[3328.1, "Okay, cool, yeah."],
 [3329.0, "I don't know, I probably like if"],
 [3331.0, "I really want to scale this experiment,"],
 [3333.0, "I don't think I can use any"],
@@ -995,7 +1567,8 @@
 [3335.0, "rate limits, but that's good to know."],
 [3337.0, "Cuz I might"],
 [3341.0, "I use Mini Max on Ollama testing"],
-[3343.0, "it now. Okay, that's very cool."],
+[3343.0, "it now."],
+[3343.5, "Okay, that's very cool."],
 [3345.0, "Yeah, I mean I'm using the the"],
 [3347.0, "biggest version of Mini Max. I don't"],
 [3349.0, "think that would really be realistically self-hosted."],
@@ -1061,7 +1634,8 @@
 [3482.0, "work tree that Archon creates."],
 [3487.0, "All right."],
 [3490.0, "Uh, we have 8 H100s."],
-[3492.0, "Soon to get H200s. That is very,"],
+[3492.0, "Soon to get H200s."],
+[3493.8, "That is very,"],
 [3495.0, "very cool. I'm jealous. I do not"],
 [3497.0, "have an H100, uh, certainly not eight"],
 [3499.0, "of them. That's awesome. Yeah, you're"],
@@ -1088,7 +1662,8 @@
 [3559.0, "I mean that that's impressive."],
 [3563.0, "All right."],
 [3564.0, "I have not even a 100th of"],
-[3566.0, "an H100. Same. Yep."],
+[3566.0, "an H100."],
+[3566.9, "Same. Yep."],
 [3568.0, "Those are expensive."],
 [3570.0, "Yeah, so yeah, 640 GB of"],
 [3573.0, "VRAM. So, yeah, you I think you'd"],
@@ -1256,7 +1831,9 @@
 [4024.0, "All right."],
 [4026.0, "Cool."],
 [4028.0, "I'm still playing with Gemma 4 on my AMD"],
-[4031.0, "395 for local. Pretty cool. Yeah, Gemma 4 is"],
+[4031.0, "395 for local."],
+[4032.0, "Pretty cool."],
+[4032.9, "Yeah, Gemma 4 is"],
 [4034.0, "good. Like it is legitimately an impressive model."],
 [4038.0, "Uh it is like yeah, one of the most"],
 [4040.0, "popular ones right now on Ollama."],
@@ -1275,7 +1852,8 @@
 [4085.0, "Kind of want to try this one with the"],
 [4087.0, "the Dark Factory. Okay, well, anyway, I'm getting a little"],
 [4090.0, "distracted here."],
-[4094.0, "All right. Yeah, that's exactly right. Quality work"],
+[4094.0, "All right. Yeah, that's exactly right."],
+[4095.5, "Quality work"],
 [4096.0, "up front makes for some stellar loops and that"],
 [4098.0, "is what I'm going for."],
 [4101.0, "All right, let's go back to Claude here."],
@@ -1440,9 +2018,9 @@
 [4789.0, "This is the link right here."],
 [4791.0, "Um, cool."],
 [4793.0, "All right."],
-[4793.0, "Thanks, Cole."],
+[4793.3, "Thanks, Cole."],
 [4794.0, "This is awesome."],
-[4794.0, "I appreciate it a lot."],
+[4794.3, "I appreciate it a lot."],
 [4795.0, "Thank you very much."],
 [4796.0, "Thanks, Cole."],
 [4797.0, "We'll join Dynamus."],
@@ -1543,8 +2121,10 @@
 [5058.0, "All right."],
 [5060.0, "We'll see if it works this time."],
 [5066.0, "All right."],
-[5068.0, "Till foot gun means that it's, yep, today I learned as well."],
-[5074.0, "Eric said, the course and Dynamis are outstanding."],
+[5068.0, "Till foot gun means that it's,"],
+[5071.1, "yep, today I learned as well."],
+[5074.0, "Eric said,"],
+[5074.7, "the course and Dynamis are outstanding."],
 [5077.0, "I'm a career dev and seen a lot of courses."],
 [5078.0, "Dynamis courses are exceptional."],
 [5080.0, "Yeah, I appreciate it very much."],
@@ -1579,10 +2159,11 @@
 [5183.0, "Uh, well, I'm curious to dive into that now."],
 [5186.0, "It says that it's still waiting here."],
 [5190.0, "Cool."],
-[5191.0, "Smoke Dev said as a part as as a part of as a student of the course, I agree."],
+[5191.0, "Smoke Dev said"],
+[5191.8, "as a part as as a part of as a student of the course, I agree."],
 [5195.0, "Dynamis absolute game changer for me."],
 [5197.0, "Lots of value."],
-[5197.0, "I appreciate it a lot."],
+[5197.3, "I appreciate it a lot."],
 [5198.0, "Thank you very much."],
 [5202.0, "Uh, all right."],
 [5204.0, "Cool."],
@@ -1744,7 +2325,8 @@
 [5688.0, "So yeah, literally it is cron jobs, just being able to run something that that runs every hour"],
 [5692.0, "or a day or whatever."],
 [5695.0, "That's pretty cool."],
-[5699.0, "All right, they are always shipping."],
+[5699.0, "All right,"],
+[5699.6, "they are always shipping."],
 [5701.0, "It is crazy."],
 [5703.0, "But good for them."],
 [5705.0, "Okay, very cool."],
@@ -2109,7 +2691,8 @@
 [7170.0, "What else we got here?"],
 [7176.0, "Yeah, okay."],
 [7177.0, "So this is exactly why I built my own gitup issue fix workflow for just now."],
-[7182.0, "Uh, the default Archon commands are very no JS centric, and that I think that is something we want to improve to make it a bit more language agnostic or a lot more language agnostic."],
+[7182.0, "Uh, the default Archon commands are very no JS centric,"],
+[7185.1, "and that I think that is something we want to improve to make it a bit more language agnostic or a lot more language agnostic."],
 [7192.0, "I can see it arguing with itself to build my golang app."],
 [7195.0, "Yeah, so I would recommend right now."],
 [7197.0, "I mean, just in general, it's good to build your own."],
