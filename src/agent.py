@@ -716,24 +716,27 @@ def has_passages(item: llm.ChatItem) -> bool:
     )
 
 
-def title_beside_moment(result: dict) -> dict:
+def title_beside_moment(result: dict, videos: Videos) -> dict:
     """A lookup's result as the model reads it. With the title and the moment apart, Juno
-    gave one video's title with the moment of another whose title is nearly the same. Told
-    which word sets such a title apart, it also stopped leaving that word out."""
-    passages = []
+    gave one video's title with the moment of another whose title is nearly the same. So it
+    is also told which passages have such a title, also when the other video isn't here:
+    Juno left "EVOLVED" out of a title, and what remained was that of another video."""
+    passages, moments = [], {}
     for passage in result["passages"]:
         shown = {}
+        moments.setdefault(passage["title"], {})[passage["moment"]] = None
         for key, value in passage.items():
             if key == "moment":
                 shown["title_and_moment"] = f"{passage['title']}, {value}"
             elif key != "title":
                 shown[key] = value
         passages.append(shown)
-    titles = list(dict.fromkeys(passage["title"] for passage in result["passages"]))
     note = result["note"] + "".join(
-        f" When you name '{title}', never leave out '{word}': without it, that is the "
-        "title of another video."
-        for title, word in telling_words(titles)
+        f" The passages of '{title}' from {' and '.join(moments[title])} are not in "
+        f"'{other}', which is a different video. When you use one, always say '{word}' in "
+        "the title."
+        for title, word, other in telling_words(videos.titles)
+        if title in moments
     )
     return {**result, "passages": passages, "note": note}
 
@@ -1113,7 +1116,7 @@ class Juno(Agent):
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            result = title_beside_moment(results[item.call_id])
+            result = title_beside_moment(results[item.call_id], self._videos)
             output = json.dumps(result, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
@@ -1474,6 +1477,8 @@ async def check_simulation(ctx: SimulationContext) -> None:
         missing = [part for part in parts if part.lower() not in reply.lower()]
         if missing:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
+    videos = ctx.job_context.proc.userdata["videos"]
+    titles = videos.titles if videos else ()
     passages = []  # Everything Juno was shown so far, latest first.
     for item in session.history.items:
         if has_passages(item):
@@ -1481,7 +1486,7 @@ async def check_simulation(ctx: SimulationContext) -> None:
         if item.type != "message" or item.role != "assistant":
             continue
         text = item.text_content or ""
-        for moment in misplaced_in(text, passages):
+        for moment in misplaced_in(text, passages, titles):
             reasons.append(
                 f"Juno gave a title with a moment of another video, {moment}: {text}"
             )

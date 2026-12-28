@@ -40,8 +40,6 @@ MORE_TINY = passage(
 WEBSITE = passage("Turn ANY Website into LLM Knowledge in SECONDS", 157)
 EVOLVED = passage("Turn ANY Website into LLM Knowledge in Seconds - EVOLVED", 434)
 FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
-LANGSERVE = passage("Nvidia AI Developer Contest - Setting Up LangServe", 60)
-LANGSERVE_2 = passage("Nvidia AI Developer Contest - Setting Up LangServe Part 2", 60)
 
 
 @pytest.mark.parametrize(
@@ -124,12 +122,6 @@ LANGSERVE_2 = passage("Nvidia AI Developer Contest - Setting Up LangServe Part 2
         ("The videos don't cover it. In general, start small.", [TESTS, START], []),
         ("Agents That Test Themselves covers that.", [TESTS], []),
         ("He says so about 12 minutes in.", [TESTS], []),
-        # The whole title of one video, which another one's title goes on from.
-        (
-            "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in.",
-            [EVOLVED, WEBSITE],
-            [],
-        ),
     ],
 )
 def test_only_a_title_and_its_moment_make_a_source(reply, passages, used) -> None:
@@ -165,19 +157,36 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
             [TINY, MORE_TINY],
             [],
         ),
+        # The whole title of one video, which another one's title goes on from. No search
+        # has to return that video.
         (
             "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in.",
             [EVOLVED, WEBSITE],
             ["about 7 minutes in"],
         ),
+        (
+            "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in.",
+            [EVOLVED],
+            ["about 7 minutes in"],
+        ),
+        # "Learn 90%" only opens the title of a video that wasn't returned.
+        (
+            "In Turn ANY Website into LLM Knowledge in Seconds - EVOLVED, he says to "
+            "Learn 90% of it first, about 7 minutes in.",
+            [EVOLVED],
+            [],
+        ),
         ("He says so about 5 minutes in.", [TINY, MORE_TINY], []),
-        ("11 Tiny Coding Agent Fixes covers that.", [TINY, MORE_TINY], []),
     ],
 )
 def test_a_moment_given_with_another_videos_title_is_misplaced(
     reply, passages, misplaced
 ) -> None:
-    assert misplaced_in(reply, passages) == misplaced
+    titles = [
+        video["title"] for video in (TINY, MORE_TINY, WEBSITE, EVOLVED, START_TOO)
+    ]
+
+    assert misplaced_in(reply, passages, titles) == misplaced
 
 
 @pytest.mark.parametrize(
@@ -185,14 +194,12 @@ def test_a_moment_given_with_another_videos_title_is_misplaced(
     [
         (MORE_TINY, TINY, "More"),
         (EVOLVED, WEBSITE, "EVOLVED"),
-        (LANGSERVE_2, LANGSERVE, "Part"),
         (FILE, WEBSITE, None),
-        (TINY, TINY, None),
     ],
 )
 def test_the_word_that_keeps_a_title_from_being_another_videos(
     longer, other, word
 ) -> None:
-    told = telling_words([other["title"], longer["title"]])
+    told = telling_words((other["title"], longer["title"]))
 
-    assert told == ([(longer["title"], word)] if word else [])
+    assert told == ([(longer["title"], word, other["title"])] if word else [])

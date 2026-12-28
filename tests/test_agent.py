@@ -222,6 +222,7 @@ MORE_TINY = HIT | {
 
 def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
+        titles=(HIT["title"], TINY["title"], MORE_TINY["title"]),
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
@@ -545,27 +546,21 @@ async def ask(
     return turns
 
 
-@pytest.mark.parametrize(
-    ("found", "told"), [([TINY, MORE_TINY], True), ([MORE_TINY, HIT], False)]
-)
-async def test_the_model_reads_each_title_with_its_moment(
-    monkeypatch, voice, found, told
-) -> None:
+async def test_the_model_reads_each_title_with_its_moment(monkeypatch, voice) -> None:
     """With the two apart, Juno gave one video's title with the moment of another whose title
-    is nearly the same."""
+    is nearly the same. It is told which word to say, also when only one was found."""
     videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: found
+    videos.search = lambda query, latest, video_id: [MORE_TINY, HIT]
     model = CheckingLLM(None)
 
     await ask(monkeypatch, voice, videos, model, "Any first tip?")
 
     [shown] = model.answered_from
-    for passage in found:
+    for passage in (MORE_TINY, HIT):
         assert f"{passage['title']}, {passage['moment']}" in shown
     assert '"title"' not in shown
     assert '"moment"' not in shown
-    told_to_keep = "'11 More Tiny Coding Agent Fixes', never leave out 'More'"
-    assert (told_to_keep in shown.replace("\\", "")) == told
+    assert "always say 'More'" in shown.replace("\\", "")
 
 
 @pytest.mark.parametrize(
@@ -1852,7 +1847,10 @@ async def simulation_failures(scenario, paid, *said) -> list[str]:
     await agent.check_simulation(
         SimpleNamespace(
             userdata=lambda: scenario,
-            job_context=SimpleNamespace(primary_session=session),
+            job_context=SimpleNamespace(
+                primary_session=session,
+                proc=SimpleNamespace(userdata={"videos": videos_returning_hit()}),
+            ),
             fail=failures.append,
         )
     )

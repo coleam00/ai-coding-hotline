@@ -3,8 +3,10 @@
 Standard library only: the site imports this too.
 """
 
+import functools
+import itertools
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 _ONES = """zero one two three four five six seven eight nine ten eleven twelve thirteen
@@ -55,34 +57,34 @@ def used_in(reply: str, passages: list[dict]) -> list[Source]:
     return list(found.values())
 
 
-def misplaced_in(reply: str, passages: list[dict]) -> list[str]:
+def misplaced_in(reply: str, passages: list[dict], titles: Iterable[str]) -> list[str]:
     """The moments a reply gives with the title of a video that has no passage there, so a
-    caller who opens that video hears something else."""
+    caller who opens that video hears something else. `titles` are those of all videos: one
+    said whole names its own video, also when no search returned that."""
     return [
         moment
-        for moment, titles in _said_moments(reply, passages)
-        if not _at(moment, titles, passages)
+        for moment, named in _said_moments(reply, passages, titles)
+        if not _at(moment, named, passages)
     ]
 
 
-def telling_words(titles: list[str]) -> list[tuple[str, str]]:
+@functools.cache  # The titles stay the same, and comparing them all takes a while.
+def telling_words(titles: tuple[str, ...]) -> list[tuple[str, str, str]]:
     """Each title that becomes another of `titles` when words are left out, with the first
-    word that tells it apart: "More" in "11 More Tiny Fixes" beside "11 Tiny Fixes"."""
-    found = {}
-    for title in titles:
-        written = {word.lower(): word for word in re.findall(r"\w+", title)}
-        words = [word for word, _ in _words(title)]
-        for other in titles:
-            left = [word for word, _ in _words(other)]
-            extra = []
-            for word in words:
-                if left and word == left[0]:
-                    left.pop(0)
-                else:
-                    extra.append(word)
-            if extra and not left:
-                found[title, written.get(extra[0], extra[0])] = None
-    return list(found)
+    word that tells it apart, and the other title: "11 More Tiny Fixes", "More" and "11 Tiny
+    Fixes"."""
+    found = []
+    words_of = {title: [word for word, _ in _words(title)] for title in titles}
+    for title, words in words_of.items():
+        for other, shorter in words_of.items():
+            rest = iter(words)
+            if words == shorter or not all(word in rest for word in shorter):
+                continue
+            pairs = itertools.zip_longest(words, shorter)
+            told = next(word for word, same in pairs if word != same)
+            written = re.search(rf"\b{told}\b", title, re.I)
+            found.append((title, written[0] if written else told, other))
+    return found
 
 
 def _at(moment: str, titles: list[str], passages: list[dict]) -> list[dict]:
@@ -94,7 +96,9 @@ def _at(moment: str, titles: list[str], passages: list[dict]) -> list[dict]:
     ]
 
 
-def _said_moments(reply: str, passages: list[dict]) -> Iterator[tuple[str, list[str]]]:
+def _said_moments(
+    reply: str, passages: list[dict], others: Iterable[str] = ()
+) -> Iterator[tuple[str, list[str]]]:
     """Each moment of the passages that a reply gives, with the titles it can belong to.
 
     A moment belongs to the title said last before it, or else to the first one after it.
@@ -103,7 +107,7 @@ def _said_moments(reply: str, passages: list[dict]) -> Iterator[tuple[str, list[
     """
     said = _words(reply)
     heard = [word for word, _ in said]
-    named = _named_titles({passage["title"] for passage in passages}, said)
+    named = _named_titles({passage["title"] for passage in passages}, said, others)
     for moment in dict.fromkeys(passage["moment"] for passage in passages):
         phrase = [word for word, _ in _words(moment)]
         for place in range(len(heard)):
@@ -114,7 +118,7 @@ def _said_moments(reply: str, passages: list[dict]) -> Iterator[tuple[str, list[
 
 
 def _named_titles(
-    titles: set[str], said: list[tuple[str, bool]]
+    titles: set[str], said: list[tuple[str, bool]], others: Iterable[str] = ()
 ) -> dict[tuple[int, int], list[str]]:
     """The titles a reply names, by the first and last place of their words in it.
 
@@ -124,10 +128,11 @@ def _named_titles(
     and "how to set up" doesn't.
 
     A title said whole names only its own video, also when another title goes on from there.
+    Only said whole does one of `others` count: ordinary words can open one of them.
     """
     spans = {}
     whole = {}  # The same, but only the titles said to their last word.
-    for title in titles:
+    for title in titles.union(others):
         words = _words(title)
         for start in range(len(said)):
             matched = capitals = 0
@@ -138,7 +143,7 @@ def _named_titles(
                     break
                 matched += 1
                 capitals += capital and heard_capital
-            if capitals >= 2:
+            if capitals >= 2 and (title in titles or matched == len(words)):
                 span = start, start + matched - 1
                 spans.setdefault(span, []).append(title)
                 if matched == len(words):
