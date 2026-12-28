@@ -11,7 +11,7 @@ import videos
 from hotline.answers import ANSWERS
 
 # Pages without an argument that search engines are not told about.
-UNLISTED = {"/bought", "/robots.txt", "/sitemap.xml"}
+UNLISTED = {"/bought", "/counting", "/robots.txt", "/sitemap.xml"}
 
 EACH_ANSWER = pytest.mark.parametrize("answer", ANSWERS.values(), ids=ANSWERS)
 
