@@ -247,6 +247,10 @@ def topic_words(query: str) -> list[str]:
     return [word for word in words if word not in COMMON_WORDS]
 
 
+def _singular(word: str) -> str:
+    return word.lower().rstrip("s")
+
+
 def without_place(query: str, title: str) -> str:
     """The query less where it says to look, if that shares a word with the title of the
     video searched. Every passage is from there, so naming it only hid the answer."""
@@ -396,10 +400,16 @@ class Videos:
         """The passage that says best what goes in each folder. Only among those that name
         it: the best of all could be about another folder, and Juno answered from it. Chosen
         here, so that a caller's wording can't change it."""
-        texts = [self._text(row, run_on=False) for row in range(len(self._passages))]
+        naming = {folder: [] for folder in FOLDERS}
+        for row, (video, _, first, end) in enumerate(self._passages):
+            # Every line is read while the agent starts, so only those with a "/" are matched.
+            for _, line in video["lines"][first:end]:
+                for folder in FOLDERS if "/" in line else ():
+                    if folder in line:
+                        naming[folder].append(row)
         found = {}
-        for folder in FOLDERS:
-            if rows := [row for row, text in enumerate(texts) if folder in text]:
+        for folder, rows in naming.items():
+            if rows:
                 thing = folder.split("/")[1]
                 meaning = self._meaning(f"which folder do Claude Code {thing} go in?")
                 found[folder] = max(rows, key=meaning.__getitem__)
