@@ -546,21 +546,39 @@ async def ask(
     return turns
 
 
-async def test_the_model_reads_each_title_with_its_moment(monkeypatch, voice) -> None:
+@pytest.mark.parametrize(
+    ("found", "other", "rule"),
+    [
+        (MORE_TINY, TINY, "always say 'More' in the title"),
+        (TINY, MORE_TINY, "say the title whole, without 'More'"),
+    ],
+)
+async def test_the_model_reads_each_title_with_its_moment(
+    monkeypatch, voice, found, other, rule
+) -> None:
     """With the two apart, Juno gave one video's title with the moment of another whose title
-    is nearly the same. It is told which word to say, also when only one was found."""
+    is nearly the same. It is told which of the two it has, also when only one was found, but
+    not in later turns: then it gave the wrong name when asked for that of the video."""
     videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: [MORE_TINY, HIT]
+    results = [[found, HIT], [HIT]]
+    videos.search = lambda query, latest, video_id: results.pop(0)
     model = CheckingLLM(None)
 
-    await ask(monkeypatch, voice, videos, model, "Any first tip?")
+    asked = ["Any first tip?", "What's that video called?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
 
-    [shown] = model.answered_from
-    for passage in (MORE_TINY, HIT):
-        assert f"{passage['title']}, {passage['moment']}" in shown
-    assert '"title"' not in shown
-    assert '"moment"' not in shown
-    assert "always say 'More'" in shown.replace("\\", "")
+    shown = [text.replace("\\", "") for text in model.answered_from]
+    for text in shown:
+        for passage in (found, HIT):
+            assert f"{passage['title']}, {passage['moment']}" in text
+        assert '"title"' not in text
+        assert '"moment"' not in text
+    about = f" The passages of '{found['title']}' from {found['moment']} "
+    _, told = shown[0].split(about)
+    assert told.startswith(f"are not in '{other['title']}'")
+    assert rule in told
+    assert "The passages of" not in told
+    assert about not in shown[1]
 
 
 @pytest.mark.parametrize(

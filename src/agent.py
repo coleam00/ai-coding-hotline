@@ -716,29 +716,36 @@ def has_passages(item: llm.ChatItem) -> bool:
     )
 
 
-def title_beside_moment(result: dict, videos: Videos) -> dict:
-    """A lookup's result as the model reads it. With the title and the moment apart, Juno
-    gave one video's title with the moment of another whose title is nearly the same. So it
-    is also told which passages have such a title, also when the other video isn't here:
-    Juno left "EVOLVED" out of a title, and what remained was that of another video."""
-    passages, moments = [], {}
-    for passage in result["passages"]:
-        shown = {}
+def title_beside_moment(passage: dict) -> dict:
+    """A passage as the model reads it. With the title and the moment apart, Juno gave one
+    video's title with the moment of another whose title is nearly the same."""
+    shown = {}
+    for key, value in passage.items():
+        if key == "moment":
+            shown["title_and_moment"] = f"{passage['title']}, {value}"
+        elif key != "title":
+            shown[key] = value
+    return shown
+
+
+def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
+    """What to tell the model about passages of a video whose title becomes another one's
+    when words are added or left out. The other video doesn't have to be among them: Juno
+    left "EVOLVED" out of a title, and what remained was that of another video. The shorter
+    title is said whole, because its opening words fit both."""
+    moments = {}
+    for passage in passages:
         moments.setdefault(passage["title"], {})[passage["moment"]] = None
-        for key, value in passage.items():
-            if key == "moment":
-                shown["title_and_moment"] = f"{passage['title']}, {value}"
-            elif key != "title":
-                shown[key] = value
-        passages.append(shown)
-    note = result["note"] + "".join(
+    return "".join(
         f" The passages of '{title}' from {' and '.join(moments[title])} are not in "
-        f"'{other}', which is a different video. When you use one, always say '{word}' in "
-        "the title."
-        for title, word, other in telling_words(videos.titles)
+        f"'{other}', which is a different video. When you use one, {rule}."
+        for longer, word, shorter in telling_words(titles)
+        for title, other, rule in (
+            (shorter, longer, f"say the title whole, without '{word}'"),
+            (longer, shorter, f"always say '{word}' in the title"),
+        )
         if title in moments
     )
-    return {**result, "passages": passages, "note": note}
 
 
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
@@ -1111,13 +1118,20 @@ class Juno(Agent):
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
+        # Only for this turn. Left in, "always say 'EVOLVED'" made Juno add it to the title
+        # of the other video when the caller asked for the name of the one just given.
+        for item in turn:
+            if has_passages(item):
+                result = results[item.call_id]
+                result["note"] += which_video(result["passages"], self._videos.titles)
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            result = title_beside_moment(results[item.call_id], self._videos)
-            output = json.dumps(result, ensure_ascii=False)
+            result = results[item.call_id]
+            passages = [title_beside_moment(passage) for passage in result["passages"]]
+            output = json.dumps({**result, "passages": passages}, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
