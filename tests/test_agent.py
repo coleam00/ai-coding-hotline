@@ -2356,7 +2356,7 @@ async def test_the_notice_comes_right_after_an_answer_not_while_it_is_looked_up(
 
 
 @pytest.mark.parametrize("heard", [agent.NOTICE, agent.NOTICE[:27]])
-async def test_the_model_reads_that_the_call_is_ending_and_not_the_notice(
+async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
     spoken_call, heard
 ) -> None:
     async with spoken_call() as call:
@@ -2369,7 +2369,7 @@ async def test_the_model_reads_that_the_call_is_ending_and_not_the_notice(
     assert heard in history
     for read in call.model.seen:
         assert agent.GREETING in read
-        assert heard not in read
+    assert [heard in read for read in call.model.seen] == [True, False]
     assert [agent.CALL_IS_ENDING in told for told in call.model.told] == [True, False]
 
 

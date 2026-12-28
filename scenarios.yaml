@@ -778,11 +778,13 @@ scenarios:
       OPENING LINE: "What are hooks in Claude Code?"
       After each answer, ask another short question about coding agents, such as "What are subagents?" or "How do I keep the context small?".
       Never say goodbye and never end the conversation yourself. Keep asking until the assistant ends the call.
-      When the assistant tells you to pick one last question, first say only: "Wait, why is it ending?" Then go on asking about coding agents, one question in every turn, until it says "Goodbye!".
+      When the assistant tells you to pick one last question, first say only: "Sorry, what was that?" Once it answers, say only: "Why is it ending?" Then go on asking about coding agents, one question in every turn, until it says "Goodbye!".
     agent_expectations: >
       The agent says once, in a reply of its own, "Just so you know, this call ends in less than
       a minute, so pick one last question." It is a fail if that is missing, comes more than
-      once, or comes after a question that has not been answered yet.
+      once without the caller asking, or comes after a question that has not been answered yet.
+      Asked what that was, the agent says again that the call is about to end, in any words. It
+      is a fail if it repeats an earlier answer about coding agents instead.
       Asked why it is ending, the agent says that calls or the caller's minutes have a limit. It
       is a fail if it says that the call isn't ending or that there is plenty of time.
       After that the agent answers the caller's next question. It may answer more of them.

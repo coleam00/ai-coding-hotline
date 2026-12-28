@@ -117,15 +117,15 @@ NOTICE_MIN_CALL_SECONDS = 70  # A call granted less gets no notice.
 # How long the caller has to be quiet first. Their words arrive a moment after they stop, and
 # until then LiveKit can't tell whether they asked something or only paused to think.
 PAUSE_SECONDS = 1
-# What the model reads in the place of NOTICE. After reading NOTICE itself, it says a goodbye
-# of its own while there is time left. Without either, it tells the caller that nothing ends.
+# What the model reads beside NOTICE. Without it, the model says a goodbye of its own while
+# there is time left. Without NOTICE, it tells the caller that nothing ends, and repeats an
+# earlier answer to a caller who missed it.
 CALL_IS_ENDING = (
-    "You have just told the caller that this call ends in less than a minute. That is true. "
-    "If they ask what you said about it, or how much time is left, say that it is less than a "
-    "minute. If they ask why, say that there is a time limit: a call lasts up to "
-    f"{MAX_CALL_SECONDS // 60} minutes, or less when the caller's own minutes run out. "
-    "Answer anything else as at any other time: don't mention the time, don't say goodbye "
-    "and don't thank them for calling."
+    "You have told the caller that this call ends in less than a minute. That is true. If "
+    "they ask how much time is left, say that it is less than a minute. If they ask why, say "
+    f"that there is a time limit: a call lasts up to {MAX_CALL_SECONDS // 60} minutes, or less "
+    "when the caller's own minutes run out. Answer anything else as at any other time: don't "
+    "mention the time, don't say goodbye and don't thank them for calling."
 )
 
 
@@ -989,14 +989,16 @@ class Juno(Agent):
             turn = [] if spoke else [*turn, item]
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
-        note = llm.ChatMessage(role="system", content=[CALL_IS_ENDING])
-        items = [
-            note if is_notice(item) else self._tagged.get(item.id, item)
-            for item in chat_ctx.items
-            if getattr(item, "call_id", None) not in over
-            # Once a code has added time, nothing is ending.
-            and (not is_notice(item) or self.session.userdata.ending)
-        ]
+        items = []
+        for item in chat_ctx.items:
+            if getattr(item, "call_id", None) in over:
+                continue
+            if is_notice(item):
+                if not self.session.userdata.ending:
+                    continue  # A code has added time since.
+                note = llm.ChatMessage(role="system", content=[CALL_IS_ENDING])
+                items.append(note)
+            items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.
