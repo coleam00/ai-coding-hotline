@@ -45,8 +45,11 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 HITS = 5
 HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
-# overall aren't the ones that answer. A search inside one video returns HITS and these.
+# overall aren't the ones that answer.
 HITS_INSIDE = 4
+# From a search inside one video. The passage in which Cole announces who won a hackathon came
+# 12th to 15th in its video for five plain ways to ask, such as "Who was the winner?".
+HITS_IN_VIDEO = 15
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -397,8 +400,8 @@ class Videos:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
         that names the folder of each thing a "where" question is about, and one where each
-        guest that the query names in full speaks. With `video_id`, as many from that video
-        alone. With `latest`, from the newest alone."""
+        guest that the query names in full speaks. With `video_id`, the best of that video
+        alone, and more of them. With `latest`, the same from the newest."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -407,7 +410,7 @@ class Videos:
             query = without_place(query, self._videos[video_id]["title"])
             scores = self._meaning(query) + self._keyword(query)
             inside = self._best(scores, first, end)
-            return self._hits(inside[: HITS + HITS_INSIDE])
+            return self._hits(inside[:HITS_IN_VIDEO])
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)

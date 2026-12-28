@@ -673,6 +673,8 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # words its query better and only it knows `latest`. But not first inside one video, unless
 # the whole question was already searched for: the right video may not have been found yet,
 # and "No, the one with Kiro. Who won that?" was looked for in a stream about something else.
+# Reading on in a video isn't such a search: Juno read the right stream from its start as its
+# last lookup, and then said that the videos don't name the winner.
 #
 # These words were measured too. A judge that didn't see the passages of earlier turns sent
 # follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who won?", which
@@ -1152,6 +1154,10 @@ class Juno(Agent):
                 asked = json.loads(drafted.arguments) if drafted else {}
                 if not drafted or (asked.get("video_id") and not asked.get("latest")):
                     call = await self._search_further(said, turn, tools, drafted)
+                    if not call:
+                        own = drafted.name if drafted else ""
+                        extra = {"made": len(lookups(turn)), "drafted": own}
+                        logger.info("chose no further search", extra=extra)
             if call:
                 yield llm.ChatChunk(
                     id=call.call_id,
@@ -1197,7 +1203,7 @@ class Juno(Agent):
         """The search to make when the passages don't answer: first the caller's whole
         question over all videos, then a short question inside one of those found. None when
         there is nothing to look for, or when `drafted`, the answer's own lookup inside one
-        video, is the one to make."""
+        video, is a search: that is the one to make instead of the second."""
         titles = [
             item.model_copy(
                 update={"output": json.dumps({"videos": self._found([item])})}
@@ -1216,7 +1222,7 @@ class Juno(Agent):
             if query != words_of(json.loads(made[0].arguments)["query"]):
                 arguments = json.dumps({"query": asked["query"]})
                 return call.model_copy(update={"arguments": arguments})
-        if drafted:
+        if drafted and drafted.name == "search_videos":
             return None
         # The first is that of the best passage. A video about a tool's older version is only
         # for _check to choose: anything Juno says after a search there starts with OLDER.

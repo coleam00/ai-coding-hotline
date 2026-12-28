@@ -899,7 +899,7 @@ async def test_an_answer_that_reads_on_first_says_once_that_it_is_older(
 class JudgingLLM(llm.LLM):
     """Plays one turn from a script. `verdicts` say whether the passages answer the caller,
     `searches` are what it asks for when it has to search, and `drafts` are its answers: words,
-    or the arguments of a search of its own. A verdict can also be an error, or None for one
+    or the arguments of a lookup of its own. A verdict can also be an error, or None for one
     that never comes."""
 
     def __init__(self, verdicts, searches=(), drafts=()) -> None:
@@ -951,11 +951,9 @@ class JudgingStream(llm.LLMStream):
                 self._event_ch.send_nowait(llm.ChatChunk(id="tag", delta=delta))
             words = None
             call_id, asked = utils.shortuuid("call_"), json.dumps(self.says)
-            calls = [
-                llm.FunctionToolCall(
-                    name="search_videos", arguments=asked, call_id=call_id
-                )
-            ]
+            reads = "start_seconds" in self.says
+            name = "read_transcript" if reads else "search_videos"
+            calls = [llm.FunctionToolCall(name=name, arguments=asked, call_id=call_id)]
         delta = llm.ChoiceDelta(role="assistant", content=words, tool_calls=calls)
         self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
 
@@ -966,6 +964,7 @@ OVER_ALL = (WHOLE["query"], False, None)
 SHORT = {"query": "Who took first place?", "video_id": "abc"}
 INSIDE = (SHORT["query"], False, "abc")
 IN_OTHER = {"query": "who won", "video_id": "other"}
+READ = {"video_id": "abc", "start_seconds": 0}
 
 
 @pytest.mark.parametrize(
@@ -992,6 +991,13 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
             JudgingLLM(["no"], [{"query": ASKED}], [IN_OTHER]),
             [("who won", False, "other")],
         ),
+        # Reading on isn't a search, so the short one is still made.
+        (JudgingLLM(["no", "no"], [WHOLE, SHORT], ["Um.", READ]), [OVER_ALL, INSIDE]),
+        # Unless no search can be chosen.
+        (
+            JudgingLLM(["no", "no"], [WHOLE, {}], ["Um.", READ]),
+            [OVER_ALL, ("read", "abc", 0)],
+        ),
         # The caller's own words were searched for already.
         (JudgingLLM(["no"], [{"query": ASKED.lower()}, SHORT]), [INSIDE]),
         # A video that no search found, so the one with the best passage.
@@ -1013,6 +1019,8 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
         "own search inside, second",
         "own search inside, too early",
         "own search inside, same question",
+        "own read",
+        "own read, no search",
         "same question",
         "unknown video",
         "judge failed",
@@ -1030,7 +1038,11 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
         made.append((query, latest, video_id))
         return [HIT, HIT | {"video_id": "other"}]
 
-    videos.search = search
+    def read(video_id, start_seconds) -> list[dict]:
+        made.append(("read", video_id, start_seconds))
+        return [HIT]
+
+    videos.search, videos.read = search, read
     [events] = await ask(monkeypatch, voice, videos, model, ASKED)
 
     assert made == [(ASKED, False, None), *searched]
