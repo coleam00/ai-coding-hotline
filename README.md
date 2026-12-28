@@ -129,6 +129,10 @@ uv run src/videos.py           # check the index and model, and time the search
   - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
     viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".
     Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
+  - **Mark web pages too, in the same reading.** When Cole reads a web page aloud and it gives a view or makes a claim,
+    mark the page's words as "a web page Cole reads aloud", never with the name of the page or tool. What he says about
+    it stays "Cole Medin", as in `0PgB3EQ74OM.json` from second 5630. Use exactly those words: search ignores only the
+    names in `COLE_OR_READ_ALOUD`, in `src/videos.py`, and any other could move its results.
   - **When a line holds both a message and Cole's words,** split it where the speaker changes. Give the second part a
     second between this line's and the next one's, and change no words.
   - **When two lines with different speakers share a second,** move one by a few tenths, without passing another line.

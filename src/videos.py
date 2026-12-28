@@ -76,10 +76,12 @@ UNCLEAR_WARNING = (
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
 
-# Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
-# live stream, and those that may be either. Else marking messages moved the results, and
+# Whose words search takes as Cole's: his own, those of chat messages and web pages he
+# reads aloud, and those that may be either. Else marking them moved the results, and
 # "chat" found the marks.
-COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
+COLE_OR_READ_ALOUD = frozenset(
+    {"Cole Medin", "a viewer in the chat", "a web page Cole reads aloud"}
+)
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -237,7 +239,10 @@ def without_place(query: str, title: str) -> str:
 
 def who_search_knows(video: dict) -> Sequence:
     return [
-        (second, "Cole Medin" if COLE_AND_CHAT.issuperset(who.split(" or ")) else who)
+        (
+            second,
+            "Cole Medin" if COLE_OR_READ_ALOUD.issuperset(who.split(" or ")) else who,
+        )
         for second, who in video.get("speakers", COLE_ALONE)
     ]
 

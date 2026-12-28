@@ -333,17 +333,26 @@ def test_only_a_guest_named_in_full_is_given_a_place(
 
 
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
+def test_marking_what_cole_reads_aloud_does_not_move_the_results(
+    monkeypatch, after
+) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
-        found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
+        others = [video("b", "chat"), video("c", "viewer"), video("d", "web page")]
+        found = index(monkeypatch, stream, *others)
         # Unclear marks reach the LLM as "someone in the video", and would match "someone".
-        hits = found.search("Did someone or a viewer in the chat say it?")
+        hits = found.search("Did someone, a viewer in the chat or a web page say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
     cole = [[0, "Cole Medin"]]
     chat = "a viewer in the chat"
-    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
+    marks = [
+        *cole,
+        [540, "a web page Cole reads aloud"],
+        [600, chat],
+        [660, f"Cole Medin or {chat}"],
+        [720, "Cole Medin"],
+    ]
     assert results(marks + after) == results(cole + after)
 
 

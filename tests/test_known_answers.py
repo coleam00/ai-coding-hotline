@@ -505,6 +505,7 @@ SEAN = "Sean Buck, a guest"
 MAX = "Max Tkacz, a guest"
 LEOR = "Leor Weinstein, a guest"
 VIEWER = "a viewer in the chat"
+PAGE = "a web page Cole reads aloud"
 
 
 @pytest.mark.parametrize(
@@ -608,6 +609,20 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("use it as my Opus", glm) == [VIEWER]
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
+
+
+def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:
+    slogans = passage_at(index, "0PgB3EQ74OM", 5638)
+    assert who_says("Yes, this is true", slogans) == [PAGE]
+    assert who_says("They want you locked in", slogans) == [PAGE]
+    assert who_says("We did the work", slogans) == [PAGE]
+    assert who_says("I haven't used it myself before", slogans) == [COLE]
+    assert who_says("I appreciate the ideas", slogans) == [COLE]
+    assert who_says("I mean, fair enough", slogans) == [COLE]
+
+    after = passage_at(index, "0PgB3EQ74OM", 5654)
+    assert who_says("it's kind of like a harness", after) == [COLE]
+    assert who_says("opinionated harness", after) == [COLE]
 
 
 def test_every_list_of_speakers_is_in_order() -> None:
