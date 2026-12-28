@@ -1155,6 +1155,8 @@ async def test_a_search_for_the_new_version_goes_before_the_judge(
     ("question", "phrase"),
     [
         ("Which database does it use?", "what database do you want to use? SQL Lite"),
+        ("What database is behind it?", "what database do you want to use? SQL Lite"),
+        ("What database is under it?", "what database do you want to use? SQL Lite"),
         (
             "How does it log in to Claude, do I need an API key?",
             "how do you want to authenticate with Claude?",

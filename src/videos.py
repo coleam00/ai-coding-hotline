@@ -93,13 +93,14 @@ TAKEN_BACK_WARNING = (
 COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
-# and "Medin" are here because his name is on nearly every passage.
+# and "Medin" are here because his name is on nearly every passage. Words for what something
+# sits on ("behind it", "under it") name no topic either.
 COMMON_WORDS = frozenset(
-    """a about all an and any anything are as at be but by can cole could did do does for
-    from get give had has have he her him his how i if in into is it its just me medin my no
-    not of on or our s say said says should so some t tell than that the their them then
-    there they think thinks this to too us use video videos was we were what when where
-    which who why will with would you your""".split()  # noqa: SIM905
+    """a about all an and any anything are as at be behind beneath but by can cole could did
+    do does for from get give had has have he her him his how i if in into is it its just me
+    medin my no not of on or our s say said says should so some t tell than that the their
+    them then there they think thinks this to too under underneath us use video videos was
+    we were what when where which who why will with would you your""".split()  # noqa: SIM905
 )
 
 # Names that transcripts often mishear, and the right ones. Only spellings that
