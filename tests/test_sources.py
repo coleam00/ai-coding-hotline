@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from hotline.sources import used_in
+from hotline.sources import Source, links, used_in
 from videos import spoken_moment
 
 
@@ -123,3 +125,20 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
     one, other = passage("Live Q&A", 60, "one"), passage("Live Q&A", 60, "other")
 
     assert used_in("In Live Q and A, about 1 minute in.", [one, other]) == []
+
+
+def test_links_hold_only_the_title_and_the_moment() -> None:
+    sources = [Source("abc", 'Say "Hi"', 725), Source("xyz", "Later", 4621)]
+
+    assert json.loads(links(sources)) == [
+        {
+            "title": 'Say "Hi"',
+            "url": "https://www.youtube.com/watch?v=abc&t=725s",
+            "clock": "12:05",
+        },
+        {
+            "title": "Later",
+            "url": "https://www.youtube.com/watch?v=xyz&t=4621s",
+            "clock": "1:17:01",
+        },
+    ]

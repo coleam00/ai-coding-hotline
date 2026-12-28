@@ -3,6 +3,7 @@
 Standard library only: the site imports this too.
 """
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -33,6 +34,13 @@ class Source:
         if hours:
             return f"{hours}:{minutes:02}:{seconds:02}"
         return f"{minutes}:{seconds:02}"
+
+
+def links(sources: list[Source]) -> str:
+    """The sources as JSON, with all the talk page needs to link to each one."""
+    return json.dumps(
+        [{"title": s.title, "url": s.url, "clock": s.clock} for s in sources]
+    )
 
 
 def used_in(reply: str, passages: list[dict]) -> list[Source]:

@@ -148,7 +148,7 @@ async def test_a_goodbye_that_cannot_be_shown_is_still_said(
         events.append(text)
         return SimpleNamespace(wait_for_playout=played)
 
-    monkeypatch.setattr(agent, "SHOW_GOODBYE_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.05)
     ctx = SimpleNamespace(
         room=SimpleNamespace(
             local_participant=SimpleNamespace(set_attributes=set_attributes)

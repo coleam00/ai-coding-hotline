@@ -6,3 +6,7 @@ AGENT_NAME = "ai-coding-hotline"
 # The agent puts the goodbye it is about to say into this participant attribute, so the
 # talk page can show why a call ended.
 GOODBYE_ATTRIBUTE = "hotline.goodbye"
+
+# The agent puts the moments this call's answers came from here (hotline.sources.links), so
+# the talk page can link to them.
+SOURCES_ATTRIBUTE = "hotline.sources"

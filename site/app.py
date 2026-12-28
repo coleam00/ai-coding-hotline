@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from hotline import (  # noqa: E402
     AGENT_NAME,
     GOODBYE_ATTRIBUTE,
+    SOURCES_ATTRIBUTE,
     allowance,
     changes,
     checkout,
@@ -246,13 +247,24 @@ def robots():
 
 @app.get("/talk")
 def talk():
-    page = render_template("talk.html", goodbye_attribute=GOODBYE_ATTRIBUTE)
+    page = render_template(
+        "talk.html",
+        goodbye_attribute=GOODBYE_ATTRIBUTE,
+        sources_attribute=SOURCES_ATTRIBUTE,
+    )
     return page, FIXED_PAGE_CACHING
 
 
 @app.post("/talk/view")
 def talk_page_view():
     record_event("talk_page_view", sent_word())
+    return "", 204
+
+
+@app.post("/talk/video-open")
+def talk_video_open():
+    """Count an opened link to a video. The page never sends which video it was."""
+    record_event("talk_video_open")
     return "", 204
 
 

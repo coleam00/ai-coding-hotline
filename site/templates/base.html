@@ -69,8 +69,9 @@
 {% block head %}{% endblock -%}
 </head>
 <body>
-{# A page sets `view` to the path that counts its opening. Automated browsers, such as our own checks, aren't counted.
-   It sends the label in this page's address (?from=youtube), or else one word for the site the visitor came from.
+{# A page sets `view` to the path that counts its opening. Its other scripts can count more with `count`.
+   Automated browsers, such as our own checks, aren't counted.
+   The view sends the label in this page's address (?from=youtube), or else one word for the site the visitor came from.
    It never sends that site's address, and it stores nothing in the browser. #}
 {%- if view %}<script>
 const site = document.referrer.split("/")[2] || location.host;
@@ -79,7 +80,8 @@ const cameFrom = encodeURIComponent(
   new URLSearchParams(location.search).get("from") ||
   (site === location.host ? "unknown"
     : Object.keys(referrers).find((word) => new RegExp(referrers[word]).test(site)) || "other"));
-if (!navigator.webdriver) navigator.sendBeacon({{ view|tojson }}, cameFrom);
+const count = (address, word) => { if (!navigator.webdriver) navigator.sendBeacon(address, word); };
+count({{ view|tojson }}, cameFrom);
 </script>
 {% endif %}
 {%- block body %}{% endblock %}
