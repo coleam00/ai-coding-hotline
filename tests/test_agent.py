@@ -2361,7 +2361,7 @@ async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
 ) -> None:
     async with spoken_call() as call:
         await call.session.say(heard)
-        for ending in (True, False):  # Then a code adds time.
+        for ending in (True, True, False):  # Then a code adds time.
             call.time.ending = ending
             await asyncio.wait_for(call.session.run(user_input="Why?"), 10)
         history = [message.text_content for message in call.session.history.messages()]
@@ -2369,8 +2369,14 @@ async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
     assert heard in history
     for read in call.model.seen:
         assert agent.GREETING in read
-    assert [heard in read for read in call.model.seen] == [True, False]
-    assert [agent.CALL_IS_ENDING in told for told in call.model.told] == [True, False]
+    assert [heard in read for read in call.model.seen] == [True, True, False]
+    # The second question comes after an answer, so "say that again" would mean that.
+    right_after = f"{agent.CALL_IS_ENDING} {agent.NOTICE_WAS_LAST}"
+    notes = [
+        [note for note in told if agent.CALL_IS_ENDING in note]
+        for told in call.model.told
+    ]
+    assert notes == [[right_after], [agent.CALL_IS_ENDING], []]
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:

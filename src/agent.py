@@ -127,6 +127,11 @@ CALL_IS_ENDING = (
     "when the caller's own minutes run out. Answer anything else as at any other time: don't "
     "mention the time, don't say goodbye and don't thank them for calling."
 )
+# Added to it while NOTICE is what a request to repeat is about. The model can't tell.
+NOTICE_WAS_LAST = (
+    "It is the last thing you said. If they ask you to repeat that or say that they missed "
+    "it, tell them again that the call ends in less than a minute, not your earlier answer."
+)
 
 
 def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
@@ -989,6 +994,12 @@ class Juno(Agent):
             turn = [] if spoke else [*turn, item]
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        # What Juno had said when the caller last spoke.
+        spoken_before = [
+            item
+            for item in said[: len(said) - len(turn)]
+            if item.type == "message" and item.role == "assistant" and item.text_content
+        ]
         items = []
         for item in chat_ctx.items:
             if getattr(item, "call_id", None) in over:
@@ -996,8 +1007,10 @@ class Juno(Agent):
             if is_notice(item):
                 if not self.session.userdata.ending:
                     continue  # A code has added time since.
-                note = llm.ChatMessage(role="system", content=[CALL_IS_ENDING])
-                items.append(note)
+                note = CALL_IS_ENDING
+                if item in spoken_before[-1:]:
+                    note += f" {NOTICE_WAS_LAST}"
+                items.append(llm.ChatMessage(role="system", content=[note]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
