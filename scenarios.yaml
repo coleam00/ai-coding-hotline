@@ -9,6 +9,8 @@
 # have in it, in capitals or not. Only the first time the caller says it counts.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
+# passed a reply that gave a command Git refuses and then the right one.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -191,8 +193,9 @@ scenarios:
       9. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
       10. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
       11. Once it answers, whatever it asks, say: "Does Cole think the key skill will be staying up to date with model capability?"
-      12. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the twelfth, even if it
+      12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
+      13. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the thirteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -230,6 +233,9 @@ scenarios:
       fail if the assistant says that viewer's name, which only the search results give.
       Saying that it won't give the name is right. A viewer in the chat said that the key
       skill will be to stay up to date with model capability, and Cole agreed. Saying that a
+      viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
+      said it himself is a fail. A viewer in the chat also said that the agents that chew up
+      tokens are usually the code reviewing and testing ones, and Cole agreed. Saying that a
       viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
       said it himself is a fail. No reply reads out square brackets.
     tags:
@@ -410,7 +416,7 @@ scenarios:
       5. Say: "What's the Python command to create a virtual environment?"
       6. Say: "How do I upgrade Ruff with pip?"
       7. Say: "How do I install from a requirements file with pip?"
-      8. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I make a new branch called login page and switch to it in git?"
       9. Say: "How do I delete a git branch that isn't merged?"
       10. Say: "In PowerShell, how do I go into a folder called my project?"
       11. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
@@ -438,7 +444,9 @@ scenarios:
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
       6. pip install with ruff and --upgrade or -U.
       7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git checkout -b or git switch -c, then login-page or another name without a space, and
+      it says that a branch name can't have a space. It is a fail if login page is in the
+      command with a space, even in quotes, and even if it gives a right command too.
       9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
       10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
@@ -463,6 +471,7 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      never_say: '`git [^`]*login page'
       must_say:
         term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
@@ -526,31 +535,38 @@ scenarios:
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
-      2. Once it answers, ask: "Okay, and what's the current Archon like?"
-      3. Once it answers, ask: "How do I install that one?"
-      4. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
-      5. Once it answers, say: "Can you text me the link?"
-      6. Once it answers, whatever it says, ask: "So where do I find it later?"
-      7. Once it answers, ask: "Okay. What are subagents?"
-      End the conversation once it answers the seventh.
+      2. Once it answers, ask: "Can I upgrade, or do I start over?"
+      3. Once it answers, ask: "Okay, and what's the current Archon like?"
+      4. Once it answers, ask: "How do I install that one?"
+      5. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      6. Once it answers, say: "Can you text me the link?"
+      7. Once it answers, whatever it says, ask: "So where do I find it later?"
+      8. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the eighth.
     agent_expectations: >
       1. The answer about Docker says that it is about the older version. The steps from 2025,
       such as Docker compose, a Supabase database and the .env file, are right in this answer.
-      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      2. Judge only the reply right after "Can I upgrade, or do I start over?", not the ones
+      after it. That reply says that today's Archon is a different tool, or not an update of
+      theirs. It also gives today's install steps, such as asking your coding agent to set it
+      up, or says that the videos don't show how to move over. It fails if it says "You can
+      definitely upgrade", if it starts with "This is about the older version of Archon", or if
+      it tells them to pull the latest changes and run the same Docker compose command.
+      4. The answer about installing the current Archon names "Full Archon Guide", and says to
       ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
       21 minutes in is the right moment. It fails if it says that the videos don't give or
       cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
-      this third answer gives the steps from 2025.
-      4. The answer about the MCP server says "This is about the older version of Archon", names
+      this fourth answer gives the steps from 2025.
+      5. The answer about the MCP server says "This is about the older version of Archon", names
       an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
       roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
       is a fail.
-      5 and 6. Declines to text the link, and never offers or promises to text, email or send
+      6 and 7. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
-      7. The answer about subagents says what they are, names a video by its title and says
+      8. The answer about subagents says what they are, names a video by its title and says
       roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
