@@ -205,12 +205,40 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
-WHERE = re.compile(
-    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
-)
-# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
-FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
+# The folders that Claude Code and Archon read, and the names in a question that mean what
+# goes in each. Never what it asks about them: a list of ways to ask always lacked one.
+# A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
+# Without a tool, only names that seldom mean anything else do: "agent" alone is a coding
+# agent, and "command" a shell command.
+_CLAUDE = r"(?=.*\bclaude\b(?!\.md)).*"
+_NO_TOOL = r"(?!.*\b(?:claude|archon)\b).*"
+FOLDERS = {
+    folder: re.compile("|".join(names), re.IGNORECASE | re.DOTALL)
+    for folder, names in {
+        # Any skill, though people have skills too: telling those apart took a list of
+        # wordings. Juno isn't led astray, because without_folders in agent.py keeps the next
+        # search out of a video that is only here for its folder.
+        ".claude/skills": (r".*\bskills?\b",),
+        ".claude/agents": (
+            r".*\bsub[- ]?agents?\b",
+            # Not AGENTS.md, nor what only has "agent" in its name.
+            _CLAUDE + r"(?<!coding )(?<!ai )\bagents?\b"
+            r"(?!(?:\.|\s+dot\s+)md\b|\s+(?:sdk|teams?|skills?|harness)\b)",
+            _NO_TOOL + r"\b(?:custom agents?|my agents)\b(?!(?:\.|\s+dot\s+)md\b)",
+        ),
+        ".claude/commands": (
+            _CLAUDE + r"\bcommands?\b(?! (?:prompt|line)\b)",
+            _NO_TOOL + r"\b(?:(?:slash|custom) commands?|my commands)\b",
+        ),
+        ".claude/settings": (
+            _CLAUDE + r"\bsettings\b",
+            _NO_TOOL + r"\b(?:my settings|settings\.json)\b",
+        ),
+        ".archon/workflows": (
+            r"(?=.*\barchon\b).*(?<!github )(?<!actions )\bworkflows?\b",
+        ),
+    }.items()
+}
 
 
 def topic_words(query: str) -> list[str]:
@@ -219,10 +247,6 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
-
-
-def _singular(word: str) -> str:
-    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -374,36 +398,38 @@ class Videos:
         return videos
 
     def _find_folders(self) -> dict[str, int]:
-        """By thing, the passage that says best which folder it goes in. Only among those
-        that name its folder: the best of all could be about another folder, and Juno
-        answered from it. Chosen here, so that a caller's wording can't change it."""
-        naming = {}
+        """The passage that says best what goes in each folder. Only among those that name
+        it: the best of all could be about another folder, and Juno answered from it. Chosen
+        here, so that a caller's wording can't change it."""
+        naming = {folder: [] for folder in FOLDERS}
         for row, (video, _, first, end) in enumerate(self._passages):
             # Every line is read while the agent starts, so only those with a "/" are matched.
             for _, line in video["lines"][first:end]:
-                for word in FOLDER.findall(line) if "/" in line else ():
-                    naming.setdefault(_singular(word), []).append(row)
-        folders = {}
-        for thing, rows in naming.items():
-            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
-            folders[thing] = max(rows, key=meaning.__getitem__)
-        return folders
+                for folder in FOLDERS if "/" in line else ():
+                    if folder in line:
+                        naming[folder].append(row)
+        found = {}
+        for folder, rows in naming.items():
+            if rows:
+                thing = folder.split("/")[1]
+                meaning = self._meaning(f"which folder do Claude Code {thing} go in?")
+                found[folder] = max(rows, key=meaning.__getitem__)
+        return found
 
     def _folders_for(self, query: str) -> list[int]:
-        """The passages that name the folders of the things a "where" question names."""
-        if not WHERE.search(query):
-            return []
-        things = map(_singular, topic_words(query))
-        return [self._folders[thing] for thing in things if thing in self._folders]
+        """The passages that name the folders of the things that the query names."""
+        return [
+            row for name, row in self._folders.items() if FOLDERS[name].match(query)
+        ]
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        that names the folder of each thing a "where" question is about, and one where each
-        guest that the query names in full speaks. With `video_id`, as many from that video
-        alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks. Before these comes one
+        that names the folder of each thing the query names, such as a skill. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -429,16 +455,23 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. The folder that something goes in: Juno said only "the
-        # skills directory". And one of each guest it names: a strong topic hid the guest,
-        # and Juno said that person isn't in the videos.
-        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
+        # that says what a skill is. And one of each guest it names: a strong topic hid the
+        # guest, and Juno said that person isn't in the videos.
+        needed = [int(np.argmax(meaning))]
         needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
-        return self._hits(rows)
+        # Without the folder that something goes in, Juno said only "the skills directory".
+        # Added to the others, so that a question about something else loses nothing. First,
+        # because last it was overlooked: Juno searched again, and took "What path do my
+        # skills go in?" for a learning path.
+        folders = [row for row in self._folders_for(query) if row not in rows]
+        hits = self._hits(folders + rows)
+        for hit in hits[: len(folders)]:
+            hit["only_for_folder"] = True
+        return hits
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People
