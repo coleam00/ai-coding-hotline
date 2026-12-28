@@ -256,6 +256,35 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
             ".claude/skills folder",
         ),
         (
+            "Where do I put my Claude Code skills in a project?",
+            "Tliio-33w4g",
+            2230,
+            2280,
+            ".claude/skills/",
+        ),
+        (
+            "Where do I put a Claude Code skill?",
+            "Tliio-33w4g",
+            2230,
+            2280,
+            ".claude/skills/",
+        ),
+        (
+            "Where do I save my own skill in my repo?",
+            "srx9iwnjK2M",
+            3850,
+            3900,
+            ".claude/skills",
+        ),
+        # Not a folder. Asked only as "which folder", it found a plugin's hooks folder.
+        (
+            "Where do Claude Code hooks go?",
+            "amEUIuBKwvg",
+            1837,
+            1837,
+            "settings.local.json",
+        ),
+        (
             "Is cloud code open source?",
             "lK9o5Wu2upU",
             2850,
@@ -275,6 +304,30 @@ def test_search_returns_the_part_that_answers(
         and phrase in hit["text"]
         for hit in hits
     ), [(hit["video_id"], hit["start_seconds"]) for hit in hits]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Where do I put my Claude Code skills in my repo?",
+        "Where do I keep a Claude Code skill?",
+        "Where do Claude Code skills go in a project?",
+        "Where do my Claude Code skills live?",
+        "Where do I save my own skill in my repo?",
+        "Where should Claude Code skills be saved?",
+        "Where are Claude Code skills stored?",
+        "Where in my project should a new skill be?",
+        "Which directory do I put my skills in?",
+        "What folder do my skills go in?",
+    ],
+)
+def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> None:
+    found = [(hit["video_id"], hit["start_seconds"]) for hit in index.search(question)]
+
+    assert ("Tliio-33w4g", 2255) in found
+    # About the commands folder. It was once found for being about a folder, and Juno
+    # answered from it.
+    assert ("Egeuql3Lrzg", 793) not in found
 
 
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
