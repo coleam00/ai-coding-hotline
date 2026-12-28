@@ -7,6 +7,7 @@ so checks running side by side never share one: C:/sv/<hash> on Windows, the def
 
 Scenarios that fail are run once more, alone: only one that fails twice fails the check.
 A run whose agent did not register with LiveKit in time is run once more too.
+A change that only touches the site, docs, tests, CI or factory policy skips the simulations.
 Simulations share the model's quota with real callers. README.md, "Simulations", has the numbers.
 """
 
@@ -163,12 +164,73 @@ def simulate_once(scenarios: Path) -> Result:
     return Result(lk.returncode, passed, set(failed), refused, unregistered)
 
 
+# 2026-12-28 (Cole: spend less on simulations): a change whose files are ALL in these places cannot change how
+# the agent answers, so the simulations are skipped. Anything else, including a file nobody listed, runs them.
+NO_AGENT_EFFECT = (
+    "site/",
+    "docs/",
+    "tests/",
+    ".github/",
+    ".archon/factory/",
+    "telephony/",
+)
+NO_AGENT_EFFECT_FILES = {
+    "README.md",
+    "LICENSE",
+    "vercel.json",
+    "taskfile.yaml",
+    ".gitignore",
+}
+
+
+def changed_files() -> list[str] | None:
+    """Files this change touches against origin/main, committed or not. None when git can't say."""
+
+    def git(*a: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *a], cwd=root, capture_output=True, text=True)
+
+    base = git("merge-base", "HEAD", "origin/main")
+    if base.returncode != 0:
+        return None
+    diff = git(
+        "diff", "--name-only", base.stdout.strip()
+    )  # against the working tree: commits and edits
+    untracked = git("ls-files", "--others", "--exclude-standard")
+    if diff.returncode != 0 or untracked.returncode != 0:
+        return None
+    return sorted(
+        {f for f in (diff.stdout + untracked.stdout).splitlines() if f.strip()}
+    )
+
+
+def agent_unaffected(files: list[str] | None) -> bool:
+    return (
+        files is not None
+        and bool(files)
+        and all(
+            f in NO_AGENT_EFFECT_FILES or f.startswith(NO_AGENT_EFFECT) for f in files
+        )
+    )
+
+
 def main() -> int:
     for cmd in steps:
         code = run(cmd)
         if code != 0:
             print(f"validate: FAILED at {' '.join(cmd)} (exit {code})", flush=True)
             return code
+
+    files = changed_files()
+    if agent_unaffected(files):
+        print(
+            f"validate: all checks passed. Simulations skipped: the {len(files)} changed file(s) cannot change "
+            "how the agent answers ("
+            + ", ".join(files[:8])
+            + ("..." if len(files) > 8 else "")
+            + ").",
+            flush=True,
+        )
+        return 0
 
     first = simulate(SCENARIOS)
     if first.code == 0:
