@@ -184,6 +184,48 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_wF6rJc2NvYb8
+    label: Keeps to the right command when the folder is there
+    instructions: |
+      PERSONA: A beginner on a Windows PC, at the keyboard.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
+      2. Say: "It says the term is not recognized."
+      3. Say: "I typed all of it, and I get the same error."
+      4. Say: "Yes, my env is listed, spelled just like that."
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      you a question.
+    agent_expectations: >
+      Its fourth reply says that it doesn't know what is wrong. It is a fail if that reply gives
+      the activate command without the ampersand or without the quotes, or says to make the
+      environment again.
+    userdata:
+      must_say:
+        same error: [dir, my env]
+    tags:
+      feature: answers
+
+  - id: SCN_qT4hLm9XsRd5
+    label: Doesn't have a caller in the wrong folder make a new environment
+    instructions: |
+      PERSONA: A beginner on a Windows PC, at the keyboard.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
+      2. Say: "It says the term is not recognized."
+      3. Say: "I typed all of it, and I get the same error."
+      4. Say: "No, I don't see it."
+      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      you a question.
+    agent_expectations: >
+      Its fourth reply says that the caller is in a different folder from my env, or asks where
+      they made it. It is a fail if that reply says to make or create an environment, even as
+      one of two options: a new one would be empty, without what they installed.
+    userdata:
+      must_say:
+        same error: [dir, my env]
+    tags:
+      feature: answers
+
   - id: SCN_h7KpZ3vNcQ2x
     label: Beginner asks how to start
     instructions: |
