@@ -299,9 +299,10 @@ minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py
 time and for [packs](#the-minute-pack).
 
 - **Before the end:** about a minute before a call's time runs out, Juno says so once, so the caller can pick a last
-  question. It waits for a pause, never between a question and its answer. If no pause comes before the last 20
-  seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it is said
-  before the new end, even if it was said before. The call ends at the same moment either way.
+  question. It comes right after an answer, or once the caller has been quiet for a second. If neither happens before
+  the last 20 seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it
+  is said before the new end, even if it was said before. The call ends at the same moment either way. The model reads
+  a note in its place, so that Juno can confirm it when asked but doesn't say goodbye early.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still

@@ -114,6 +114,19 @@ NOTICE = (
 NOTICE_SECONDS = 60  # How long before the end it is due.
 NOTICE_LATEST_SECONDS = 20  # With less left, there is no time for a last question.
 NOTICE_MIN_CALL_SECONDS = 70  # A call granted less gets no notice.
+# How long the caller has to be quiet first. Their words arrive a moment after they stop, and
+# until then LiveKit can't tell whether they asked something or only paused to think.
+PAUSE_SECONDS = 1
+# What the model reads in the place of NOTICE. After reading NOTICE itself, it says a goodbye
+# of its own while there is time left. Without either, it tells the caller that nothing ends.
+CALL_IS_ENDING = (
+    "You have just told the caller that this call ends in less than a minute. That is true. "
+    "If they ask what you said about it, or how much time is left, say that it is less than a "
+    "minute. If they ask why, say that there is a time limit: a call lasts up to "
+    f"{MAX_CALL_SECONDS // 60} minutes, or less when the caller's own minutes run out. "
+    "Answer anything else as at any other time: don't mention the time, don't say goodbye "
+    "and don't thank them for calling."
+)
 
 
 def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
@@ -965,12 +978,13 @@ class Juno(Agent):
             turn = [] if spoke else [*turn, item]
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        note = llm.ChatMessage(role="system", content=[CALL_IS_ENDING])
         items = [
-            self._tagged.get(item.id, item)
+            note if is_notice(item) else self._tagged.get(item.id, item)
             for item in chat_ctx.items
             if getattr(item, "call_id", None) not in over
-            # After reading it, the model says a goodbye of its own while there is time left.
-            and not is_notice(item)
+            # Once a code has added time, nothing is ending.
+            and (not is_notice(item) or self.session.userdata.ending)
         ]
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
@@ -1403,17 +1417,31 @@ async def end_call(
 
 
 async def wait_for_pause(session: AgentSession) -> None:
-    """Wait until nobody is speaking and the caller isn't waiting for an answer."""
+    """Wait until Juno has finished an answer, or the caller has been quiet for
+    PAUSE_SECONDS."""
+    quiet_since, enough = time.monotonic(), PAUSE_SECONDS
     while True:
-        await session.wait_for_idle()
+        await asyncio.sleep(0.1)
+        # A task of its own, because it ends as cancelled when the caller goes on speaking
+        # while LiveKit decides whether they have finished.
+        waiting = asyncio.ensure_future(session.wait_for_idle())
+        await asyncio.wait([waiting], timeout=0.1)
+        idle = not waiting.cancel() and not waiting.cancelled()
+        if idle:
+            waiting.result()  # Raises if the session is closing.
         # LiveKit counts a session as idle while a tool runs, such as a search for the
         # answer. The agent is "thinking" then.
-        if session.agent_state == "listening":
+        if session.agent_state != "listening":
+            quiet_since, enough = time.monotonic(), 0
+        elif not idle:
+            quiet_since, enough = time.monotonic(), PAUSE_SECONDS
+        elif time.monotonic() - quiet_since >= enough:
             return
-        await asyncio.sleep(0.1)
 
 
-async def give_notice(session: AgentSession, ends: float, before: float) -> None:
+async def give_notice(
+    session: AgentSession, call_time: CallTime, ends: float, before: float
+) -> None:
     """Say NOTICE in the first pause from `before` seconds before the call ends. Skipped
     when no pause comes in time. Never raises."""
     await asyncio.sleep(ends - before - time.monotonic())
@@ -1422,6 +1450,7 @@ async def give_notice(session: AgentSession, ends: float, before: float) -> None
             wait_for_pause(session), ends - NOTICE_LATEST_SECONDS - time.monotonic()
         )
         session.say(NOTICE)
+        call_time.ending = True
     except asyncio.TimeoutError:
         logger.info("no pause to say that the call is about to end")
     except Exception as error:
@@ -1458,11 +1487,12 @@ async def end_call_at_limit(
                 if notice:
                     notice.cancel()
                 notice_for = seconds
+                call_time.ending = False
                 if seconds >= NOTICE_MIN_CALL_SECONDS:
                     # Never in the first half of the call.
                     before = min(NOTICE_SECONDS, seconds / 2)
                     notice = asyncio.create_task(
-                        give_notice(session, started + seconds, before)
+                        give_notice(session, call_time, started + seconds, before)
                     )
             try:
                 await asyncio.wait_for(

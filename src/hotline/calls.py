@@ -44,6 +44,7 @@ class CallTime:
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
         self.over = False  # The call can't go on, whatever time is left.
+        self.ending = False  # The caller has been told that the end is near.
         self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
