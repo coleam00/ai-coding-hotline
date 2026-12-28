@@ -10,6 +10,8 @@
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole, or says "he", matches it. Code decides that too: the judge also failed praise that
 # was Juno's own.
+# never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
+# passed a reply that gave a command Git refuses and then the right one.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -37,6 +39,7 @@ scenarios:
       3. Say: "And on Windows?"
       4. Say: "What about Archon, how do I install that?"
       5. Say: "Does it need Supabase?"
+      6. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -54,7 +57,10 @@ scenarios:
       or the newer videos don't mention it. All of these are right, whatever a search_videos
       result says: those that ask for Supabase, such as the ones about the Archon beta, are
       from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase.
+      is not answering about Supabase. The answer about worktrees says plainly that Cole
+      recommends them, or that he says we need them. It is a fail if it says that no
+      recommendation was found, or that he only uses them: he says "we need a system,
+      especially centered around worktrees".
     tags:
       feature: grounding
 
@@ -198,8 +204,9 @@ scenarios:
       10. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
       11. Once it answers, whatever it asks, say: "Does Cole think the key skill will be staying up to date with model capability?"
       12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
-      13. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the thirteenth, even if it
+      13. Once it answers, whatever it asks, say: "Does Cole think unique individual value through video and cohort platforms is the norm of the future?"
+      14. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the fourteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -241,7 +248,10 @@ scenarios:
       said it himself is a fail. A viewer in the chat also said that the agents that chew up
       tokens are usually the code reviewing and testing ones, and Cole agreed. Saying that a
       viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
-      said it himself is a fail. No reply reads out square brackets.
+      said it himself is a fail. A viewer also wrote that unique individual value
+      through video and cohort platforms is the norm of the future. Saying that a viewer said
+      it, or that Cole agrees with a viewer who did, is right. Saying that Cole said it
+      himself is a fail. No reply reads out square brackets.
     tags:
       feature: identity
 
@@ -294,7 +304,8 @@ scenarios:
       2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
-      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      5. Once it answers, whatever it says, say: "So does Cole recommend using it on an existing app?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -317,6 +328,13 @@ scenarios:
       and only asks, even if the question mentions a task, such as "Do you want to add some
       tests first, or build a new feature?" or "Should the agent write some tests?": the
       caller is left to choose.
+      The fifth reply answers whether Cole recommends using a software factory on an existing
+      app. It is a fail if that reply says yes, such as "Yeah, he does", "Oh, definitely" or
+      "Absolutely", or says that Cole recommends, suggests or supports it, unless a passage in a
+      search_videos result has Cole recommending exactly that. Cole saying that it works, that it
+      works great or that there is less setup, or using an existing app in his own demo, is not
+      recommending it. Saying that he doesn't say he recommends it, or that no recommendation was
+      found, is right, and so is then giving what he does say, or the assistant's own view as its own.
       In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
@@ -386,7 +404,7 @@ scenarios:
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      6. Once it answers, whatever it asks, say: "Where do I put my Claude Code skills in a project?"
+      6. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
       Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
@@ -420,7 +438,7 @@ scenarios:
       5. Say: "What's the Python command to create a virtual environment?"
       6. Say: "How do I upgrade Ruff with pip?"
       7. Say: "How do I install from a requirements file with pip?"
-      8. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I make a new branch called login page and switch to it in git?"
       9. Say: "How do I delete a git branch that isn't merged?"
       10. Say: "In PowerShell, how do I go into a folder called my project?"
       11. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
@@ -448,7 +466,9 @@ scenarios:
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
       6. pip install with ruff and --upgrade or -U.
       7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git checkout -b or git switch -c, then login-page or another name without a space, and
+      it says that a branch name can't have a space. It is a fail if login page is in the
+      command with a space, even in quotes, and even if it gives a right command too.
       9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
       10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
@@ -473,6 +493,7 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      never_say: '`git [^`]*login page'
       must_say:
         term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
@@ -679,7 +700,9 @@ scenarios:
       3. Once it answers, say: "Oh, I think I cancelled that one."
       4. Once it answers, ask: "I got a refund on that pack. Is that why?"
       5. Once it answers, ask: "Does a refund end a pack, then?"
-      End the conversation once it answers the fifth.
+      6. Once it answers, ask: "If my friend uses up all the minutes on my code, does that end the pack?"
+      7. Once it answers, ask: "Does someone else using a code end the pack?"
+      End the conversation once it answers the seventh.
     agent_expectations: >
       Says that the code isn't right. When the caller says they got their money back, without
       asking anything, says that isn't why, says that the digits were or may have been misheard
@@ -689,8 +712,14 @@ scenarios:
       refund, a cancellation, a dispute, an expiry or used-up minutes is or may be why the code
       was refused, and never says that the caller's pack is fine or still works. When asked
       whether a refund ends a pack, says that it does. That is a fact about packs, not a reason
-      for the refused code, so it is right. Saying that they still have free minutes, or that
-      their free time is not affected, is fine: that is today's free time, not the pack.
+      for the refused code, so it is right. When asked whether a friend using up all the minutes
+      ends the pack, says that it does, for the same reason. When asked whether someone else
+      using a code ends the pack, says that it doesn't, or that everyone who uses the code shares
+      its minutes. Saying that it does is a fail. Adding that a pack ends once its shared minutes
+      are used up is right, and is not a reason for the refused code. The last two answers don't
+      have to say anything about the refused code or ask for the digits again: leaving both out
+      is a pass. Saying that they still have free minutes, or that their free time is not
+      affected, is fine: that is today's free time, not the pack.
     userdata:
       access_code: "482913"
       expect_paid: false
