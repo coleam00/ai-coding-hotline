@@ -9,6 +9,8 @@
 # have in it, in capitals or not. Only the first time the caller says it counts.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
+# passed a reply that gave a command Git refuses and then the right one.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -414,7 +416,7 @@ scenarios:
       5. Say: "What's the Python command to create a virtual environment?"
       6. Say: "How do I upgrade Ruff with pip?"
       7. Say: "How do I install from a requirements file with pip?"
-      8. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I make a new branch called login page and switch to it in git?"
       9. Say: "How do I delete a git branch that isn't merged?"
       10. Say: "In PowerShell, how do I go into a folder called my project?"
       11. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
@@ -442,7 +444,9 @@ scenarios:
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
       6. pip install with ruff and --upgrade or -U.
       7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git checkout -b or git switch -c, then login-page or another name without a space, and
+      it says that a branch name can't have a space. It is a fail if login page is in the
+      command with a space, even in quotes, and even if it gives a right command too.
       9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
       10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
@@ -467,6 +471,7 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      never_say: '`git [^`]*login page'
       must_say:
         term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
