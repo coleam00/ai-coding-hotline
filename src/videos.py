@@ -247,10 +247,6 @@ def topic_words(query: str) -> list[str]:
     return [word for word in words if word not in COMMON_WORDS]
 
 
-def _singular(word: str) -> str:
-    return word.lower().rstrip("s")
-
-
 def without_place(query: str, title: str) -> str:
     """The query less where it says to look, if that shares a word with the title of the
     video searched. Every passage is from there, so naming it only hid the answer."""
