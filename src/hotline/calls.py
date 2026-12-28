@@ -232,7 +232,11 @@ def _record_call(
         try:
             for output in event.function_call_outputs:
                 if output.name in VIDEO_TOOLS and not output.is_error:
-                    passages[:0] = json.loads(output.output)["passages"]
+                    found = json.loads(output.output)["passages"]
+                    later = [
+                        p["taken_back_later"] for p in found if "taken_back_later" in p
+                    ]
+                    passages[:0] = found + later
         except Exception as error:
             logger.warning("could not read a video lookup: %s", type(error).__name__)
 
