@@ -5,6 +5,421 @@
 "published": "2026-04-19",
 "duration": 8464,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+657,
+"a viewer in the chat"
+],
+[
+663,
+"Cole Medin"
+],
+[
+746,
+"a viewer in the chat"
+],
+[
+748,
+"Cole Medin"
+],
+[
+1393,
+"a viewer in the chat"
+],
+[
+1402,
+"Cole Medin"
+],
+[
+1416,
+"a viewer in the chat"
+],
+[
+1422,
+"Cole Medin"
+],
+[
+1453,
+"a viewer in the chat"
+],
+[
+1460,
+"Cole Medin"
+],
+[
+1908,
+"a viewer in the chat"
+],
+[
+1913,
+"Cole Medin"
+],
+[
+1931,
+"a viewer in the chat"
+],
+[
+1938,
+"Cole Medin"
+],
+[
+2087.5,
+"a viewer in the chat"
+],
+[
+2089,
+"Cole Medin"
+],
+[
+2101,
+"a viewer in the chat"
+],
+[
+2105,
+"Cole Medin"
+],
+[
+2236,
+"a viewer in the chat"
+],
+[
+2238,
+"Cole Medin"
+],
+[
+2276,
+"a viewer in the chat"
+],
+[
+2281,
+"Cole Medin"
+],
+[
+2407,
+"a viewer in the chat"
+],
+[
+2412,
+"Cole Medin"
+],
+[
+2425,
+"a viewer in the chat"
+],
+[
+2429,
+"Cole Medin"
+],
+[
+2527,
+"a viewer in the chat"
+],
+[
+2527.2,
+"Cole Medin"
+],
+[
+2528,
+"a viewer in the chat"
+],
+[
+2532,
+"Cole Medin"
+],
+[
+2554,
+"a viewer in the chat"
+],
+[
+2556,
+"Cole Medin"
+],
+[
+2643,
+"a viewer in the chat"
+],
+[
+2647,
+"Cole Medin"
+],
+[
+2676,
+"a viewer in the chat"
+],
+[
+2680,
+"Cole Medin"
+],
+[
+3155,
+"a viewer in the chat"
+],
+[
+3165,
+"Cole Medin"
+],
+[
+3411,
+"a viewer in the chat"
+],
+[
+3413,
+"Cole Medin"
+],
+[
+3466,
+"a viewer in the chat"
+],
+[
+3472,
+"Cole Medin"
+],
+[
+3635,
+"a viewer in the chat"
+],
+[
+3639,
+"Cole Medin"
+],
+[
+4081,
+"a viewer in the chat"
+],
+[
+4089,
+"Cole Medin"
+],
+[
+4160.3,
+"a viewer in the chat"
+],
+[
+4172,
+"Cole Medin"
+],
+[
+4179,
+"a viewer in the chat"
+],
+[
+4183,
+"Cole Medin"
+],
+[
+4202,
+"a viewer in the chat"
+],
+[
+4205,
+"Cole Medin"
+],
+[
+4206,
+"a viewer in the chat"
+],
+[
+4209,
+"Cole Medin"
+],
+[
+4212,
+"a viewer in the chat"
+],
+[
+4226,
+"Cole Medin"
+],
+[
+5708.5,
+"a viewer in the chat"
+],
+[
+5709,
+"Cole Medin"
+],
+[
+5717,
+"a viewer in the chat"
+],
+[
+5719,
+"Cole Medin"
+],
+[
+5723,
+"a viewer in the chat"
+],
+[
+5726,
+"Cole Medin"
+],
+[
+5759,
+"a viewer in the chat"
+],
+[
+5764,
+"Cole Medin"
+],
+[
+6091,
+"a viewer in the chat"
+],
+[
+6095.1,
+"Cole Medin"
+],
+[
+6153,
+"a viewer in the chat"
+],
+[
+6155.6,
+"Cole Medin"
+],
+[
+7022,
+"a viewer in the chat"
+],
+[
+7028,
+"Cole Medin"
+],
+[
+7091.4,
+"a viewer in the chat"
+],
+[
+7095,
+"Cole Medin"
+],
+[
+7531,
+"a viewer in the chat"
+],
+[
+7545,
+"Cole Medin"
+],
+[
+7659,
+"a viewer in the chat"
+],
+[
+7669,
+"Cole Medin"
+],
+[
+7787.4,
+"a viewer in the chat"
+],
+[
+7789,
+"Cole Medin"
+],
+[
+7792,
+"Cole Medin or a viewer in the chat"
+],
+[
+7793,
+"Cole Medin"
+],
+[
+7798,
+"a viewer in the chat"
+],
+[
+7801.4,
+"Cole Medin"
+],
+[
+7807,
+"a viewer in the chat"
+],
+[
+7809,
+"Cole Medin"
+],
+[
+7827,
+"a viewer in the chat"
+],
+[
+7829,
+"Cole Medin"
+],
+[
+7837.6,
+"a viewer in the chat"
+],
+[
+7846,
+"Cole Medin"
+],
+[
+7906,
+"a viewer in the chat"
+],
+[
+7914,
+"Cole Medin"
+],
+[
+7995.6,
+"a viewer in the chat"
+],
+[
+7998,
+"Cole Medin"
+],
+[
+8102.2,
+"a viewer in the chat"
+],
+[
+8106,
+"Cole Medin"
+],
+[
+8115,
+"a viewer in the chat"
+],
+[
+8125,
+"Cole Medin"
+],
+[
+8143.6,
+"a viewer in the chat"
+],
+[
+8147,
+"Cole Medin"
+],
+[
+8153,
+"a viewer in the chat"
+],
+[
+8154,
+"Cole Medin"
+],
+[
+8155,
+"a viewer in the chat"
+],
+[
+8160,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "dark factory. I did a live stream just like a week ago where I started building"],
 [3.0, "it and now it's done. So, I get to show you guys it in action today. We'll work through some some"],
@@ -541,7 +956,8 @@
 [2071.0, "And so I can add myself in, but it's still like I don't have to re-invoke something."],
 [2074.0, "Like I just give my input and then it automatically continues."],
 [2078.0, "And so, yeah, like I said, even for solopreneurs, like it's just a huge boost in productivity."],
-[2087.0, "All right, sips coffee and watches coal cook."],
+[2087.0, "All right,"],
+[2087.5, "sips coffee and watches coal cook."],
 [2089.0, "Well, I'm I'm sipping my water and watching Claud cook."],
 [2094.0, "That's funny."],
 [2095.0, "Yeah, I already had my coffee this morning."],
@@ -663,7 +1079,7 @@
 [2522.0, "Always a fun thing to chat about."],
 [2526.0, "Cool."],
 [2527.0, "Uh, love the work."],
-[2527.0, "Appreciate it."],
+[2527.2, "Appreciate it."],
 [2528.0, "I've been building my own dark factory, 24/7 coding agents as well."],
 [2532.0, "Super cool."],
 [2533.0, "Yeah, I mean if if you want to like share more about what your setup looks like, I'd always be love to I would always be down to hear about that."],
@@ -1121,7 +1537,8 @@
 [4149.0, "But like when I work on Archon, I'm doing the"],
 [4151.0, "code reviews myself and I'm planning out the implementations"],
 [4155.0, "myself."],
-[4160.0, "All right, really loving Archon."],
+[4160.0, "All right,"],
+[4160.3, "really loving Archon."],
 [4161.0, "It's a bit of a paradigm shift, yeah."],
 [4163.0, "Uh, but using it consistently now, I've really honed"],
 [4165.0, "my skills."],
@@ -1537,7 +1954,7 @@
 [5705.0, "Oh, it's from Korea."],
 [5705.0, "Okay."],
 [5706.0, "Yeah, Korea."],
-[5709.0, "They are from Korea."],
+[5708.5, "They are from Korea."],
 [5709.0, "Yeah, okay."],
 [5710.0, "Thanks for the correction."],
 [5711.0, "Yeah, not China, Korea."],
@@ -1639,7 +2056,8 @@
 [6082.0, "now it looks like it's actually working. So, this is good."],
 [6087.0, "All right."],
 [6091.0, "Um, have I used Gemma 4 yet? Looking for an open-source model"],
-[6093.0, "that is good at reason and coding. Uh, yes, I have."],
+[6093.0, "that is good at reason and coding."],
+[6095.1, "Uh, yes, I have."],
 [6096.0, "Gemma 4 is a fantastic local model for its size at least."],
 [6102.0, "Um, so here I'll just go to the Ollama page for Gemma"],
 [6104.0, "4. I haven't used it that much for coding. Like, just"],
@@ -1655,7 +2073,8 @@
 [6142.0, "codex, any of the frontier models. But, it's certainly very impressive"],
 [6146.0, "for its size."],
 [6149.0, "All right."],
-[6153.0, "Finally catching a live. Good to see you, bro. Yeah, I"],
+[6153.0, "Finally catching a live. Good to see you, bro."],
+[6155.6, "Yeah, I"],
 [6156.0, "appreciate you stopping in and cam. Good to see you, man."],
 [6160.0, "All right."],
 [6162.0, "Um, do you not use any tools like the playright CLI for"],
@@ -1962,7 +2381,7 @@
 [7079.0, "files and like spin up sub agents to research the code base, um, just locally."],
 [7088.0, "All right."],
 [7091.0, "Cool."],
-[7091.0, "Uh, pinned the first release of Archon, still use it with Claude code."],
+[7091.4, "Uh, pinned the first release of Archon, still use it with Claude code."],
 [7093.0, "Open code, it just worked."],
 [7095.0, "Super cool."],
 [7096.0, "Appreciate you using Archon."],
@@ -2173,7 +2592,7 @@
 [7771.0, "Like Archon is the first open source agent harness."],
 [7773.0, "Dark Factory is the first public experiment really ever of doing something where we're giving the reins of a code base entirely to a coding agent and having no human in the loop."],
 [7787.0, "So, yeah."],
-[7787.0, "Doubling down on Archon will take you there."],
+[7787.4, "Doubling down on Archon will take you there."],
 [7789.0, "I mean, that's the plan."],
 [7790.0, "That is the plan."],
 [7791.0, "I'm doubling down."],
@@ -2182,7 +2601,8 @@
 [7794.0, "Thank you."],
 [7796.0, "Cool."],
 [7798.0, "Just had some barbecue, came out of the sun."],
-[7800.0, "The live stream is on. What a day. Awesome, Rasmus."],
+[7800.0, "The live stream is on. What a day."],
+[7801.4, "Awesome, Rasmus."],
 [7802.0, "Very cool."],
 [7803.0, "And now you're making me hungry."],
 [7807.0, "We are more advanced viewers."],
@@ -2196,7 +2616,8 @@
 [7829.0, "I appreciate a lot."],
 [7830.0, "Yeah, thank you very much."],
 [7832.0, "Glad to be here with all of you guys."],
-[7837.0, "Um uh cool, things like solid data-driven uh test room development that level of engineering."],
+[7837.0, "Um uh cool,"],
+[7837.6, "things like solid data-driven uh test room development that level of engineering."],
 [7842.0, "That's the level of software um practices that I meant."],
 [7846.0, "Yeah, so well two things there."],
 [7848.0, "One is a lot of those practices like kiss and dry and solid, like large language models, coding agents, they know that already."],
@@ -2235,7 +2656,8 @@
 [7980.0, "Uh, but then when I do focus on something that is the hype thing, then of course the video does better."],
 [7984.0, "So it's it's a give and take and I guess I try to have a balance."],
 [7986.0, "So like sometimes I do want to cover like the the hype thing once in a while at least cuz I mean a lot of them are hype for a reason, right?"],
-[7995.0, "Sean said, if you're not already in Dynamus, you should be."],
+[7995.0, "Sean said,"],
+[7995.6, "if you're not already in Dynamus, you should be."],
 [7998.0, "I appreciate it, Sean."],
 [7999.0, "Yeah, actually let me let me let me pop up Dynamus really quick here because I haven't even talked about it all in on our live stream."],
 [8005.0, "But yeah, Dynamus is is my AI community for uh people that want to really go deep with me."],
@@ -2263,7 +2685,7 @@
 [8095.0, "So, yeah, I'd love to see you in the community."],
 [8100.0, "All right."],
 [8102.0, "Cool."],
-[8102.0, "This is on another level."],
+[8102.2, "This is on another level."],
 [8103.0, "Not the average YouTuber."],
 [8105.0, "Dynamus is the bomb."],
 [8106.0, "I appreciate a lot, John."],
@@ -2278,7 +2700,8 @@
 [8136.0, "I'm sure he's working on something like it as well."],
 [8139.0, "He's always up to something."],
 [8142.0, "Um, cool."],
-[8143.0, "Rasmus said, great value of more coming, can't recommend Dynamus enough, changed my life."],
+[8143.0, "Rasmus said,"],
+[8143.6, "great value of more coming, can't recommend Dynamus enough, changed my life."],
 [8147.0, "I appreciate a lot, Rasmus."],
 [8148.0, "Thank you."],
 [8150.0, "Cool."],

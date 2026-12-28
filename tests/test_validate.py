@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).parent.parent
 
 # Prints the next report in the folder it is given and keeps the scenario file it was asked to run.
-# Fails if the report has a failed scenario or says that the run broke.
+# Fails if the report has a failed scenario, or says that the run broke or the agent did not register in time.
 FAKE_LK = """
 import shutil, sys
 from pathlib import Path
@@ -21,7 +21,7 @@ shutil.copy(sys.argv[3], report.with_suffix(".ran"))
 text = report.read_bytes()
 report.unlink()
 sys.stdout.buffer.write(text)
-sys.exit(3 if b"BROKE" in text else "✗".encode() in text)
+sys.exit(3 if b"BROKE" in text else "✗".encode() in text or b"timed out after" in text)
 """
 
 SETUP = "✓ Agent registered (4.082s)\n✓ Loaded 3 scenarios from scenarios.yaml\n"
@@ -38,6 +38,15 @@ BEGINNER_REFUSED = (
     "✗ Beginner asks (SRJ_b3)\nError: Agent error (message='x', status_code=429)\n"
 )
 BROKE = "BROKE\n"
+# The whole report: lk stops here, before it loads the scenarios.
+TIMED_OUT = """\
+Setup
+Starting agent...
+Waiting for agent to register...
+timed out after 20s waiting for the agent to register.
+Agent output:
+  07:14:01 INFO livekit.agents registered worker
+"""
 AGENT_LOG = (
     '23:09:30 INFO agent 429 {"room_id": "RM_wrong"}\n'
     '23:09:31 ERROR agent the model did not answer: APIStatusError 429 {"room_id": "RM_refused"}\n'
@@ -94,7 +103,9 @@ def validate(script, tmp_path, monkeypatch, capfd):
 
     def run(*reports: str) -> Run:
         for number, report in enumerate(reports):
-            text = f"{SETUP}{report}Summary\nAgent logs: {tmp_path / 'agent.log'}\n"
+            text = report
+            if report != TIMED_OUT:
+                text = f"{SETUP}{report}Summary\nAgent logs: {tmp_path / 'agent.log'}\n"
             (tmp_path / f"{number}.report").write_text(text, encoding="utf-8")
         code = script.main()
         output = capfd.readouterr().out
@@ -158,7 +169,43 @@ def test_a_wrong_answer_and_then_a_refusal_is_not_blamed_on_the_quota(validate) 
     assert run.verdict == "validate: FAILED. Failed twice: Beginner asks"
 
 
-@pytest.mark.parametrize("report", [BROKE, BROKE + DISCLOSURE + WRONG])
+def test_a_run_whose_agent_did_not_register_is_run_once_more(validate, script) -> None:
+    run = validate(TIMED_OUT, DISCLOSURE + ANSWERED + HELD)
+
+    assert run.code == 0
+    assert run.verdict == "validate: all checks passed"
+    assert "validate: the agent did not register with LiveKit in time" in run.output
+    assert run.waits == [script.REGISTER_WAIT_SECONDS]
+    first, second = run.ran
+    assert second == first
+
+
+def test_an_agent_that_does_not_register_twice_fails_the_check(
+    validate, script
+) -> None:
+    # The third report would pass, but there is never a third run.
+    run = validate(TIMED_OUT, TIMED_OUT, DISCLOSURE + ANSWERED + HELD)
+
+    assert run.code == 1
+    assert run.verdict == (
+        "validate: FAILED. The agent did not register with LiveKit in time, twice, so no scenario ran (exit 1)."
+    )
+    assert run.waits == [script.REGISTER_WAIT_SECONDS]
+    assert len(run.ran) == 2
+
+
+def test_a_rerun_whose_agent_did_not_register_is_run_once_more(validate) -> None:
+    run = validate(DISCLOSURE + WRONG + HELD, TIMED_OUT, ANSWERED)
+
+    assert run.code == 0
+    first, second, third = run.ran
+    assert third == second == {**first, "scenarios": [first["scenarios"][1]]}
+
+
+@pytest.mark.parametrize(
+    "report",
+    [BROKE, BROKE + DISCLOSURE + WRONG, BROKE + TIMED_OUT + DISCLOSURE + WRONG],
+)
 def test_a_run_that_does_not_report_every_scenario_fails_without_a_rerun(
     validate, report
 ) -> None:
@@ -166,6 +213,7 @@ def test_a_run_that_does_not_report_every_scenario_fails_without_a_rerun(
 
     assert run.code == 3
     assert "nothing was rerun" in run.verdict
+    assert run.waits == []
     assert len(run.ran) == 1
 
 

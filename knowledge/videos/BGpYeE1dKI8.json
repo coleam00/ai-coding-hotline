@@ -5,6 +5,481 @@
 "published": "2026-04-25",
 "duration": 9041,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+170,
+"a viewer in the chat"
+],
+[
+173,
+"Cole Medin"
+],
+[
+263,
+"a viewer in the chat"
+],
+[
+266,
+"Cole Medin"
+],
+[
+295,
+"a viewer in the chat"
+],
+[
+303,
+"Cole Medin"
+],
+[
+1133,
+"a viewer in the chat"
+],
+[
+1143,
+"Cole Medin"
+],
+[
+1211,
+"a viewer in the chat"
+],
+[
+1212.8,
+"Cole Medin or a viewer in the chat"
+],
+[
+1224,
+"Cole Medin"
+],
+[
+1352.6,
+"a viewer in the chat"
+],
+[
+1363.9,
+"Cole Medin"
+],
+[
+1699.4,
+"a viewer in the chat"
+],
+[
+1701.2,
+"Cole Medin"
+],
+[
+1978,
+"a viewer in the chat"
+],
+[
+1988,
+"Cole Medin"
+],
+[
+2804,
+"a viewer in the chat"
+],
+[
+2813,
+"Cole Medin"
+],
+[
+2838,
+"a viewer in the chat"
+],
+[
+2842,
+"Cole Medin"
+],
+[
+2879,
+"a viewer in the chat"
+],
+[
+2880,
+"Cole Medin"
+],
+[
+2902,
+"a viewer in the chat"
+],
+[
+2913,
+"Cole Medin"
+],
+[
+3105,
+"a viewer in the chat"
+],
+[
+3106,
+"Cole Medin"
+],
+[
+3113,
+"a viewer in the chat"
+],
+[
+3118,
+"Cole Medin"
+],
+[
+3202,
+"a viewer in the chat"
+],
+[
+3204,
+"Cole Medin"
+],
+[
+3241,
+"a viewer in the chat"
+],
+[
+3244,
+"Cole Medin"
+],
+[
+3245,
+"a viewer in the chat"
+],
+[
+3251,
+"Cole Medin"
+],
+[
+4049,
+"a viewer in the chat"
+],
+[
+4051,
+"Cole Medin"
+],
+[
+4176,
+"a viewer in the chat"
+],
+[
+4186,
+"Cole Medin"
+],
+[
+4277.4,
+"a viewer in the chat"
+],
+[
+4283,
+"Cole Medin"
+],
+[
+4639.6,
+"a viewer in the chat"
+],
+[
+4644,
+"Cole Medin"
+],
+[
+4736,
+"a viewer in the chat"
+],
+[
+4737,
+"Cole Medin"
+],
+[
+4744,
+"a viewer in the chat"
+],
+[
+4753,
+"Cole Medin"
+],
+[
+5296,
+"a viewer in the chat"
+],
+[
+5303,
+"Cole Medin"
+],
+[
+5322,
+"a viewer in the chat"
+],
+[
+5323,
+"Cole Medin"
+],
+[
+5408,
+"a viewer in the chat"
+],
+[
+5419,
+"Cole Medin"
+],
+[
+5429,
+"a viewer in the chat"
+],
+[
+5442.2,
+"Cole Medin"
+],
+[
+5511,
+"a viewer in the chat"
+],
+[
+5511.7,
+"Cole Medin"
+],
+[
+5514,
+"a viewer in the chat"
+],
+[
+5518,
+"Cole Medin"
+],
+[
+5534,
+"a viewer in the chat"
+],
+[
+5536.6,
+"Cole Medin"
+],
+[
+5817,
+"a viewer in the chat"
+],
+[
+5826,
+"Cole Medin"
+],
+[
+6427,
+"a viewer in the chat"
+],
+[
+6437,
+"Cole Medin"
+],
+[
+6503.4,
+"a viewer in the chat"
+],
+[
+6506,
+"Cole Medin"
+],
+[
+6515.8,
+"a viewer in the chat"
+],
+[
+6527,
+"Cole Medin"
+],
+[
+6550.4,
+"a viewer in the chat"
+],
+[
+6553,
+"Cole Medin"
+],
+[
+6561,
+"a viewer in the chat"
+],
+[
+6563,
+"Cole Medin"
+],
+[
+6572,
+"a viewer in the chat"
+],
+[
+6578,
+"Cole Medin"
+],
+[
+6622.6,
+"a viewer in the chat"
+],
+[
+6626.4,
+"Cole Medin"
+],
+[
+6685,
+"Cole Medin or a viewer in the chat"
+],
+[
+6689,
+"a viewer in the chat"
+],
+[
+6694,
+"Cole Medin"
+],
+[
+6802.7,
+"a viewer in the chat"
+],
+[
+6810.7,
+"Cole Medin"
+],
+[
+7163,
+"a viewer in the chat"
+],
+[
+7172,
+"Cole Medin"
+],
+[
+7208,
+"a viewer in the chat"
+],
+[
+7211,
+"Cole Medin"
+],
+[
+7213.1,
+"a viewer in the chat"
+],
+[
+7221,
+"Cole Medin"
+],
+[
+7275,
+"a viewer in the chat"
+],
+[
+7280,
+"Cole Medin"
+],
+[
+7356.4,
+"a viewer in the chat"
+],
+[
+7358,
+"Cole Medin or a viewer in the chat"
+],
+[
+7361,
+"Cole Medin"
+],
+[
+7376,
+"a viewer in the chat"
+],
+[
+7385,
+"Cole Medin"
+],
+[
+7466,
+"a viewer in the chat"
+],
+[
+7475,
+"Cole Medin"
+],
+[
+7539,
+"a viewer in the chat"
+],
+[
+7543.4,
+"Cole Medin"
+],
+[
+7566,
+"a viewer in the chat"
+],
+[
+7567.8,
+"Cole Medin"
+],
+[
+7573.6,
+"a viewer in the chat"
+],
+[
+7585,
+"Cole Medin"
+],
+[
+8137,
+"a viewer in the chat"
+],
+[
+8138.6,
+"Cole Medin"
+],
+[
+8370.6,
+"a viewer in the chat"
+],
+[
+8381.5,
+"Cole Medin"
+],
+[
+8464,
+"a viewer in the chat"
+],
+[
+8470,
+"Cole Medin"
+],
+[
+8471,
+"a viewer in the chat"
+],
+[
+8476,
+"Cole Medin"
+],
+[
+8544,
+"a viewer in the chat"
+],
+[
+8551,
+"Cole Medin"
+],
+[
+8788,
+"a viewer in the chat"
+],
+[
+8798,
+"Cole Medin"
+],
+[
+8825,
+"a viewer in the chat"
+],
+[
+8833,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "to push our dark factory even further with Kimi K 2.6."],
 [5.0, "Let me go ahead and share my screen."],
@@ -239,11 +714,13 @@
 [1197.0, "Um, but yeah, it's certainly the case where like if you want the best output possible,"],
 [1200.0, "you're just going to be using Opus 4.7, or you know, GPT 5.4,"],
 [1203.0, "something like that. At least for now."],
-[1211.0, "Um, Opus is really slow, too. It's"],
+[1211.0, "Um, Opus is really slow, too."],
+[1212.8, "It's"],
 [1213.0, "decently slow. Suppose K 2.6 is way faster for"],
 [1216.0, "implementing a speed is important. Uh, for example,"],
 [1220.0, "Cursor Composer 2, which is based on K 2.5 is"],
-[1223.0, "insanely fast. You know, I don't know how fast"],
+[1223.0, "insanely fast."],
+[1224.0, "You know, I don't know how fast"],
 [1226.0, "K 2.6 really is. Looking at OpenRouter, it"],
 [1229.0, "didn't seem insanely quick. Actually, the tokens per"],
 [1232.0, "second is kind of pathetic. Uh, if we go"],
@@ -292,11 +769,13 @@
 [1343.0, "the daily logs, too. So, it can always refer"],
 [1345.0, "back to those if it wants full context from"],
 [1347.0, "prior conversations."],
-[1352.0, "All right. Yeah, I found that I had to"],
+[1352.0, "All right."],
+[1352.6, "Yeah, I found that I had to"],
 [1354.0, "follow up on complex tasks with M 2.7."],
 [1357.0, "I use Mini Max for bulk changes, and then"],
 [1359.0, "my uh $20 GPT Codex tokens for a second"],
-[1362.0, "pass in my dark factory. That's a pretty"],
+[1362.0, "pass in my dark factory."],
+[1363.9, "That's a pretty"],
 [1365.0, "neat set up, yeah. That's one thing that I"],
 [1367.0, "have thought about doing that I haven't yet is"],
 [1369.0, "mixing providers for the dark factory. So, that could"],
@@ -402,7 +881,9 @@
 [1689.0, "recommend having some speech to text tool because it"],
 [1691.0, "speeds up your development so much. Uh, yeah."],
 [1697.0, "All right."],
-[1699.0, "Cool. Wow, it seems really cool. I appreciate"],
+[1699.0, "Cool."],
+[1699.4, "Wow, it seems really cool."],
+[1701.2, "I appreciate"],
 [1702.0, "it. Uh, so I built Archon with almost 20,000"],
 [1705.0, "stars. That's right, we are almost at 20,000"],
 [1708.0, "stars for Archon. If you guys haven't starred Archon"],
@@ -1074,7 +1555,7 @@
 [4263.0, "and then publish that as another deterministic node."],
 [4267.0, "So, really it's like any skill can be made more reliable and deterministic through an Archon workflow."],
 [4277.0, "All right."],
-[4277.0, "I'd not follow the whole thing about Dark Factory, so it is not exactly understand the Dark Factory at all."],
+[4277.4, "I'd not follow the whole thing about Dark Factory, so it is not exactly understand the Dark Factory at all."],
 [4283.0, "Yeah, I mean if you if you really want to like dig into the Dark Factory I have running here,"],
 [4288.0, "I would recommend checking out my prior live streams that I have on my channel."],
 [4291.0, "So if you just go to my YouTube channel here, I'll pop it up really quick."],
@@ -1177,7 +1658,8 @@
 [4624.0, "All right."],
 [4627.0, "Let's see."],
 [4639.0, "All right."],
-[4639.0, "Let's see, a dark factory means that there is a 24/7 production without a human in the loop."],
+[4639.0, "Let's see,"],
+[4639.6, "a dark factory means that there is a 24/7 production without a human in the loop."],
 [4644.0, "Um, that's exactly right."],
 [4647.0, "Yeah."],
 [4648.0, "And and yeah, uh also thanks for saying that."],
@@ -1358,7 +1840,8 @@
 [5433.0, "Orchen with an A."],
 [5436.0, "How you would say is more Arch on."],
 [5440.0, "In Google translate in English, fill in"],
-[5441.0, "Archon, you'll hear it. Oh, okay, sure."],
+[5441.0, "Archon, you'll hear it."],
+[5442.2, "Oh, okay, sure."],
 [5443.0, "I'll I'll try that. Google translate."],
 [5447.0, "I mean, it's kind of my own pronunciation"],
 [5449.0, "cuz it's my own tool, but I mean,"],
@@ -1394,7 +1877,8 @@
 [5504.0, "But I guess this is just another one"],
 [5505.0, "of that."],
 [5508.0, "All right."],
-[5511.0, "TY for all your work. You're very"],
+[5511.0, "TY for all your work."],
+[5511.7, "You're very"],
 [5512.0, "welcome. I appreciate it."],
 [5514.0, "I'll send you a copy for a"],
 [5515.0, "review this weekend when I find the"],
@@ -1409,7 +1893,8 @@
 [5528.0, "make it as a pull request for a"],
 [5531.0, "review."],
 [5534.0, "It's your code."],
-[5535.0, "Your Archon it is. I appreciate it."],
+[5535.0, "Your Archon it is."],
+[5536.6, "I appreciate it."],
 [5538.0, "I mean, that's kind of how I'm thinking"],
 [5538.0, "about it right now. It's to me,"],
 [5540.0, "it just sounds better and cooler than"],
@@ -1741,10 +2226,11 @@
 [6496.0, "Yeah, it'll it'll definitely take its time."],
 [6500.0, "All right."],
 [6503.0, "Yeah, exactly."],
-[6503.0, "A 24-hour clock makes 23:11 p.m."],
+[6503.4, "A 24-hour clock makes 23:11 p.m."],
 [6506.0, "So, that that is in the future."],
 [6508.0, "The Mini Max console is broken."],
-[6515.0, "Okay, in the last three days, I fixed my wood deck, tended to civil legal matters, engaged a realtor to sell a home, all with Archon and Claude code."],
+[6515.0, "Okay,"],
+[6515.8, "in the last three days, I fixed my wood deck, tended to civil legal matters, engaged a realtor to sell a home, all with Archon and Claude code."],
 [6523.0, "No direct coding, virtually no human in the loop stop, saved weeks."],
 [6527.0, "That is super cool."],
 [6528.0, "Those are some really unique use cases for Archon workflows."],
@@ -1754,7 +2240,7 @@
 [6538.0, "It's It's funny that your realtor is talking just to Archon."],
 [6549.0, "All right."],
 [6550.0, "Let's see."],
-[6550.0, "Um, on the matter of tokens, made a specialized agent."],
+[6550.4, "Um, on the matter of tokens, made a specialized agent."],
 [6553.0, "Oh, no, I already I already looked at that one, but that's very cool."],
 [6555.0, "Very cool."],
 [6558.0, "Let's see."],
@@ -1774,8 +2260,10 @@
 [6609.0, "version to the Claude models. I would say it's at least as good as"],
 [6612.0, "Sonnet. I don't know if it's realistic to say it's it's like super close to"],
 [6616.0, "Opus 4.7, but it's still a very capable model."],
-[6622.0, "All right, thank you for sharing. Can you share the skills in your Claude code"],
-[6626.0, "setup? Yeah, you're welcome and um you know, one thing I would point you"],
+[6622.0, "All right,"],
+[6622.6, "thank you for sharing. Can you share the skills in your Claude code"],
+[6626.0, "setup?"],
+[6626.4, "Yeah, you're welcome and um you know, one thing I would point you"],
 [6630.0, "to is a video on my channel where I cover my general strategies for using Claude"],
 [6634.0, "code. I have a lot of like my skills and commands and things that I gave away"],
 [6637.0, "there too. Uh that is uh this video right here. So, I'll put a"],
@@ -1789,7 +2277,8 @@
 [6670.0, "we're at now. Okay, so this one's still working on uh the rag fix."],
 [6678.0, "Give me a status update now."],
 [6685.0, "All right. A problem I've had with my second brain attempt, kept trying to reconfigure"],
-[6689.0, "to old specs and remembering old things and trying to do. Um, I think"],
+[6689.0, "to old specs and remembering old things and trying to do."],
+[6694.0, "Um, I think"],
 [6695.0, "your comment must have cut off there. I Okay, I think what you're getting"],
 [6700.0, "at here is your second brain is remembering old information that isn't"],
 [6707.0, "relevant anymore. And that is something that I'm honestly still myself working on"],
@@ -1815,8 +2304,10 @@
 [6787.0, "whatever your knowledge base is, but I still think that it's a good approach."],
 [6792.0, "Just so that like I don't know. I I'm kind of uncomfortable just like fully"],
 [6795.0, "deleting things from my second brain."],
-[6802.0, "All right. I use TDD for everything. Tip: coding agents cannot modify original"],
-[6807.0, "TDD tests. We cannot leave software engineering behind. Well said. Yeah, no,"],
+[6802.0, "All right."],
+[6802.7, "I use TDD for everything. Tip: coding agents cannot modify original"],
+[6807.0, "TDD tests. We cannot leave software engineering behind."],
+[6810.7, "Well said. Yeah, no,"],
 [6812.0, "that's that's really important because one thing that coding agents will do sometimes is"],
 [6816.0, "they'll game the tests. They'll edit the tests to make it so that they"],
 [6819.0, "pass even though the code's actually broken. So that is a very important constraint"],
@@ -1916,7 +2407,8 @@
 [7200.0, "for context engineering. Now it's the year of harness engineering."],
 [7206.0, "All right."],
 [7208.0, "I aspire to use Archon and the Dark Factory with Pi."],
-[7211.0, "Very cool. And yeah, we support Pi now to synergize open"],
+[7211.0, "Very cool. And yeah, we support Pi now"],
+[7213.1, "to synergize open"],
 [7214.0, "source projects with Pi a generic agent to enhance"],
 [7216.0, "or evolve this harness when introduced uh something"],
 [7220.0, "synergystic."],
@@ -1962,7 +2454,8 @@
 [7350.0, "Uh fix."],
 [7352.0, "Cool."],
 [7353.0, "Well, let's keep going."],
-[7356.0, "All right. Create a real-time dashboard of issues"],
+[7356.0, "All right."],
+[7356.4, "Create a real-time dashboard of issues"],
 [7358.0, "open in the Dark Factory. I mean, that'd be"],
 [7361.0, "cool. I mean, the thing is like this is sort"],
 [7363.0, "of my real-time dashboard right here, right? Because"],
@@ -2032,7 +2525,8 @@
 [7529.0, "for AI coding, isn't something that like really fits"],
 [7532.0, "into Notebook LLM."],
 [7539.0, "Uh, Hermes agent plus Archon compatibility PR soon"],
-[7543.0, "ready? Oh, I'm interested. Okay. I'm interested."],
+[7543.0, "ready?"],
+[7543.4, "Oh, I'm interested. Okay. I'm interested."],
 [7546.0, "I mean, I'm I'm curious what that would entail"],
 [7548.0, "because really, you can have your Hermes agent use"],
 [7550.0, "Archon just by giving it the Archon skill."],
@@ -2041,9 +2535,11 @@
 [7557.0, "So, I'm curious like what that PR really entails,"],
 [7560.0, "but I'm interested to check it out when you"],
 [7562.0, "got it ready."],
-[7566.0, "You're a paramount example of creating value. I"],
+[7566.0, "You're a paramount example of creating value."],
+[7567.8, "I"],
 [7568.0, "appreciate it a lot. Thank you."],
-[7573.0, "All right. Uh why don't we use some warm"],
+[7573.0, "All right."],
+[7573.6, "Uh why don't we use some warm"],
 [7575.0, "or cold type of solution for memory, which"],
 [7578.0, "happens in the nightly consolidation, something that would overtime"],
 [7581.0, "validate against existing details and adjust accordingly."],
@@ -2249,7 +2745,8 @@
 [8125.0, "Okay, so we're good. We're good. We're good."],
 [8127.0, "We'll create the pull request here and take"],
 [8130.0, "a look at the code changes. All right."],
-[8137.0, "That was pretty well explained. Uh, yeah,"],
+[8137.0, "That was pretty well explained."],
+[8138.6, "Uh, yeah,"],
 [8139.0, "you're very welcome. I'm I'm glad. Thank you."],
 [8143.0, "Cool. All right. Uh, anyone who has"],
 [8146.0, "configured Archon to run on open code."],
@@ -2333,11 +2830,13 @@
 [8354.0, "like the final test here is having Claude"],
 [8356.0, "evaluate the Kimi PR. We'll see how"],
 [8359.0, "good Kimi K 2.6 actually did on"],
-[8362.0, "the full run. All right. All right. Thanks"],
+[8362.0, "the full run. All right. All right."],
+[8370.6, "Thanks"],
 [8372.0, "for elaborating. I agree that this focus seems"],
 [8374.0, "very promising. Looking at the anthropic paper about"],
 [8377.0, "model evolution, making specific harnesses obsolete, being"],
-[8380.0, "the designer is key. That's exactly right."],
+[8380.0, "the designer is key."],
+[8381.5, "That's exactly right."],
 [8383.0, "Yep. Yeah, I I think what's really at"],
 [8385.0, "risk, kind of like you're saying, is the"],
 [8387.0, "individual harnesses, because fundamentally how we use"],

@@ -7,6 +7,7 @@ import subprocess
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 import app as site
 import pytest
@@ -372,6 +373,42 @@ def test_the_front_page_offers_both_calls_then_a_sample(db, github, client) -> N
     question = re.search(r"The question: <strong>(.*?)</strong>", page)[1]
     assert f'<li><a href="/answers/plan-a-feature">{question}</a></li>' in page
     assert "not a real call" in page
+
+
+def test_the_readme_opening_says_what_the_site_says(db, github, client) -> None:
+    readme = (site.HERE.parent / "README.md").read_text(encoding="utf-8")
+    opening, status, _ = readme.partition("\n## Status\n")
+    assert status
+    words = " ".join(opening.split())
+    page = html.unescape(client.get("/").text)
+
+    asked = re.findall(r"^- (.*)$", opening, re.MULTILINE)
+    listed = re.search(r"<h2>What to ask</h2>.*?<ul>(.*?)</ul>", page, re.DOTALL)[1]
+    items = re.findall(r"<li>(?:<a [^>]*>)?(.*?)(?:</a>)?</li>", listed)
+    assert 3 <= len(asked) <= 4
+    assert set(asked) <= set(items)
+
+    assert re.search(r"The question: <strong>(.*?)</strong>", page)[1] in words
+    quote = " ".join(re.findall(r"^> (.*)$", opening, re.MULTILINE))
+    sample = re.search(r'<blockquote id="sample-answer">(.*?)</blockquote>', page)[1]
+    assert quote and quote in sample, (
+        "The README's opening quotes the home page's sample answer, so change both together."
+    )
+    assert site.SAMPLE.url in words
+    assert site.SAMPLE.clock in words
+    assert "not a real call" in words
+
+    assert site.PHONE in words
+    assert f"{allowance.DAILY_SECONDS // 60} free minutes a day" in words
+    assert "Calls are recorded and handled by an AI." in words
+
+    links = [
+        urlsplit(link)
+        for link in re.findall(r"\]\((.*?)\)", opening)
+        if link.startswith(site.SITE)
+    ]
+    assert "/talk" in {link.path for link in links}
+    assert {link.query for link in links} == {"from=github"}
 
 
 def test_the_sample_plays_only_when_asked_and_in_parts(db, github, client) -> None:

@@ -484,12 +484,44 @@ def test_a_refresh_points_out_new_videos_with_a_likely_guest(
     assert "Someone other than Cole" not in capsys.readouterr().out
 
 
+def test_a_refresh_names_only_the_new_live_streams_to_check(
+    tmp_path, channel, capsys
+) -> None:
+    refresh(tmp_path)
+    _, listed = capsys.readouterr().out.split("not checked for viewers' chat messages")
+    assert "  c Title c\n" in listed
+    assert "Title a" not in listed
+    assert "Title b" not in listed
+
+    refresh(tmp_path)
+    assert "not checked" not in capsys.readouterr().out
+
+
+def test_streams_nobody_read_for_chat_messages_are_listed(tmp_path, capsys) -> None:
+    (tmp_path / "videos").mkdir()
+    guest = {"speakers": [[0, "Cole Medin"], [30, "Ada Park, a guest"]]}
+    for id_, about in {
+        "plain": {"kind": "video"},
+        "checked": {"kind": "stream", "chat_checked": True},
+        "older": {"kind": "stream", "published": "2025-01-01"},
+        "guest": {"kind": "stream", **guest},
+    }.items():
+        saved = {"id": id_, "title": "Title", "published": "2026-01-01", **about}
+        file = tmp_path / "videos" / f"{id_}.json"
+        file.write_text(json.dumps(saved), encoding="utf-8")
+
+    refresh_videos.list_unchecked(tmp_path)
+
+    *streams, count = capsys.readouterr().out.splitlines()
+    assert streams == ["guest Title", "older Title"]
+    assert count.startswith("2 ")
+
+
 def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) -> None:
     refresh(tmp_path)
     speakers = [[0, "Cole Medin"], [30, "Ada Park, a guest"]]
-    refresh_videos.save(
-        tmp_path / "videos", {**video(tmp_path, "a"), "speakers": speakers}
-    )
+    by_hand = {"speakers": speakers, "chat_checked": True}
+    refresh_videos.save(tmp_path / "videos", {**video(tmp_path, "a"), **by_hand})
     channel.fetched.clear()
     channel.tabs = {**channel.tabs, "videos": [entry("a", title="New title")]}
     refresh(tmp_path)
@@ -497,7 +529,7 @@ def test_removed_and_renamed_videos_are_brought_up_to_date(tmp_path, channel) ->
     assert channel.fetched == []
     assert saved(tmp_path) == ["a.json", "a.npy", "c.json", "c.npy"]
     assert video(tmp_path, "a")["title"] == "New title"
-    assert video(tmp_path, "a")["speakers"] == speakers
+    assert video(tmp_path, "a").items() >= by_hand.items()
 
 
 def test_a_new_video_is_found_by_names_its_transcript_misheard(

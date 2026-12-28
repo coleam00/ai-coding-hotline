@@ -1,6 +1,7 @@
 """Builds and refreshes knowledge/ from Cole Medin's public YouTube channel.
 
     uv run src/refresh_videos.py [--max-dollars 0.2]
+    uv run src/refresh_videos.py --unchecked
 
 Lists every public video and live stream (no Shorts), gets the text of the ones not
 saved yet, embeds it, and writes knowledge/coverage.json. The text is YouTube's captions,
@@ -9,6 +10,9 @@ address that asks for many captions. Safe to stop and run again.
 
 A run pays for about two hours of new video. A longer live stream takes a higher
 --max-dollars. Paying for any needs DATABASE_URL, because the public ledger shows the cost.
+
+With --unchecked it fetches nothing. It lists the saved live streams that nobody has read
+for viewers' chat messages yet (see the README).
 """
 
 import argparse
@@ -150,6 +154,22 @@ def guest_signs(lines: list) -> list[tuple[float, str]]:
     ]
 
 
+def chat_unchecked(video: dict) -> bool:
+    """Whether nobody has read this live stream for viewers' chat messages. Whoever does
+    writes `chat_checked` in its file. `speakers` alone can be there for a guest."""
+    return video["kind"] == "stream" and not video.get("chat_checked")
+
+
+def list_unchecked(knowledge: Path = videos.KNOWLEDGE) -> None:
+    files = (knowledge / "videos").glob("*.json")
+    saved = [json.loads(file.read_text(encoding="utf-8")) for file in files]
+    unchecked = [video for video in saved if chat_unchecked(video)]
+    unchecked.sort(key=lambda video: video["published"], reverse=True)
+    for video in unchecked:
+        print(f"{video['id']} {video['title']}")
+    print(f"{len(unchecked)} live streams not checked for viewers' chat messages")
+
+
 def correct_lines(lines: list) -> list[list]:
     """The lines with misheard names put right. Joined first: a name can run from one line
     into the next."""
@@ -245,7 +265,7 @@ def refresh(
     waiting.sort(key=lambda video: video["duration"])
     print(f"{len(eligible)} eligible videos, {len(waiting)} to fetch", flush=True)
     failed, bills, blocked = {}, [], False
-    likely_guests = []
+    likely_guests, new_streams = [], []
     try:
         for i, video in enumerate(waiting):
             if i and not blocked:
@@ -278,6 +298,8 @@ def refresh(
             print(f"saved {video['id']} {video['title']}", flush=True)
             if signs := guest_signs(text["lines"]):
                 likely_guests.append((video, signs))
+            if chat_unchecked(video):
+                new_streams.append(video)
     finally:
         report = write_report(knowledge, eligible, ineligible, failed)
         print(f"transcriptions cost ${sum(bills):.4f}", flush=True)
@@ -289,6 +311,14 @@ def refresh(
         for video, signs in likely_guests:
             heard = ", ".join(f'"{words}" at {at:g} s' for at, words in signs[:3])
             print(f"  {video['id']} {video['title']}: {heard}", flush=True)
+        if new_streams:
+            print(
+                "These new live streams are not checked for viewers' chat messages. Read "
+                "them and mark the messages (see the README). --unchecked lists all such "
+                "streams:"
+            )
+        for video in new_streams:
+            print(f"  {video['id']} {video['title']}", flush=True)
 
     print(
         f"{len(waiting) - len(failed)} new, "
@@ -307,11 +337,19 @@ def main() -> None:
         default=MAX_DOLLARS,
         help="stop transcribing before a run costs more than this",
     )
+    parser.add_argument(
+        "--unchecked",
+        action="store_true",
+        help="only list the live streams not checked for viewers' chat messages",
+    )
     sys.stdout.reconfigure(encoding="utf-8")
+    args = parser.parse_args()
+    if args.unchecked:
+        list_unchecked()
+        return
     load_dotenv(".env.local")
-    max_dollars = parser.parse_args().max_dollars
     try:
-        refresh(max_dollars=max_dollars)
+        refresh(max_dollars=args.max_dollars)
     except psycopg.Error as error:
         sys.exit(
             f"Stopped: can't record what transcribing costs ({type(error).__name__}). "
