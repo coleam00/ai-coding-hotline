@@ -828,6 +828,48 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert not spoken[-1].startswith(IS_OLDER)
 
 
+LINKED_STEPS = (
+    "In the template linked in the description, the installation steps are at the top of "
+    "the readme."
+)
+
+
+@pytest.mark.parametrize(
+    ("questions", "text", "is_told"),
+    [
+        (["How do I install Claude Code?"], LINKED_STEPS, True),
+        # The second question's own search finds something else.
+        (["How do I install Claude Code?", "And on Windows?"], LINKED_STEPS, True),
+        (["How do I install Codex?"], LINKED_STEPS, False),
+        (
+            ["How do I install Claude Code?"],
+            "The installation steps are in the readme.",
+            False,
+        ),
+        (
+            ["How do I install Claude Code?"],
+            "The repo linked in the description has instructions for running everything.",
+            False,
+        ),
+    ],
+)
+async def test_juno_is_told_to_say_where_linked_install_steps_are(
+    monkeypatch, voice, questions, text, is_told
+) -> None:
+    """Juno only said that it didn't know the command. Told so whatever the caller had
+    named, it sent callers who asked about Codex to the steps for Claude Code."""
+    title = "A Complete Guide to Claude Code"
+    videos = videos_returning_hit()
+    videos.search = lambda query, *_: [
+        HIT | {"title": title, "text": text} if query == questions[0] else HIT
+    ]
+    model = CheckingLLM(None)
+    await ask(monkeypatch, voice, videos, model, *questions)
+
+    note = agent.WHERE_STEPS_ARE.format(title=title)
+    assert (note[-60:] in model.answered_from[-1]) == is_told
+
+
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
     call = llm.FunctionToolCall(name="read_transcript", arguments="{}", call_id="read")
     reading = llm.ChatChunk(

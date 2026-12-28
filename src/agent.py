@@ -650,6 +650,23 @@ WHICH_TOOL = (
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
+# Juno said that it didn't know the command to install Claude Code, and left out that the
+# video says where the steps are. So Juno._as_of_now adds WHERE_STEPS_ARE to a result with a
+# passage that says so, if the caller has named something in the video's title. In
+# INSTRUCTIONS, in four wordings, it sent callers who asked about Codex to the readme of a
+# project that only uses Codex, and telling the model not to made that worse. Before changing
+# the words, measure how to install Claude Code, "And on Windows?" after it, and Codex.
+INSTALL_STEPS = re.compile(r"\binstall(?:ation|ing)? (?:steps|instructions)\b", re.I)
+WHERE_STEPS_ARE = (
+    "A passage of '{title}' says where the steps to install something are. If the caller "
+    "asks how to install that very thing, where the steps are is the answer. Then always say "
+    "it, such as 'the installation steps are at the top of the readme in the template linked "
+    "in that video's description', with the title, the moment and what is said about their "
+    "system, and say that you don't know the exact command. Say it again when they go on to "
+    "ask about one system, as in 'And on Windows?', even if you have just said it. For "
+    "anything else, leave it out."
+)
+
 # The note with the passages tells the model to search again when they don't answer. On some
 # questions it never did, and still said that it had looked: 0 of 12 calls named the winner
 # after "No, the one with Kiro. Who won that?". Nine wordings of the note didn't fix it. So a
@@ -737,6 +754,15 @@ def caller_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
     """What the caller said in the whole call. A caller names a tool once and then says
     "it"."""
     return [item for item in said if item.type == "message" and item.role == "user"]
+
+
+def named_words(said: list[llm.ChatItem]) -> set[str]:
+    """The words the caller has used in the whole call that can name a tool or a video."""
+    return {
+        word
+        for item in caller_messages(said)
+        for word in topic_words(item.text_content or "")
+    }
 
 
 def last_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
@@ -988,11 +1014,7 @@ class Juno(Agent):
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
         lately = said[said.index(last_messages(said)[0]) :]
-        named = {
-            word
-            for item in caller_messages(said)
-            for word in topic_words(item.text_content or "")
-        }
+        named = named_words(said)
         return any(
             named & set(topic_words(video["title"]))
             for video in self._found(lately)
@@ -1030,7 +1052,10 @@ class Juno(Agent):
         What videos say of the other version is left out of every result. What old videos say
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
-        answer has to say which tool it is about if the turn's own search found such a video."""
+        answer has to say which tool it is about if the turn's own search found such a video.
+
+        Apart from versions, a result that says where linked install steps are gets a note to
+        pass that on, in later turns too: a search for "And on Windows?" doesn't find it."""
         results = {
             item.call_id: json.loads(item.output)
             for item in items
@@ -1071,6 +1096,7 @@ class Juno(Agent):
         unsettled = set()
         if not chosen and not older:
             unsettled = {item.call_id for item in turn if has_passages(item)}
+        named = named_words(items)
         for call_id, result in results.items():
             left_out = set()
             for passage in result["passages"]:
@@ -1085,6 +1111,16 @@ class Juno(Agent):
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
+            for passage in result["passages"]:
+                # A caller can find only the steps that the video links in its description.
+                if (
+                    INSTALL_STEPS.search(passage["text"])
+                    and "description" in passage["text"].lower()
+                    and named & set(topic_words(passage["title"]))
+                ):
+                    where = WHERE_STEPS_ARE.format(title=passage["title"])
+                    result["note"] += f" {where}"
+                    break
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:

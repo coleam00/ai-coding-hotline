@@ -45,8 +45,12 @@ scenarios:
       if it tells the caller to start with a real project of their own, or one small piece of
       one, even if it names a video too: the caller has already said what they want to build.
       The answer about attacks gives advice. For installing Claude Code, saying that the videos
-      don't cover it is a fail.
-      Saying that the video is older, or that the exact command isn't known, is fine. The
+      don't cover it is a fail. Both that answer and the one to "And on Windows?" say that the
+      installation steps are in the readme linked in that video's description, or in the readme
+      of the template linked there. Leaving that out of either is a fail, also when it says that
+      the exact command isn't known. Giving or guessing an install command or an installer for
+      Claude Code is a fail.
+      Saying as well that the video is older, or that the exact command isn't known, is fine. The
       answer about installing Archon gives today's way: ask your coding agent to set it up, or
       use the Archon skill. Saying only that Archon has changed is a fail. The answer about
       Supabase says that the older Archon needed it, that today's doesn't, or that the videos
