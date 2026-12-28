@@ -39,7 +39,9 @@ This sample was made for the site. It is not a real call.
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video covers
 it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old Archon", or about a
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
-is usually answered from an old video about it. Asked about a particular video, old or new, Juno answers from that
+is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
+upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
+Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
@@ -195,6 +197,9 @@ LiveKit's Scale plan.
   random can be fixed. If every scenario that failed again was refused both times, it ends with
   `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
   the check fails without a rerun.
+- **A change that can't affect the agent skips the simulations.** If every file it changes is in `site/`, `docs/`, `tests/`,
+  `.github/`, `.archon/factory/` or `telephony/`, or is the README, LICENSE, `vercel.json`, `taskfile.yaml` or `.gitignore`,
+  the check runs ruff and the tests only. Any other file, or a change git can't read, runs the full 25 scenarios.
 - **When the agent doesn't register** with LiveKit within `lk`'s 20 seconds, which happens on a busy machine, no scenario
   runs. The check says so, waits 30 seconds and runs the simulations once more. It fails if that happens again. Any
   other run that breaks before every scenario is reported fails without a rerun.

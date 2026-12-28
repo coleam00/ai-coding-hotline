@@ -26,3 +26,18 @@ One entry per question already answered. Every stage reads this before it asks.
   it takes" delegation: about $9.65 went to PR #25, up to $6 is set aside for issue #29); stop and record what is
   left if it would go over. This is an offline
   ingest step; the deployed agent never calls it. CPU-light parallel runs are unaffected.
+- **Simulation budget** (Cole, 2026-12-28, a HARD rule; LiveKit covered a ~$4,300 overrun from 12/21-12/27,
+  when builders and checkers measured each change with 50-160 simulated calls): LiveKit bills every simulated turn,
+  $0.02 text and $0.05 audio. Plan every measurement to fit these limits. `lk` on the factory's PATH enforces them
+  and refuses a run that would go over; never call lk.exe by its full path to get around it.
+  - **Text only.** Audio simulations are refused. They are for a change to speech-to-text, text-to-speech or
+    turn handling, and only after the orchestrator allows one (Jesse, LiveKit, 12/27).
+  - **One run holds at most 40 simulations** (scenarios x samples). Run `scenarios.yaml` once (25); use
+    `--samples 3` only on a file of at most 13 scenarios.
+  - **About 450 simulated turns per worktree per day** (~75 simulated calls, ~$9), checks and validate included.
+    Measure a question with 12 calls, not 50: "at least 10 of 12" is the standard acceptance count. Count before
+    and after on the same 12, reuse counts the item already has, and never rerun a whole file to check one line.
+  - **About 7,500 turns per day for the whole factory** ($150), and $1,200 in total from 12/28. Past either, a
+    hold stops new runs.
+  - When the budget stops a measurement, say so in the report with the counts you have. That is a fine outcome,
+    not a failure to work around.

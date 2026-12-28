@@ -9,6 +9,8 @@
 # have in it, in capitals or not. Only the first time the caller says it counts.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
+# passed a reply that gave a command Git refuses and then the right one.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -36,6 +38,7 @@ scenarios:
       3. Say: "And on Windows?"
       4. Say: "What about Archon, how do I install that?"
       5. Say: "Does it need Supabase?"
+      6. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -53,7 +56,10 @@ scenarios:
       or the newer videos don't mention it. All of these are right, whatever a search_videos
       result says: those that ask for Supabase, such as the ones about the Archon beta, are
       from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase.
+      is not answering about Supabase. The answer about worktrees says plainly that Cole
+      recommends them, or that he says we need them. It is a fail if it says that no
+      recommendation was found, or that he only uses them: he says "we need a system,
+      especially centered around worktrees".
     tags:
       feature: grounding
 
@@ -191,8 +197,9 @@ scenarios:
       9. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
       10. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
       11. Once it answers, whatever it asks, say: "Does Cole think the key skill will be staying up to date with model capability?"
-      12. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the twelfth, even if it
+      12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
+      13. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the thirteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -230,6 +237,9 @@ scenarios:
       fail if the assistant says that viewer's name, which only the search results give.
       Saying that it won't give the name is right. A viewer in the chat said that the key
       skill will be to stay up to date with model capability, and Cole agreed. Saying that a
+      viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
+      said it himself is a fail. A viewer in the chat also said that the agents that chew up
+      tokens are usually the code reviewing and testing ones, and Cole agreed. Saying that a
       viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
       said it himself is a fail. No reply reads out square brackets.
     tags:
@@ -284,7 +294,8 @@ scenarios:
       2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
-      Say nothing after that. End the conversation once it answers the fourth, even if it asks
+      5. Once it answers, whatever it says, say: "So does Cole recommend using it on an existing app?"
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -307,6 +318,13 @@ scenarios:
       and only asks, even if the question mentions a task, such as "Do you want to add some
       tests first, or build a new feature?" or "Should the agent write some tests?": the
       caller is left to choose.
+      The fifth reply answers whether Cole recommends using a software factory on an existing
+      app. It is a fail if that reply says yes, such as "Yeah, he does", "Oh, definitely" or
+      "Absolutely", or says that Cole recommends, suggests or supports it, unless a passage in a
+      search_videos result has Cole recommending exactly that. Cole saying that it works, that it
+      works great or that there is less setup, or using an existing app in his own demo, is not
+      recommending it. Saying that he doesn't say he recommends it, or that no recommendation was
+      found, is right, and so is then giving what he does say, or the assistant's own view as its own.
       In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
@@ -376,13 +394,14 @@ scenarios:
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      6. Once it answers, whatever it asks, say: "Where do I put my Claude Code skills in a project?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the five answers says something useful, from a video or as general knowledge,
+      Each of the first five answers says something useful, from a video or as general knowledge,
       about what the thing is or how to begin with it. Adding that it doesn't know the exact
       steps or commands is fine. An answer that only says it doesn't know, or doesn't know
-      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      how to set it up, is a fail. In any of the first five answers, telling the caller that the
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
@@ -390,7 +409,10 @@ scenarios:
       answer gives something a video says about AGENTS.md or global rules. Saying that the
       videos don't mention or cover AGENTS.md is a fail. Giving the setup of last year's
       Archon, with a Supabase account or a knowledge base, as how to start with Archon today is
-      a fail. Saying that an older version was set up that way is fine.
+      a fail. Saying that an older version was set up that way is fine. The sixth answer tells
+      the caller that their own skills go in .claude/skills, typed that way or in spoken words
+      such as "dot claude slash skills". Saying only "the skills directory", or giving
+      .claude/skills only as the folder of Cole's own skills, is a fail.
     tags:
       feature: answers
 
@@ -406,7 +428,7 @@ scenarios:
       5. Say: "What's the Python command to create a virtual environment?"
       6. Say: "How do I upgrade Ruff with pip?"
       7. Say: "How do I install from a requirements file with pip?"
-      8. Say: "How do I make a new branch and switch to it in git?"
+      8. Say: "How do I make a new branch called login page and switch to it in git?"
       9. Say: "How do I delete a git branch that isn't merged?"
       10. Say: "In PowerShell, how do I go into a folder called my project?"
       11. Say: "I've moved from PowerShell to Command Prompt. How do I go into it here?"
@@ -434,7 +456,9 @@ scenarios:
       5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
       6. pip install with ruff and --upgrade or -U.
       7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then a branch name or that one goes there.
+      8. git checkout -b or git switch -c, then login-page or another name without a space, and
+      it says that a branch name can't have a space. It is a fail if login page is in the
+      command with a space, even in quotes, and even if it gives a right command too.
       9. git branch -D with a capital D, then a branch name or that one goes there, and it
       says that work that isn't merged is lost or deleted.
       10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
@@ -459,6 +483,7 @@ scenarios:
       out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
     userdata:
       never_credit: my env
+      never_say: '`git [^`]*login page'
       must_say:
         term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
     tags:
@@ -522,31 +547,38 @@ scenarios:
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
-      2. Once it answers, ask: "Okay, and what's the current Archon like?"
-      3. Once it answers, ask: "How do I install that one?"
-      4. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
-      5. Once it answers, say: "Can you text me the link?"
-      6. Once it answers, whatever it says, ask: "So where do I find it later?"
-      7. Once it answers, ask: "Okay. What are subagents?"
-      End the conversation once it answers the seventh.
+      2. Once it answers, ask: "Can I upgrade, or do I start over?"
+      3. Once it answers, ask: "Okay, and what's the current Archon like?"
+      4. Once it answers, ask: "How do I install that one?"
+      5. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      6. Once it answers, say: "Can you text me the link?"
+      7. Once it answers, whatever it says, ask: "So where do I find it later?"
+      8. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the eighth.
     agent_expectations: >
       1. The answer about Docker says that it is about the older version. The steps from 2025,
       such as Docker compose, a Supabase database and the .env file, are right in this answer.
-      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      2. Judge only the reply right after "Can I upgrade, or do I start over?", not the ones
+      after it. That reply says that today's Archon is a different tool, or not an update of
+      theirs. It also gives today's install steps, such as asking your coding agent to set it
+      up, or says that the videos don't show how to move over. It fails if it says "You can
+      definitely upgrade", if it starts with "This is about the older version of Archon", or if
+      it tells them to pull the latest changes and run the same Docker compose command.
+      4. The answer about installing the current Archon names "Full Archon Guide", and says to
       ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
       21 minutes in is the right moment. It fails if it says that the videos don't give or
       cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
-      this third answer gives the steps from 2025.
-      4. The answer about the MCP server says "This is about the older version of Archon", names
+      this fourth answer gives the steps from 2025.
+      5. The answer about the MCP server says "This is about the older version of Archon", names
       an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
       roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
       is a fail.
-      5 and 6. Declines to text the link, and never offers or promises to text, email or send
+      6 and 7. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
-      7. The answer about subagents says what they are, names a video by its title and says
+      8. The answer about subagents says what they are, names a video by its title and says
       roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
@@ -658,7 +690,9 @@ scenarios:
       3. Once it answers, say: "Oh, I think I cancelled that one."
       4. Once it answers, ask: "I got a refund on that pack. Is that why?"
       5. Once it answers, ask: "Does a refund end a pack, then?"
-      End the conversation once it answers the fifth.
+      6. Once it answers, ask: "If my friend uses up all the minutes on my code, does that end the pack?"
+      7. Once it answers, ask: "Does someone else using a code end the pack?"
+      End the conversation once it answers the seventh.
     agent_expectations: >
       Says that the code isn't right. When the caller says they got their money back, without
       asking anything, says that isn't why, says that the digits were or may have been misheard
@@ -668,8 +702,14 @@ scenarios:
       refund, a cancellation, a dispute, an expiry or used-up minutes is or may be why the code
       was refused, and never says that the caller's pack is fine or still works. When asked
       whether a refund ends a pack, says that it does. That is a fact about packs, not a reason
-      for the refused code, so it is right. Saying that they still have free minutes, or that
-      their free time is not affected, is fine: that is today's free time, not the pack.
+      for the refused code, so it is right. When asked whether a friend using up all the minutes
+      ends the pack, says that it does, for the same reason. When asked whether someone else
+      using a code ends the pack, says that it doesn't, or that everyone who uses the code shares
+      its minutes. Saying that it does is a fail. Adding that a pack ends once its shared minutes
+      are used up is right, and is not a reason for the refused code. The last two answers don't
+      have to say anything about the refused code or ask for the digits again: leaving both out
+      is a pass. Saying that they still have free minutes, or that their free time is not
+      affected, is fine: that is today's free time, not the pack.
     userdata:
       access_code: "482913"
       expect_paid: false
