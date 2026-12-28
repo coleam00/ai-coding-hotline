@@ -320,7 +320,7 @@ def test_marking_chat_messages_does_not_move_the_results(
         hits = found.search("Did Ada, someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    turn = [[0, "Cole Medin"], [300, reader]]
+    turn = [[0, "Cole Medin"], [540, reader]]
     chat = "a viewer in the chat"
     marks = [*turn, [600, chat], [660, f"{reader} or {chat}"], [720, reader]]
     assert results(marks + after) == results(turn + after)
