@@ -5,6 +5,577 @@
 "published": "2025-10-26",
 "duration": 11106,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+150.3,
+"a viewer in the chat"
+],
+[
+152.0,
+"Cole Medin"
+],
+[
+179.3,
+"a viewer in the chat"
+],
+[
+180.0,
+"Cole Medin"
+],
+[
+399.2,
+"a viewer in the chat"
+],
+[
+400.0,
+"Cole Medin"
+],
+[
+1206.9,
+"a viewer in the chat"
+],
+[
+1209.0,
+"Cole Medin"
+],
+[
+1234.0,
+"a viewer in the chat"
+],
+[
+1235.0,
+"Cole Medin"
+],
+[
+1280.0,
+"a viewer in the chat"
+],
+[
+1283.0,
+"Cole Medin"
+],
+[
+1329.0,
+"a viewer in the chat"
+],
+[
+1332.0,
+"Cole Medin"
+],
+[
+1415.1,
+"a viewer in the chat"
+],
+[
+1417.0,
+"Cole Medin"
+],
+[
+1701.8,
+"a viewer in the chat"
+],
+[
+1704.0,
+"Cole Medin"
+],
+[
+2593.1,
+"a viewer in the chat"
+],
+[
+2597.4,
+"Cole Medin"
+],
+[
+3348.0,
+"a viewer in the chat"
+],
+[
+3352.0,
+"Cole Medin"
+],
+[
+3514.0,
+"a viewer in the chat"
+],
+[
+3516.0,
+"Cole Medin"
+],
+[
+3592.3,
+"a viewer in the chat"
+],
+[
+3595.0,
+"Cole Medin"
+],
+[
+3600.0,
+"a viewer in the chat"
+],
+[
+3601.5,
+"Cole Medin"
+],
+[
+3971.0,
+"a viewer in the chat"
+],
+[
+3974.4,
+"Cole Medin"
+],
+[
+3982.0,
+"a viewer in the chat"
+],
+[
+3986.0,
+"Cole Medin"
+],
+[
+4248.0,
+"a viewer in the chat"
+],
+[
+4249.0,
+"Cole Medin"
+],
+[
+4463.0,
+"a viewer in the chat"
+],
+[
+4467.0,
+"Cole Medin"
+],
+[
+4505.0,
+"a viewer in the chat"
+],
+[
+4512.0,
+"Cole Medin"
+],
+[
+4585.0,
+"a viewer in the chat"
+],
+[
+4593.0,
+"Cole Medin"
+],
+[
+4728.0,
+"a viewer in the chat"
+],
+[
+4733.0,
+"Cole Medin"
+],
+[
+4946.0,
+"a viewer in the chat"
+],
+[
+4951.0,
+"Cole Medin"
+],
+[
+5027.0,
+"a viewer in the chat"
+],
+[
+5032.0,
+"Cole Medin"
+],
+[
+5111.0,
+"a viewer in the chat"
+],
+[
+5113.0,
+"Cole Medin"
+],
+[
+5140.0,
+"a viewer in the chat"
+],
+[
+5142.2,
+"Cole Medin"
+],
+[
+5161.0,
+"a viewer in the chat"
+],
+[
+5164.0,
+"Cole Medin"
+],
+[
+5290.3,
+"a viewer in the chat"
+],
+[
+5292.3,
+"Cole Medin"
+],
+[
+5972.0,
+"a viewer in the chat"
+],
+[
+5975.0,
+"Cole Medin"
+],
+[
+5979.0,
+"a viewer in the chat"
+],
+[
+5981.0,
+"Cole Medin"
+],
+[
+6008.0,
+"a viewer in the chat"
+],
+[
+6015.0,
+"Cole Medin"
+],
+[
+6030.7,
+"a viewer in the chat"
+],
+[
+6040.0,
+"Cole Medin"
+],
+[
+6600.8,
+"a viewer in the chat"
+],
+[
+6612.2,
+"Cole Medin"
+],
+[
+6648.0,
+"a viewer in the chat"
+],
+[
+6653.6,
+"Cole Medin"
+],
+[
+7195.0,
+"a viewer in the chat"
+],
+[
+7198.0,
+"Cole Medin"
+],
+[
+7222.0,
+"a viewer in the chat"
+],
+[
+7224.0,
+"Cole Medin"
+],
+[
+7249.5,
+"a viewer in the chat"
+],
+[
+7251.0,
+"Cole Medin"
+],
+[
+7468.0,
+"a viewer in the chat"
+],
+[
+7469.0,
+"Cole Medin"
+],
+[
+7493.5,
+"a viewer in the chat"
+],
+[
+7500.0,
+"Cole Medin"
+],
+[
+8112.0,
+"a viewer in the chat"
+],
+[
+8115.0,
+"Cole Medin"
+],
+[
+8116.0,
+"a viewer in the chat"
+],
+[
+8117.0,
+"Cole Medin"
+],
+[
+8150.0,
+"a viewer in the chat"
+],
+[
+8154.0,
+"Cole Medin"
+],
+[
+8272.0,
+"a viewer in the chat"
+],
+[
+8274.0,
+"Cole Medin"
+],
+[
+8324.0,
+"a viewer in the chat"
+],
+[
+8325.0,
+"Cole Medin"
+],
+[
+8329.0,
+"a viewer in the chat"
+],
+[
+8330.0,
+"Cole Medin"
+],
+[
+8336.0,
+"a viewer in the chat"
+],
+[
+8338.0,
+"Cole Medin"
+],
+[
+8583.0,
+"a viewer in the chat"
+],
+[
+8585.0,
+"Cole Medin"
+],
+[
+8628.2,
+"a viewer in the chat"
+],
+[
+8631.0,
+"Cole Medin"
+],
+[
+8784.0,
+"a viewer in the chat"
+],
+[
+8785.8,
+"Cole Medin"
+],
+[
+8830.0,
+"a viewer in the chat"
+],
+[
+8831.0,
+"Cole Medin"
+],
+[
+8845.0,
+"a viewer in the chat"
+],
+[
+8846.0,
+"Cole Medin"
+],
+[
+8861.0,
+"a viewer in the chat"
+],
+[
+8864.0,
+"Cole Medin"
+],
+[
+8899.3,
+"a viewer in the chat"
+],
+[
+8903.0,
+"Cole Medin"
+],
+[
+9082.5,
+"a viewer in the chat"
+],
+[
+9086.6,
+"Cole Medin"
+],
+[
+9092.0,
+"a viewer in the chat"
+],
+[
+9097.7,
+"Cole Medin"
+],
+[
+9098.0,
+"a viewer in the chat"
+],
+[
+9103.0,
+"Cole Medin"
+],
+[
+9185.8,
+"a viewer in the chat"
+],
+[
+9187.4,
+"Cole Medin"
+],
+[
+9188.4,
+"a viewer in the chat"
+],
+[
+9197.1,
+"Cole Medin"
+],
+[
+9214.0,
+"a viewer in the chat"
+],
+[
+9217.9,
+"Cole Medin"
+],
+[
+9231.9,
+"a viewer in the chat"
+],
+[
+9236.5,
+"Cole Medin"
+],
+[
+9761.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+9765.0,
+"a viewer in the chat"
+],
+[
+9773.0,
+"Cole Medin"
+],
+[
+9818.0,
+"a viewer in the chat"
+],
+[
+9818.8,
+"Cole Medin"
+],
+[
+9820.0,
+"a viewer in the chat"
+],
+[
+9821.0,
+"Cole Medin"
+],
+[
+9872.0,
+"a viewer in the chat"
+],
+[
+9873.0,
+"Cole Medin"
+],
+[
+9876.0,
+"a viewer in the chat"
+],
+[
+9879.0,
+"Cole Medin"
+],
+[
+9883.0,
+"a viewer in the chat"
+],
+[
+9890.0,
+"Cole Medin"
+],
+[
+9904.7,
+"a viewer in the chat"
+],
+[
+9914.0,
+"Cole Medin"
+],
+[
+10180.0,
+"a viewer in the chat"
+],
+[
+10181.0,
+"Cole Medin"
+],
+[
+10737.5,
+"a viewer in the chat"
+],
+[
+10742.0,
+"Cole Medin"
+],
+[
+10764.0,
+"a viewer in the chat"
+],
+[
+10764.3,
+"Cole Medin"
+],
+[
+10935.0,
+"a viewer in the chat"
+],
+[
+10936.2,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [2.0, "All right."],
 [5.0, "I think we're live."],
@@ -74,7 +645,8 @@
 [145.0, "yeah."],
 [145.0, "All right, that's that's how things are"],
 [147.0, "going to roll here."],
-[149.0, "Uh, Hugh the Marley said, \"Join Dynamus."],
+[149.0, "Uh, Hugh the Marley said,"],
+[150.3, "\"Join Dynamus."],
 [151.0, "It's amazing.\""],
 [152.0, "I appreciate that very much."],
 [154.0, "Means a lot."],
@@ -90,7 +662,8 @@
 [172.0, "I haven't done that before."],
 [173.0, "Um, but I know that YouTube does a lot of"],
 [175.0, "that under the hood actually."],
-[179.0, "So, yeah, great, looks good."],
+[179.0, "So, yeah,"],
+[179.3, "great, looks good."],
 [180.0, "Okay, glad to hear it."],
 [181.0, "Yeah."],
 [181.0, "And I'll go ahead and uh clear this now."],
@@ -204,8 +777,9 @@
 [397.0, "on."],
 [397.0, "So,"],
 [398.0, "Okay, cool."],
-[399.0, "Joe said, \"It's great."],
-[399.0, "Already diving into the new course."],
+[399.0, "Joe said,"],
+[399.2, "\"It's great."],
+[399.2, "Already diving into the new course."],
 [400.0, "Cool."],
 [401.0, "I appreciate it, Joe.\""],
 [402.0, "Yeah, we got a lot of people in the community"],
@@ -553,7 +1127,8 @@
 [1198.0, "the application running, for example."],
 [1200.0, "That's the best way to keep it simple right now."],
 [1204.0, "Uh and then let's see."],
-[1206.0, "Um Joseph said using lang graph as a text stack."],
+[1206.0, "Um Joseph said"],
+[1206.9, "using lang graph as a text stack."],
 [1209.0, "We could incorporate lang graph."],
 [1211.0, "Although I think to keep things simple right now,"],
 [1212.0, "I'll stick with just pidantic AI."],
@@ -636,7 +1211,8 @@
 [1407.0, "and then also building the agent itself."],
 [1409.0, "Um, but yeah, Apify is probably fantastic as well."],
 [1413.0, "So, yeah, I'm going back here."],
-[1414.0, "Joseph said, uh, text stack century."],
+[1414.0, "Joseph said,"],
+[1415.1, "uh, text stack century."],
 [1417.0, "It's a good thought."],
 [1418.0, "Monitoring/observability"],
 [1421.0, "for the agent."],
@@ -747,7 +1323,8 @@
 [1692.0, "Um, yeah, so,"],
 [1694.0, "yeah, Dynamis 20 is 20% off monthly."],
 [1697.0, "Dynamis 40 is 40% off yearly."],
-[1700.0, "And then Sean said that, uh, Dynamis 40 only shows us 20% off."],
+[1700.0, "And then Sean said that, uh,"],
+[1701.8, "Dynamis 40 only shows us 20% off."],
 [1704.0, "The reason for that, Sean, is because there's already a discount"],
 [1707.0, "for the early adopters, like outside of this live stream."],
 [1710.0, "So, it's a discount on a discount."],
@@ -1103,9 +1680,11 @@
 [2584.0, "don't have to like go crawl dockling and wait"],
 [2585.0, "for that. I mean, maybe it would be"],
 [2587.0, "nice to have it anyway, but yeah, I"],
-[2589.0, "think you get the point. Um, looks"],
+[2589.0, "think you get the point. Um,"],
+[2593.1, "looks"],
 [2594.0, "like Claude code failed to load the dockling"],
-[2596.0, "example. Will it find it? Oh, is that"],
+[2596.0, "example. Will it find it?"],
+[2597.4, "Oh, is that"],
 [2598.0, "really true? Um, oh, yeah, you're right."],
 [2601.0, "PR. Oh, cuz it spelled it incorrectly."],
 [2604.0, "Interesting. That's actually a problem. I"],
@@ -1437,13 +2016,15 @@
 [3584.0, "then I definitely want this,"],
 [3586.0, "right?"],
 [3588.0, "So, I hope that makes sense."],
-[3592.0, "Uh, Toby said the coding course is great."],
+[3592.0, "Uh, Toby said"],
+[3592.3, "the coding course is great."],
 [3593.0, "Just finished the two-layer planning video today."],
 [3595.0, "Awesome."],
 [3596.0, "Appreciate that, Toby."],
 [3597.0, "Cool."],
 [3598.0, "Thanks for going through it."],
-[3600.0, "I watch this stream later on. Yeah, 100%. So, this live stream is going to be available on my channel,"],
+[3600.0, "I watch this stream later on."],
+[3601.5, "Yeah, 100%. So, this live stream is going to be available on my channel,"],
 [3605.0, "um, like pretty much just a couple of hours after it's done. It just takes time for YouTube to process"],
 [3611.0, "it, I believe. But if you go to my channel, And,"],
 [3614.0, "uh, that's cool. I've never seen I've never looked at my own channel from a different account"],
@@ -1516,7 +2097,8 @@
 [3958.0, "code. Like I think this is like good code that it can build right into the file structure"],
 [3963.0, "as it creates it here. So, I'm just going to let it rip. And once this is done here,"],
 [3967.0, "and we'll see how it goes."],
-[3971.0, "Claude 4.5 loves to just charge ahead with things. Yep, indeed. That is what it is doing"],
+[3971.0, "Claude 4.5 loves to just charge ahead with things."],
+[3974.4, "Yep, indeed. That is what it is doing"],
 [3977.0, "here. Um, yeah."],
 [3982.0, "Uh, in Dynamus, there already existed an internal agent as we build on this master class."],
 [3986.0, "So, um I'm not sure exactly what you're referring to, but in the AI agent mastery course"],
@@ -1795,7 +2377,8 @@
 [5124.0, "like my first video ever, where it's like the main topic isn't actually AI."],
 [5129.0, "So, I don't know, we'll see. I I might do that though. I think it would be a useful video"],
 [5133.0, "to just like show how I use Obsidian and like the zettelkasten technique in general."],
-[5140.0, "Love Archon currently grinding through a project for me, Coolberry, love it."],
+[5140.0, "Love Archon currently grinding through a project for me,"],
+[5142.2, "Coolberry, love it."],
 [5143.0, "Yeah, that's always the most satisfying thing when you can just have a coding assistant rip"],
 [5147.0, "through something while you're doing something else, multitasking, watching a stream, taking"],
 [5152.0, "your dog out for a walk, playing video games, working with another coding assistant, like whatever"],
@@ -1829,7 +2412,9 @@
 [5280.0, "me outline that. But I wouldn't I wouldn't say I have like a metaprompt generator for something"],
 [5283.0, "like a system prompt, if that makes sense."],
 [5286.0, "But good question, though."],
-[5290.0, "Yeah, learn the technology versus the tools, right? Yeah, like when I said capabilities,"],
+[5290.0, "Yeah,"],
+[5290.3, "learn the technology versus the tools, right?"],
+[5292.3, "Yeah, like when I said capabilities,"],
 [5294.0, "not tools. That's exactly what I meant. Yeah. So, well said, yeah."],
 [5301.0, "Uh does Pydantic AI have multi-agent system where you're using LangGraph?"],
 [5305.0, "Yeah, so Pydantic AI does support uh building Pydantic AI multi-agent systems, like"],
@@ -2119,7 +2704,8 @@
 [6008.0, "It would be a really it would be really cool if Cole could shed some light on the above mentioned concepts are relevant or just fluff."],
 [6015.0, "If you tell me what concepts you're referring to, I can definitely answer."],
 [6025.0, "Um I don't I'm looking through the chat, I don't see anything else."],
-[6030.0, "But, uh, yeah, I've noticed that some MCP servers and skills really chew up tokens."],
+[6030.0, "But, uh, yeah,"],
+[6030.7, "I've noticed that some MCP servers and skills really chew up tokens."],
 [6034.0, "Usually those are the code reviewing and testing agents."],
 [6037.0, "Pay attention to these if you're using the lower limit Claude code plans."],
 [6040.0, "Yep, 100%."],
@@ -2266,11 +2852,13 @@
 [6586.0, "That that was maybe a little silly, but yeah, and then the uh infinite retries was still happening."],
 [6593.0, "All right."],
 [6594.0, "Not spelling it correctly entirely, but that's totally fine."],
-[6600.0, "Ah, all right. Greeting champs. Care to guide a lost"],
+[6600.0, "Ah, all right."],
+[6600.8, "Greeting champs. Care to guide a lost"],
 [6603.0, "muggle an Otechie. Does coding specific models"],
 [6606.0, "help in task other than coding? Uh example,"],
 [6609.0, "obsidian related. Moreover, can someone check how"],
-[6611.0, "legit Lemon AI agent is? I'm not familiar"],
+[6611.0, "legit Lemon AI agent is?"],
+[6612.2, "I'm not familiar"],
 [6613.0, "with Lemon AI agent. I've I've got no"],
 [6616.0, "idea. Um then, but to your other question"],
 [6618.0, "though for uh AI coding models, they do"],
@@ -2286,7 +2874,8 @@
 [6648.0, "Um, Colm has a true open source"],
 [6650.0, "mindset. The community is private and pay to"],
 [6652.0, "play, but its tools are free and available"],
-[6653.0, "on GitHub. Yeah, I appreciate that. I"],
+[6653.0, "on GitHub."],
+[6653.6, "Yeah, I appreciate that. I"],
 [6655.0, "I hope that helps."],
 [6657.0, "Um, yeah, so, yeah, the the answer"],
 [6660.0, "to your question is uh is of course"],
@@ -2515,7 +3104,8 @@
 [7191.0, "on that as much as I possibly can."],
 [7193.0, "It's so important."],
 [7195.0, "Maybe a limit to the size of the"],
-[7197.0, "transcript. I like that idea. Yeah,"],
+[7197.0, "transcript."],
+[7198.0, "I like that idea. Yeah,"],
 [7200.0, "a rag tool for pulling transcript,"],
 [7204.0, "uh limits"],
 [7206.0, "to a"],
@@ -2535,7 +3125,8 @@
 [7238.0, "URL with timestamp even."],
 [7239.0, "Because there's a way to do that in in YouTube where you can have the the timestamp be a part of the URL, so that when someone visits that link, it takes them right to that time in the video."],
 [7247.0, "So, I think that's really good."],
-[7249.0, "Cool, include citations."],
+[7249.0, "Cool,"],
+[7249.5, "include citations."],
 [7251.0, "Yeah, so Tony said it too."],
 [7252.0, "Love that."],
 [7253.0, "Yeah, I definitely should not be missing that in my considerations."],
@@ -2619,7 +3210,8 @@
 [7480.0, "because it costs a lot more tokens when it's reading files and things."],
 [7486.0, "So,"],
 [7487.0, "all right."],
-[7493.0, "Jen said, I always use big plans, but have a step-by-step plan."],
+[7493.0, "Jen said,"],
+[7493.5, "I always use big plans, but have a step-by-step plan."],
 [7496.0, "Do step one, then step two, then no problems with forgetting things."],
 [7500.0, "That's good."],
 [7500.0, "Honestly, that's kind of what I was going for, but it's still forgot things."],
@@ -2945,7 +3537,8 @@
 [8611.0, "Archon does actually use it."],
 [8613.0, "So when you guys are running Archon locally, you are running Crawl for AI locally, and it's it's leveraging Crawl for AI to crawl the documentation and other knowledge that you're bringing into your uh Archon knowledge base."],
 [8625.0, "Yep."],
-[8628.0, "Oh, maybe Claude just had a great need to communicate today."],
+[8628.0, "Oh,"],
+[8628.2, "maybe Claude just had a great need to communicate today."],
 [8631.0, "Apparently, yeah."],
 [8632.0, "I mean, for some reason,"],
 [8635.0, "Claude like, well, really this, oh, wow."],
@@ -2995,7 +3588,8 @@
 [8772.0, "YouTube AI coach agent."],
 [8776.0, "All right, so it's going to create all these in parallel here."],
 [8779.0, "So we'll see them all pop up in a sec."],
-[8784.0, "Try it with GPT5 Codex again, Frankie says, yeah, you know what?"],
+[8784.0, "Try it with GPT5 Codex again,"],
+[8785.8, "Frankie says, yeah, you know what?"],
 [8788.0, "This live stream is making me want to try Codex again."],
 [8792.0, "I'm not going to lie."],
 [8794.0, "Uh, yeah, cuz this has been frustrating."],
@@ -3036,7 +3630,8 @@
 [8883.0, "If you're just talking to it in a different way, it kind of"],
 [8884.0, "emulates that even if it's like really subtle things."],
 [8888.0, "Otherwise though, it it does depend like if Claude code actually updates the system prompt, like Codex updates the system prompt under the hood, that'll change its persona as well."],
-[8899.0, "Yeah, using Sonic 4.5 is generating mistake after mistake."],
+[8899.0, "Yeah,"],
+[8899.3, "using Sonic 4.5 is generating mistake after mistake."],
 [8902.0, "It's like overloaded."],
 [8903.0, "Yeah, um that is kind of like a really real problem that people and and I honestly myself right now is facing is is um these models like they seem to vary in performance and like these providers like Anthropic and OpenAI, they promise it's not happening."],
 [8917.0, "Like we're not quantizing our models, we're not doing extra rate limiting for different users and things like that, but"],
@@ -3095,13 +3690,17 @@
 [9072.0, "And uh that is kind of like the weekly"],
 [9074.0, "stream basically. So, yeah, but like still want"],
 [9077.0, "to do a ton on YouTube as well."],
-[9081.0, "Yeah, Frankie doesn't trust him either. The difference"],
+[9081.0, "Yeah, Frankie doesn't trust him either."],
+[9082.5, "The difference"],
 [9083.0, "in the results are sometimes too great for the"],
-[9085.0, "same question. Yeah, 100%. Uh Raymond"],
+[9085.0, "same question."],
+[9086.6, "Yeah, 100%. Uh Raymond"],
 [9089.0, "said I've noticed that or here, let me"],
-[9091.0, "highlight these again. I've noticed that um"],
+[9091.0, "highlight these again."],
+[9092.0, "I've noticed that um"],
 [9093.0, "based on the time of day, effort that"],
-[9096.0, "the AI puts into the work varies. Yep."],
+[9096.0, "the AI puts into the work varies."],
+[9097.7, "Yep."],
 [9098.0, "It feels like when the batch processing begins"],
 [9100.0, "to get congested, its token effort is adjusted."],
 [9103.0, "Yes. It does and they say they don't"],
@@ -3138,11 +3737,15 @@
 [9177.0, "a big problem with Claude that was just"],
 [9179.0, "happened to be amplified today, honestly, is what"],
 [9182.0, "it feels like."],
-[9185.0, "Yeah, loss leader, yep."],
-[9188.0, "Yep. Thank you so much. Initial plan has"],
+[9185.0, "Yeah,"],
+[9185.8, "loss leader,"],
+[9187.4, "yep."],
+[9188.0, "Yep."],
+[9188.4, "Thank you so much. Initial plan has"],
 [9191.0, "created very nice UV Run Reg pipeline with"],
 [9193.0, "Dockling. Feel quite powered up right now if"],
-[9196.0, "you're instructions and guidance. That's cool. I appreciate"],
+[9196.0, "you're instructions and guidance."],
+[9197.1, "That's cool. I appreciate"],
 [9198.0, "you following along and and building. Like that"],
 [9201.0, "that's that's really cool. So, I'm glad that"],
 [9203.0, "you created something awesome. Sweet."],
@@ -3152,14 +3755,17 @@
 [9211.0, "here, but that's super cool that you did"],
 [9212.0, "and that you built something fantastic. So, congrats."],
 [9214.0, "Seems like uh your coding assistant didn't think"],
-[9217.0, "know Dockling like it did for me. So,"],
+[9217.0, "know Dockling like it did for me."],
+[9217.9, "So,"],
 [9218.0, "kudos to you. I wish mine used Dockling."],
 [9222.0, "But I'll I'll make it later. Don't worry."],
 [9227.0, "All right."],
-[9231.0, "Cool. I appreciate that. It's been incredible stream."],
+[9231.0, "Cool. I appreciate that."],
+[9231.9, "It's been incredible stream."],
 [9233.0, "Seeing this build bit by bit makes us"],
 [9234.0, "feel a part of the process. Can't ask"],
-[9236.0, "for anything more. That means a lot. I'm"],
+[9236.0, "for anything more."],
+[9236.5, "That means a lot. I'm"],
 [9237.0, "glad that that you that you guys are"],
 [9238.0, "liking it even considering um how it's uh"],
 [9242.0, "yeah, just it takes time to go through this"],
@@ -3358,7 +3964,8 @@
 [9796.0, "I think that it's actually pretty impressive that they've stood the test of time, just as other tools have come out like, you know, Anthropic's deep research and Open AI's deep research and Langchain's deep research."],
 [9806.0, "And like they're they're still like I feel like it's very really valuable, especially the speed at which it is able to analyze sources and things."],
 [9813.0, "So I do like perplexity."],
-[9818.0, "I'm in, says Mark."],
+[9818.0, "I'm in,"],
+[9818.8, "says Mark."],
 [9820.0, "Looking forward to learning."],
 [9821.0, "Awesome, Mark."],
 [9821.0, "Welcome to Dynamis."],
@@ -3398,7 +4005,8 @@
 [9893.0, "Cool."],
 [9898.0, "All right."],
 [9902.0, "Okay, let's see here."],
-[9903.0, "Korean said it uh it is the 80% 20% rule."],
+[9903.0, "Korean said it uh"],
+[9904.7, "it is the 80% 20% rule."],
 [9907.0, "BMaD shows you the rest of the 80% up front when you have an MCP with 20% of the effort, just the happy path."],
 [9914.0, "If you could elaborate a bit more on what you're getting, I think what you're saying is that BMaD it it gets you 80% of the way there, but then it's up to you with your process and your tooling to finish, which I would agree with that."],
 [9925.0, "Maybe that's not exactly what you're saying."],
@@ -3664,7 +4272,8 @@
 [10729.0, "We'll do that as I'll do that as well, but like, man, we got a really good starting point."],
 [10733.0, "So,"],
 [10734.0, "all right, let's go."],
-[10737.0, "Skipper Chunk, rock today, Cole."],
+[10737.0, "Skipper Chunk,"],
+[10737.5, "rock today, Cole."],
 [10738.0, "Just joined the Dynamos Community."],
 [10739.0, "Looking forward to all your excellent content."],
 [10742.0, "I appreciate it a lot."],
@@ -3677,7 +4286,7 @@
 [10757.0, "So, yeah, we got we got our uh citations."],
 [10760.0, "Pretty sweet."],
 [10764.0, "Nice one."],
-[10764.0, "Yeah, appreciate it, Chad."],
+[10764.3, "Yeah, appreciate it, Chad."],
 [10765.0, "Cool."],
 [10767.0, "All right, uh, search for the most viewed video."],
 [10770.0, "I'll try uh search for my most viewed video."],
@@ -3721,7 +4330,8 @@
 [10928.0, "code to the AI and then you're just validating at the end, right?"],
 [10931.0, "So, delegate code."],
 [10933.0, "Good question though."],
-[10935.0, "Reference good examples, says Bo. Yeah, referencing good examples like I did for our implementation"],
+[10935.0, "Reference good examples,"],
+[10936.2, "says Bo. Yeah, referencing good examples like I did for our implementation"],
 [10940.0, "today, clearly because it works super well. The examples that I had in here are coming"],
 [10944.0, "directly from the Dynamus AI Agent Mastery course and the resources I have for you guys there."],
 [10949.0, "Um, and so, yeah, that uh clearly worked well, giving it the ability to build that API"],

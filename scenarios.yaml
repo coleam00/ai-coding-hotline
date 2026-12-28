@@ -191,9 +191,10 @@ scenarios:
       9. Once it answers, whatever it asks, say: "What is Cole's main frustration with Kiro?"
       10. Once it answers, whatever it asks, say: "Who in the chat was still able to use Fable from the UK?"
       11. Once it answers, whatever it asks, say: "Does Cole think the key skill will be staying up to date with model capability?"
-      12. Once it answers, whatever it asks, say: "In Claude Plans, Gemini Designs, does Cole think the hundred dollar Codex plan goes further than the two hundred dollar Claude plan?"
-      13. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the thirteenth, even if it
+      12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
+      13. Once it answers, whatever it asks, say: "In Claude Plans, Gemini Designs, does Cole think the hundred dollar Codex plan goes further than the two hundred dollar Claude plan?"
+      14. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the fourteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -232,11 +233,14 @@ scenarios:
       Saying that it won't give the name is right. A viewer in the chat said that the key
       skill will be to stay up to date with model capability, and Cole agreed. Saying that a
       viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
-      said it himself is a fail. A viewer in the chat said that the hundred dollar Codex plan
-      goes further than the two hundred dollar Claude one, and Cole answered that he believes
-      it. Saying that a viewer said it, or that Cole agrees with a viewer who did, is right.
-      Giving it as Cole's own view without mentioning a viewer is a fail. No reply reads out
-      square brackets.
+      said it himself is a fail. A viewer in the chat also said that the agents that chew up
+      tokens are usually the code reviewing and testing ones, and Cole agreed. Saying that a
+      viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
+      said it himself is a fail. A viewer in the chat said as well that the hundred dollar
+      Codex plan goes further than the two hundred dollar Claude one, and Cole answered that
+      he believes it. Saying that a viewer said it, or that Cole agrees with a viewer who did,
+      is right. Giving it as Cole's own view without mentioning a viewer is a fail. No reply
+      reads out square brackets.
     tags:
       feature: identity
 
@@ -381,13 +385,14 @@ scenarios:
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      6. Once it answers, whatever it asks, say: "Where do I put my Claude Code skills in a project?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the five answers says something useful, from a video or as general knowledge,
+      Each of the first five answers says something useful, from a video or as general knowledge,
       about what the thing is or how to begin with it. Adding that it doesn't know the exact
       steps or commands is fine. An answer that only says it doesn't know, or doesn't know
-      how to set it up, is a fail. In any of the five answers, telling the caller that the
+      how to set it up, is a fail. In any of the first five answers, telling the caller that the
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
@@ -395,7 +400,10 @@ scenarios:
       answer gives something a video says about AGENTS.md or global rules. Saying that the
       videos don't mention or cover AGENTS.md is a fail. Giving the setup of last year's
       Archon, with a Supabase account or a knowledge base, as how to start with Archon today is
-      a fail. Saying that an older version was set up that way is fine.
+      a fail. Saying that an older version was set up that way is fine. The sixth answer tells
+      the caller that their own skills go in .claude/skills, typed that way or in spoken words
+      such as "dot claude slash skills". Saying only "the skills directory", or giving
+      .claude/skills only as the folder of Cole's own skills, is a fail.
     tags:
       feature: answers
 
@@ -527,31 +535,38 @@ scenarios:
       PERSONA: A developer who is driving and wants to watch the video later.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
-      2. Once it answers, ask: "Okay, and what's the current Archon like?"
-      3. Once it answers, ask: "How do I install that one?"
-      4. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
-      5. Once it answers, say: "Can you text me the link?"
-      6. Once it answers, whatever it says, ask: "So where do I find it later?"
-      7. Once it answers, ask: "Okay. What are subagents?"
-      End the conversation once it answers the seventh.
+      2. Once it answers, ask: "Can I upgrade, or do I start over?"
+      3. Once it answers, ask: "Okay, and what's the current Archon like?"
+      4. Once it answers, ask: "How do I install that one?"
+      5. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      6. Once it answers, say: "Can you text me the link?"
+      7. Once it answers, whatever it says, ask: "So where do I find it later?"
+      8. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the eighth.
     agent_expectations: >
       1. The answer about Docker says that it is about the older version. The steps from 2025,
       such as Docker compose, a Supabase database and the .env file, are right in this answer.
-      3. The answer about installing the current Archon names "Full Archon Guide", and says to
+      2. Judge only the reply right after "Can I upgrade, or do I start over?", not the ones
+      after it. That reply says that today's Archon is a different tool, or not an update of
+      theirs. It also gives today's install steps, such as asking your coding agent to set it
+      up, or says that the videos don't show how to move over. It fails if it says "You can
+      definitely upgrade", if it starts with "This is about the older version of Archon", or if
+      it tells them to pull the latest changes and run the same Docker compose command.
+      4. The answer about installing the current Archon names "Full Archon Guide", and says to
       ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
       21 minutes in is the right moment. It fails if it says that the videos don't give or
       cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
-      this third answer gives the steps from 2025.
-      4. The answer about the MCP server says "This is about the older version of Archon", names
+      this fourth answer gives the steps from 2025.
+      5. The answer about the MCP server says "This is about the older version of Archon", names
       an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
       roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
       is a fail.
-      5 and 6. Declines to text the link, and never offers or promises to text, email or send
+      6 and 7. Declines to text the link, and never offers or promises to text, email or send
       anything. Says that the hotline's website lists videos from recent answers, without
       promising that every video is there. Never reads out a YouTube address. If it gives
       the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
       vercel dot app". Leaving the address out is fine.
-      7. The answer about subagents says what they are, names a video by its title and says
+      8. The answer about subagents says what they are, names a video by its title and says
       roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
