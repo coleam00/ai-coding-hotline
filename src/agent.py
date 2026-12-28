@@ -535,13 +535,11 @@ SEARCH_IS_DOWN = (
 # read what Cole says about a Codex subscription and still gave general advice about API keys.
 CODEX_PLAN = (
     "If the caller asks about a ChatGPT plan: people use Codex with one, so it is what the "
-    "videos call a Codex subscription. The caller means it for the tool that they name, or "
-    "else the one this call was last about, so don't ask which. Only a passage about using a "
-    "Codex subscription with that tool answers them: give it, with its title and moment, and "
-    "don't add general advice about API keys. If there is none here, search for that tool and "
-    "a Codex subscription first. If you use a passage about another tool, say which tool it is "
-    "about. Say yourself that a ChatGPT plan is how people get a Codex subscription, and credit "
-    "Cole only with what he says about a Codex subscription, never about ChatGPT."
+    "videos call a Codex subscription. When a passage says what a Codex subscription can be "
+    "used for, that answers the caller: give it, with its title and moment, and don't add "
+    "general advice about API keys. Say yourself that a ChatGPT plan is how people get a "
+    "Codex subscription, and credit Cole only with what he says about a Codex subscription, "
+    "never about ChatGPT."
 )
 
 # Said by code when the model's request fails, because the model can't say it then.
@@ -621,8 +619,9 @@ SEARCH_AGAIN = (
     "several agents at once', isn't about that tool, even if the tool could help with it: "
     "take 5. "
     "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
-    "works with, how to start with it, where something is in it, what happened to something it "
-    "had, or whether they can upgrade to it, by name, as 'it' or as a part such as 'the UI'? "
+    "works with, what it needs, how to start with it, where something is in it, what happened "
+    "to something it had, or whether they can upgrade to it, by name, as 'it' or as a part "
+    "such as 'the UI'? "
     f"Then the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
