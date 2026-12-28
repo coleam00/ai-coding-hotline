@@ -665,13 +665,16 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # video says where the steps are. So Juno._as_of_now adds WHERE_STEPS_ARE to a result with a
 # passage that says so, if the caller has named something in the video's title. In
 # INSTRUCTIONS, in four wordings, it sent callers who asked about Codex to the readme of a
-# project that only uses Codex, and telling the model not to made that worse. Before changing
-# the words, measure how to install Claude Code, "And on Windows?" after it, and Codex.
-INSTALL_STEPS = re.compile(r"\binstall(?:ation|ing)? (?:steps|instructions)\b", re.I)
+# project that only uses Codex, and telling the model not to made that worse. The passage has
+# to name every place that the note names: added to others, Juno told callers of a template
+# that wasn't there, and left out what they needed first. Before changing the words, measure
+# how to install Claude Code, "And on Windows?" after it, Codex and the local AI package.
+INSTALL_STEPS = re.compile(r"\binstall(?:ation|ing)? (?:steps|instructions)\b")
+PLACES = ("readme", "template", "description")
 WHERE_STEPS_ARE = (
     "A passage of '{title}' says where the steps to install something are. If the caller "
     "asks how to install that very thing, where the steps are is the answer. Then always say "
-    "it, such as 'the installation steps are at the top of the readme in the template linked "
+    "it, such as 'the installation steps are in the readme of the template linked "
     "in that video's description', with the title, the moment and what is said about their "
     "system, and say that you don't know the exact command. Say it again when they go on to "
     "ask about one system, as in 'And on Windows?', even if you have just said it. For "
@@ -1123,10 +1126,10 @@ class Juno(Agent):
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
             for passage in result["passages"]:
-                # A caller can find only the steps that the video links in its description.
+                text = passage["text"].lower()
                 if (
-                    INSTALL_STEPS.search(passage["text"])
-                    and "description" in passage["text"].lower()
+                    INSTALL_STEPS.search(text)
+                    and all(place in text for place in PLACES)
                     and named & set(topic_words(passage["title"]))
                 ):
                     where = WHERE_STEPS_ARE.format(title=passage["title"])

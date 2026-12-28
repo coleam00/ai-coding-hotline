@@ -846,6 +846,12 @@ LINKED_STEPS = (
             "The installation steps are in the readme.",
             False,
         ),
+        # Juno told callers of a template here too, and there is none.
+        (
+            ["How do I install Claude Code?"],
+            "The repo is linked in the description, with installation steps in the readme.",
+            False,
+        ),
         (
             ["How do I install Claude Code?"],
             "The repo linked in the description has instructions for running everything.",
