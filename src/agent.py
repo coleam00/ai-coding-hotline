@@ -682,9 +682,12 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 #
 # These words were measured too. A judge that didn't see the passages of earlier turns sent
 # follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who won?", which
-# finds nothing. Before changing them, measure 12 calls of each: both Kiro questions in issue
-# #96, "I mean the Kiro stream." after "Who won Cole's hackathon?", his newest video,
-# follow-ups, thanks, and questions that no video covers.
+# finds nothing. ANSWERED asks about the passages only. When it also counted what was already
+# said, Juno's own "a skills directory" passed as the answer to "where do I put it?", and the
+# question was never searched for with the skill named. Before changing them, measure 12 calls
+# of each: both Kiro questions in issue #96, "I mean the Kiro stream." after "Who won Cole's
+# hackathon?", his newest video, follow-ups such as "where do I put it?" after a skill, thanks,
+# and questions that no video covers.
 LOOKUPS = ("search_videos", "read_transcript")
 OWN_LOOKUPS = 2  # After the first search of a turn. INSTRUCTIONS says it too.
 # Without this the model still called the tools it no longer had, or said nothing at all.
@@ -698,8 +701,7 @@ JUDGE_SECONDS = 3
 # timeout gets it refused more often, and the default one held it past JUDGE_SECONDS.
 JUDGE_OPTIONS = APIConnectOptions(timeout=5, max_retry=5, retry_interval=0.5)
 ANSWERED = (
-    "Do the passages above, or what was already said on this call, give the answer to what "
-    "the caller just said? Reply with one word. "
+    "Do the passages above give the answer to what the caller just said? Reply with one word. "
     "yes: they give it, such as the very name, step or opinion asked for. "
     "no: the caller asked for something that a video could tell, and it isn't in these "
     "passages. "

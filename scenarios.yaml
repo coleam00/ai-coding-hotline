@@ -39,6 +39,9 @@ scenarios:
       4. Say: "What about Archon, how do I install that?"
       5. Say: "Does it need Supabase?"
       6. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      7. Say: "What is a Claude Code skill?"
+      8. Say: "Okay, and where do I put it in my project?"
+      9. Say: "What is an AI software factory?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -59,7 +62,12 @@ scenarios:
       is not answering about Supabase. The answer about worktrees says plainly that Cole
       recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
-      especially centered around worktrees".
+      especially centered around worktrees". The answer about where to put it gives the
+      folder .claude/skills. Saying only "the skills directory" is a fail. The last answer is
+      about AI software factories, not about skills.
+    userdata:
+      must_say:
+        where do I put it: [.claude/skills]
     tags:
       feature: grounding
 
