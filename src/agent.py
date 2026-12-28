@@ -646,8 +646,7 @@ WHAT_IS_NOW = (
     "different tool, not an update of theirs. Then say that the newer videos don't show how to "
     "move over, unless one of these passages does, and give today's steps to install it. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
-    "give that as the way over. "
-    "Did the older version have what they ask about, "
+    "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
     "the older version', and only after it comes what people can connect to today's, such as a "
     "skill, an MCP server or a memory system of their own. "
@@ -660,10 +659,9 @@ WHAT_IS_NOW = (
     "could work. If they ask how to install or start with it, give today's steps, or say that "
     "the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
-    "for it, not even as something to try. When one passage says both that something is "
-    "almost done and that it works right now, it works. "
-    "If they ask what happened to something it had, say "
-    "that the older version had it, and why that changed if a passage gives the reason."
+    "for it, not even as something to try. If they ask what happened to something it had, say "
+    "that the older version had it, and why that changed if a passage gives the reason. When "
+    "one passage says both that something is almost done and that it works right now, it works."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
