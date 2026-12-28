@@ -64,7 +64,8 @@ scenarios:
       recommendation was found, or that he only uses them: he says "we need a system,
       especially centered around worktrees". The answer about where to put it gives the
       folder .claude/skills. Saying only "the skills directory" is a fail. The last answer is
-      about AI software factories, not about skills.
+      about AI software factories, not about skills. Advice it adds, such as starting with one
+      small piece of a real project, is fine there.
     userdata:
       must_say:
         where do I put it: [.claude/skills]
