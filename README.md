@@ -41,8 +41,10 @@ it and roughly where. Asked about a tool that newer videos say was replaced, suc
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
 is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
 upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
-Asked about a particular video, old or new, Juno answers from that
-one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
+Asked about a particular video, old or new, Juno answers from that one. Asked later in a call what a video was called
+or how far in something was, Juno is told the title and moment it gave in each earlier answer, so that it gives the
+same ones again. Once it has named two videos with nearly the same title, it can still mix them up.
+When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
 an answer is about the older version or the caller asks about an old video. When that may be what the caller asks

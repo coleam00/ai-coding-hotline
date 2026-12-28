@@ -7,7 +7,13 @@ import logging
 import re
 import textwrap
 import time
-from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator
+from collections.abc import (
+    AsyncGenerator,
+    AsyncIterable,
+    AsyncIterator,
+    Iterable,
+    Iterator,
+)
 from types import SimpleNamespace
 
 from dotenv import load_dotenv
@@ -54,9 +60,9 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
-from hotline.sources import misplaced_in, telling_words
+from hotline.sources import misplaced_in, telling_words, used_in
 from speech import speak_commands
-from videos import OLD, Videos, correct_names, topic_words
+from videos import OLD, Videos, correct_names, spoken_moment, topic_words
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
@@ -733,6 +739,21 @@ def has_passages(item: llm.ChatItem) -> bool:
     )
 
 
+def answers_with_passages(
+    items: Iterable[llm.ChatItem],
+) -> Iterator[tuple[int, str, list[dict]]]:
+    """Each thing Juno said, with the number of the caller's turn that it answers, and all
+    the passages Juno had been shown by then, latest first."""
+    turn, passages = 0, []
+    for item in items:
+        if has_passages(item):
+            passages = json.loads(item.output)["passages"] + passages
+        elif item.type == "message" and item.role == "user":
+            turn += 1
+        elif item.type == "message" and item.role == "assistant":
+            yield turn, item.text_content or "", passages
+
+
 def without_folders(item: llm.ChatItem) -> llm.ChatItem:
     """A search result less what is there only to name a folder. Any question with "skills"
     gets that, even one about a person's own, and the next search was limited to its video."""
@@ -774,6 +795,30 @@ def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
             (longer, shorter, f"always say '{word}' in the title"),
         )
         if title in moments
+    )
+
+
+def cited_before(said: list[llm.ChatItem]) -> str:
+    """What to tell the model about the videos that earlier answers came from. Without it,
+    asked later in the call for the name of one, Juno gave that of a similar title found
+    since. By answer and not as one list, or the model still took the wrong one when both
+    had been cited."""
+    answers = {}
+    for turn, text, passages in answers_with_passages(said):
+        for source in used_in(text, passages):
+            named = f"'{source.title}', {spoken_moment(source.start_seconds)}"
+            answers.setdefault(turn, {})[named] = None
+    if not answers:
+        return ""
+    listed = "; ".join(
+        f"your answer number {turn} was from {' and '.join(named)}"
+        for turn, named in answers.items()
+    )
+    return (
+        f" Earlier in this call: {listed}. When the caller asks about a video you already "
+        "named, such as what it was called or how far in something was, first find the "
+        "answer of yours that they mean, then give the title and moment of that answer, "
+        "never those of another video with a similar title."
     )
 
 
@@ -1020,7 +1065,7 @@ class Juno(Agent):
             if getattr(item, "call_id", None) not in over
         ]
         chat_ctx = chat_ctx.copy()
-        chat_ctx.items, opening = self._as_of_now(items, turn)
+        chat_ctx.items, opening = self._as_of_now(items, said, turn)
         # Once a turn: the model can speak and then look something up.
         spoken = [item.text_content or "" for item in turn if item.type == "message"]
         if any(opening in words for words in spoken):
@@ -1087,10 +1132,15 @@ class Juno(Agent):
         return found
 
     def _as_of_now(
-        self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
+        self,
+        items: list[llm.ChatItem],
+        said: list[llm.ChatItem],
+        turn: list[llm.ChatItem],
     ) -> tuple[list[llm.ChatItem], str]:
         """What the model reads for its answer in this turn, and what Juno says before the
-        answer, or "".
+        answer, or "". `said` is the whole call, with the checks that `items` leaves out.
+
+        The last result of the turn also says which videos earlier answers were from.
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
@@ -1158,6 +1208,8 @@ class Juno(Agent):
             if has_passages(item):
                 result = results[item.call_id]
                 result["note"] += which_video(result["passages"], self._videos.titles)
+        if read := [results[item.call_id] for item in turn if has_passages(item)]:
+            read[-1]["note"] += cited_before(said[: len(said) - len(turn)])
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
@@ -1529,13 +1581,7 @@ async def check_simulation(ctx: SimulationContext) -> None:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
     videos = ctx.job_context.proc.userdata["videos"]
     titles = videos.titles if videos else ()
-    passages = []  # Everything Juno was shown so far, latest first.
-    for item in session.history.items:
-        if has_passages(item):
-            passages[:0] = json.loads(item.output)["passages"]
-        if item.type != "message" or item.role != "assistant":
-            continue
-        text = item.text_content or ""
+    for _, text, passages in answers_with_passages(session.history.items):
         for moment in misplaced_in(text, passages, titles):
             reasons.append(
                 f"Juno gave a title with a moment of another video, {moment}: {text}"
