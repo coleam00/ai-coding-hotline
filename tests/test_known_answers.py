@@ -396,6 +396,10 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
             "What does Rasmus say about running agents in the background?",
             [("5gUR55_gbzc", 1259, 1259)],
         ),
+        (
+            "How do I avoid falling behind with AI?",
+            [("k-Cj6H6Zwos", 441, 441)],
+        ),
     ],
 )
 def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
