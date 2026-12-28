@@ -5,6 +5,173 @@
 "published": "2024-11-11",
 "duration": 4031,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+1107.4,
+"a viewer in the chat"
+],
+[
+1110,
+"Cole Medin or a viewer in the chat"
+],
+[
+1113,
+"Cole Medin"
+],
+[
+1125.2,
+"a viewer in the chat"
+],
+[
+1127.4,
+"Cole Medin"
+],
+[
+1152.1,
+"a viewer in the chat"
+],
+[
+1153.2,
+"Cole Medin"
+],
+[
+1160.6,
+"a viewer in the chat"
+],
+[
+1165,
+"Cole Medin"
+],
+[
+1396.5,
+"a viewer in the chat"
+],
+[
+1405,
+"Cole Medin"
+],
+[
+1530,
+"Cole Medin or a viewer in the chat"
+],
+[
+1532,
+"a viewer in the chat"
+],
+[
+1534,
+"Cole Medin"
+],
+[
+1970.9,
+"a viewer in the chat"
+],
+[
+1972.9,
+"Cole Medin"
+],
+[
+2498.8,
+"a viewer in the chat"
+],
+[
+2504,
+"Cole Medin"
+],
+[
+2537.7,
+"a viewer in the chat"
+],
+[
+2543,
+"Cole Medin"
+],
+[
+2707.7,
+"a viewer in the chat"
+],
+[
+2713,
+"Cole Medin"
+],
+[
+2769.7,
+"a viewer in the chat"
+],
+[
+2774,
+"Cole Medin"
+],
+[
+2898.8,
+"a viewer in the chat"
+],
+[
+2901,
+"Cole Medin"
+],
+[
+2947.5,
+"a viewer in the chat"
+],
+[
+2949,
+"Cole Medin"
+],
+[
+3358.1,
+"a viewer in the chat"
+],
+[
+3359.7,
+"Cole Medin"
+],
+[
+3476,
+"a viewer in the chat"
+],
+[
+3478,
+"Cole Medin"
+],
+[
+3515,
+"a viewer in the chat"
+],
+[
+3520,
+"Cole Medin"
+],
+[
+3814.4,
+"a viewer in the chat"
+],
+[
+3819,
+"Cole Medin"
+],
+[
+3851.7,
+"a viewer in the chat"
+],
+[
+3866,
+"Cole Medin"
+],
+[
+3907.4,
+"a viewer in the chat"
+],
+[
+3908.7,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [2.0, "All right."],
 [3.0, "I believe I am streaming."],
@@ -339,13 +506,16 @@
 [1100.0, "of time to make those videos. So, I have"],
 [1102.0, "to get the capacity for that in my content"],
 [1104.0, "calendar for sure. Um, let's see what else"],
-[1106.0, "we got here. Uh, you can't run cursor locally"],
+[1106.0, "we got here. Uh,"],
+[1107.4, "you can't run cursor locally"],
 [1110.0, "and with Ollama you can. Uh, so you"],
 [1113.0, "can't run local models with uh cursor, um"],
 [1117.0, "primarily web. So maybe you could rephrase that"],
 [1121.0, "question um if that's not quite what you meant."],
-[1125.0, "Eric says, \"It's been 20 minutes and haven't talked"],
-[1126.0, "about Autodev yet.\" I am sorry, I I will"],
+[1125.0, "Eric says,"],
+[1125.2, "\"It's been 20 minutes and haven't talked"],
+[1126.0, "about Autodev yet.\""],
+[1127.4, "I am sorry, I I will"],
 [1129.0, "certainly get to it. There's just so many exciting"],
 [1131.0, "things related to like I mean even the Discord"],
 [1134.0, "community is talking about Autodev because that's going to"],
@@ -355,10 +525,13 @@
 [1141.0, "getting that in a second here. So, I apologize"],
 [1143.0, "about that. There's just really exciting stuff um to"],
 [1146.0, "dive into. Um yeah, let me keep scrolling here."],
-[1151.0, "Yeah, someone else also said I prefer longer deep"],
-[1153.0, "dives. That's that's totally fair. Yeah, I'm going to"],
+[1151.0, "Yeah, someone else also said"],
+[1152.1, "I prefer longer deep"],
+[1153.0, "dives."],
+[1153.2, "That's that's totally fair. Yeah, I'm going to"],
 [1155.0, "be making some longer deep dives for sure. Um,"],
-[1160.0, "Cloudways AI, I think you should have a members"],
+[1160.0, "Cloudways AI,"],
+[1160.6, "I think you should have a members"],
 [1162.0, "only section. You're missing a source of income."],
 [1165.0, "I I appreciate you you saying that. Um,"],
 [1169.0, "the reason I haven't done that at this point"],
@@ -418,7 +591,8 @@
 [1379.0, "I'm going to read through the comments really quickly here before I go onto this and just answer a couple more questions."],
 [1385.0, "Um, and then, yeah, we'll have Q&A for like most of the questions in a bit as well."],
 [1390.0, "So, let me just uh scroll up and check here."],
-[1396.0, "Phil said, your vision of bringing information to the masses and not gatekeeping what we all need to know is exactly what drives me to build my platform."],
+[1396.0, "Phil said,"],
+[1396.5, "your vision of bringing information to the masses and not gatekeeping what we all need to know is exactly what drives me to build my platform."],
 [1403.0, "If I can help you in any way, let me know."],
 [1405.0, "Thank you very much, Phil."],
 [1407.0, "I appreciate that a lot."],
@@ -533,7 +707,9 @@
 [1953.0, "and you don't actually know what went wrong. So, this is a really important feature. So, we'll be getting that in soon."],
 [1959.0, "Um so, yeah, that is everything as far as updates go."],
 [1962.0, "I'm going to quickly talk about the future of Autodev and then I will uh get into some of the questions that we have."],
-[1970.0, "Um oh yeah, Chris said, \"This is also a great example of a pull request.\" Yeah, let me go back to it here cuz that is another thing I wanted to point out. The Cokiss, thank you so much for making an awesome pull request too. Like having an overview,"],
+[1970.0, "Um oh yeah, Chris said,"],
+[1970.9, "\"This is also a great example of a pull request.\""],
+[1972.9, "Yeah, let me go back to it here cuz that is another thing I wanted to point out. The Cokiss, thank you so much for making an awesome pull request too. Like having an overview,"],
 [1980.0, "key changes, technical details, the testing that he did, that is super important."],
 [1986.0, "Um future improvements. And then my favorite part is the preview. Having a video where you can see this in action."],
 [1991.0, "If every pull request could have a video like this where you can see it happening,"],
@@ -635,7 +811,8 @@
 [2486.0, "Like, I'm not going to do any of that."],
 [2489.0, "Um, yeah, so hope that that answers your question."],
 [2492.0, "Well, um,"],
-[2498.0, "InfiniPays, can any everyone ask him to use me as the volunteer to install it, please?"],
+[2498.0, "InfiniPays,"],
+[2498.8, "can any everyone ask him to use me as the volunteer to install it, please?"],
 [2504.0, "If you're asking like to be a resource for people if they have questions, I would really appreciate that."],
 [2509.0, "Maybe that's something you could post about in the um in the discourse community."],
 [2514.0, "Because yeah, if if there are people that actually want to like give their time to those who are struggling to install it, I would be all for that."],
@@ -644,7 +821,8 @@
 [2526.0, "I'd make sure there is for um that kind of thing to happen."],
 [2529.0, "I'll I'll facilitate that for sure."],
 [2532.0, "Um, what else do we got here?"],
-[2537.0, "Oh, James said your fork was mentioned at one of the stackblitz office hours."],
+[2537.0, "Oh, James said"],
+[2537.7, "your fork was mentioned at one of the stackblitz office hours."],
 [2541.0, "They are impressed with all you're doing."],
 [2543.0, "That's really cool."],
 [2544.0, "I wish I could watch all of the office hours."],
@@ -692,7 +870,8 @@
 [2698.0, "Yeah, there's a lot coming in."],
 [2698.0, "So, yeah, give me a second to get my bearings again here."],
 [2706.0, "Yeah, uh,"],
-[2707.0, "Charback said, \"You need to implement crowdfunding to pay developers to tick off high priority features one by one.\""],
+[2707.0, "Charback said,"],
+[2707.7, "\"You need to implement crowdfunding to pay developers to tick off high priority features one by one.\""],
 [2713.0, "I'm I'm definitely on board with that."],
 [2715.0, "And that's something that I'm looking at."],
 [2717.0, "Like, like I said, my role here is just to organize things."],
@@ -704,7 +883,8 @@
 [2746.0, "Because in the end, like we're working on building Autodev together into something that'll help everybody, including the person who implements this, like a dozen fold more than the open source version of bolt.new."],
 [2757.0, "But, yeah, like it, it would be a good motivator for sure to like have crowdfunding and and tick off these things through payment."],
 [2764.0, "Definitely interested in doing that."],
-[2769.0, "Lucid said, \"IDE integration, like a web storm plugin, shut up and take my money.\""],
+[2769.0, "Lucid said,"],
+[2769.7, "\"IDE integration, like a web storm plugin, shut up and take my money.\""],
 [2774.0, "Yeah, again, that's another long-term goal thing that would take a while to implement, but that would be, that would be the dream, for sure."],
 [2782.0, "Um, yeah, let's see what else we got here."],
 [2787.0, "Oh, I think it for some reason that it, uh, the YouTube comment section just like scroll all the way to the bottom."],
@@ -733,7 +913,8 @@
 [2883.0, "It won't take up more storage space on your machine and everything."],
 [2885.0, "But that's how you'll you'll update."],
 [2887.0, "And then if you're not running through Docker, you would just do the pull and then do the PNPM install command again, and then you would, uh, run the PNPM run dev command to start it up again."],
-[2898.0, "Uh, Kevin said, \"DeepSeek is the best, it's so cheap.\""],
+[2898.0, "Uh, Kevin said,"],
+[2898.8, "\"DeepSeek is the best, it's so cheap.\""],
 [2901.0, "I definitely agree."],
 [2902.0, "Paying a 20th of a penny to prompt Autodev is a really good deal."],
 [2908.0, "Because I mean, you're you're going to pay less than a cent for most applications you develop, um, with Autodev."],
@@ -743,7 +924,8 @@
 [2926.0, "So at this point, you can't, but that kind of does go into this feature that we want to implement here."],
 [2930.0, "It's like when you have a request to build an app, and the back end would actually like send it into an agent that would, like, maybe you'd have like a mixture of agents that are working together to check each other's work before it sends the code to the front, like something like that would be so, so cool."],
 [2944.0, "Um, yeah."],
-[2947.0, "Jamie said, \"You're an absolute legend, dude.\""],
+[2947.0, "Jamie said,"],
+[2947.5, "\"You're an absolute legend, dude.\""],
 [2949.0, "Thank you."],
 [2950.0, "I appreciate that."],
 [2951.0, "Thank you very much."],
@@ -841,7 +1023,9 @@
 [3344.0, "If there are any questions that I didn't answer,"],
 [3348.0, "feel free to post them in the um in the discourse community because I'm going to be there."],
 [3353.0, "Other people are going to be there helping you answer these questions."],
-[3356.0, "Um, yeah, Joe Baker said it's quantifying. Yeah, I said quantizing."],
+[3356.0, "Um, yeah, Joe Baker said"],
+[3358.1, "it's quantifying."],
+[3359.7, "Yeah, I said quantizing."],
 [3362.0, "That is totally wrong. So, thank you for correcting me there. Quantizing."],
 [3365.0, "That is the the way that you make larger models fit better,"],
 [3370.0, "um while still not reducing the performance too much."],
@@ -872,7 +1056,8 @@
 [3462.0, "let's see what else we got here."],
 [3469.0, "Yeah, so people are saying they don't have ads and they have premium."],
 [3472.0, "Um, that makes sense, yeah."],
-[3475.0, "Um, primarily website, you can use the Brave browser to avoid ads."],
+[3475.0, "Um, primarily website,"],
+[3476.0, "you can use the Brave browser to avoid ads."],
 [3478.0, "So, yeah, I mean if you do want to install another browser, you can use the Brave browser to avoid ads."],
 [3483.0, "That's definitely an option. But also, I'll I'll look into that for the next stream because I definitely don't want to be spamming you guys with ads."],
 [3490.0, "Um, I'm just new to all of this stuff. So, like when I upload videos, I I know how the settings work for that obviously, but streaming is a whole different thing."],
@@ -935,14 +1120,16 @@
 [3797.0, "Um, but if you want to use like Firefox or something, then you don't have to use Google Canary for Autodev."],
 [3805.0, "Um, yeah, all right, what else do you got here? Coming into the end here."],
 [3808.0, "I maybe I'll answer another question or two."],
-[3813.0, "Um, Michael said X4 X8 16 is PCI lane speeds, not power from the PSU."],
+[3813.0, "Um, Michael said"],
+[3814.4, "X4 X8 16 is PCI lane speeds, not power from the PSU."],
 [3819.0, "Yeah, thank you for for correcting me there."],
 [3822.0, "It same thing applies where basically one graphics card is just not going to be as fast as the other."],
 [3828.0, "Um, yeah, but yeah."],
 [3831.0, "I I've looked into so many things as I was building my computer that like I got a little a little bit jumbled in my head with all the different concepts that are being thrown around there."],
 [3840.0, "Um, but yes, you want a motherboard where you have the same speeds for both of your graphics cards."],
 [3844.0, "Super important."],
-[3850.0, "Uh, another comment here. Those folks who are monetizing Bolt and other AI dev tools, where can we donate to to coal"],
+[3850.0, "Uh, another comment here."],
+[3851.7, "Those folks who are monetizing Bolt and other AI dev tools, where can we donate to to coal"],
 [3858.0, "or the project to help pay for development progress?"],
 [3862.0, "Um, seriously can't help code, but willing to donate."],
 [3866.0, "I appreciate that a lot. Um,"],
@@ -954,7 +1141,9 @@
 [3898.0, "Having like a bounty on code would be super cool."],
 [3900.0, "Um, like if you implement this thing, it's worth this much or whatever, that'd be so cool."],
 [3905.0, "Um, yeah, so"],
-[3907.0, "Nav said you leaked your address. Yeah, look luckily that's um that's a business address, so"],
+[3907.0, "Nav said"],
+[3907.4, "you leaked your address."],
+[3908.7, "Yeah, look luckily that's um that's a business address, so"],
 [3912.0, "it's um not uh where I'm currently residing. But, anyway, yeah, probably shouldn't have been anyway, but it's all good."],
 [3918.0, "Um, let's see."],
 [3922.0, "Yeah."],
