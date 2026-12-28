@@ -535,11 +535,13 @@ SEARCH_IS_DOWN = (
 # read what Cole says about a Codex subscription and still gave general advice about API keys.
 CODEX_PLAN = (
     "If the caller asks about a ChatGPT plan: people use Codex with one, so it is what the "
-    "videos call a Codex subscription. When a passage says what a Codex subscription can be "
-    "used for, that answers the caller: give it, with its title and moment, and don't add "
-    "general advice about API keys. Say yourself that a ChatGPT plan is how people get a "
-    "Codex subscription, and credit Cole only with what he says about a Codex subscription, "
-    "never about ChatGPT."
+    "videos call a Codex subscription. The caller means it for the tool that they name, or "
+    "else the one this call was last about, so don't ask which. Only a passage about using a "
+    "Codex subscription with that tool answers them: give it, with its title and moment, and "
+    "don't add general advice about API keys. If there is none here, search for that tool and "
+    "a Codex subscription first. If you use a passage about another tool, say which tool it is "
+    "about. Say yourself that a ChatGPT plan is how people get a Codex subscription, and credit "
+    "Cole only with what he says about a Codex subscription, never about ChatGPT."
 )
 
 # Said by code when the model's request fails, because the model can't say it then.

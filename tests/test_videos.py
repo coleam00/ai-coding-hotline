@@ -110,7 +110,9 @@ def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
     ("words", "is_plan"),
     [
         ("Can I use my ChatGPT plan with it?", True),
+        ("Do ChatGPT plans work with it?", True),
         ("I have a ChatGPT subscription", True),
+        ("Are ChatGPT subscriptions supported?", True),
         ("Does ChatGPT Plus work with it?", True),
         ("I'm on ChatGPT Pro", True),
         ("my Chat GPT Plus subscription", True),

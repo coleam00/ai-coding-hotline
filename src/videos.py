@@ -220,7 +220,7 @@ PLACE = re.compile(
 # ChatGPT plan my project?" and "ChatGPT plus Claude Code".
 CHATGPT_PLAN = re.compile(
     r"\bchat[\s-]?gpt(?:'s)?\s+(?:(?:paid|plus|pro|team|business|monthly)\s+)?"
-    r"(?:plan|subscription|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
+    r"(?:plans?|subscriptions?|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
     r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
     re.IGNORECASE,
 )
