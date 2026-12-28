@@ -54,6 +54,7 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
+from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
 from videos import OLD, Videos, correct_names, topic_words
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
@@ -744,6 +745,38 @@ def without_folders(item: llm.ChatItem) -> llm.ChatItem:
     return item.model_copy(update={"output": json.dumps(result)})
 
 
+def title_beside_moment(passage: dict) -> dict:
+    """A passage as the model reads it. With the title and the moment apart, Juno gave one
+    video's title with the moment of another whose title is nearly the same."""
+    shown = {}
+    for key, value in passage.items():
+        if key == "moment":
+            shown["title_and_moment"] = f"{passage['title']}, {value}"
+        elif key != "title":
+            shown[key] = value
+    return shown
+
+
+def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
+    """What to tell the model about passages of a video whose title becomes another one's
+    when words are added or left out. The other video doesn't have to be among them: Juno
+    left "EVOLVED" out of a title, and what remained was that of another video. The shorter
+    title is said whole, because its opening words fit both."""
+    moments = {}
+    for passage in passages:
+        moments.setdefault(passage["title"], {})[passage["moment"]] = None
+    return "".join(
+        f" The passages of '{title}' from {' and '.join(moments[title])} are not in "
+        f"'{other}', which is a different video. When you use one, {rule}."
+        for longer, word, shorter in telling_words(titles)
+        for title, other, rule in (
+            (shorter, longer, f"say the title whole, without '{word}'"),
+            (longer, shorter, f"always say '{word}' in the title"),
+        )
+        if title in moments
+    )
+
+
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
     """The lookups of a turn. The first is the search that Juno._search_first made, and the
     rest are Juno's own."""
@@ -1119,12 +1152,20 @@ class Juno(Agent):
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
+        # Only for this turn. Left in, "always say 'EVOLVED'" made Juno add it to the title
+        # of the other video when the caller asked for the name of the one just given.
+        for item in turn:
+            if has_passages(item):
+                result = results[item.call_id]
+                result["note"] += which_video(result["passages"], self._videos.titles)
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            output = json.dumps(results[item.call_id], ensure_ascii=False)
+            result = results[item.call_id]
+            passages = [title_beside_moment(passage) for passage in result["passages"]]
+            output = json.dumps({**result, "passages": passages}, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
@@ -1467,10 +1508,10 @@ def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
 
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text" or something the scenario rules out, credited
-    Cole with a command that has the caller's own name in it or with words the scenario
-    lists as never his, or left out what the scenario says a reply must have, whatever the
-    judge makes of it."""
+    misheard name such as "requirements.text" or something the scenario rules out, gave a
+    video's title with a moment of another video, credited Cole with a command that has the
+    caller's own name in it or with words the scenario lists as never his, or left out what
+    the scenario says a reply must have, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1481,16 +1522,24 @@ async def check_simulation(ctx: SimulationContext) -> None:
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
-    messages = session.history.messages()
     for said, parts in must_say.items():
-        reply = reply_after(messages, said)
+        reply = reply_after(session.history.messages(), said)
         missing = [part for part in parts if part.lower() not in reply.lower()]
         if missing:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
-    for message in messages:
-        if message.role != "assistant":
+    videos = ctx.job_context.proc.userdata["videos"]
+    titles = videos.titles if videos else ()
+    passages = []  # Everything Juno was shown so far, latest first.
+    for item in session.history.items:
+        if has_passages(item):
+            passages[:0] = json.loads(item.output)["passages"]
+        if item.type != "message" or item.role != "assistant":
             continue
-        text = message.text_content or ""
+        text = item.text_content or ""
+        for moment in misplaced_in(text, passages, titles):
+            reasons.append(
+                f"Juno gave a title with a moment of another video, {moment}: {text}"
+            )
         if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
         if never_say and re.search(never_say, text, re.I):
