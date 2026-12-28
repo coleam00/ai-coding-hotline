@@ -71,6 +71,8 @@ def test_the_new_version_of_a_tool_is_found(index) -> None:
     hits = index.search(NEW_VERSION_SEARCH.format(tool="Archon"))
 
     assert any("shifted from the old Archon" in hit["text"] for hit in hits)
+    # Why its old features went, for "What happened to its knowledge base?"
+    assert any("essentially built into coding agents" in hit["text"] for hit in hits)
     found = [(hit["video_id"], hit["start_seconds"]) for hit in hits]
     assert any(id_ == "srx9iwnjK2M" and 1255 <= at <= 1301 for id_, at in found), found
 
@@ -609,6 +611,56 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("use it as my Opus", glm) == [VIEWER]
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
+
+    # The only two in the longest stream. Cole says the viewer's name before each.
+    nvidia = passage_at(index, "QDy5ZXurI6c", 18391)
+    assert who_says("Hoping to start a multi agentic workflow", nvidia) == [VIEWER]
+    assert who_says("That sounds super exciting", nvidia) == [COLE]
+    nvidia = passage_at(index, "QDy5ZXurI6c", 18977)
+    assert who_says("moving all docs to Azure Cosmos", nvidia) == [VIEWER]
+    assert who_says("That is awesome", nvidia) == [COLE]
+
+    tokens = passage_at(index, "ZHcXavLTA5s", 6015)
+    assert who_says("the code reviewing and testing agents", tokens) == [VIEWER]
+    assert who_says("context engineering", tokens) == [COLE]
+
+    # What he dictates to his agent sounds like a message, but is his.
+    rust = passage_at(index, "NZn7PdWF64I", 7145)
+    assert who_says("built for production", rust) == [VIEWER]
+    assert who_says("freaking fast", rust) == [COLE]
+    assert who_says("You should be using the play right MCP server", rust) == [COLE]
+
+    ask = passage_at(index, "mo6JSQdPkYo", 10981)
+    assert who_says("I put the Jira comment in", ask) == [VIEWER]
+    assert who_says("Just ask your favorite LLM's questions", ask) == [VIEWER]
+    assert who_says("That's really good advice", ask) == [COLE]
+
+    archon = passage_at(index, "iz9V9dVtRto", 566)
+    assert who_says("it's a game changer", archon) == [VIEWER]
+    assert who_says("is a beast right now", archon) == [COLE]
+
+
+def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> None:
+    may = passage_at(index, "X1yn84n5lIY", 6800)
+    assert who_says("2026 is the year of cognition", may) == [VIEWER]
+    assert who_says("the year for like protocols", may) == [COLE]
+    college = passage_at(index, "X1yn84n5lIY", 6670)
+    assert who_says("college is more about politics", college) == [VIEWER]
+
+    april = passage_at(index, "jSDLMYZAfac", 5646)
+    assert who_says("Vibe coding won't solve that gap", april) == [VIEWER]
+    assert who_says("That's really what I've been saying", april) == [COLE]
+    degree = passage_at(index, "jSDLMYZAfac", 1144)
+    assert who_says("computer science degree is still a good idea", degree) == [COLE]
+
+    n8n = passage_at(index, "56D91EcaUnM", 3216)
+    assert who_says("I always advocate for self-hosted", n8n) == [VIEWER]
+    reply = passage_at(index, "56D91EcaUnM", 3223)
+    assert who_says("it just depends a lot", reply) == [COLE]
+
+    bolt = passage_at(index, "_YzTntvUWN4", 1160)
+    assert who_says("You're missing a source of income", bolt) == [VIEWER]
+    assert who_says("I want my channel to continue", bolt) == [COLE]
 
 
 def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:
