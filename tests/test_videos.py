@@ -72,6 +72,8 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("our.cloud agents folder", "our.claude agents folder"),
         ("my dot\ncloud slash skills", "my dot\nclaude slash skills"),
         (".clod slash skills", ".claude slash skills"),
+        ("within .clowd skills", "within .claude/skills"),
+        ("Clowd Code reads clowd.md", "Claude Code reads CLAUDE.md"),
         (".cloudsettings.json", ".claude/settings.json"),
     ],
 )
@@ -175,6 +177,29 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     assert hits[:3] == [("a", 0), ("a", 60), ("a", 120)]
     assert len({id_ for id_, _ in hits[3:5]} & {"b", "c", "d"}) == 2
     assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
+
+
+def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> None:
+    # The first two fill the results: their words fit better than the last two's do.
+    texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
+    texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
+    items = [video(id_, *said) for id_, said in texts.items()]
+    items.append(video("closest", "other"))
+    vectors = [np.zeros((len(v["lines"]), 2)) for v in items]
+    vectors[-1][0] = [0.01, 0]
+    monkeypatch.setattr(videos, "embed_query", lambda query: np.array([1, 0]))
+    found = Videos(items, vectors)
+
+    def videos_for(query: str) -> list[str]:
+        return [hit["video_id"] for hit in found.search(query)]
+
+    others = videos_for("Why do I put a skill there?")
+    assert (len(others), others[-1]) == (9, "closest")
+    assert "folder" not in others
+    where = videos_for("Where do I put a skill?")
+    assert (len(where), where[-2:]) == (9, ["closest", "folder"])
+    # No passage names a folder for these.
+    assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.
@@ -331,16 +356,24 @@ MORE_OF_THE_BEST = [("best", 180), ("best", 240), ("best", 300), ("best", 360)]
 
 def test_a_video_that_fills_the_results_leaves_places_to_others(monkeypatch) -> None:
     best = video("best", *["talk"] * 10)
-    others = [("old", 0.025, LONG_AGO), *SHOWN, *CLOSE_ONES, ("fifth", 0.09, NOW)]
+    others = [("old", 0.025, LONG_AGO), *SHOWN, *CLOSE_ONES, ("fifth", 0.08, NOW)]
     found = many_videos(monkeypatch, best, *others)
 
     assert places(found, "?") == [*TOP, *((id_, 0) for id_, *_ in CLOSE_ONES)]
 
 
+def test_the_best_video_keeps_the_places_that_others_leave(monkeypatch) -> None:
+    best = video("best", *["talk"] * 10)
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:3])
+
+    others = [(id_, 0) for id_, *_ in CLOSE_ONES[:3]]
+    assert places(found, "?") == [*TOP, MORE_OF_THE_BEST[0], *others]
+
+
 @pytest.mark.parametrize(
     ("published", "last"),
     [
-        (NOW, ("far", 0.11, NOW)),
+        (NOW, ("far", 0.1, NOW)),
         (NOW, ("old", 0.05, LONG_AGO)),
         # Juno says that an answer is about an older version when only old videos have it.
         (LONG_AGO, CLOSE_ONES[-1]),
@@ -350,7 +383,7 @@ def test_the_best_video_keeps_the_places_when_few_others_are_close(
     monkeypatch, published, last
 ) -> None:
     best = video("best", *["talk"] * 10, published=published)
-    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:-1], last)
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:2], last)
 
     assert places(found, "?") == [*TOP, *MORE_OF_THE_BEST]
 
@@ -360,7 +393,7 @@ def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
 ) -> None:
     best = video("best", *["talk"] * 10)
     # Its first two passages take places and "close 0" the fifth, so four others are close.
-    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES, ("fifth", 0.09, NOW))
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES, ("fifth", 0.08, NOW))
     rows = range(*found._rows["best"])
     found._vectors[rows[2:]] = [0.5, 0]
 

@@ -48,11 +48,13 @@ HITS_PER_VIDEO = 3
 # overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
 # On a topic that many videos cover, their best passages score almost the same, and still one
-# video fills the results. Then other videos that score within this of the best one get those
-# last places. More results instead would find a little more, but the LLM took 58 ms longer
-# to start its answer. Tuned on known answers and on questions about using a software factory
-# on existing code: 0.09 to 0.11 did about the same, 0.08 found less.
-CLOSE = 0.1
+# video fills the results. Then other videos that score within CLOSE of the best one get those
+# last places, if there are at least CLOSE_VIDEOS. Added to the results instead, they found a
+# little more, but the LLM took 58 ms longer to start its answer. Tuned on known answers, and
+# the range is narrow: 0.085 lost one about software factories on existing code, and 0.1 lost
+# one about where skills go.
+CLOSE = 0.09
+CLOSE_VIDEOS = 3
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -107,12 +109,12 @@ MISHEARD = tuple(
     (re.compile(misheard, re.IGNORECASE), name)
     for misheard, name in (
         (
-            r"(?<!google\s)\b(?:cloud|claud|clod|clawed|clog|quad)"
+            r"(?<!google\s)\b(?:cloud|claud|clowd|clod|clawed|clog|quad)"
             r"(?=\s+(?:code|desktop|agent\s+sdk|sonnet|opus|haiku)\b)",
             "Claude",
         ),
         (r"(?<!google\s)\bcloudcode\b", "Claude Code"),
-        (r"\b(?:cloud|claud|clod)\.md\b", "CLAUDE.md"),
+        (r"\b(?:cloud|claud|clowd|clod)\.md\b", "CLAUDE.md"),
         (r"\b(?:ciro|curo|kuro|kira|kirao)\b", "Kiro"),
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
@@ -130,9 +132,10 @@ MISHEARD = tuple(
         (r"(?<!\S)\.cloudsettings\b", ".claude/settings"),
         (
             r"((?<!\S)\.|\b(?:a|the|no|my|our|your|global)(?:\.|\s+dot\s+))"
-            r"(?:cloud|claud|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
+            r"(?:cloud|claud|clowd|clod)[de]?\b(?!\s+(?:domain|address|website)|\.\w)",
             r"\1claude",
         ),
+        (r"(?<!\S)\.claude skills\b", ".claude/skills"),
     )
 )
 
@@ -208,6 +211,13 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
+WHERE = re.compile(
+    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
+)
+# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
+FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
+
 
 def topic_words(query: str) -> list[str]:
     """The words that keywords search for. A name with dots in it, such as agents.md, is
@@ -215,6 +225,10 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
+
+
+def _singular(word: str) -> str:
+    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -276,6 +290,7 @@ class Videos:
         self._replaced = self._find_replaced()
         self._shows_older = self._find_shows_older()
         self._vectors = np.concatenate(vectors).astype(np.float32)
+        self._folders = self._find_folders()
 
         self._lock = threading.Lock()
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -361,14 +376,38 @@ class Videos:
                     videos.setdefault(video_id, tool)
         return videos
 
+    def _find_folders(self) -> dict[str, int]:
+        """By thing, the passage that says best which folder it goes in. Only among those
+        that name its folder: the best of all could be about another folder, and Juno
+        answered from it. Chosen here, so that a caller's wording can't change it."""
+        naming = {}
+        for row, (video, _, first, end) in enumerate(self._passages):
+            # Every line is read while the agent starts, so only those with a "/" are matched.
+            for _, line in video["lines"][first:end]:
+                for word in FOLDER.findall(line) if "/" in line else ():
+                    naming.setdefault(_singular(word), []).append(row)
+        folders = {}
+        for thing, rows in naming.items():
+            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
+            folders[thing] = max(rows, key=meaning.__getitem__)
+        return folders
+
+    def _folders_for(self, query: str) -> list[int]:
+        """The passages that name the folders of the things a "where" question names."""
+        if not WHERE.search(query):
+            return []
+        things = map(_singular, topic_words(query))
+        return [self._folders[thing] for thing in things if thing in self._folders]
+
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one, or from other videos when one video fills the results of a
         topic that many cover. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. With `video_id`, as many from
-        that video alone. With `latest`, from the newest alone."""
+        that names the folder of each thing a "where" question is about, and one where each
+        guest that the query names in full speaks. With `video_id`, as many from that video
+        alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -390,19 +429,19 @@ class Videos:
                 rows.append(row)
             if len(rows) == HITS:
                 break
-        last = []
+        others = []
         if max(per_video.values()) >= HITS_PER_VIDEO:
-            last = self._close_others(scores, best, set(per_video))
-        if len(last) < HITS_INSIDE:
-            best_video = self._passages[rows[0]][0]["id"]
-            inside = self._best(scores, *self._rows_of(best_video))
-            last = [row for row in inside if row not in rows]
-        rows += last[:HITS_INSIDE]
+            others = self._close_others(scores, best, set(per_video))[:HITS_INSIDE]
+        best_video = self._passages[rows[0]][0]["id"]
+        inside = self._best(scores, *self._rows_of(best_video))
+        inside = [row for row in inside if row not in rows]
+        rows += inside[: HITS_INSIDE - len(others)] + others
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. And one of each guest it names: a strong topic hid the
-        # guest, and Juno said that person isn't in the videos.
-        needed = [int(np.argmax(meaning))]
+        # that says what a skill is. The folder that something goes in: Juno said only "the
+        # skills directory". And one of each guest it names: a strong topic hid the guest,
+        # and Juno said that person isn't in the videos.
+        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
         needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
@@ -414,7 +453,7 @@ class Videos:
         self, scores: np.ndarray, best: list[int], shown: set[str]
     ) -> list[int]:
         """The best passage of each video not in `shown` that scores nearly as well as the
-        best one. `best` has all rows, best first.
+        best one, or none when only a few do. `best` has all rows, best first.
 
         Juno tells from the results whether an answer is about an older version of a tool. So
         old videos don't count, and nothing does when the best video is old."""
@@ -427,7 +466,7 @@ class Videos:
             video_id = self._passages[row][0]["id"]
             if video_id not in shown and not self._is_old(row):
                 others.setdefault(video_id, row)
-        return list(others.values())
+        return list(others.values()) if len(others) >= CLOSE_VIDEOS else []
 
     def _is_old(self, row: int) -> bool:
         return OLD in self.published(self._passages[row][0]["id"])

@@ -1847,6 +1847,21 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
     assert wrong in reason
 
 
+async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() -> None:
+    command = '& ".\\my env\\Scripts\\activate'
+    scenario = {"must_say": {"not recognized": [command, "ampersand", "quotes"]}}
+    caller = ("user", "It says the term is not recognized.")
+    right = ("assistant", f'Type the Ampersand and both quotes: `{command}"`')
+    wrong = ("assistant", f'Try this: `{command}"`')
+    other = ("user", "Which agent should I use?")
+
+    assert await simulation_failures(scenario, False, caller, right) == []
+    # What Juno says before or after that reply doesn't make up for it.
+    for call in [(right, caller, wrong, other, right), (right,)]:
+        [reason] = await simulation_failures(scenario, False, *call)
+        assert "ampersand" in reason
+
+
 @pytest.mark.parametrize(
     ("said", "failed"),
     [
