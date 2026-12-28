@@ -3,7 +3,7 @@ import pytest
 from conftest import turns
 
 import videos
-from videos import Videos, correct_names, passages, spoken_moment
+from videos import CHATGPT_PLAN, Videos, correct_names, passages, spoken_moment
 
 
 def lines(*texts: str, every: int = 60) -> list:
@@ -104,6 +104,28 @@ def test_misheard_names_are_corrected(heard, right) -> None:
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
     assert correct_names(text) == text
+
+
+@pytest.mark.parametrize(
+    ("words", "is_plan"),
+    [
+        ("Can I use my ChatGPT plan with it?", True),
+        ("I have a ChatGPT subscription", True),
+        ("Does ChatGPT Plus work with it?", True),
+        ("I'm on ChatGPT Pro", True),
+        ("my Chat GPT Plus subscription", True),
+        ("I pay for ChatGPT, is that enough?", True),
+        ("I'm subscribed to ChatGPT", True),
+        ("How do I plan with ChatGPT?", False),
+        ("ChatGPT can plan it", False),
+        ("Can ChatGPT plan my project?", False),
+        ("Is ChatGPT plus Claude Code a good mix?", False),
+        ("Would my Claude Pro plan cover it?", False),
+        ("my ChatGPT project", False),
+    ],
+)
+def test_what_counts_as_a_chatgpt_plan(words, is_plan) -> None:
+    assert bool(CHATGPT_PLAN.search(words)) == is_plan
 
 
 def test_vectors_that_do_not_match_the_captions_are_refused() -> None:

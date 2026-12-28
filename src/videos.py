@@ -214,6 +214,17 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A caller who pays for ChatGPT. People use Codex with that plan, but the videos only ever say
+# "Codex subscription", so no search for "ChatGPT plan" found what Cole says about using one.
+# Not when the word after "plan" or "plus" shows that it means something else, as in "Can
+# ChatGPT plan my project?" and "ChatGPT plus Claude Code".
+CHATGPT_PLAN = re.compile(
+    r"\bchat[\s-]?gpt(?:'s)?\s+(?:(?:paid|plus|pro|team|business|monthly)\s+)?"
+    r"(?:plan|subscription|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
+    r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
+    re.IGNORECASE,
+)
+
 # A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
 WHERE = re.compile(
     r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
@@ -411,6 +422,9 @@ class Videos:
         guest that the query names in full speaks. With `video_id`, as many from that video
         alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
+        if CHATGPT_PLAN.search(query):
+            # In front, because without_place can cut the end of a query.
+            query = f"Codex subscription: {query}"
         if latest:
             video_id = self._newest
         if video_id:

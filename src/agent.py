@@ -55,7 +55,7 @@ from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from speech import speak_commands
-from videos import OLD, Videos, correct_names, topic_words
+from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
@@ -531,6 +531,17 @@ SEARCH_IS_DOWN = (
     "even with general knowledge."
 )
 
+# Goes with a search about a ChatGPT plan, which videos.CHATGPT_PLAN decides. Without it Juno
+# read what Cole says about a Codex subscription and still gave general advice about API keys.
+CODEX_PLAN = (
+    "If the caller asks about a ChatGPT plan: people use Codex with one, so it is what the "
+    "videos call a Codex subscription. When a passage says what a Codex subscription can be "
+    "used for, that answers the caller: give it, with its title and moment, and don't add "
+    "general advice about API keys. Say yourself that a ChatGPT plan is how people get a "
+    "Codex subscription, and credit Cole only with what he says about a Codex subscription, "
+    "never about ChatGPT."
+)
+
 # Said by code when the model's request fails, because the model can't say it then.
 NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
 
@@ -917,6 +928,11 @@ class Juno(Agent):
                 + (
                     f" About the code that was refused: {WHY_WRONG}"
                     if self._code_was_wrong
+                    else ""
+                )
+                + (
+                    f" {CODEX_PLAN}"
+                    if how == "search" and CHATGPT_PLAN.search(args[0])
                     else ""
                 ),
             },

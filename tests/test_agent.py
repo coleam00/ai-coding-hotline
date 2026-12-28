@@ -261,6 +261,20 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
         assert await reminded() == [False, False]
 
 
+async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
+    videos = SimpleNamespace(search=lambda *_: [], read=lambda *_: [])
+    juno = agent.Juno(videos)
+
+    async def told(query: str) -> bool:
+        return agent.CODEX_PLAN in json.loads(await juno.search_videos(query))["note"]
+
+    assert await told("Can I use my ChatGPT plan with it?")
+    assert not await told("Would my Claude Pro plan cover it?")
+    assert not await told("How do I plan with ChatGPT?")
+    read = json.loads(await juno.read_transcript("abc", 725))
+    assert agent.CODEX_PLAN not in read["note"]
+
+
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
     def fail() -> None:
         raise FileNotFoundError("no videos")
@@ -1161,6 +1175,13 @@ async def test_a_search_for_the_new_version_goes_before_the_judge(
         ),
         # The walkthrough says that a subscription is enough. A later video takes it back.
         ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
+        # The videos only say "Codex subscription". The last of these was found before too.
+        ("Can I use my ChatGPT plan with it?", "Codex subscriptions with Archon"),
+        ("Does my ChatGPT Plus work with it?", "Codex subscriptions with Archon"),
+        (
+            "I have a ChatGPT subscription. Do I still need an API key for it?",
+            "Codex subscriptions with Archon",
+        ),
     ],
 )
 async def test_what_a_caller_asks_about_todays_archon_is_found(
