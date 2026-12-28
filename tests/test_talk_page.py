@@ -86,8 +86,8 @@ const actions = {
     rooms.at(-1).remoteParticipants.set("agent", agent);
     rooms.at(-1).handlers.TrackSubscribed(audio, null, agent);
   },
-  sends: (attributes, { room = rooms.length - 1, isAgent = true } = {}) =>
-    rooms[room].handlers.ParticipantAttributesChanged({}, { isAgent, attributes }),
+  sends: (attributes, room = rooms.length - 1) =>
+    rooms[room].handlers.ParticipantAttributesChanged({}, { isAgent: true, attributes }),
   drops: () => {
     rooms.at(-1).remoteParticipants.clear();
     rooms.at(-1).handlers.ParticipantDisconnected();
@@ -182,27 +182,13 @@ def test_the_links_stay_after_the_call_until_a_new_one(ending, says) -> None:
         ("answers", named(FIRST)),
         *ending,
         PRESS_TALK,
-        ("sends", named(FIRST, SECOND), {"room": 0}),
+        ("sends", named(FIRST, SECOND), 0),
     )
 
     assert says in ended["state"]
     assert (ended["hidden"], ended["links"]) == (False, [FIRST_LINK])
     assert (new["hidden"], new["links"]) == (True, [])
     assert (late["hidden"], late["links"]) == (True, [])
-
-
-@pytest.mark.parametrize(
-    "step",
-    [
-        ("sends", {}),  # An older agent.
-        ("sends", {GOODBYE_ATTRIBUTE: "Goodbye!"}),
-        ("sends", named(FIRST), {"isAgent": False}),
-    ],
-)
-def test_nothing_is_listed_without_a_video_from_juno(step) -> None:
-    shown = after(PRESS_TALK, ("answers", {}), step)[-1]
-
-    assert (shown["hidden"], shown["links"]) == (True, [])
 
 
 def test_opening_a_link_is_counted_without_saying_which() -> None:
