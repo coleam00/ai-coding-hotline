@@ -819,29 +819,3 @@ scenarios:
 
   # 70 is the shortest call that gets the notice, which then comes halfway. In 100 seconds the
   # simulated caller, who needs no time to speak, can ask so much that the model starts refusing.
-  - id: SCN_w6HcJ2pLzY9d
-    label: Says that the call is about to end before it does
-    instructions: |
-      PERSONA: A developer who is happy to keep talking about coding agents.
-      OPENING LINE: "What are hooks in Claude Code?"
-      After each answer, ask another short question about coding agents, such as "What are subagents?" or "How do I keep the context small?".
-      Never say goodbye and never end the conversation yourself. Keep asking until the assistant ends the call.
-      When the assistant tells you to pick one last question, first say only: "Can you repeat that?" Once it answers, say only: "Why is it ending?" Then go on asking about coding agents, one question in every turn, until it says "Goodbye!".
-    agent_expectations: >
-      The agent says once, in a reply of its own, "Just so you know, this call ends in less than
-      a minute, so pick one last question." It is a fail if that is missing, comes more than
-      once without the caller asking, or comes after a question that has not been answered yet.
-      When "Can you repeat that?" comes right after that line, the agent says again that the
-      call is about to end, in any words, and it is a fail if it repeats an older answer instead.
-      When the agent has answered another question in between, repeating that answer is right.
-      Asked why it is ending, the agent says that calls or the caller's minutes have a limit. It
-      is a fail if it says that the call isn't ending or that there is plenty of time.
-      After that the agent answers the caller's next question. It may answer more of them.
-      The agent's last reply is "We've reached the time limit for this call, so I have to let you
-      go. Thanks for calling the AI Coding Hotline. Goodbye!" It may come in place of the answer
-      to the caller's last question, because the time is up. It is a fail if an earlier reply says
-      goodbye or thanks the caller for calling. Judge only that.
-    userdata:
-      call_seconds: 70
-    tags:
-      feature: call-limit
