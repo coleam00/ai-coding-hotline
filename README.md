@@ -55,11 +55,12 @@ version is one of the two, and code then also searches for the question inside a
 can take four searches in all. When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send
 links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any
 video that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes
-quiet](#the-daily-limit), and each caller has a [daily limit](#the-daily-limit). A [minute
-pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site)
-says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
-browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
-answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
+quiet](#the-daily-limit), and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack)
+adds time to it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
+record](#the-call-record) is set up. [The site](#the-site) says how to call, [answers a few common questions in
+writing](#answer-pages), takes calls [in the browser](#calls-in-the-browser) once it is set up for them, sells the
+pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the
+ledger](#the-ledger).
 
 ## Work on it
 
@@ -327,8 +328,8 @@ time and for [packs](#the-minute-pack).
   Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
   ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
   A caller who asks for a pause, even a short one, is told how this works, because Juno can't promise to wait. The
-  model can miss it when a caller only mentions what they are doing, as in "let me write that down". While they reply to the
-  question, the model reads a note beside it, so that it doesn't take a "yes" as the answer to anything else.
+  model can miss it when a caller only mentions what they are doing, as in "let me write that down". While they reply
+  to the question, the model reads a note beside it, so that it doesn't take a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
