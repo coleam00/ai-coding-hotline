@@ -5,6 +5,229 @@
 "published": "2026-05-22",
 "duration": 5346,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+731,
+"a viewer in the chat"
+],
+[
+740,
+"Cole Medin"
+],
+[
+828,
+"a viewer in the chat"
+],
+[
+829,
+"Cole Medin"
+],
+[
+961,
+"a viewer in the chat"
+],
+[
+965,
+"Cole Medin"
+],
+[
+1066,
+"a viewer in the chat"
+],
+[
+1080,
+"Cole Medin"
+],
+[
+1335.4,
+"a viewer in the chat"
+],
+[
+1340,
+"Cole Medin"
+],
+[
+1723,
+"a viewer in the chat"
+],
+[
+1727,
+"Cole Medin"
+],
+[
+1820,
+"a viewer in the chat"
+],
+[
+1828,
+"Cole Medin"
+],
+[
+2205,
+"a viewer in the chat"
+],
+[
+2215,
+"Cole Medin"
+],
+[
+2232,
+"a viewer in the chat"
+],
+[
+2236,
+"Cole Medin"
+],
+[
+3072,
+"a viewer in the chat"
+],
+[
+3078,
+"Cole Medin"
+],
+[
+3124,
+"a viewer in the chat"
+],
+[
+3127,
+"Cole Medin"
+],
+[
+3222,
+"Cole Medin or a viewer in the chat"
+],
+[
+3223,
+"Cole Medin"
+],
+[
+3627,
+"a viewer in the chat"
+],
+[
+3628,
+"Cole Medin"
+],
+[
+4019,
+"a viewer in the chat"
+],
+[
+4024,
+"Cole Medin"
+],
+[
+4234,
+"a viewer in the chat"
+],
+[
+4236.6,
+"Cole Medin"
+],
+[
+4240,
+"a viewer in the chat"
+],
+[
+4243.4,
+"Cole Medin"
+],
+[
+4244.9,
+"a viewer in the chat"
+],
+[
+4249.8,
+"Cole Medin"
+],
+[
+4256.6,
+"a viewer in the chat"
+],
+[
+4258,
+"Cole Medin"
+],
+[
+4584,
+"a viewer in the chat"
+],
+[
+4590.5,
+"Cole Medin"
+],
+[
+4591,
+"Cole Medin or a viewer in the chat"
+],
+[
+4596,
+"Cole Medin"
+],
+[
+4600,
+"a viewer in the chat"
+],
+[
+4605.8,
+"Cole Medin"
+],
+[
+4610,
+"a viewer in the chat"
+],
+[
+4612.4,
+"Cole Medin"
+],
+[
+4614,
+"a viewer in the chat"
+],
+[
+4619,
+"Cole Medin"
+],
+[
+4636.1,
+"a viewer in the chat"
+],
+[
+4638,
+"Cole Medin"
+],
+[
+4941,
+"a viewer in the chat"
+],
+[
+4946,
+"Cole Medin"
+],
+[
+4966,
+"a viewer in the chat"
+],
+[
+4974,
+"Cole Medin"
+],
+[
+5268,
+"a viewer in the chat"
+],
+[
+5272.4,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "We are live, time to do some more experimentation with"],
 [4.0, "our dark factory. So, the last live stream,"],
@@ -543,7 +766,8 @@
 [1323.0, "Let's go back."],
 [1324.0, "I'll just kind of wait for it to finish here."],
 [1332.0, "All right."],
-[1335.0, "Jeff said, I I think they did something last Thursday."],
+[1335.0, "Jeff said,"],
+[1335.4, "I I think they did something last Thursday."],
 [1337.0, "Notice my weekly limit reset on Thursday."],
 [1340.0, "Really?"],
 [1341.0, "Mine did not reset on Thursday."],
@@ -1440,17 +1664,22 @@
 [4223.0, "it through Claude code. So, I was"],
 [4225.0, "using the Anthropic compatible endpoint that the"],
 [4229.0, "Kimmy API gives us."],
-[4234.0, "Um, the gravity works via antigravity. That's"],
+[4234.0, "Um, the gravity works via antigravity."],
+[4236.6, "That's"],
 [4237.0, "right, Jeffrey, yep."],
 [4240.0, "Um, you popped up on my feed,"],
 [4241.0, "wanted to see what you're up to. You're"],
-[4243.0, "the goat, Cole. I appreciate, Leon. You"],
-[4244.0, "are, too. Thanks to your or thanks"],
+[4243.0, "the goat, Cole."],
+[4243.4, "I appreciate, Leon. You"],
+[4244.0, "are, too."],
+[4244.9, "Thanks to your or thanks"],
 [4247.0, "to your invaluable contribution to the AI dev"],
-[4249.0, "community. It is my pleasure, my friend."],
+[4249.0, "community."],
+[4249.8, "It is my pleasure, my friend."],
 [4252.0, "Keep it up, man, with your channel,"],
 [4254.0, "too."],
-[4256.0, "All right, antigravity does that a lot."],
+[4256.0, "All right,"],
+[4256.6, "antigravity does that a lot."],
 [4258.0, "Yeah, I mean, a lot of what"],
 [4259.0, "I'm showing you guys here is the"],
 [4261.0, "general experience that I've heard from others"],
@@ -1600,16 +1829,19 @@
 [4580.0, "All right."],
 [4584.0, "Okay, I'm working with Quinn 3.6"],
 [4587.0, "27B dense model and Archon works"],
-[4589.0, "pretty well for implementation tasks. That's cool."],
+[4589.0, "pretty well for implementation tasks."],
+[4590.5, "That's cool."],
 [4591.0, "So, planning and reviews for Claud and"],
 [4593.0, "Codex implementation with a smaller Quinn model."],
 [4596.0, "That's neat. That's very cool."],
 [4600.0, "Um I only use antigravity to use"],
 [4602.0, "my bonus cloud. I use Gemini through"],
-[4605.0, "the CLI. Yeah, that's that's smart."],
+[4605.0, "the CLI."],
+[4605.8, "Yeah, that's that's smart."],
 [4608.0, "Yeah."],
 [4610.0, "Um it will switch to the cloud"],
-[4611.0, "model eventually. Yeah, it did it did."],
+[4611.0, "model eventually."],
+[4612.4, "Yeah, it did it did."],
 [4614.0, "Um you have to use your core Google"],
 [4615.0, "account instead of an alias email account."],
 [4619.0, "But I am that is my core Gmail"],
@@ -1618,7 +1850,8 @@
 [4625.0, "still a very like the using antigravity just"],
 [4627.0, "within the last hour was a frustrating"],
 [4630.0, "experience even besides the rate limits."],
-[4634.0, "All right. Uh Christian said just because"],
+[4634.0, "All right. Uh Christian said"],
+[4636.1, "just because"],
 [4637.0, "a good cup of coffee always helps."],
 [4638.0, "Well, thank you very much, Christian, for"],
 [4640.0, "the support. That means a lot."],
@@ -1782,7 +2015,8 @@
 [5248.0, "Like the workflow that I'm using for my dark factory right now is is uh Kimmy for Explorer,"],
 [5254.0, "Opus for planning, and then Kimmy again for the implementation and the validation and all of the self-correction that we wanted to do at the end of the workflow before the pull request."],
 [5266.0, "So, pretty cool."],
-[5268.0, "Uh, the results make sense. Good planning results in good outcome. The old saying, garbage in, garbage out. That is right."],
+[5268.0, "Uh, the results make sense. Good planning results in good outcome. The old saying, garbage in, garbage out."],
+[5272.4, "That is right."],
 [5273.0, "Yeah."],
 [5274.0, "Yeah."],
 [5274.0, "Cool."],
