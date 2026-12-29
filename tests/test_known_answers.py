@@ -628,6 +628,14 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    yaml = passage_at(index, "Pk4pBrBQrxo", 2099)
+    assert who_says("I think YAML is cool", yaml) == [VIEWER]
+    assert who_says("the point of YAML workflows", yaml) == [COLE]
+
+    apology = passage_at(index, "RSk6R_2GYZo", 3333)
+    assert who_says("my main Claude session has apologized", apology) == [VIEWER]
+    assert who_says("that's how coding agents are", apology) == [COLE]
+
     # The only two in the longest stream. Cole says the viewer's name before each.
     nvidia = passage_at(index, "QDy5ZXurI6c", 18391)
     assert who_says("Hoping to start a multi agentic workflow", nvidia) == [VIEWER]
