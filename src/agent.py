@@ -107,10 +107,36 @@ PACK_LIMIT_MESSAGE = (
 
 SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
+# Said once before the end of a call, in a pause. True however late the pause comes.
+NOTICE = (
+    "Just so you know, this call ends in less than a minute, so pick one last question."
+)
+NOTICE_SECONDS = 60  # How long before the end it is due.
+NOTICE_LATEST_SECONDS = 20  # With less left, there is no time for a last question.
+NOTICE_MIN_CALL_SECONDS = 70  # A call granted less gets no notice.
+# How long the caller has to be quiet first. Their words arrive a moment after they stop, and
+# until then LiveKit can't tell whether they asked something or only paused to think.
+PAUSE_SECONDS = 1
+# What the model reads beside NOTICE. Without it, the model says a goodbye of its own while
+# there is time left. Without NOTICE, it tells the caller that nothing ends, and repeats an
+# earlier answer to a caller who missed it.
+CALL_IS_ENDING = (
+    "You have told the caller that this call ends in less than a minute. That is true. If "
+    "they ask how much time is left, say that it is less than a minute. If they ask why, say "
+    f"that there is a time limit: a call lasts up to {MAX_CALL_SECONDS // 60} minutes, or less "
+    "when the caller's own minutes run out. Answer anything else as at any other time: don't "
+    "mention the time, don't say goodbye and don't thank them for calling."
+)
+# Added to it while NOTICE is what a request to repeat is about. The model can't tell.
+NOTICE_WAS_LAST = (
+    "It is the last thing you said. If they ask you to repeat that or say that they missed "
+    "it, tell them again that the call ends in less than a minute, not your earlier answer."
+)
 
-def goodbye(grant: Grant | None) -> tuple[str, str]:
+
+def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
     """What Juno says when this grant has run out, and the reason that is logged."""
-    if grant is None or grant.seconds >= MAX_CALL_SECONDS:
+    if grant is None or grant.seconds >= max_seconds:
         return TIME_LIMIT_MESSAGE, "maximum call length reached"
     if grant.paid:
         return PACK_LIMIT_MESSAGE, "minute pack used up"
@@ -374,6 +400,16 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
+def is_notice(item: llm.ChatItem) -> bool:
+    """Whether this is NOTICE, or the part of it said before the caller cut in."""
+    return (
+        item.type == "message"
+        and item.role == "assistant"
+        and bool(item.text_content)
+        and NOTICE.startswith(item.text_content)
+    )
+
+
 def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatContext:
     """What the model reads on a call. LiveKit leaves its guide to the voice's tags out
     of a text simulation, which has no voice, and the model answers differently then."""
@@ -561,6 +597,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # earlier searches. Only told not to trust it, the model gave some of it as today's, and
 # after OLDER it gave today's steps. LEFT_OUT stands in its place, or the model said that no
 # video covers it.
+# The search for the new version leaves out what the caller asked, or it finds less of what the
+# tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
+# Without it, Juno said that the newer videos don't mention something they explain. Juno reads
+# only the best few passages of that video: with all nine, some of them read twice, they won
+# over what other videos say, and answers started later.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -636,16 +677,22 @@ WHAT_IS_NOW = (
     "different tool, not an update of theirs. Then say that the newer videos don't show how to "
     "move over, unless one of these passages does, and give today's steps to install it. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
-    "give that as the way over. What they say the old version did is gone: say "
+    "give that as the way over. Did the older version have what they ask about, "
+    "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
+    "the older version', and only after it comes what people can connect to today's, such as a "
+    "skill, an MCP server or a memory system of their own. "
+    "What they say the old version did is gone: say "
     "'in the older version, you could', never 'yes, you can'. If the caller asks about "
-    "something of it that these passages don't mention, such as its MCP server or what it "
-    "needs, installing the tool is not an answer: say that the newer videos don't mention it "
-    "and that it may have been in the older version. Don't say that the videos don't cover it, "
-    "and don't add from general knowledge how it could work. If they ask how to install or "
-    "start with it, give today's steps, or say that the newer videos don't give them. The "
+    "something of it that these passages don't mention, such as its MCP server or whether it "
+    "needs Supabase, neither installing the tool nor what it uses instead is an answer: say "
+    "that the newer videos don't mention it and that it may have been in the older version. "
+    "Don't say that the videos don't cover it, and don't add from general knowledge how it "
+    "could work. If they ask how to install or start with it, give today's steps, or say that "
+    "the newer videos don't give them. The "
     "older version's steps don't work for it: never offer them, or an older video or guide, "
     "for it, not even as something to try. If they ask what happened to something it had, say "
-    "that the older version had it, and why that changed if a passage gives the reason."
+    "that the older version had it, and why that changed if a passage gives the reason. When "
+    "one passage says both that something is almost done and that it works right now, it works."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
@@ -665,6 +712,7 @@ WHICH_TOOL = (
     "name of the tool your answer is about. Don't say yes for {tool}."
 )
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
+TODAYS_PASSAGES = 3  # What Juno reads of the search inside the newer video.
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 # The note with the passages tells the model to search again when they don't answer. On some
@@ -686,7 +734,9 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # #96, "I mean the Kiro stream." after "Who won Cole's hackathon?", his newest video,
 # follow-ups, thanks, and questions that no video covers.
 LOOKUPS = ("search_videos", "read_transcript")
-OWN_LOOKUPS = 2  # After the first search of a turn. INSTRUCTIONS says it too.
+# After the first search of a turn. INSTRUCTIONS says it too. A search for a tool's new
+# version counts as one of them, together with the one that follows it inside a video.
+OWN_LOOKUPS = 2
 # Without this the model still called the tools it no longer had, or said nothing at all.
 LAST_LOOKUP_MADE = (
     "You have made your last lookup for this question. Answer the caller now, with what you "
@@ -745,8 +795,7 @@ def without_folders(item: llm.ChatItem) -> llm.ChatItem:
 
 
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
-    """The lookups of a turn. The first is the search that Juno._search_first made, and the
-    rest are Juno's own."""
+    """The lookups of a turn. The first is the search for what the caller said."""
     return [
         item for item in turn if item.type == "function_call" and item.name in LOOKUPS
     ]
@@ -787,8 +836,9 @@ class Juno(Agent):
         # for the TTS: people and judges read the history without them, but the model has
         # to keep seeing its own tags or it stops writing them and the voice goes flat.
         self._tagged: dict[str, llm.ChatMessage] = {}
-        # The searches that _check chose, by call id: the replaced tool whose new version it
-        # is for, or "" for a search inside one video.
+        # The searches that _check chose and _search_todays_video added, by call id: the
+        # replaced tool whose new version it is for, or "" for a search inside a video that
+        # _check chose.
         self._checks: dict[str, str] = {}
         # The replaced tools whose new version the call is about, by the last answer that was
         # about either version.
@@ -815,7 +865,7 @@ class Juno(Agent):
         await asyncio.wait(
             [asyncio.ensure_future(disclosure.wait_for_playout())], timeout=20
         )
-        message, reason = goodbye(grant)
+        message, reason = goodbye(grant, call_time.max_seconds)
         if call_time.check_code:
             try:
                 result = await AskForCode(self.llm)
@@ -971,21 +1021,36 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
-            return self._search_first(last.text_content)
+            return self._search_for(last.text_content)
 
-        # What followed the caller's words: first the search that _search_first made, and its
+        # What followed the caller's words: first the search that _search_for made, and its
         # result. The model can speak before a tool call, so other messages don't count.
         said, turn = all_said(chat_ctx), []
         for item in said:
             spoke = item.type == "message" and item.role == "user"
             turn = [] if spoke else [*turn, item]
+        if search := self._search_todays_video(said, turn):
+            return search
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
-        items = [
-            self._tagged.get(item.id, item)
-            for item in chat_ctx.items
-            if getattr(item, "call_id", None) not in over
+        # What Juno had said when the caller last spoke.
+        spoken_before = [
+            item
+            for item in said[: len(said) - len(turn)]
+            if item.type == "message" and item.role == "assistant" and item.text_content
         ]
+        items = []
+        for item in chat_ctx.items:
+            if getattr(item, "call_id", None) in over:
+                continue
+            if is_notice(item):
+                if not self.session.userdata.ending:
+                    continue  # A code has added time since.
+                note = CALL_IS_ENDING
+                if item in spoken_before[-1:]:
+                    note += f" {NOTICE_WAS_LAST}"
+                items.append(llm.ChatMessage(role="system", content=[note]))
+            items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.
@@ -993,14 +1058,15 @@ class Juno(Agent):
         if any(opening in words for words in spoken):
             opening = ""
         made = lookups(turn)
-        if len(made) > OWN_LOOKUPS:
+        own = len(made[1:]) - len(self._new_version_checks(turn)[1:])
+        if own >= OWN_LOOKUPS:
             tools = [tool for tool in tools if tool.id not in LOOKUPS]
             enough = llm.ChatMessage(role="system", content=[LAST_LOOKUP_MADE])
             chat_ctx.items.append(enough)
         if (
             last
             and has_passages(last)
-            and len(made) <= OWN_LOOKUPS
+            and own < OWN_LOOKUPS
             and not any(
                 looks_inside(call) or call.call_id in self._checks for call in made
             )
@@ -1053,6 +1119,33 @@ class Juno(Agent):
             found.append(video)
         return found
 
+    def _new_version_checks(self, turn: list[llm.ChatItem]) -> list[str]:
+        """The call ids of a turn's searches about the new version of a replaced tool."""
+        return [
+            item.call_id
+            for item in turn
+            if item.type == "function_call" and self._checks.get(item.call_id)
+        ]
+
+    def _search_todays_video(
+        self, said: list[llm.ChatItem], turn: list[llm.ChatItem]
+    ) -> AsyncIterator[llm.ChatChunk] | None:
+        """The search that follows the one for a tool's new version: for what the caller
+        said, inside the best newer video which that one found. None at any other time.
+
+        It comes after that search and not beside it, because LiveKit adds the results of two
+        calls made at once in either order, and the order changes the answers."""
+        checks = self._new_version_checks(turn)
+        if len(checks) != 1 or getattr(turn[-1], "call_id", None) != checks[0]:
+            return None
+        for video in self._found(turn[-1:]):  # None if that search failed.
+            if OLD not in video["published"]:
+                call_id = utils.shortuuid("call_")
+                self._checks[call_id] = self._checks[checks[0]]
+                words = caller_messages(said)[-1].text_content
+                return self._search_for(words, video["video_id"], call_id)
+        return None
+
     def _as_of_now(
         self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
     ) -> tuple[list[llm.ChatItem], str]:
@@ -1075,12 +1168,27 @@ class Juno(Agent):
             for item in turn
             if item.type == "function_call" and item.call_id in self._checks
         ]
-        checks = [call_id for call_id in chosen if self._checks[call_id]]
+        checks = self._new_version_checks(turn)
         older = ""
         if checks:
             self._today.add(self._checks[checks[0]])
-            if checks[0] in results:  # Or that search failed.
-                results[checks[0]]["note"] += f" {WHAT_IS_NOW}"
+            # On the last one, because in the middle the model followed it less. A search
+            # that failed has no note.
+            worked = [results[call_id] for call_id in checks if call_id in results]
+            if len(worked) > 1:  # The last is the search inside the newer video.
+                had = [
+                    (passage["video_id"], passage["start_seconds"])
+                    for item in turn
+                    if has_passages(item) and results[item.call_id] is not worked[-1]
+                    for passage in results[item.call_id]["passages"]
+                ]
+                worked[-1]["passages"] = [
+                    passage
+                    for passage in worked[-1]["passages"][:TODAYS_PASSAGES]
+                    if (passage["video_id"], passage["start_seconds"]) not in had
+                ]
+            if worked:
+                worked[-1]["note"] += f" {WHAT_IS_NOW}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has
@@ -1116,6 +1224,9 @@ class Juno(Agent):
                 if found := gone.intersection(self._videos.replaced(words)):
                     left_out |= found
                     passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+                    # A later video's words about the tool, which would be read instead.
+                    if passage.pop("taken_back_later", None):
+                        del passage["warning"]
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
@@ -1373,14 +1484,18 @@ class Juno(Agent):
                 reply += (chunk.delta and chunk.delta.content) or ""
         return reply
 
-    async def _search_first(self, words: str) -> AsyncIterator[llm.ChatChunk]:
-        """Stands in for the model at the start of a turn: searches for what the caller
-        said. Left to decide for itself, the model skipped searches later in a call and
-        answered from memory. This takes milliseconds, and its own choice took a request."""
+    async def _search_for(
+        self, words: str, video_id: str | None = None, call_id: str | None = None
+    ) -> AsyncIterator[llm.ChatChunk]:
+        """Stands in for the model where code knows what to search for: what the caller said,
+        at the start of a turn and inside the video that _search_todays_video chose. Left to
+        decide for itself, the model skipped searches later in a call and answered from
+        memory. This takes milliseconds, and its own choice took a request."""
+        inside = {"video_id": video_id} if video_id else {}
         call = llm.FunctionToolCall(
             name="search_videos",
-            arguments=json.dumps({"query": words}),
-            call_id=utils.shortuuid("call_"),
+            arguments=json.dumps({"query": words} | inside),
+            call_id=call_id or utils.shortuuid("call_"),
         )
         yield llm.ChatChunk(
             id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
@@ -1417,32 +1532,95 @@ async def end_call(
         ctx.shutdown(reason=reason)
 
 
+async def wait_for_pause(session: AgentSession) -> None:
+    """Wait until Juno has finished an answer, or the caller has been quiet for
+    PAUSE_SECONDS."""
+    quiet_since, enough = time.monotonic(), PAUSE_SECONDS
+    while True:
+        await asyncio.sleep(0.1)
+        # A task of its own, because it ends as cancelled when the caller goes on speaking
+        # while LiveKit decides whether they have finished.
+        waiting = asyncio.ensure_future(session.wait_for_idle())
+        await asyncio.wait([waiting], timeout=0.1)
+        idle = not waiting.cancel() and not waiting.cancelled()
+        if idle:
+            waiting.result()  # Raises if the session is closing.
+        # LiveKit counts a session as idle while a tool runs, such as a search for the
+        # answer. The agent is "thinking" then.
+        if session.agent_state != "listening":
+            quiet_since, enough = time.monotonic(), 0
+        elif not idle:
+            quiet_since, enough = time.monotonic(), PAUSE_SECONDS
+        elif time.monotonic() - quiet_since >= enough:
+            return
+
+
+async def give_notice(
+    session: AgentSession, call_time: CallTime, ends: float, before: float
+) -> None:
+    """Say NOTICE in the first pause from `before` seconds before the call ends. Skipped
+    when no pause comes in time. Never raises."""
+    await asyncio.sleep(ends - before - time.monotonic())
+    try:
+        await asyncio.wait_for(
+            wait_for_pause(session), ends - NOTICE_LATEST_SECONDS - time.monotonic()
+        )
+        session.say(NOTICE)
+        call_time.ending = True
+    except asyncio.TimeoutError:
+        logger.info("no pause to say that the call is about to end")
+    except Exception as error:
+        logger.warning(
+            "could not say that the call is about to end: %s", type(error).__name__
+        )
+
+
 async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
     """End the call when its time or the maximum call length runs out, or at once when no
-    voice works.
+    voice works. The caller hears NOTICE beforehand, once for each end the call is given.
 
     Follows the grant, which an access code can raise during the call.
     """
     started = time.monotonic()
-    while True:
-        call_time.changed.clear()
-        if call_time.over:
-            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice works")
-            return
-        grant = call_time.grant
-        if grant and not grant.seconds:
-            # Juno ends a refused call. The maximum is kept here in case that fails.
-            grant = None
-        seconds = min(grant.seconds, MAX_CALL_SECONDS) if grant else MAX_CALL_SECONDS
-        try:
-            await asyncio.wait_for(
-                call_time.changed.wait(), started + seconds - time.monotonic()
-            )
-        except asyncio.TimeoutError:
-            break
-    await end_call(ctx, session, *goodbye(grant))
+    max_seconds = call_time.max_seconds
+    # Its own task, so that waiting for a pause can't move the end.
+    notice: asyncio.Task[None] | None = None
+    notice_for = None  # The length of call that `notice` was planned for.
+    try:
+        while True:
+            call_time.changed.clear()
+            if call_time.over:
+                last_words = NO_VOICE_MESSAGE, "no voice works"
+                break
+            grant = call_time.grant
+            if grant and not grant.seconds:
+                # Juno ends a refused call. The maximum is kept here in case that fails.
+                grant = None
+            seconds = min(grant.seconds, max_seconds) if grant else max_seconds
+            if grant and seconds != notice_for:
+                if notice:
+                    notice.cancel()
+                notice_for = seconds
+                call_time.ending = False
+                if seconds >= NOTICE_MIN_CALL_SECONDS:
+                    # Never in the first half of the call.
+                    before = min(NOTICE_SECONDS, seconds / 2)
+                    notice = asyncio.create_task(
+                        give_notice(session, call_time, started + seconds, before)
+                    )
+            try:
+                await asyncio.wait_for(
+                    call_time.changed.wait(), started + seconds - time.monotonic()
+                )
+            except asyncio.TimeoutError:
+                last_words = goodbye(grant, max_seconds)
+                break
+    finally:
+        if notice:
+            notice.cancel()
+    await end_call(ctx, session, *last_words)
 
 
 def sentences_about_cole(reply: str) -> list[str]:
@@ -1568,7 +1746,7 @@ async def hotline(ctx: JobContext):
         # First, because LiveKit's own two would take the backticks off.
         tts_text_transforms=[speak_commands, "filter_markdown", "filter_emoji"],
         # A turn that runs out of steps ends in silence, so leave room past the first
-        # search and Juno's OWN_LOOKUPS.
+        # search, Juno's OWN_LOOKUPS and the search that _search_todays_video adds.
         max_tool_steps=5,
     )
 
