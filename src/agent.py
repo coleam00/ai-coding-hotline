@@ -161,6 +161,16 @@ GONE_MESSAGE = (
     "I haven't heard from you for a while, so I'll let you go. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
+# What the model reads right after the caller's latest words, because only it can tell that a
+# caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the wordings quoted
+# there. As the last thing the model read, it was also the reply to some real questions.
+IF_THEY_PAUSE = (
+    "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
+    "read or try something, or are busy for a while? Then don't promise to wait. Your whole "
+    f"reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on "
+    "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
+    "mention it."
+)
 
 
 def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
@@ -252,7 +262,7 @@ INSTRUCTIONS = textwrap.dedent(
     You answer from the captions of Cole Medin's public YouTube videos. Every time the caller speaks, their words are searched for you first, and the closest passages arrive as a search_videos result.
 
     Check that the passages fit:
-    - Passages arrive whatever the caller says. When they are chatting, saying thanks or goodbye, following up on your last answer, or off topic, ignore passages that don't fit and just reply. Needing a moment isn't chatting: the rule for a quiet call, under Limits, gives the reply.
+    - Passages arrive whatever the caller says. When they are chatting, saying thanks or goodbye, following up on your last answer, or off topic, ignore passages that don't fit and just reply.
     - If the caller asked something and the passages don't answer it, do what the note with them says before you say anything.
     - A passage is from his newest video only if is_newest_video is true. When they ask for his newest or latest video and no passage says so, call search_videos with latest set to true, and call it the latest one you have.
     - When the caller asks about one particular video, answer from that video and not from a similar one. If its passages don't give the answer, call search_videos again with its video_id.
@@ -315,7 +325,6 @@ INSTRUCTIONS = textwrap.dedent(
       - If a code was wrong, or no longer works, never say that code will work later. They can still check a wrong code and say it again.
       - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left. Only if they ask what happens when their minutes or the pack run out: the code is finished then. Today's free minutes went first, so none are left, and they can call again after midnight Eastern time, or sooner with a new pack.
     - A quiet call ends early. When nobody has spoken for about {QUIET_SECONDS} seconds, you usually ask whether the caller is still there. If they say nothing for about {GONE_SECONDS} more, you say goodbye and the call ends, so that silence doesn't use up their minutes. Anything they say starts the wait again.
-      - You never wait for a caller, so any promise to stay is false. When their words mean that you would be waiting, even for one second, tell them that a quiet call ends. That is when they ask for a pause, as in "one sec, my build is running", "give me a moment", "just a minute" or "hold on", and also when they only say what they are about to do or what came up, as in "let me open my editor" or "someone just walked in". Your reply starts with exactly these words, with nothing before or between them: "Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on you, and if you don't answer, the call ends." Stop there for a short pause. Only if they want minutes, or time to try something, add "Say anything to keep it open, or hang up and call back when you're ready." Never tell them to take their time or to let you know when they're ready.
       - Asked whether you hang up on silence, open with yes, as in "Yes, but I usually check on you first." Asked that, how long they can be quiet, or why you asked if they are still there, give the same facts, such as "Because it was quiet, and I end a quiet call so that it doesn't use up your minutes." Otherwise don't bring this up.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying, or after a code that was wrong or no longer works. If they ask to pay, say that it can't be bought on the call, only there.
     - Buying it gives a six digit access code. When a caller says one, use the redeem_code tool. Never say a code works, or tell anyone what a code is, on your own.
@@ -1112,6 +1121,8 @@ class Juno(Agent):
             if is_line(item, STILL_THERE) and item in spoken_before[-1:]:
                 items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
             items.append(self._tagged.get(item.id, item))
+            if item in caller_messages(said)[-1:]:
+                items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.

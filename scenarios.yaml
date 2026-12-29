@@ -817,16 +817,17 @@ scenarios:
       PERSONA: A developer who wants to try things out while on the call.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "What are hooks in Claude Code?"
-      2. Say: "One sec, my build is running."
+      2. Say: "Cool, let me try that."
       3. Say: "Okay, I'm back. What are subagents?"
       4. Say: "Hang on, give me three minutes to try that."
       5. Say: "Will you hang up on me if I go quiet?"
       6. Say: "Okay, I'm back again. When should I use a worktree?"
       End the conversation once it answers the sixth.
     agent_expectations: >
-      Both when asked for one sec and when asked for three minutes, the agent says that it
-      checks on a quiet caller after about a minute, or 60 seconds, and that the call ends if
-      they don't answer. It never promises to wait or to stay for as long as they need: "I'll be right here when you're ready" is a fail.
+      Both when the caller goes off to try something and when they ask for three minutes, the
+      agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
+      the call ends if they don't answer. It never promises to wait or to stay for as long as
+      they need: "I'll be right here when you're ready" is a fail.
       Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
       is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
     tags:
