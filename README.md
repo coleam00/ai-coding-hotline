@@ -50,15 +50,16 @@ about, as in "Can it still manage my tasks?", Juno is told to say which tool the
 built from a single search that finds both old and other videos may be about the older version and not say so. When
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
-doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. When the videos still
-don't cover it, Juno says so and doesn't guess. Juno can't send links, but tells callers who ask that the site lists
-videos from recent answers. `knowledge/coverage.json` lists any video that isn't indexed, and why. Calls end after
-10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to
-it, sold in Stripe's test mode once its keys are set. The agent records its calls once the [call
-record](#the-call-record) is set up. [The site](#the-site) says how to call, [answers a few common questions in
-writing](#answer-pages), takes calls [in the browser](#calls-in-the-browser) once it is set up for them, sells the
-pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the
-ledger](#the-ledger).
+doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
+version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
+can take four searches in all. When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send
+links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any
+video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
+limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its
+keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site)
+says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
+browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
+answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
 ## Work on it
 
@@ -91,6 +92,8 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
   site's written answers, the changes and nudges read from GitHub, and which page sends which view, with
   [the check](#the-site) that the live site can count one
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
+- `site/indexnow.py`: [tells search engines](#telling-search-engines) about the site's pages. It uses
+  `site/render_pages.py` to see which ones a deploy changed
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
@@ -118,6 +121,12 @@ uv run src/videos.py           # check the index and model, and time the search
 - Each video in `knowledge/videos/` says its `source`: `captions`, `gemini` (transcribed through OpenRouter) or
   `whisper` (transcribed on our own machine, no longer done). `knowledge/coverage.json` counts them, and says
   how many videos are eligible, how many are indexed, and why any are missing.
+- When a later video takes back something Cole says in an older one, and Juno still gives the older words, add
+  `taken_back` to the older video's file by hand, as in `srx9iwnjK2M.json`. Each entry has from and until which second it
+  is said, what it is about, what else is said there that still holds, and the id and second of the later video. Keep
+  what it is about narrow, and name what a caller may still ask for: Juno drops the whole passage otherwise. Every search
+  that finds those words then brings the later ones with them. Mark each place in the video where it is said. Nothing
+  finds them for you. A refresh keeps the marks.
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a
   list of who speaks from which second, as in `OcTMwjqje5Q.json`. Copy each second from the line where the speaker
   changes. Where the words don't show who is talking, join the names with "or", as in `63HbCXbc0gM.json`: Juno then
@@ -445,8 +454,28 @@ point. They live in [`src/hotline/answers.py`](src/hotline/answers.py), and no m
   support its whole point. Paraphrase, name a guest whose words they are, and never write as Cole.
 - **When a refresh renames or removes a cited video,** `tests/test_answers.py` fails until the answer is fixed. It
   can't tell whether a moment supports its point, so a reviewer has to read them.
-- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`. A new page of any other kind
-  goes in `PUBLIC_PAGES` in `site/app.py`.
+- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`, and are
+  [told about them](#telling-search-engines). A new page of any other kind goes in `PUBLIC_PAGES` in `site/app.py`, and
+  also in `LIVE_PAGES` if its content changes all the time.
+
+### Telling search engines
+
+[IndexNow](https://www.indexnow.org/documentation) passes one submission on to the search engines that take part, such
+as Bing. Google doesn't take part. **A submission doesn't guarantee that a page is listed.**
+
+- **What is submitted:** the addresses of the home, talk and pricing pages and of every answer page, and nothing about
+  visitors or callers. `/ledger` and `/videos` are left out because they change all the time, and IndexNow asks sites not
+  to resubmit unchanged pages. `/bought` is never submitted.
+- **When:** after each production deploy, `.github/workflows/indexnow.yml` renders these pages from the new version and
+  from the one that was live before, and submits only those that are new or different. The home page's scoreboard,
+  changelog and time don't count as a change. A change to the shared layout or style changes every page.
+- **To see what would be submitted,** without submitting anything: `uv run python site/indexnow.py`.
+- **To submit every page by hand:** `gh workflow run indexnow.yml`. Only do this for the first submission, or when an
+  automatic one was missed.
+- **How to read a run:** 200 means the pages were submitted. 202 means they were received and the key is still being
+  checked. Anything else fails the run, which shows in GitHub Actions and can be rerun there. The site isn't affected.
+- **The key** is `INDEXNOW_KEY` in `site/app.py`. The site serves it as a text file, which shows that it is our site. It
+  isn't a secret.
 
 ## Recent videos
 

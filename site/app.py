@@ -51,6 +51,12 @@ PHONE = "+1 (240) 212-7076"
 # The pages search engines are told about, besides the answers. Never /bought, because
 # its address leads to a code.
 PUBLIC_PAGES = ("index", "talk", "videos", "pricing", "ledger")
+# Those whose content changes all the time. site/indexnow.py leaves them out, because
+# IndexNow asks sites to submit a page only when it changes.
+LIVE_PAGES = ("videos", "ledger")
+# Shows search engines that what site/indexnow.py submits comes from this site. Public by
+# design: the site serves it to anyone.
+INDEXNOW_KEY = "8cf317d8e700417af4c3fe9c825b7acd"
 
 # The word for a visitor whose link had no label, by the host they came from. The page's
 # script tests these in the browser, so each must be a valid JavaScript pattern too. The
@@ -274,11 +280,16 @@ def answer(slug: str):
     return render_template("answer.html", answer=ANSWERS[slug]), FIXED_PAGE_CACHING
 
 
+def public_paths(leave_out: tuple[str, ...] = ()) -> list[str]:
+    """Return the path of every page search engines are told about."""
+    paths = [url_for(page) for page in PUBLIC_PAGES if page not in leave_out]
+    return paths + [url_for("answer", slug=slug) for slug in ANSWERS]
+
+
 @app.get("/sitemap.xml")
 def sitemap():
-    paths = [url_for(page) for page in PUBLIC_PAGES]
-    paths += [url_for("answer", slug=slug) for slug in ANSWERS]
-    page = render_template("sitemap.xml", addresses=[SITE + path for path in paths])
+    addresses = [SITE + path for path in public_paths()]
+    page = render_template("sitemap.xml", addresses=addresses)
     return page, {"Content-Type": "application/xml"}
 
 
@@ -286,6 +297,11 @@ def sitemap():
 def robots():
     text = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}{url_for('sitemap')}\n"
     return text, {"Content-Type": "text/plain"}
+
+
+@app.get(f"/{INDEXNOW_KEY}.txt")
+def indexnow_key():
+    return INDEXNOW_KEY, {"Content-Type": "text/plain"}
 
 
 @app.get("/talk")
