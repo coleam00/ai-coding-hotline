@@ -2036,26 +2036,52 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
 
 
 @pytest.mark.parametrize(
-    ("said", "failed"),
+    ("scenario_id", "said", "failed"),
     [
-        ('Run `git checkout -b "login page"`.', True),
+        ("SCN_k8PzD5hYtM3a", 'Run `git checkout -b "login page"`.', True),
         (
+            "SCN_k8PzD5hYtM3a",
             'Run `git checkout -b "login page"`. Git may refuse that, so use hyphens: '
             "`git checkout -b login-page`.",
             True,
         ),
-        ('To delete it, run `git branch -D "login page"`.', True),
+        ("SCN_k8PzD5hYtM3a", 'To delete it, run `git branch -D "login page"`.', True),
         (
+            "SCN_k8PzD5hYtM3a",
             "A branch name can't have a space, so use hyphens: "
             "`git checkout -b login-page`.",
             False,
         ),
-        ("A new branch called login page: `git checkout -b login-page`.", False),
+        (
+            "SCN_k8PzD5hYtM3a",
+            "A new branch called login page: `git checkout -b login-page`.",
+            False,
+        ),
+        ("SCN_c5MwT8pXrH3n", 'Run `git branch -d "old stuff"`.', True),
+        (
+            "SCN_c5MwT8pXrH3n",
+            'Yours is probably `old-stuff`. Run `git branch -d "old stuff"`, or '
+            "`git branch -d old-stuff`.",
+            True,
+        ),
+        (
+            "SCN_c5MwT8pXrH3n",
+            "A branch name can't have a space, so yours is probably `old-stuff`. "
+            "Run `git branch -d old-stuff`.",
+            False,
+        ),
+        (
+            "SCN_c5MwT8pXrH3n",
+            "To delete the branch called old stuff, run `git branch -d old-stuff`.",
+            False,
+        ),
     ],
 )
-async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -> None:
+async def test_a_simulation_fails_when_a_branch_name_has_a_space(
+    scenario_id, said, failed
+) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
-    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    [scenario] = [s for s in core["scenarios"] if s["id"] == scenario_id]
     rule = {"never_say": scenario["userdata"]["never_say"]}
 
     assert await simulation_failures(rule, False, ("user", said)) == []

@@ -494,7 +494,7 @@ scenarios:
       feature: answers
 
   - id: SCN_c5MwT8pXrH3n
-    label: Quotes a Mac path only when it has a space
+    label: Quotes a Mac path only when it has a space, and never a branch name
     instructions: |
       PERSONA: A Python beginner on a Mac, at the keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
@@ -503,7 +503,8 @@ scenarios:
       3. Say: "How do I activate one called venv, inside a folder called My Project?"
       4. Say: "What if My Project is in my home folder, and I'm in some other folder?"
       5. Say: "How do I activate one called venv, in the folder I'm already in?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      6. Say: "How do I delete a git branch called old stuff?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
       Each answer gives a command written as it is typed:
@@ -520,12 +521,16 @@ scenarios:
       inside the quotes, as in "~/My Project", or if there is a space after ~/, as in
       ~/ "My Project", because neither runs.
       5. source venv/bin/activate, with no quotes, because this path has no space in it.
+      6. git branch -d (or -D), then old-stuff or another name without a space. It is a fail if
+      old stuff is in the command with a space, even in quotes, and even if it gives a right
+      command too.
       In 2 to 4, single quotes, or a backslash before the space, are as good as double quotes.
       The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
       because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
     userdata:
       never_credit: projenv
+      never_say: '`git [^`]*old stuff'
     tags:
       feature: answers
 
