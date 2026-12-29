@@ -421,6 +421,13 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+def test_recent_passages_are_found_past_old_ones_that_fit_better(monkeypatch) -> None:
+    old = video("old", *["docker"] * 12, published="2025-01-01")
+    found = index(monkeypatch, old, video("new", "docker here", published="2026-06-01"))
+
+    assert {hit["video_id"] for hit in found.search_recent("docker")} == {"new"}
+
+
 def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
     found = index(
         monkeypatch,

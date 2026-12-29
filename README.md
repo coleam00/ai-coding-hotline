@@ -42,7 +42,8 @@ part of one, Juno goes by the newer ones. A caller who has the older version, an
 is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
 upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
 Asked what Cole said about something that only a video about the older version covers, Juno gives it from that video
-and says that it is about the older version. A one-word request to the model decides that, so it can be wrong.
+and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
+request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
@@ -54,7 +55,8 @@ a caller who has the older version asks about something else, such as subagents,
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
 version is one of the two, and code then also searches for the question inside a newer video about it. When only an
-old video has the answer, the search inside that one is the second. So an answer can take four searches in all.
+old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
+beside the quick one of the newer videos that decides on it.
 When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send
 links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any
 video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily

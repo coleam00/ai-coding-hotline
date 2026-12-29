@@ -605,10 +605,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # What Cole said about something can still be in an old video only. Then Juno had found it,
 # and said that the videos don't have it. So Juno._search_older_video asks ONLY_SAID_BEFORE,
 # and on "yes" searches inside that old video, which makes the answer one about the older
-# version. It comes after both searches for today's version, and reads what each found, to see
-# whether a newer video says it too. Without the first of them, Juno gave last year's advice
-# on running Archon in Docker, which newer videos had replaced. SEARCH_AGAIN reads nothing but
-# titles, so it can't tell. When _check chose no search, it is asked only if the caller named the tool.
+# version. To see whether a newer video says it too, it searches all of those. Reading only
+# what the turn had found, Juno gave last year's advice on running Archon in Docker, which
+# newer videos had replaced. SEARCH_AGAIN reads nothing but titles, so it can't tell. When
+# _check chose no search, it is asked only if the caller named the tool.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -1359,23 +1359,29 @@ class Juno(Agent):
         """The search inside an old video about a replaced tool, when the caller asks what was
         said and only that video has it. None otherwise, or without a verdict in time.
 
-        It reads all that the turn found, as it was found, because _as_of_now leaves out what
-        old videos say."""
-        passages = [
+        What newer videos say comes from a search of its own, for the caller's words and the
+        tool's name, which they may have left out. The turn's other searches can miss it: old
+        videos fill the first, and the others look for what the tool is, or in one video. What
+        old videos say is read as it was found, because _as_of_now leaves it out."""
+        older = [
             passage
             for item in turn
             if has_passages(item)
             for passage in json.loads(item.output)["passages"]
+            if self._videos.shows_older(passage["video_id"])
         ]
-        older = [p for p in passages if self._videos.shows_older(p["video_id"])]
         if not older:
             return None
-        todays = [
-            p for p in passages if OLD not in self._videos.published(p["video_id"])
-        ]
+        video_id = older[0]["video_id"]
+        words = caller_messages(said)[-1].text_content
+        query = f"{self._videos.shows_older(video_id)}: {words}"
+        try:
+            recent = json.loads(await self._look_up("search_recent", query))
+        except ToolError:  # Logged already.
+            return None
         groups = {
             "older_version": older[:OLDER_PASSAGES],
-            "todays_version": todays,
+            "todays_version": recent["passages"],
         }
         shown = {
             name: [{"title": p["title"], "text": p["text"]} for p in group]
@@ -1384,10 +1390,9 @@ class Juno(Agent):
         question = f"{json.dumps(shown, ensure_ascii=False)}\n{ONLY_SAID_BEFORE}"
         if await self._verdict(last_messages(said), question, "older video") != "yes":
             return None
-        words = caller_messages(said)[-1].text_content
         call_id = utils.shortuuid("call_")
         self._checks[call_id] = ""
-        return search_call(words, older[0]["video_id"], call_id)
+        return search_call(words, video_id, call_id)
 
     async def _is_answered(self, said: list[llm.ChatItem]) -> bool:
         """Whether the passages answer the caller, or there is nothing to look for. It reads

@@ -362,6 +362,7 @@ HIT = {
 def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         search=lambda query, latest, video_id: [HIT],
+        search_recent=lambda query: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
             f"2025-08, {OLD}" if video_id.startswith("old") else "2026-05"
@@ -1036,13 +1037,12 @@ WHAT_WAS_SAID = "What does he say about agents linking tasks in Archon?"
 
 def videos_with_an_older_answer(searched: list) -> SimpleNamespace:
     """The answer is only in "old Archon", which the first search finds beside a newer video
-    unless the question is "Do agents test in Archon?". The search for the new version finds
-    another newer video too."""
+    unless the question is "Do agents test in Archon?". Another newer
+    video is found only by a search of just those."""
     videos = videos_returning_hit()
     says = {
         "old Archon": "Archon should link tasks",
         "abc": "Archon builds harnesses",
-        "newer": "Archon runs in Docker",
     }
 
     def search(query, latest, video_id) -> list[dict]:
@@ -1051,13 +1051,16 @@ def videos_with_an_older_answer(searched: list) -> SimpleNamespace:
         if query == "Do agents test in Archon?" and not video_id:
             ids = ["old", "abc"]
         elif agent.NEW_VERSION in query:
-            ids = ["abc", "newer"]
+            ids = ["abc"]
         return [
             HIT | {"video_id": id_, "text": says.get(id_, "Archon in 2025")}
             for id_ in ids
         ]
 
     videos.search = search
+    videos.search_recent = lambda query: [
+        HIT | {"video_id": "newer", "text": f"Today, on {query}"}
+    ]
     return videos
 
 
@@ -1088,13 +1091,12 @@ async def test_what_was_said_only_about_the_older_version_is_given_as_that(
     assert ("Archon builds harnesses" in shown) != goes_back
     assert (agent.GO_ON[:40] in shown) == goes_back
     assert (agent.WHAT_IS_NOW[:40] in shown) != goes_back
-    # It is asked once, and reads what old videos say, which the answer can't, and what every
-    # search found in newer ones. Without the one for the new version, it said that only old
-    # videos cover Docker.
+    # It is asked once, and reads what old videos say, which the answer can't, and what a
+    # search of all newer ones finds. From the turn's own searches, it said that only old
+    # videos cover Docker. The tool is named, because the caller may have said "it".
     [judged] = model.judged_from
     assert "Archon should link tasks" in judged
-    assert "Archon builds harnesses" in judged
-    assert "Archon runs in Docker" in judged
+    assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
 
 
 async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
@@ -1114,6 +1116,23 @@ async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
     shown = model.answered_from[-1]
     assert "Archon should link tasks" not in shown
     assert agent.WHAT_IS_NOW[:40] in shown
+
+
+async def test_without_a_search_of_newer_videos_the_answer_stays_about_todays_tool(
+    monkeypatch, voice
+) -> None:
+    def fail(query) -> None:
+        raise RuntimeError("no videos")
+
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    videos.search_recent = fail
+    model = ChoosingLLM(NEW_ARCHON)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    assert model.judged_from == []
+    assert [text.strip() for text in spoken] == [VOICED_REPLY]
 
 
 async def test_a_failed_search_of_the_old_video_leaves_the_answer_about_todays_tool(
