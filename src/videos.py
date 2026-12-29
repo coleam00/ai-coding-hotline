@@ -487,6 +487,8 @@ class Videos:
             hit = hits[first.index(row)]
             if row not in rows:
                 hit["only_for_folder"] = True
+            elif row != rows[0]:
+                hit["moved_for_folder"] = True  # So that the best can still be told.
             # Never when the passage has the path: it can say more, as in
             # ".claude/settings.json", and ".claude/settings" would be wrong.
             if folder not in hit["text"]:
