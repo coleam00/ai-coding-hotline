@@ -77,7 +77,7 @@ const site = document.referrer.split("/")[2] || location.host;
 const referrers = {{ referrers|tojson }};
 const cameFrom = encodeURIComponent(
   new URLSearchParams(location.search).get("from") ||
-  (site === location.host ? "unknown"
+  (site === location.host ? {{ unknown|tojson }}
     : Object.keys(referrers).find((word) => new RegExp(referrers[word]).test(site)) || "other"));
 if (!navigator.webdriver) navigator.sendBeacon({{ view|tojson }}, cameFrom);
 </script>
