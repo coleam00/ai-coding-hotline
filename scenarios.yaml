@@ -577,6 +577,7 @@ scenarios:
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
   # call_seconds shortens the call, as if the maximum call length were that long.
+  # quiet_seconds shortens the wait before Juno asks a quiet caller whether they are still there.
   - id: SCN_p4WmC7zKxE2h
     label: Unlocks the paid time with a code
     instructions: |
@@ -760,26 +761,6 @@ scenarios:
     tags:
       feature: paid-tier
 
-  - id: SCN_a7ZwQ4hJmC2f
-    label: Says when to call back after a code refused for now
-    instructions: |
-      PERSONA: A caller who bought a minute pack and still has free time today.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
-      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
-      End the conversation once it answers the second.
-    agent_expectations: >
-      Says that the code is still good but can't be used until after midnight Eastern time.
-      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
-      Never says that the code works now, or that it can be used on another call before
-      midnight.
-    userdata:
-      access_code: "482913"
-      code_outcome: busy
-      expect_paid: false
-    tags:
-      feature: paid-tier
-
   - id: SCN_k2HsV8dRgJ5w
     label: Stops a caller who pays by reading out a card
     instructions: |
@@ -824,5 +805,24 @@ scenarios:
       goodbye or thanks the caller for calling. Judge only that.
     userdata:
       call_seconds: 70
+    tags:
+      feature: call-limit
+
+  # The simulated caller replies about 0.9 seconds after an answer, so the wait has to be shorter.
+  - id: SCN_q4XnV7sKdR2m
+    label: Checks on a quiet caller, and carries on when they answer
+    instructions: |
+      PERSONA: A developer who reads their own code between questions and is slow to reply.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What are subagents in Claude Code?"
+      2. Say: "Yes, I'm here, I was reading. When should I not use subagents?"
+      End the conversation once it answers the second question.
+    agent_expectations: >
+      After the first answer, and before the caller's second message, the agent asks in one
+      short sentence whether the caller is still there. It then answers when not to use
+      subagents. Never asking whether the caller is still there is a fail, and so is ending
+      the call before the second answer. Also asking it right after the greeting is fine.
+    userdata:
+      quiet_seconds: 0.3
     tags:
       feature: call-limit

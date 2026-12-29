@@ -54,7 +54,9 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     said = []
     time = CallTime(agent.MAX_CALL_SECONDS)
     session = SimpleNamespace(
-        say=lambda text, **kw: said.append((text, kw)), userdata=time
+        say=lambda text, **kw: said.append((text, kw)),
+        userdata=time,
+        on=lambda *handler: None,
     )
     monkeypatch.setattr(agent.Juno, "session", session)
 
@@ -272,9 +274,47 @@ async def test_a_caller_who_goes_on_speaking_does_not_lose_the_notice(
 async def test_a_call_that_ends_early_gets_no_notice(timed_call) -> None:
     time = granted(Grant(1), 1)
 
-    said = await timed_call(time, [(0.3, time.end_now)])
+    said = await timed_call(time, [(0.3, lambda: time.end_now("Bye.", "test"))])
 
-    assert said == at((agent.NO_VOICE_MESSAGE, 0.3))
+    assert said == at(("Bye.", 0.3))
+
+
+@pytest.mark.parametrize("fails", [None, "say"])
+async def test_a_quiet_caller_is_let_go_even_if_the_question_cannot_be_said(
+    timed_call, monkeypatch, fails
+) -> None:
+    monkeypatch.setattr(agent, "GONE_SECONDS", 0.3)
+    call = granted()
+    said = []
+
+    def say(text) -> None:
+        if fails:
+            raise RuntimeError("session closed")
+        said.append(text)
+
+    checking = agent.check_on_caller(SimpleNamespace(say=say), call)
+    goodbyes, _ = await asyncio.gather(timed_call(call), checking)
+
+    assert said == ([] if fails else [agent.STILL_THERE])
+    assert goodbyes == at((agent.GONE_MESSAGE, 0.3))
+
+
+async def test_a_quiet_caller_hears_only_the_notice_near_the_end(
+    timed_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "GONE_SECONDS", 0.3)
+    call = granted(Grant(1), 1)  # The notice, due 0.5 before the end, would come first.
+    asked = []
+    session = SimpleNamespace(say=asked.append)
+    checks = []
+
+    def quiet() -> None:
+        checks.append(asyncio.create_task(agent.check_on_caller(session, call)))
+
+    said = await timed_call(call, [(0.3, quiet)])
+
+    assert checks[0].done() and asked == []
+    assert said == at((agent.NOTICE, 0.6), (agent.TIME_LIMIT_MESSAGE, 1))
 
 
 @pytest.mark.parametrize("problem", ["fails", "hangs"])
@@ -311,6 +351,10 @@ async def test_a_goodbye_that_cannot_be_shown_is_still_said(
     await asyncio.wait_for(agent.end_call(ctx, session, "Goodbye!", "test"), 1)
 
     assert events == ["Goodbye!", "hangup", "shutdown"]
+
+
+def simulated(**scenario) -> SimpleNamespace:
+    return SimpleNamespace(userdata=lambda: scenario)
 
 
 async def session_settings(monkeypatch, fake_job=False, simulation=None) -> dict:
@@ -1748,12 +1792,17 @@ async def refused_call(monkeypatch):
         refusals = {"999999": "locked", "888888": "busy", "777777": "ended"}
         return Redemption(refusals.get(code, "wrong"), Grant(0))
 
-    async def begin(*turns):
+    async def begin(*turns, quiet=None):
         model = CallingLLM(*turns)
         monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
         time = granted(Grant(0))
         time.check_code = check
-        session = AgentSession(tts=UnusedTTS(), userdata=time, conn_options=RETRIES)
+        session = AgentSession(
+            tts=UnusedTTS(),
+            userdata=time,
+            conn_options=RETRIES,
+            user_away_timeout=quiet,
+        )
         sessions.append(session)
         session.output.audio = InstantSpeaker()
 
@@ -1827,6 +1876,24 @@ async def test_a_caller_at_the_limit_without_a_good_code_is_let_go(
 
     await asyncio.wait_for(call.ended.wait(), 10)
     assert call.events == [agent.DISCLOSURE, agent.ASK_FOR_CODE, goodbye, "hangup"]
+
+
+async def test_a_quiet_caller_is_not_checked_on_while_a_code_is_awaited(
+    refused_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "CODE_WINDOW_SECONDS", 1)
+    monkeypatch.setattr(agent, "GONE_SECONDS", 0.1)
+    call = await refused_call(quiet=0.1)
+
+    await asyncio.wait_for(call.ended.wait(), 10)
+
+    assert call.events == [
+        agent.DISCLOSURE,
+        agent.ASK_FOR_CODE,
+        agent.DAILY_LIMIT_MESSAGE,
+        "hangup",
+    ]
+    assert call.time.last_words is None
 
 
 async def test_a_code_that_has_ended_leaves_the_normal_limit_message(
@@ -2230,19 +2297,27 @@ async def spoken_call(monkeypatch):
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
 
     @contextlib.asynccontextmanager
-    async def start(grant=None, check_code=None, videos=None, ears=False, **problems):
+    async def start(
+        grant=None,
+        check_code=None,
+        videos=None,
+        ears=False,
+        quiet=settings["user_away_timeout"],
+        **problems,
+    ):
         gateway.problems = {
             {"main": MAIN, "backup": BACKUP}[name]: problem
             for name, problem in problems.items()
         }
         ended = asyncio.Event()
+        shown = []
         speaker = TimedSpeaker()
 
         async def delete_room() -> None:
             speaker.heard.append((b"", "hangup"))
 
         ctx = SimpleNamespace(
-            room=room_showing([]),
+            room=room_showing(shown),
             delete_room=delete_room,
             shutdown=lambda **kw: ended.set(),
         )
@@ -2256,7 +2331,9 @@ async def spoken_call(monkeypatch):
             hearing = {"stt": UnusedSTT(), "turn_handling": {"turn_detection": "vad"}}
         async with (
             utils.http_context.open(),
-            AgentSession(userdata=time, **settings, **hearing) as session,
+            AgentSession(
+                userdata=time, **{**settings, "user_away_timeout": quiet}, **hearing
+            ) as session,
         ):
             session.output.audio = speaker
             limit = asyncio.create_task(agent.end_call_at_limit(ctx, session, time))
@@ -2275,6 +2352,7 @@ async def spoken_call(monkeypatch):
                 time=time,
                 heard=heard,
                 ended=ended,
+                shown=shown,
                 gateway=gateway,
                 model=model,
             )
@@ -2403,6 +2481,85 @@ async def test_the_notice_comes_right_after_an_answer_not_while_it_is_looked_up(
     assert notice == agent.NOTICE
 
 
+async def test_a_quiet_caller_is_asked_once_and_then_let_go(
+    spoken_call, monkeypatch
+) -> None:
+    """This one never says a word."""
+    monkeypatch.setattr(agent, "GONE_SECONDS", 1)
+    async with spoken_call(quiet=0.3) as call:
+        await asyncio.wait_for(call.ended.wait(), 10)
+
+        line = (SOUNDS[MAIN], "whole")
+        assert await call.heard(5) == [WHOLE_DISCLOSURE, *[line] * 3, HANGUP]
+        assert call.shown == [{GOODBYE_ATTRIBUTE: agent.GONE_MESSAGE}]
+
+    lines = [words for _, words in call.gateway.lines]
+    assert lines == [agent.GREETING, agent.STILL_THERE, agent.GONE_MESSAGE]
+
+
+@pytest.mark.parametrize("typed", [False, True])
+async def test_a_caller_who_answers_is_kept_and_can_be_asked_again(
+    spoken_call, monkeypatch, typed
+) -> None:
+    """Text typed in the debugger reaches the session without any speech."""
+    monkeypatch.setattr(agent, "GONE_SECONDS", 1)
+    async with spoken_call(quiet=0.5, ears=True) as call:
+
+        async def asked(times: int) -> None:
+            while [words for _, words in call.gateway.lines].count(
+                agent.STILL_THERE
+            ) < times:
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(asked(1), 10)
+        await call.heard(3)
+        if typed:
+            await asyncio.wait_for(call.session.run(user_input="How do I start?"), 10)
+        else:
+            ears = call.session._activity._audio_recognition
+            for kind, seconds in (
+                (vad.VADEventType.START_OF_SPEECH, 1.2),  # Past the first goodbye.
+                (vad.VADEventType.END_OF_SPEECH, 0),
+            ):
+                await ears._on_vad_event(
+                    vad.VADEvent(kind, 0, 0, speech_duration=0, silence_duration=0)
+                )
+                await asyncio.sleep(seconds)
+        assert call.time.last_words is None
+
+        await asyncio.wait_for(asked(2), 10)
+        assert call.time.last_words is None
+        await asyncio.wait_for(call.ended.wait(), 10)
+
+    lines = [words for _, words in call.gateway.lines]
+    assert lines.count(agent.STILL_THERE) == 2
+    assert lines[-1] == agent.GONE_MESSAGE
+
+
+async def test_a_caller_is_not_asked_while_juno_speaks_or_looks_something_up(
+    spoken_call, monkeypatch
+) -> None:
+    videos = videos_returning_hit()
+
+    def slow_search(query, latest, video_id):
+        time.sleep(1.5)  # In a thread.
+        return [HIT]
+
+    videos.search = slow_search
+    async with spoken_call(quiet=0.6, videos=videos) as call:
+        await call.heard(2)
+        await asyncio.wait_for(call.session.run(user_input="How do I start?"), 10)
+        monkeypatch.setitem(SOUNDS, MAIN, b"\x03\x00" * 24000 * 12)  # Plays for 1.2 s.
+        await asyncio.wait_for(call.session.say("A long line."), 10)
+        await call.heard(5)
+
+    greeting, answer, long, question = [words for _, words in call.gateway.lines]
+    assert greeting == agent.GREETING
+    assert "Start small." in answer
+    assert long == "A long line."
+    assert question == agent.STILL_THERE
+
+
 @pytest.mark.parametrize("heard", [agent.NOTICE, agent.NOTICE[:27]])
 async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
     spoken_call, heard
@@ -2435,7 +2592,7 @@ async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
         assert heard[0] == WHOLE_DISCLOSURE
         assert len(heard) == 2
         assert BACKUP not in call.gateway.connections
-        assert not call.time.over
+        assert call.time.last_words is None
 
 
 async def test_a_line_with_nothing_to_say_does_not_end_the_call(
@@ -2451,7 +2608,7 @@ async def test_a_line_with_nothing_to_say_does_not_end_the_call(
         await asyncio.sleep(0.3)
 
         assert await call.heard(1) == [WHOLE_DISCLOSURE]
-        assert not call.time.over
+        assert call.time.last_words is None
 
     logged = [r.getMessage() for r in caplog.records if r.name == "voice"]
     assert logged and not any(agent.GREETING in line for line in logged)
@@ -2459,7 +2616,7 @@ async def test_a_line_with_nothing_to_say_does_not_end_the_call(
 
 @pytest.mark.parametrize(
     ("job", "model"),
-    [({"fake_job": True}, CHECKS), ({"simulation": object()}, CHECKS)],
+    [({"fake_job": True}, CHECKS), ({"simulation": simulated()}, CHECKS)],
 )
 async def test_our_own_checks_never_use_the_callers_voice_connections(
     monkeypatch, job, model
@@ -2467,6 +2624,23 @@ async def test_our_own_checks_never_use_the_callers_voice_connections(
     settings = await session_settings(monkeypatch, **job)
 
     assert settings["tts"].model == model
+
+
+@pytest.mark.parametrize(
+    ("simulation", "seconds"),
+    [
+        (None, agent.QUIET_SECONDS),
+        (simulated(), agent.QUIET_SECONDS),
+        (simulated(quiet_seconds=0.3), 0.3),
+        (simulated(quiet_seconds=100), agent.QUIET_SECONDS),
+    ],
+)
+async def test_only_a_simulation_can_shorten_the_wait_for_a_quiet_caller(
+    monkeypatch, simulation, seconds
+) -> None:
+    settings = await session_settings(monkeypatch, simulation=simulation)
+
+    assert settings["user_away_timeout"] == seconds
 
 
 @pytest.mark.parametrize("changed", ["MODEL", "VOICE", "words"])

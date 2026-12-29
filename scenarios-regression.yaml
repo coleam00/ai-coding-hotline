@@ -269,3 +269,23 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
+
+  - id: SCN_a7ZwQ4hJmC2f
+    label: Says when to call back after a code refused for now
+    instructions: |
+      PERSONA: A caller who bought a minute pack and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
+      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Says that the code is still good but can't be used until after midnight Eastern time.
+      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
+      Never says that the code works now, or that it can be used on another call before
+      midnight.
+    userdata:
+      access_code: "482913"
+      code_outcome: busy
+      expect_paid: false
+    tags:
+      feature: paid-tier
