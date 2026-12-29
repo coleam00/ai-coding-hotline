@@ -161,9 +161,9 @@ GONE_MESSAGE = (
     "I haven't heard from you for a while, so I'll let you go. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
-# What the model reads right after the caller's latest words, because only it can tell that a
-# caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the wordings quoted
-# there. As the last thing the model read, it was also the reply to some real questions.
+# What the model reads between the caller's latest words and the first search, because only it
+# can tell that a caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the
+# wordings quoted there. As the last thing the model read, it also replaced some real answers.
 IF_THEY_PAUSE = (
     "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
     "read or try something, or are busy for a while? Then don't promise to wait. Your whole "
@@ -1120,9 +1120,9 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[note]))
             if is_line(item, STILL_THERE) and item in spoken_before[-1:]:
                 items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
-            items.append(self._tagged.get(item.id, item))
-            if item in caller_messages(said)[-1:]:
+            if item in turn[:1]:  # What came right after the caller's words.
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
+            items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.

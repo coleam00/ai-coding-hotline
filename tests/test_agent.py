@@ -2711,17 +2711,17 @@ async def test_the_model_reads_a_note_only_while_the_caller_replies_to_the_check
     assert noted == [True, False]
 
 
-async def test_the_note_about_a_pause_comes_right_after_the_callers_latest_words(
+async def test_the_note_about_a_pause_comes_between_the_callers_words_and_the_search(
     spoken_call, monkeypatch
 ) -> None:
     async with spoken_call() as call:
+        await call.heard(2)
         read, chat = [], call.model.chat
 
         def reading(*, chat_ctx, **kwargs):
             if not asks_for_verdict(chat_ctx):
-                # The search and its result stand after the caller's words.
                 read.append(
-                    [getattr(item, "text_content", "") for item in chat_ctx.items]
+                    [getattr(i, "text_content", i.type) for i in chat_ctx.items]
                 )
             return chat(chat_ctx=chat_ctx, **kwargs)
 
@@ -2730,9 +2730,11 @@ async def test_the_note_about_a_pause_comes_right_after_the_callers_latest_words
         for words in said:
             await asyncio.wait_for(call.session.run(user_input=words), 10)
 
-    for words, texts in zip(said, read, strict=True):
-        assert texts.count(agent.IF_THEY_PAUSE) == 1
-        assert texts[texts.index(agent.IF_THEY_PAUSE) - 1] == words
+    for words, items in zip(said, read, strict=True):
+        assert items.count(agent.IF_THEY_PAUSE) == 1
+        note = items.index(agent.IF_THEY_PAUSE)
+        assert words in items[:note]
+        assert items[note + 1] == "function_call"
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
