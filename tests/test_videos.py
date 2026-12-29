@@ -157,6 +157,42 @@ def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
     assert ["warning" in hit for hit in read] == [False, True, False]
 
 
+def test_a_search_inside_a_video_starts_each_passage_with_a_whole_sentence(
+    monkeypatch,
+) -> None:
+    """One started with "plan? I think yes", without what the yes was about."""
+    talk = video("a", "zebra", "plan? I think yes.", "lion", "end")
+    # The question is at the end of the passage before.
+    talk["lines"][0] = [0, "zebra " + "um " * 143 + "right."]
+    talk["lines"].insert(1, [59, "Is it slower on the lower"])
+    found = index(monkeypatch, talk)
+
+    [hit] = [h for h in found.search("plan", video_id="a") if "I think" in h["text"]]
+    assert hit["text"].startswith("[Cole Medin:] Is it slower on the lower plan? I")
+    assert hit["start_seconds"] == 60
+    # Not when the sentence starts too far back, as in captions without punctuation.
+    [hit] = [h for h in found.search("lion", video_id="a") if h["start_seconds"] == 120]
+    assert hit["text"].startswith("[Cole Medin:] lion")
+
+
+def test_words_that_a_later_video_takes_back_come_with_what_it_says(
+    monkeypatch,
+) -> None:
+    """Whichever search finds them, or the LLM gives them as current."""
+    older = video("a", "setup", "price", "goodbye")
+    older["taken_back"] = [[60, 61, "the price", "the date", "b", 70]]
+    later = video("b", "hello", "correction", published="2026-06-01")
+    both = index(monkeypatch, older, later)
+
+    [_, price, goodbye] = both.read("a", 60)
+    assert price["taken_back_later"] == both.read("b", 60)[1]
+    assert price["warning"] == videos.TAKEN_BACK_WARNING.format(
+        about="the price", holds="the date"
+    )
+    assert not {"taken_back_later", "warning"} & goodbye.keys()
+    assert any("taken_back_later" in hit for hit in both.search("price"))
+
+
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
@@ -179,7 +215,7 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
 
 
-def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> None:
+def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     # The first two fill the results: their words fit better than the last two's do.
     texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
     texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
@@ -193,12 +229,17 @@ def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> Non
     def videos_for(query: str) -> list[str]:
         return [hit["video_id"] for hit in found.search(query)]
 
-    others = videos_for("Why do I put a skill there?")
-    assert (len(others), others[-1]) == (9, "closest")
-    assert "folder" not in others
-    where = videos_for("Where do I put a skill?")
-    assert (len(where), where[-2:]) == (9, ["closest", "folder"])
-    # No passage names a folder for these.
+    # The folder, then the nine it finds anyway, whatever is asked about a skill. And
+    # never the folder of something else.
+    for question in ("Why do I put a skill there?", "Where do I put a skill?"):
+        assert videos_for(question) == ["folder", *"aaabbaaa", "closest"]
+        marked = [hit.get("only_for_folder", False) for hit in found.search(question)]
+        assert marked == [True] + [False] * 9
+    # Once and unmarked, when it is among the others.
+    also_found = found.search("Is .claude/skills for a skill?")
+    assert [hit["video_id"] for hit in also_found].count("folder") == 1
+    assert not any("only_for_folder" in hit for hit in also_found)
+    # No passage names a folder for hooks.
     assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
 
 
