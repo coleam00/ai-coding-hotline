@@ -53,14 +53,15 @@ sentence. The model decides whether a question is about their tool, so it can be
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
 version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
 can take four searches in all. Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
-and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
-can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
-lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
-limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
-are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
-how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
-browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
-answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
+and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
+videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send links, but
+tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any video that
+isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily limit](#the-daily-limit). A [minute
+pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys are set. The agent records its calls
+once the [call record](#the-call-record) is set up. [The site](#the-site) says how to call, [answers a few common
+questions in writing](#answer-pages), takes calls [in the browser](#calls-in-the-browser) once it is set up for them,
+sells the pack, and shows [the videos behind recent answers](#recent-videos), a scoreboard, a changelog and [the
+ledger](#the-ledger).
 
 ## Work on it
 

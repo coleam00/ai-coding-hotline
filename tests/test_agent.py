@@ -1347,6 +1347,8 @@ async def test_a_search_for_the_new_version_goes_before_the_judge(
         ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
         # The videos only say "Codex subscription".
         ("Can I use my ChatGPT plan with it?", "Codex subscriptions with Archon"),
+        ("Can it use OpenAI models?", "Codex subscriptions with Archon"),
+        ("Can I run it with GPT?", "Codex subscriptions with Archon"),
     ],
 )
 async def test_what_a_caller_asks_about_todays_archon_is_found(
