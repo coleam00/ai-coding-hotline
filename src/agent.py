@@ -583,7 +583,8 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 #
 # A video can show a tool as it was a year ago and nothing in it says so. So when the first
 # search of a turn finds an old one, and the caller has named something in the title of an
-# old one, Juno._check asks the model whether to search once more first: inside the video
+# old one or has just been told about a tool's new version, Juno._check asks the model
+# whether to search once more first: inside the video
 # the caller asked about, inside an old one when the older version is the one they have, or
 # for the new version of a tool that was replaced. What happened to a feature, whether to
 # upgrade, and what becomes of the things a caller has in the older one count as questions
