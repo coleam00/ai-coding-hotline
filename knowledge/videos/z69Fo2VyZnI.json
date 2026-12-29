@@ -5,6 +5,29 @@
 "published": "2024-06-17",
 "duration": 24508,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+19334,
+"Cole Medin or a viewer in the chat"
+],
+[
+19336,
+"Cole Medin"
+],
+[
+19339,
+"Cole Medin or a viewer in the chat"
+],
+[
+19343,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "All right, it is the last day, the very last day of the Nvidia"],
 [3.0, "Generative AI Agents Developer Contest, hosted"],
