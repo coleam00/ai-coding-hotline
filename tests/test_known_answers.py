@@ -639,6 +639,23 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    vercel = passage_at(index, "5rfIq9WAXj8", 4415)
+    assert who_says("Hello from Chennai", vercel) == [VIEWER]
+    assert who_says("That's cool", vercel) == [COLE]
+
+    # He agrees, in almost the same words.
+    vercel = passage_at(index, "5rfIq9WAXj8", 6106)
+    assert who_says("JavaScript bugs are a nightmare", vercel) == [VIEWER]
+    assert who_says("They are a nightmare", vercel) == [COLE]
+
+    yaml = passage_at(index, "Pk4pBrBQrxo", 2099)
+    assert who_says("I think YAML is cool", yaml) == [VIEWER]
+    assert who_says("the point of YAML workflows", yaml) == [COLE]
+
+    apology = passage_at(index, "RSk6R_2GYZo", 3333)
+    assert who_says("my main Claude session has apologized", apology) == [VIEWER]
+    assert who_says("that's how coding agents are", apology) == [COLE]
+
     # The only two in the longest stream. Cole says the viewer's name before each.
     nvidia = passage_at(index, "QDy5ZXurI6c", 18391)
     assert who_says("Hoping to start a multi agentic workflow", nvidia) == [VIEWER]
@@ -727,6 +744,17 @@ def test_every_list_of_speakers_is_in_order() -> None:
         assert starts[-1] < video["duration"], file.name
         assert all(names), file.name
         assert all(a != b for a, b in itertools.pairwise(names)), file.name
+
+
+def test_everything_marked_as_taken_back_is_in_a_later_video() -> None:
+    saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
+    by_id = {video["id"]: video for video in saved}
+    for video in saved:
+        for since, until, about, holds, later, at in video.get("taken_back", ()):
+            assert any(since <= second < until for second, _ in video["lines"]), since
+            assert about and holds
+            assert by_id[later]["published"] > video["published"]
+            assert 0 <= at < by_id[later]["duration"]
 
 
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:
