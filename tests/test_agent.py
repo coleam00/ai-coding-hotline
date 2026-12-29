@@ -302,16 +302,19 @@ VOICED_REPLY = TAGGED_REPLY.replace("`uv run pytest -x`", "uv run pytest dash x"
 CLEAN_REPLY = "Start small. Then test it with `uv run pytest -x`."
 
 
-def asks_for_verdict(chat_ctx) -> bool:
-    """Whether this is Juno asking if the passages answer the caller. It comes beside the
-    request for the answer."""
+def asks_for_verdict(chat_ctx, about=(agent.ANSWERED, agent.ONLY_SAID_BEFORE)) -> bool:
+    """Whether this is Juno asking for one word on the passages: if they answer the caller,
+    or if only old videos do. It comes beside the request for the answer."""
     last = chat_ctx.items[-1]
-    return last.type == "message" and last.text_content == agent.ANSWERED
+    return last.type == "message" and last.text_content.endswith(about)
 
 
 class TaggedLLM(llm.LLM):
     """Streams `reply` in small chunks and records the replies it is shown. Asked whether
-    the passages answer the caller, it says yes and records nothing."""
+    the passages answer the caller, it says yes and records nothing. Asked whether only old
+    videos do, it says `only_before`, which can also be an error."""
+
+    only_before: str | Exception = "no"
 
     def __init__(self, reply: str = TAGGED_REPLY) -> None:
         super().__init__()
@@ -334,7 +337,13 @@ class TaggedLLM(llm.LLM):
 
 class TaggedStream(llm.LLMStream):
     async def _run(self) -> None:
-        reply = "yes" if asks_for_verdict(self._chat_ctx) else self._llm.reply
+        reply = self._llm.reply
+        if asks_for_verdict(self._chat_ctx, agent.ANSWERED):
+            reply = "yes"
+        elif asks_for_verdict(self._chat_ctx):
+            reply = self._llm.only_before
+            if isinstance(reply, Exception):
+                raise reply
         for i in range(0, len(reply), 7):
             delta = llm.ChoiceDelta(role="assistant", content=reply[i : i + 7])
             self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
@@ -791,16 +800,20 @@ async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
 
 
 class ChoosingLLM(CheckingLLM):
-    """Chooses the next of `searches`, a query and a video_id, each time it has to search."""
+    """Chooses the next of `searches`, a query and a video_id, each time it has to search.
+    Keeps what it was shown when asked whether only old videos answer."""
 
     def __init__(self, *searches: tuple[str | None, str | None]) -> None:
         super().__init__(None)
         self.searches = iter(searches)
+        self.judged_from: list[str] = []
 
-    def chat(self, *, tool_choice=None, **kwargs):
+    def chat(self, *, chat_ctx, tool_choice=None, **kwargs):
         if isinstance(tool_choice, dict):
             self.query, self.video_id = next(self.searches)
-        return super().chat(tool_choice=tool_choice, **kwargs)
+        if asks_for_verdict(chat_ctx, agent.ONLY_SAID_BEFORE):
+            self.judged_from.append(chat_ctx.items[-1].text_content)
+        return super().chat(chat_ctx=chat_ctx, tool_choice=tool_choice, **kwargs)
 
 
 NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
@@ -862,6 +875,123 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert ("Tests in 2025" in shown) == is_left_out
     assert agent.WHAT_IS_NOW[:40] not in shown
     assert not spoken[-1].startswith(IS_OLDER)
+
+
+WHAT_WAS_SAID = "What does he say about agents linking tasks in Archon?"
+
+
+def videos_with_an_older_answer(searched: list) -> SimpleNamespace:
+    """The answer is only in "old Archon", which the first search finds beside a newer video
+    unless the question is "Do agents test in Archon?"."""
+    videos = videos_returning_hit()
+    says = {"old Archon": "Archon should link tasks", "abc": "Archon builds harnesses"}
+
+    def search(query, latest, video_id) -> list[dict]:
+        searched.append((query, video_id))
+        ids = [video_id] if video_id else ["old Archon", "abc"]
+        if query == "Do agents test in Archon?" and not video_id:
+            ids = ["old", "abc"]
+        return [
+            HIT | {"video_id": id_, "text": says.get(id_, "Archon in 2025")}
+            for id_ in ids
+        ]
+
+    videos.search = search
+    return videos
+
+
+@pytest.mark.parametrize(
+    "only_before", ["Yes.", "no", APIStatusError("bad", status_code=400)]
+)
+async def test_what_was_said_only_about_the_older_version_is_given_as_that(
+    monkeypatch, voice, only_before
+) -> None:
+    """Juno found it, looked for the new version, and then said that the videos don't have
+    it, because what old videos say was left out."""
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    model.only_before = only_before
+    first = [
+        (WHAT_WAS_SAID, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (WHAT_WAS_SAID, "abc"),
+    ]
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    goes_back = only_before == "Yes."
+    assert searched == [*first, *([(WHAT_WAS_SAID, "old Archon")] * goes_back)]
+    assert spoken[-1].startswith(IS_OLDER) == goes_back
+    shown = model.answered_from[-1]
+    assert ("Archon should link tasks" in shown) == goes_back
+    assert ("Archon builds harnesses" in shown) != goes_back
+    assert (agent.GO_ON[:40] in shown) == goes_back
+    assert (agent.WHAT_IS_NOW[:40] in shown) != goes_back
+    # It is asked once, and reads what old videos say, which the answer can't.
+    [judged] = model.judged_from
+    assert "Archon should link tasks" in judged
+
+
+async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
+    monkeypatch, voice
+) -> None:
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    model.only_before = "yes"
+    asked = [WHAT_WAS_SAID, "Do agents test in Archon?"]
+    await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
+
+    # The second question found no old video about Archon, so nothing was asked about one.
+    assert len(model.judged_from) == 1
+    assert spoken[0].startswith(IS_OLDER)
+    assert not spoken[-1].startswith(IS_OLDER)
+    shown = model.answered_from[-1]
+    assert "Archon should link tasks" not in shown
+    assert agent.WHAT_IS_NOW[:40] in shown
+
+
+async def test_a_failed_search_of_the_old_video_leaves_the_answer_about_todays_tool(
+    monkeypatch, voice
+) -> None:
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    finds = videos.search
+
+    def search(query, latest, video_id) -> list[dict]:
+        if video_id == "old Archon":
+            raise RuntimeError("no videos")
+        return finds(query, latest, video_id)
+
+    videos.search = search
+    model = ChoosingLLM(NEW_ARCHON)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    assert not spoken[-1].startswith(IS_OLDER)
+    shown = model.answered_from[-1]
+    assert "Archon should link tasks" not in shown
+    assert agent.WHAT_IS_NOW[:40] in shown
+
+
+@pytest.mark.parametrize(
+    ("question", "goes_back"),
+    [(WHAT_WAS_SAID, True), ("Do agents link tasks?", False)],
+)
+async def test_without_a_check_only_a_caller_who_names_the_tool_is_sent_back(
+    monkeypatch, voice, question, goes_back
+) -> None:
+    """Other questions get no extra wait. The check chose nothing, and the answer came from
+    the old video without saying that it is about the older version."""
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NOTHING)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+
+    assert len(model.judged_from) == goes_back
+    assert searched == [(question, None), *([(question, "old Archon")] * goes_back)]
+    assert spoken[-1].startswith(IS_OLDER) == goes_back
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
