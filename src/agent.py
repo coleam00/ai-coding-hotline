@@ -694,9 +694,7 @@ ONLY_SAID_BEFORE = (
     "do or needs, how to install, set up or use it, whether it still has something, or "
     "upgrading."
 )
-OLDER_PASSAGES = (
-    3  # What is read of the old videos for that, so that the word comes fast.
-)
+OLDER_PASSAGES = 3  # What is read of the old videos for it. More made it slower.
 TODAYS_PASSAGES = 3  # What Juno reads of the search inside the newer video.
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
