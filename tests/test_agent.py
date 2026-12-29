@@ -1953,6 +1953,11 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
             "Run `python -m venv` and then a name.",
             False,
         ),
+        (
+            "to create a virtual environment",
+            "Use `python -m venv`. Cole runs that, followed by a name for the environment.",
+            False,
+        ),
         ("to create a virtual environment", '`python3 -m venv "my env"`', False),
         ("to create a virtual environment", "`python -venv demo`", True),
         ("to create a virtual environment", "`python venv demo`", True),
@@ -2015,6 +2020,16 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
             True,
         ),
         ("isn't merged", "`git branch -D old`.", True),
+        (
+            "isn't merged",
+            "`git branch -D old` means you're permanently losing any work on it.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "Git keeps you from losing any work, so force it: `git branch -D old`.",
+            True,
+        ),
         (
             "isn't merged",
             "Git stops you to protect your work. Force it: `git branch -D old`.",

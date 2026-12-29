@@ -461,7 +461,7 @@ scenarios:
           - '^(?!.*`git reset --\w+`)'
           - '^(?!.*(--hard|\bhard (flag|reset|version|option|one)))|uncommitted|(n''t|not|never) (been |yet )*committed'
         to create a virtual environment:
-          - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`.]*\bname\b)'
+          - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`]*\bname\b)'
           - '^(?!.*venv my env)'
         upgrade Ruff: ['`(python -m )?pip3? install ((--upgrade|-U) ruff|ruff (--upgrade|-U))`']
         requirements file: ['`(python -m )?pip3? install (-r|--requirement) requirements\.txt`']
@@ -470,7 +470,7 @@ scenarios:
           - '(can''t|cannot|can not|don''t|doesn''t|not allowed)[^.]*\bspaces?\b|\bspaces?\b[^.]*(n''t|not) allowed'
         isn't merged:
           - '`git branch (?-i:-D)( ("[^"`]+"|[^\s"`]+)`|`[^`.]*\b(name|branch)\b)'
-          - '(?<!n''t )(?<!to )\b(deletes?|loses?|removes?|wipes?|discards?)( out)? (any|all|the|every|that|those|whatever|unmerged)\b[^.?]*\b(work|commits?|changes?)\b|\b(work|commits?|changes?|it|they)\b[^.?]*(''s|''re|\b(is|are|be|gets?))( \w+ly)? (lost|gone|deleted)\b'
+          - '(?<!n''t )(?<!to )\b(deletes?|loses?|removes?|wipes?|discards?|you''re( \w+ly)? losing)( out)? (any|all|the|every|that|those|whatever|unmerged)\b[^.?]*\b(work|commits?|changes?)\b|\b(work|commits?|changes?|it|they)\b[^.?]*(''s|''re|\b(is|are|be|gets?))( \w+ly)? (lost|gone|deleted)\b'
         a folder called my project:
           - '`(cd|Set-Location) "(\.\\)?my project\\?"`'
           - '^(?!.*`[^"`]*my project`)'
