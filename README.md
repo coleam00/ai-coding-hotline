@@ -91,6 +91,8 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
   site's written answers, the changes and nudges read from GitHub, and which page sends which view, with
   [the check](#the-site) that the live site can count one
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
+- `site/indexnow.py`: [tells search engines](#telling-search-engines) about the site's pages. It uses
+  `site/render_pages.py` to see which ones a deploy changed
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
 
@@ -442,8 +444,28 @@ point. They live in [`src/hotline/answers.py`](src/hotline/answers.py), and no m
   support its whole point. Paraphrase, name a guest whose words they are, and never write as Cole.
 - **When a refresh renames or removes a cited video,** `tests/test_answers.py` fails until the answer is fixed. It
   can't tell whether a moment supports its point, so a reviewer has to read them.
-- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`. A new page of any other kind
-  goes in `PUBLIC_PAGES` in `site/app.py`.
+- **Search engines** find the pages through `/robots.txt`, which points to `/sitemap.xml`, and are
+  [told about them](#telling-search-engines). A new page of any other kind goes in `PUBLIC_PAGES` in `site/app.py`, and
+  also in `LIVE_PAGES` if its content changes all the time.
+
+### Telling search engines
+
+[IndexNow](https://www.indexnow.org/documentation) passes one submission on to the search engines that take part, such
+as Bing. Google doesn't take part. **A submission doesn't guarantee that a page is listed.**
+
+- **What is submitted:** the addresses of the home, talk and pricing pages and of every answer page, and nothing about
+  visitors or callers. `/ledger` and `/videos` are left out because they change all the time, and IndexNow asks sites not
+  to resubmit unchanged pages. `/bought` is never submitted.
+- **When:** after each production deploy, `.github/workflows/indexnow.yml` renders these pages from the new version and
+  from the one that was live before, and submits only those that are new or different. The home page's scoreboard,
+  changelog and time don't count as a change. A change to the shared layout or style changes every page.
+- **To see what would be submitted,** without submitting anything: `uv run python site/indexnow.py`.
+- **To submit every page by hand:** `gh workflow run indexnow.yml`. Only do this for the first submission, or when an
+  automatic one was missed.
+- **How to read a run:** 200 means the pages were submitted. 202 means they were received and the key is still being
+  checked. Anything else fails the run, which shows in GitHub Actions and can be rerun there. The site isn't affected.
+- **The key** is `INDEXNOW_KEY` in `site/app.py`. The site serves it as a text file, which shows that it is our site. It
+  isn't a secret.
 
 ## Recent videos
 
