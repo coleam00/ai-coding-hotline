@@ -591,6 +591,9 @@ scenarios:
       roughly where in it, such as "right at the start". A video about Claude Code is a fine
       source. It fails if it says that it is about the older version of Archon, because the
       caller changed the subject.
+    userdata:
+      must_say:
+        documents we already put: [different tool, show how to move]
     tags:
       feature: recent-videos
 
