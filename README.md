@@ -74,7 +74,7 @@ lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simu
 lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
-The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
+The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/) and Chrome.
 
 - `src/agent.py`: Juno's prompt, tools and call handling
 - `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
@@ -88,7 +88,8 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `scenarios-regression.yaml`: older simulated calls, not run on every change
 - `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, which
   videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, the
-  site's written answers, and the changes and nudges read from GitHub
+  site's written answers, the changes and nudges read from GitHub, and which page sends which view, with
+  [the check](#the-site) that the live site can count one
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -190,6 +191,10 @@ LiveKit's Scale plan.
 - **Cap your own runs too.** Give any other simulation `--concurrency 5`. A script that calls the model itself isn't
   marked as low priority: set `inference_class="low"` on its `inference.LLM`, and send at most 5 requests at once.
 - **The voice has its own limit:** see [the voice](#the-voice).
+- **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
+  can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
+  A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
+  refusing requests (a 400 error) in 2 of 4 runs.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -302,6 +307,11 @@ room for a dropped call. It is counted in minutes because minutes are what cost 
 minutes, whatever is left. [`src/hotline/allowance.py`](src/hotline/allowance.py) decides all of this, for free
 time and for [packs](#the-minute-pack).
 
+- **Before the end:** about a minute before a call's time runs out, Juno says so once, so the caller can pick a last
+  question. It comes right after an answer, or once the caller has been quiet for a second. If neither happens before
+  the last 20 seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it
+  is said before the new end, even if it was said before. The call ends at the same moment either way. The model reads
+  a note beside it, so that Juno can say why when asked but doesn't say goodbye early.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
@@ -392,6 +402,18 @@ uv run --env-file .env.local flask --app site/app.py run
   [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
+- **Before reporting on visits, look at the last check of the live site.** Report a zero as "no visitors" only if it
+  says `success`. If it failed, the counts are too low by an unknown amount. An empty conclusion means it is still
+  running. Skipped runs are Vercel's other messages, so this leaves them out:
+
+  ```console
+  gh run list --workflow live-site.yml --json conclusion,event,createdAt,url --jq 'map(select(.conclusion != "skipped"))[0]'
+  ```
+
+- **What that check does:** `uv run python -m hotline.check_site` asks the live site, at `/counting`, to save one view of
+  each kind and undo it. Then it opens the home, talk, pricing and one answer page in Chrome, and checks that each tries
+  to send its one view. Those are stopped in the browser, so the check adds nothing to the numbers. GitHub runs it after
+  every production deploy and every six hours. It doesn't cover `talk_page_start` or `checkout`.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 - **Link previews:** a shared link to the site shows the page's own title and description, and
