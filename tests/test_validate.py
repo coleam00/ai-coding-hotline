@@ -96,6 +96,8 @@ def validate(script, tmp_path, monkeypatch, capfd):
     waits = []
     monkeypatch.setattr(script, "steps", [])
     monkeypatch.setattr(script, "SCENARIOS", scenarios)
+    # Not this branch's own files, or a branch that only changes the site would run no simulations here.
+    monkeypatch.setattr(script, "changed_files", lambda: ["src/agent.py"])
     monkeypatch.setattr(
         script, "simulations", [sys.executable, str(fake_lk), str(tmp_path)]
     )
