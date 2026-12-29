@@ -962,8 +962,8 @@ class Juno(Agent):
                 'works, but I didn\'t find him recommending it.", or with "He uses it, '
                 "but I didn't find him recommending it.\" if he never says there that it "
                 "works. If he warns against it or tells people to do the opposite, end "
-                'with "So no," and what he tells them there to do instead, like "So no, '
-                'he tells people to plan first." Never add that he '
+                'with what he tells them there to do instead, like "So he tells people to '
+                'plan first.", with no yes or no. Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
