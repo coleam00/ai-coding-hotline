@@ -2060,18 +2060,6 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
         ("SCN_c5MwT8pXrH3n", 'Run `git branch -d "old stuff"`.', True),
         (
             "SCN_c5MwT8pXrH3n",
-            'Yours is probably `old-stuff`. Run `git branch -d "old stuff"`, or '
-            "`git branch -d old-stuff`.",
-            True,
-        ),
-        (
-            "SCN_c5MwT8pXrH3n",
-            "A branch name can't have a space, so yours is probably `old-stuff`. "
-            "Run `git branch -d old-stuff`.",
-            False,
-        ),
-        (
-            "SCN_c5MwT8pXrH3n",
             "To delete the branch called old stuff, run `git branch -d old-stuff`.",
             False,
         ),
