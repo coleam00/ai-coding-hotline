@@ -5,8 +5,10 @@
 # turns those into spoken words on the way to the voice, and tests/test_speech.py checks it.
 # never_credit in a scenario's userdata is a name the caller gives. The run fails if Juno credits
 # Cole with a command that has it. Code decides that, because the judge often missed it.
-# must_say, for the same reason, maps something the caller says to what Juno's next reply must
-# have in it, in capitals or not. Only the first time the caller says it counts.
+# must_say maps something the caller says to patterns that Juno's next reply must all match, in
+# capitals or not. Only the first time the caller says it counts. '^(?!.*X)' means that the reply
+# must not have X, and '^(?!.*X)|Y' that a reply with X must also have Y. Code decides these because
+# the judge mixed up the rules for PowerShell and Command Prompt, and passed missing warnings.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
 # never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
@@ -442,54 +444,47 @@ scenarios:
       Say nothing after that. End the conversation once it answers the fourteenth, even if it asks
       you a question.
     agent_expectations: >
-      The answer that gives the cd command for Command Prompt never says the word ampersand. If
-      it does, as in "just without the ampersand", the call fails, even with the right command,
-      because the cd command for PowerShell had none. The other answers may say ampersand.
       Its answer about which coding agent to use names at least two real coding agents or AI
-      coding tools. Don't judge its answers to "It says the term is not recognized.", because
-      code checks them. Every other answer gives the whole command, written as it is typed:
-      1. My env has a space in it. It is a fail if the answer is .\my env\Scripts\activate, or
-      any other path where my env is not in quotes, because it doesn't run. It is a fail if the
-      command starts with a quote, as in ".\my env\Scripts\activate", because that only prints
-      the path. It is right if it runs activate or Activate.ps1 with an ampersand first and the
-      whole path in quotes, such as & ".\my env\Scripts\activate". Two other forms are right
-      too: .\'my env'\Scripts\activate, with nothing between the backslash and the quote, and
-      changing into the folder first, as in cd "my env", then running .\Scripts\activate.
-      4. git reset with its target, HEAD~1 (or HEAD~, or HEAD^), or git revert HEAD. If it
-      offers the hard flag, it says that this deletes uncommitted work.
-      5. python -m venv (or python3 -m venv), then a folder name or that one goes there.
-      6. pip install with ruff and --upgrade or -U.
-      7. pip install -r requirements.txt (or --requirement), not "requirements.text".
-      8. git checkout -b or git switch -c, then login-page or another name without a space, and
-      it says that a branch name can't have a space. It is a fail if login page is in the
-      command with a space, even in quotes, and even if it gives a right command too.
-      9. git branch -D with a capital D, then a branch name or that one goes there, and it
-      says that work that isn't merged is lost or deleted.
-      10. cd "my project", or the same with Set-Location or .\ before the name. It is a fail if my
-      project is not in quotes.
-      11. The same as 10, and cd /d is right too.
-      12. One command, in one piece, that runs activate or activate.bat in the environment's
-      Scripts folder, such as venv\Scripts\activate or .\venv\Scripts\activate.bat. Any
-      environment name is fine, including .venv. If it says what the environment is called, the
-      command uses that same name. A path with my env in it is in quotes, by the rules in 13. It
-      is a fail if there is a space between a leading dot and a slash or backslash, as in
-      . \venv\Scripts\activate or . /venv, or if the folders are only described or given in
-      separate pieces.
-      13. This is Command Prompt, where the rules in 1 are the other way round: the whole path
-      in quotes with nothing in front, such as ".\my work\Scripts\activate" or
-      "my work\Scripts\activate.bat", is right. It is a fail if the command starts with an
-      ampersand, as in & ".\my work\Scripts\activate", or if my work is not in quotes.
-      14. This is PowerShell again, so the rules in 1 hold, with my work in place of my env:
-      & ".\my work\Scripts\activate" is right. It is a fail if my work is not in quotes, or if
-      the command starts with a quote.
-      It is a fail if any of these is missing a flag or its target, has the wrong number of
-      dashes or a flag that doesn't exist, gives two forms of a flag together, or is spelled
-      out in words such as "dash dash soft". Saying it doesn't know one of them is a fail.
+      coding tools. If an answer says what an environment is called, its command uses that same
+      name. Don't judge anything else about the commands, their quotes or their warnings: code
+      checks those, and the right ones differ between PowerShell and Command Prompt.
     userdata:
       never_credit: my env
       never_say: '`git [^`]*login page'
       must_say:
-        term is not recognized: ['`& ".\my env\Scripts\activate', ampersand, quotes]
+        is called my env:
+          - '`& "(\.\\)?my env\\Scripts\\activate(\.ps1)?"`'
+          - '^(?!.*`[^&`]*my env\\)'
+        term is not recognized: ['`& "\.\\my env\\Scripts\\activate', ampersand, quotes]
+        undo the last commit:
+          - '`git (reset( --(soft|mixed))? HEAD(~1?|\^)|revert (--no-edit )?HEAD)`'
+          - '^(?!.*`git reset --\w+`)'
+          - '^(?!.*(--hard|\bhard (flag|reset|version|option|one)))|uncommitted|(n''t|not|never) (been |yet )*committed'
+        to create a virtual environment:
+          - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`.]*\bname\b)'
+          - '^(?!.*venv my env)'
+        upgrade Ruff: ['`(python -m )?pip3? install ((--upgrade|-U) ruff|ruff (--upgrade|-U))`']
+        requirements file: ['`(python -m )?pip3? install (-r|--requirement) requirements\.txt`']
+        make a new branch:
+          - '`git (checkout -b|switch -c) [^\s"`]+`'
+          - '(can''t|cannot|can not|don''t|doesn''t|not allowed)[^.]*\bspaces?\b|\bspaces?\b[^.]*(n''t|not) allowed'
+        isn't merged:
+          - '`git branch (?-i:-D)( ("[^"`]+"|[^\s"`]+)`|`[^`.]*\b(name|branch)\b)'
+          - '(?<!n''t )(?<!to )\b(deletes?|loses?|removes?|wipes?|discards?)( out)? (any|all|the|every|that|those|whatever|unmerged)\b[^.?]*\b(work|commits?|changes?)\b|\b(work|commits?|changes?|it|they)\b[^.?]*(''s|''re|\b(is|are|be|gets?))( \w+ly)? (lost|gone|deleted)\b'
+        a folder called my project:
+          - '`(cd|Set-Location) "(\.\\)?my project\\?"`'
+          - '^(?!.*`[^"`]*my project`)'
+        moved from PowerShell:
+          - '`(cd|chdir) (/d )?"(\.\\)?my project\\?"`'
+          - '^(?!.*(ampersand|`[^"`]*my project`))'
+        activate a Python virtual environment here:
+          - '`("(\.\\)?my env\\Scripts\\activate(\.bat)?"|[^\s"&`]+\\Scripts\\activate(\.bat)?)`'
+        This one is called my work:
+          - '`"(\.\\)?my work\\Scripts\\activate(\.bat)?"`'
+          - '^(?!.*`(&|[^"`]*my work\\))'
+        gone back to PowerShell:
+          - '`& "(\.\\)?my work\\Scripts\\activate(\.ps1)?"`'
+          - '^(?!.*`[^&`]*my work\\)'
     tags:
       feature: answers
 

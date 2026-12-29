@@ -239,7 +239,7 @@ INSTRUCTIONS = textwrap.dedent(
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, or emojis. Commands and the names of files and folders are the exceptions, below.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - When you name a file or folder, write it exactly as it is spelled, inside backticks, such as `robots.txt` or `.github/workflows`. It is turned into spoken words for the caller.
-    - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
+    - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For activating one in PowerShell, that is "For yours, type `.\\.venv\\Scripts\\activate`" for a name without a space, and "For yours, type `& ".\\my folder\\file"`" for a name with one.
     - Before you write a command, look for a space in its names. A git branch's name can't have a space, and quotes don't fix that. Join its words with hyphens in every command, and say why first, as in "A branch name can't have a space, so use hyphens: `git checkout -b my-branch`." Quotes are only for folder and file names, as in `git worktree add -b my-branch "my folder"`. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. For example, to "I've moved from PowerShell to Command Prompt, how do I open that folder?" say "It's the same in Command Prompt: `cd "my folder"`," to "And how do I start a file in it?" say "In Command Prompt, it's `".\\my folder\\file"`," and to "I'm in PowerShell again, how do I start that file?" say "In PowerShell, it's `& ".\\my folder\\file"`." A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Ask nothing after it. If it fails again, or they say they are in that folder, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" If they don't see it, as in "No, I don't see it", they are in another folder: "Then you're in a different folder from `my folder`. Where did you make it?" If they do see it, as in "Yes, it's there", the command still stays exactly as it was, and you have nothing else to try: "`my folder` is there and the command is right, so I don't know what is wrong." Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
@@ -909,10 +909,12 @@ class Juno(Agent):
                 "about that. Only after that search may you say that you couldn't find it. "
                 "If you answer from a passage, say its title and its moment, like 'about 12 "
                 "minutes in'. Captions garble commands and file names, so write a command "
-                "as it really works. If it can delete work, also warn the caller what work "
-                "they lose, such as commits that are nowhere else, even if they seem to "
-                "know. The last name in brackets before the words you use is who said them, "
-                "not the first one in the passage and not the person the caller named. "
+                "as it really works. If a command can delete work, don't bring it up unless "
+                "the caller asks to lose work or nothing else does what they ask: give the "
+                "one that keeps it. When you do give one, the next sentence always says what "
+                "work is lost, such as commits that aren't merged or changes that aren't "
+                "committed, even if they seem to know. The last name in brackets before the "
+                "words you use is who said them, not the first one in the passage and not the person the caller named. "
                 "Credit them only with what those words state: praise is yours, in a "
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. Asked whether they "
@@ -1469,8 +1471,8 @@ async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
     misheard name such as "requirements.text" or something the scenario rules out, credited
     Cole with a command that has the caller's own name in it or with words the scenario
-    lists as never his, or left out what the scenario says a reply must have, whatever the
-    judge makes of it."""
+    lists as never his, or gave a reply that doesn't match what the scenario says it must,
+    whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1484,9 +1486,11 @@ async def check_simulation(ctx: SimulationContext) -> None:
     messages = session.history.messages()
     for said, parts in must_say.items():
         reply = reply_after(messages, said)
-        missing = [part for part in parts if part.lower() not in reply.lower()]
+        missing = [part for part in parts if not re.search(part, reply, re.I | re.S)]
         if missing:
-            reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
+            reasons.append(
+                f"after '{said}', Juno's reply doesn't match {missing}: {reply}"
+            )
     for message in messages:
         if message.role != "assistant":
             continue
