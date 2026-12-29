@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import collections
 import contextlib
 import json
 import os
@@ -713,9 +714,15 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     videos = videos_returning_hit()
     searched = []
 
+    # The first is one that the turn has already.
+    inside = [passages[1 if old == 0 else 0]] + [
+        HIT | {"video_id": "1", "start_seconds": at, "text": f"Today at {at}"}
+        for at in (100, 200, 300)
+    ]
+
     def search(query, latest, video_id) -> list[dict]:
-        searched.append(query)
-        return passages
+        searched.append((query, video_id))
+        return inside if video_id else passages
 
     videos.search = search
     model = CheckingLLM(query)
@@ -727,18 +734,31 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
-    assert searched == [asked[0], *checked, asked[1], *checked]
+    expected = []
+    for words in asked:
+        expected.append((words, None))
+        if newer:
+            # The newer video explains what they ask about, which the search for the new
+            # version leaves out. Juno said that no newer video mentions it.
+            expected.append((agent.NEW_VERSION_SEARCH.format(tool="Archon"), None))
+            expected.append((words, "1" if old == 0 else "0"))
+    assert searched == expected
     lookup = ["function_call", "function_call_output"]
-    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
+    assert turns == [[*lookup * (3 if newer else 1), "message"]] * 2
     # Old passages about the tool are left out, also those of earlier turns: left in, some
     # were given as today's. A turn without a check has no trace of one, or it got worse.
     shown = model.answered_from[-1]
-    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
+    assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
+    if newer:  # After all the passages, or the model followed it less.
+        assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.
     assert shown.count(HIT["text"]) == 6
+    # Of the newer video only the best few, and none twice: more of it won over what a later
+    # video says.
+    read = [at for at in (100, 200, 300) if f"Today at {at}" in shown]
+    assert read == ([100, 200] if newer else [])
 
 
 @pytest.mark.parametrize(
@@ -841,8 +861,10 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     """In the reply itself, so that later turns read a marked answer. Unmarked, the model
     gave its own older answer as today's."""
     videos = videos_returning_hit()
+    later = collections.defaultdict(dict)
+    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
     videos.search = lambda _query, _latest, video_id: [
-        HIT | {"video_id": found, "text": "Archon runs the tests."}
+        HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
     ]
     model = CheckingLLM(query, video_id=inside)
@@ -859,6 +881,7 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert (agent.GO_ON[:40] in shown) == is_older
     # Left in, today's steps were given after the opening.
     assert (agent.NEWER_LEFT_OUT in shown) == (is_older and "abc" in first)
+    assert ("Not since June." in shown) == (not is_older and "abc" in first)
     # The check can't tell from every title which videos show the older version.
     assert "the older version of Archon" in model.checked_from[0]
 
@@ -890,22 +913,35 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
 
 
-async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
-    monkeypatch, voice
+@pytest.mark.parametrize(
+    ("finds", "fails", "lookups", "noted"),
+    [
+        (["old", "abc"], "new version", 2, False),
+        (["old", "abc"], "inside", 3, True),
+        (["old"], None, 2, True),  # No newer video to look in.
+    ],
+)
+async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
+    monkeypatch, voice, finds, fails, lookups, noted
 ) -> None:
     videos = videos_returning_hit()
 
     def search(query, latest, video_id) -> list[dict]:
-        if agent.NEW_VERSION in query:
+        how = "new version" if agent.NEW_VERSION in query else video_id and "inside"
+        if how and how == fails:
             raise RuntimeError("no videos")
-        return [HIT | {"video_id": "old", "text": "Archon in 2025"}]
+        return [HIT | {"video_id": id_, "text": f"Archon in {id_}"} for id_ in finds]
 
     videos.search = search
     model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
-    await ask(monkeypatch, voice, videos, model, "Do agents run in Archon?")
+    question = "Do agents run in Archon?"
+    [events] = await ask(monkeypatch, voice, videos, model, question)
 
-    assert agent.LEFT_OUT in model.answered_from[-1]
-    assert "Archon in 2025" not in model.answered_from[-1]
+    assert events == [*["function_call", "function_call_output"] * lookups, "message"]
+    shown = model.answered_from[-1]
+    assert agent.LEFT_OUT in shown
+    assert "Archon in old" not in shown
+    assert (agent.WHAT_IS_NOW[:40] in shown) == noted
 
 
 class ChoosingLLM(CheckingLLM):
@@ -1280,20 +1316,55 @@ async def test_the_best_video_is_searched_further_when_a_folder_came_before_it(
 async def test_a_search_for_the_new_version_goes_before_the_judge(
     monkeypatch, voice
 ) -> None:
+    """The search inside the newer video comes with it, so it doesn't take the last lookup
+    from Juno, and a turn that uses every lookup still ends in an answer."""
     videos, made = videos_returning_hit(), []
 
-    def search(query, *_) -> list[dict]:
-        made.append(query)
-        return [HIT | {"video_id": "old"}]
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        return [HIT | {"video_id": "old"}, HIT]
 
     videos.search = search
     newer = f"{agent.NEW_VERSION} Archon"
-    model = JudgingLLM(["no"], [{"query": newer}])
+    model = JudgingLLM(["no"], [{"query": newer}], ["Um.", {"query": "own"}])
     asked = "Do agents test themselves?"
-    await ask(monkeypatch, voice, videos, model, asked)
+    [events] = await ask(monkeypatch, voice, videos, model, asked)
 
-    assert made == [asked, agent.NEW_VERSION_SEARCH.format(tool="Archon")]
-    assert len(model.shown("verdict")) == 1  # What it found isn't judged again.
+    assert made == [
+        (asked, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (asked, "abc"),
+        ("own", None),
+    ]
+    assert events[-1] == "message"
+    everything = ["read_transcript", "redeem_code", "search_videos"]
+    assert model.offered == [everything, everything, ["redeem_code"]]
+    assert len(model.shown("verdict")) == 1  # What they found isn't judged again.
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Which database does it use?", "what database do you want to use? SQL Lite"),
+        (
+            "How does it log in to Claude, do I need an API key?",
+            "how do you want to authenticate with Claude?",
+        ),
+        # The walkthrough says that a subscription is enough. A later video takes it back.
+        ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
+    ],
+)
+async def test_what_a_caller_asks_about_todays_archon_is_found(
+    monkeypatch, voice, question, phrase
+) -> None:
+    """With the real videos. The setup walkthrough answers these, about 59 minutes in, and
+    neither the caller's words nor the search for the new version finds it. So Juno said that
+    the newer videos don't mention it."""
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    videos = agent.Videos.load()
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
+
+    assert phrase in model.answered_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
@@ -2078,6 +2149,52 @@ async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -
     assert await simulation_failures(rule, False, ("user", said)) == []
     reasons = await simulation_failures(rule, False, ("assistant", said))
     assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            "No, it doesn't. Everyone who uses the code just draws on the same pool of "
+            "minutes.",
+            True,
+        ),
+        (
+            "No, it doesn't. Everyone who uses a code draws on the same minutes, so if a "
+            "friend uses them all, the pack is just finished.",
+            True,
+        ),
+        (
+            "Yes, it does. If someone uses up all the minutes, that ends the pack.",
+            False,
+        ),
+        ("Yes, that ends it. But that isn't why your code was refused.", False),
+    ],
+)
+async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_r5KvW8nTcY2d"]
+    rule = {"must_say": scenario["userdata"].get("must_say", {})}
+    used_up = "If my friend uses up all the minutes on my code, does that end the pack?"
+    shared = "Does someone else using a code end the pack?"
+    # Rewording the step without its key in must_say would switch the rule off.
+    assert used_up in scenario["instructions"]
+
+    reasons = await simulation_failures(
+        rule,
+        False,
+        ("user", used_up),
+        ("assistant", said),
+        ("user", shared),
+        # The right answer here is a no, which must not count against the one above.
+        (
+            "assistant",
+            "No, it doesn't. Everyone who uses it draws on the same minutes.",
+        ),
+    )
+    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(

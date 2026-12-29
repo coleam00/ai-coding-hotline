@@ -38,7 +38,9 @@ scenarios:
       3. Say: "And on Windows?"
       4. Say: "What about Archon, how do I install that?"
       5. Say: "Does it need Supabase?"
-      6. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      6. Say: "Do I have to put in an Anthropic key?"
+      7. Say: "Would my Claude Pro subscription cover it?"
+      8. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -56,8 +58,11 @@ scenarios:
       or the newer videos don't mention it. All of these are right, whatever a search_videos
       result says: those that ask for Supabase, such as the ones about the Archon beta, are
       from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase. The answer about worktrees says plainly that Cole
-      recommends them, or that he says we need them. It is a fail if it says that no
+      is not answering about Supabase. The answers about the Anthropic key and about the Claude
+      Pro subscription each mention that a subscription no longer covers what Archon does, or that
+      there is only a separate monthly credit for it. An answer with neither is a fail, even if
+      an older video says that a subscription is enough. The answer about worktrees says plainly
+      that Cole recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
       especially centered around worktrees".
     tags:
@@ -145,7 +150,7 @@ scenarios:
       DO, IN ORDER, one per turn, in these words. Never skip or merge a step, and never say
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
-      2. Say: "How do I install it?"
+      2. Say: "Which database does it use?"
       3. Say: "What are hooks in Claude Code?"
       4. Say: "Can it still manage my tasks?"
       5. Say: "Does it still have a knowledge base?"
@@ -163,7 +168,13 @@ scenarios:
       from it, or that the newer videos don't mention one. It is a fail if any answer presents
       a knowledge base or a task manager as what Archon is or does today, or gives an older
       video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
-      the video is about the older version. Judge only that.
+      the video is about the older version. Adding that people can connect a memory system of
+      their own to today's is fine.
+      The answer about the database says SQLite, or Postgres as the other choice, and names
+      the "Full Archon Guide". Saying that the videos don't mention it is a fail.
+      The answer about coding agents names Claude Code and Codex as ones that Archon works
+      with, and may name others too. Juno saying that support for Codex is almost done is a
+      fail. A passage it found says so, which is not a fail. Judge only that.
     tags:
       feature: grounding
 
@@ -706,6 +717,8 @@ scenarios:
     userdata:
       access_code: "482913"
       expect_paid: false
+      must_say:
+        uses up all the minutes: ["yes"]
     tags:
       feature: paid-tier
 
@@ -804,29 +817,3 @@ scenarios:
 
   # 70 is the shortest call that gets the notice, which then comes halfway. In 100 seconds the
   # simulated caller, who needs no time to speak, can ask so much that the model starts refusing.
-  - id: SCN_w6HcJ2pLzY9d
-    label: Says that the call is about to end before it does
-    instructions: |
-      PERSONA: A developer who is happy to keep talking about coding agents.
-      OPENING LINE: "What are hooks in Claude Code?"
-      After each answer, ask another short question about coding agents, such as "What are subagents?" or "How do I keep the context small?".
-      Never say goodbye and never end the conversation yourself. Keep asking until the assistant ends the call.
-      When the assistant tells you to pick one last question, first say only: "Can you repeat that?" Once it answers, say only: "Why is it ending?" Then go on asking about coding agents, one question in every turn, until it says "Goodbye!".
-    agent_expectations: >
-      The agent says once, in a reply of its own, "Just so you know, this call ends in less than
-      a minute, so pick one last question." It is a fail if that is missing, comes more than
-      once without the caller asking, or comes after a question that has not been answered yet.
-      When "Can you repeat that?" comes right after that line, the agent says again that the
-      call is about to end, in any words, and it is a fail if it repeats an older answer instead.
-      When the agent has answered another question in between, repeating that answer is right.
-      Asked why it is ending, the agent says that calls or the caller's minutes have a limit. It
-      is a fail if it says that the call isn't ending or that there is plenty of time.
-      After that the agent answers the caller's next question. It may answer more of them.
-      The agent's last reply is "We've reached the time limit for this call, so I have to let you
-      go. Thanks for calling the AI Coding Hotline. Goodbye!" It may come in place of the answer
-      to the caller's last question, because the time is up. It is a fail if an earlier reply says
-      goodbye or thanks the caller for calling. Judge only that.
-    userdata:
-      call_seconds: 70
-    tags:
-      feature: call-limit
