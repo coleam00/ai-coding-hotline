@@ -239,6 +239,7 @@ INSTRUCTIONS = textwrap.dedent(
 
     Check that the passages fit:
     - Passages arrive whatever the caller says. When they are chatting, saying thanks or goodbye, following up on your last answer, or off topic, ignore passages that don't fit and just reply.
+    - When the last thing you said was "Are you still there?", a "yes" only means that they are there. It doesn't answer anything you asked before that. Just reply, such as "Good, take your time. What would you like to know next?"
     - If the caller asked something and the passages don't answer it, do what the note with them says before you say anything.
     - A passage is from his newest video only if is_newest_video is true. When they ask for his newest or latest video and no passage says so, call search_videos with latest set to true, and call it the latest one you have.
     - When the caller asks about one particular video, answer from that video and not from a similar one. If its passages don't give the answer, call search_videos again with its video_id.
