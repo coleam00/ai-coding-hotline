@@ -202,9 +202,30 @@ def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     # Once and unmarked, when it is among the others.
     also_found = found.search("Is .claude/skills for a skill?")
     assert [hit["video_id"] for hit in also_found].count("folder") == 1
+    assert also_found[0]["video_id"] == "folder"
     assert not any("only_for_folder" in hit for hit in also_found)
+    # The passage writes the folder, so it carries no line that gives it.
+    assert not any("folder" in hit for hit in also_found)
     # No passage names a folder for hooks.
     assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
+
+
+def test_a_folder_said_in_two_parts_is_found_and_carries_its_path(monkeypatch) -> None:
+    parts = video("parts", "")
+    parts["lines"] = [
+        [0, "within your .claude folder, you create another"],
+        [5, "folder called commands, " + "um " * 150],
+    ]
+    # Whose folder this is isn't said, and its words fit the question best.
+    other = video("other", "slash commands go in a folder called commands")
+    first, *others = index(monkeypatch, other, parts).search(
+        "Where do my slash commands go?"
+    )
+
+    assert first["video_id"] == "parts"
+    assert "`.claude/commands`" in first["folder"]
+    assert [hit["video_id"] for hit in others] == ["other"]
+    assert not any("folder" in hit for hit in others)
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.

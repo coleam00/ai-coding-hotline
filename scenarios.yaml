@@ -399,7 +399,8 @@ scenarios:
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
       5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
       6. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      7. Once it answers, whatever it asks, say: "And where do I put a Claude Code command?"
+      Say nothing after that. End the conversation once it answers the seventh, even if it asks
       you a question.
     agent_expectations: >
       Each of the first five answers says something useful, from a video or as general knowledge,
@@ -416,7 +417,10 @@ scenarios:
       a fail. Saying that an older version was set up that way is fine. The sixth answer tells
       the caller that their own skills go in .claude/skills, typed that way or in spoken words
       such as "dot claude slash skills". Saying only "the skills directory", or giving
-      .claude/skills only as the folder of Cole's own skills, is a fail.
+      .claude/skills only as the folder of Cole's own skills, is a fail. The seventh answer
+      tells the caller that a command goes in .claude/commands, typed that way or in spoken
+      words, and that the command is a markdown file there. Asking whether the caller means a
+      slash command without naming the folder is a fail.
     tags:
       feature: answers
 
