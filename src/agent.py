@@ -107,10 +107,36 @@ PACK_LIMIT_MESSAGE = (
 
 SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
+# Said once before the end of a call, in a pause. True however late the pause comes.
+NOTICE = (
+    "Just so you know, this call ends in less than a minute, so pick one last question."
+)
+NOTICE_SECONDS = 60  # How long before the end it is due.
+NOTICE_LATEST_SECONDS = 20  # With less left, there is no time for a last question.
+NOTICE_MIN_CALL_SECONDS = 70  # A call granted less gets no notice.
+# How long the caller has to be quiet first. Their words arrive a moment after they stop, and
+# until then LiveKit can't tell whether they asked something or only paused to think.
+PAUSE_SECONDS = 1
+# What the model reads beside NOTICE. Without it, the model says a goodbye of its own while
+# there is time left. Without NOTICE, it tells the caller that nothing ends, and repeats an
+# earlier answer to a caller who missed it.
+CALL_IS_ENDING = (
+    "You have told the caller that this call ends in less than a minute. That is true. If "
+    "they ask how much time is left, say that it is less than a minute. If they ask why, say "
+    f"that there is a time limit: a call lasts up to {MAX_CALL_SECONDS // 60} minutes, or less "
+    "when the caller's own minutes run out. Answer anything else as at any other time: don't "
+    "mention the time, don't say goodbye and don't thank them for calling."
+)
+# Added to it while NOTICE is what a request to repeat is about. The model can't tell.
+NOTICE_WAS_LAST = (
+    "It is the last thing you said. If they ask you to repeat that or say that they missed "
+    "it, tell them again that the call ends in less than a minute, not your earlier answer."
+)
 
-def goodbye(grant: Grant | None) -> tuple[str, str]:
+
+def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
     """What Juno says when this grant has run out, and the reason that is logged."""
-    if grant is None or grant.seconds >= MAX_CALL_SECONDS:
+    if grant is None or grant.seconds >= max_seconds:
         return TIME_LIMIT_MESSAGE, "maximum call length reached"
     if grant.paid:
         return PACK_LIMIT_MESSAGE, "minute pack used up"
@@ -374,6 +400,16 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
+def is_notice(item: llm.ChatItem) -> bool:
+    """Whether this is NOTICE, or the part of it said before the caller cut in."""
+    return (
+        item.type == "message"
+        and item.role == "assistant"
+        and bool(item.text_content)
+        and NOTICE.startswith(item.text_content)
+    )
+
+
 def with_voice_guide(speaker: Agent, chat_ctx: llm.ChatContext) -> llm.ChatContext:
     """What the model reads on a call. LiveKit leaves its guide to the voice's tags out
     of a text simulation, which has no voice, and the model answers differently then."""
@@ -569,9 +605,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # What Cole said about something can still be in an old video only. Then Juno had found it,
 # and said that the videos don't have it. So Juno._search_older_video asks ONLY_SAID_BEFORE,
 # and on "yes" searches inside that old video, which makes the answer one about the older
-# version. It comes after the search inside the newer video, because only what that found
-# shows whether the newer videos say it too. SEARCH_AGAIN reads nothing but titles, so it
-# can't tell. When _check chose no search, it is asked only if the caller named the tool.
+# version. It comes after both searches for today's version, and reads what each found, to see
+# whether a newer video says it too. Without the first of them, Juno gave last year's advice
+# on running Archon in Docker, which newer videos had replaced. SEARCH_AGAIN reads nothing but
+# titles, so it can't tell. When _check chose no search, it is asked only if the caller named the tool.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -588,7 +625,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
 # videos asked for by what they were about, and what Cole says about something in the tool:
 # once where only an old video has it (linking tasks between projects, graph RAG) and once
-# where newer ones do (its database).
+# where newer ones do (its database, and running it in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -860,7 +897,7 @@ class Juno(Agent):
         await asyncio.wait(
             [asyncio.ensure_future(disclosure.wait_for_playout())], timeout=20
         )
-        message, reason = goodbye(grant)
+        message, reason = goodbye(grant, call_time.max_seconds)
         if call_time.check_code:
             try:
                 result = await AskForCode(self.llm)
@@ -1028,11 +1065,24 @@ class Juno(Agent):
             return search
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
-        items = [
-            self._tagged.get(item.id, item)
-            for item in chat_ctx.items
-            if getattr(item, "call_id", None) not in over
+        # What Juno had said when the caller last spoke.
+        spoken_before = [
+            item
+            for item in said[: len(said) - len(turn)]
+            if item.type == "message" and item.role == "assistant" and item.text_content
         ]
+        items = []
+        for item in chat_ctx.items:
+            if getattr(item, "call_id", None) in over:
+                continue
+            if is_notice(item):
+                if not self.session.userdata.ending:
+                    continue  # A code has added time since.
+                note = CALL_IS_ENDING
+                if item in spoken_before[-1:]:
+                    note += f" {NOTICE_WAS_LAST}"
+                items.append(llm.ChatMessage(role="system", content=[note]))
+            items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.
@@ -1309,13 +1359,12 @@ class Juno(Agent):
         """The search inside an old video about a replaced tool, when the caller asks what was
         said and only that video has it. None otherwise, or without a verdict in time.
 
-        It reads the results as they were found, because _as_of_now leaves out what old videos
-        say. What the search for the new version found is only what the tool is now."""
-        generic = self._new_version_checks(turn)[:1]
+        It reads all that the turn found, as it was found, because _as_of_now leaves out what
+        old videos say."""
         passages = [
             passage
             for item in turn
-            if has_passages(item) and item.call_id not in generic
+            if has_passages(item)
             for passage in json.loads(item.output)["passages"]
         ]
         older = [p for p in passages if self._videos.shows_older(p["video_id"])]
@@ -1574,32 +1623,95 @@ async def end_call(
         ctx.shutdown(reason=reason)
 
 
+async def wait_for_pause(session: AgentSession) -> None:
+    """Wait until Juno has finished an answer, or the caller has been quiet for
+    PAUSE_SECONDS."""
+    quiet_since, enough = time.monotonic(), PAUSE_SECONDS
+    while True:
+        await asyncio.sleep(0.1)
+        # A task of its own, because it ends as cancelled when the caller goes on speaking
+        # while LiveKit decides whether they have finished.
+        waiting = asyncio.ensure_future(session.wait_for_idle())
+        await asyncio.wait([waiting], timeout=0.1)
+        idle = not waiting.cancel() and not waiting.cancelled()
+        if idle:
+            waiting.result()  # Raises if the session is closing.
+        # LiveKit counts a session as idle while a tool runs, such as a search for the
+        # answer. The agent is "thinking" then.
+        if session.agent_state != "listening":
+            quiet_since, enough = time.monotonic(), 0
+        elif not idle:
+            quiet_since, enough = time.monotonic(), PAUSE_SECONDS
+        elif time.monotonic() - quiet_since >= enough:
+            return
+
+
+async def give_notice(
+    session: AgentSession, call_time: CallTime, ends: float, before: float
+) -> None:
+    """Say NOTICE in the first pause from `before` seconds before the call ends. Skipped
+    when no pause comes in time. Never raises."""
+    await asyncio.sleep(ends - before - time.monotonic())
+    try:
+        await asyncio.wait_for(
+            wait_for_pause(session), ends - NOTICE_LATEST_SECONDS - time.monotonic()
+        )
+        session.say(NOTICE)
+        call_time.ending = True
+    except asyncio.TimeoutError:
+        logger.info("no pause to say that the call is about to end")
+    except Exception as error:
+        logger.warning(
+            "could not say that the call is about to end: %s", type(error).__name__
+        )
+
+
 async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
     """End the call when its time or the maximum call length runs out, or at once when no
-    voice works.
+    voice works. The caller hears NOTICE beforehand, once for each end the call is given.
 
     Follows the grant, which an access code can raise during the call.
     """
     started = time.monotonic()
-    while True:
-        call_time.changed.clear()
-        if call_time.over:
-            await end_call(ctx, session, NO_VOICE_MESSAGE, "no voice works")
-            return
-        grant = call_time.grant
-        if grant and not grant.seconds:
-            # Juno ends a refused call. The maximum is kept here in case that fails.
-            grant = None
-        seconds = min(grant.seconds, MAX_CALL_SECONDS) if grant else MAX_CALL_SECONDS
-        try:
-            await asyncio.wait_for(
-                call_time.changed.wait(), started + seconds - time.monotonic()
-            )
-        except asyncio.TimeoutError:
-            break
-    await end_call(ctx, session, *goodbye(grant))
+    max_seconds = call_time.max_seconds
+    # Its own task, so that waiting for a pause can't move the end.
+    notice: asyncio.Task[None] | None = None
+    notice_for = None  # The length of call that `notice` was planned for.
+    try:
+        while True:
+            call_time.changed.clear()
+            if call_time.over:
+                last_words = NO_VOICE_MESSAGE, "no voice works"
+                break
+            grant = call_time.grant
+            if grant and not grant.seconds:
+                # Juno ends a refused call. The maximum is kept here in case that fails.
+                grant = None
+            seconds = min(grant.seconds, max_seconds) if grant else max_seconds
+            if grant and seconds != notice_for:
+                if notice:
+                    notice.cancel()
+                notice_for = seconds
+                call_time.ending = False
+                if seconds >= NOTICE_MIN_CALL_SECONDS:
+                    # Never in the first half of the call.
+                    before = min(NOTICE_SECONDS, seconds / 2)
+                    notice = asyncio.create_task(
+                        give_notice(session, call_time, started + seconds, before)
+                    )
+            try:
+                await asyncio.wait_for(
+                    call_time.changed.wait(), started + seconds - time.monotonic()
+                )
+            except asyncio.TimeoutError:
+                last_words = goodbye(grant, max_seconds)
+                break
+    finally:
+        if notice:
+            notice.cancel()
+    await end_call(ctx, session, *last_words)
 
 
 def sentences_about_cole(reply: str) -> list[str]:
