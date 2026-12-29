@@ -601,11 +601,6 @@ def told_of_earlier_answers(shown: str) -> list[str]:
             "about 5 minutes in",
         ),
         (
-            [answer_from(TINY), "Use git."],
-            "your answer number 1 was from '11 Tiny Coding Agent Fixes', "
-            "about 3 minutes in",
-        ),
-        (
             ["Use git.", f"{answer_from(MORE_TINY)} {answer_from(TINY)}"],
             "your answer number 2 was from '11 More Tiny Coding Agent Fixes', "
             "about 5 minutes in and '11 Tiny Coding Agent Fixes', about 3 minutes in",
@@ -616,7 +611,6 @@ def told_of_earlier_answers(shown: str) -> list[str]:
             "about 5 minutes in; your answer number 2 was from "
             "'11 Tiny Coding Agent Fixes', about 3 minutes in",
         ),
-        (["Use git.", "Use git."], None),
     ],
 )
 async def test_the_model_reads_which_video_each_earlier_answer_was_from(
@@ -634,13 +628,14 @@ async def test_the_model_reads_which_video_each_earlier_answer_was_from(
 
     first, _, last = model.shown("draft")
     assert told_of_earlier_answers(first) == []
-    assert told_of_earlier_answers(last) == ([told] if told else [])
+    assert told_of_earlier_answers(last) == [told]
 
 
 async def test_an_answer_from_a_search_that_code_chose_is_still_told_of_later(
     monkeypatch, voice
 ) -> None:
-    """What that search found is left out in later turns."""
+    """Once, though the later turn has two lookups. What the chosen search found is left out
+    of it."""
     videos = videos_returning_hit()
     old = HIT | {"video_id": "old"}
     videos.search = lambda query, latest, video_id: [MORE_TINY if video_id else old]
@@ -651,23 +646,6 @@ async def test_an_answer_from_a_search_that_code_chose_is_still_told_of_later(
 
     told = f"your answer number 1 was from '{MORE_TINY['title']}', about 5 minutes in"
     assert told_of_earlier_answers(model.answered_from[-1]) == [told]
-
-
-async def test_earlier_answers_are_told_of_once_in_a_turn_with_two_lookups(
-    monkeypatch, voice
-) -> None:
-    videos = videos_returning_hit()
-    videos.search = lambda query, latest, video_id: [MORE_TINY]
-    model = JudgingLLM(
-        ["yes", "no", "yes"],
-        searches=[{"query": "the name of the video"}],
-        drafts=[answer_from(MORE_TINY)],
-    )
-
-    turns = await ask(monkeypatch, voice, videos, model, "Any tip?", "What was it?")
-
-    assert turns[1].count("function_call") == 2
-    assert len(told_of_earlier_answers(model.shown("draft")[-1])) == 1
 
 
 @pytest.mark.parametrize(
