@@ -437,13 +437,19 @@ def text_chunk(text: str) -> llm.ChatChunk:
 class CheckingLLM(TaggedLLM):
     """Searches for `query` when it has to search, inside `video_id` if there is one, and
     else answers. Without a query it gets stuck when it has to search, and calls nothing.
-    Asked whether a question is about the caller's tool, it says `theirs`."""
+    Asked whether a question is about the caller's tool, it says `theirs`, and asked whether
+    it is about moving to today's, `moving`."""
 
     def __init__(
-        self, query: str | None, video_id: str | None = None, theirs: str = "Yes."
+        self,
+        query: str | None,
+        video_id: str | None = None,
+        theirs: str = "Yes.",
+        moving: str = "stay",
     ) -> None:
         super().__init__()
-        self.theirs = theirs
+        self.about_older = {agent.ABOUT_THEIRS[:20]: theirs, agent.MOVING[:20]: moving}
+        self.asked_if_moving: list[str] = []
         self.query = query
         self.video_id = video_id
         self.checked_from: list[str] = []
@@ -460,8 +466,10 @@ class CheckingLLM(TaggedLLM):
         **_,
     ):
         shown = str(chat_ctx.to_dict())
-        if agent.ABOUT_THEIRS[:20] in shown:
-            return TheirsStream(
+        if agent.MOVING[:20] in shown:
+            self.asked_if_moving.append(shown)
+        if any(asked in shown for asked in self.about_older):
+            return AboutOlderStream(
                 self, chat_ctx=chat_ctx, tools=[], conn_options=conn_options
             )
         if not isinstance(tool_choice, dict):
@@ -477,9 +485,12 @@ class CheckingLLM(TaggedLLM):
         )
 
 
-class TheirsStream(llm.LLMStream):
+class AboutOlderStream(llm.LLMStream):
     async def _run(self) -> None:
-        self._event_ch.send_nowait(text_chunk(self._llm.theirs))
+        shown = str(self._chat_ctx.to_dict())
+        for asked, reply in self._llm.about_older.items():
+            if asked in shown:
+                self._event_ch.send_nowait(text_chunk(reply))
 
 
 class CheckStream(llm.LLMStream):
@@ -709,9 +720,19 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert "the older version of Archon" in model.checked_from[0]
 
 
-@pytest.mark.parametrize("theirs", ["Yes.", "No."])
+@pytest.mark.parametrize(
+    ("theirs", "moving", "then"),
+    [
+        ("Yes.", "stay", ("Archon ports", "old Archon")),
+        # Told to load their documents again, the way a video from 2025 shows.
+        ("Yes.", "Move.", (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None)),
+        ("No.", "stay", None),
+        # After a question about upgrading, the model says "move" for any other too.
+        ("No.", "move", None),
+    ],
+)
 async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its_videos(
-    monkeypatch, voice, theirs
+    monkeypatch, voice, theirs, moving, then
 ) -> None:
     """A caller who had said they have the older Archon heard "This is about the older
     version of Archon" before an answer about subagents."""
@@ -723,17 +744,23 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
         return [HIT | {"video_id": id_} for id_ in [video_id or "abc", "old Archon"]]
 
     videos.search = search
-    model = CheckingLLM(f"{agent.OLDER_VERSION} Archon ports", "old Archon", theirs)
+    query = f"{agent.OLDER_VERSION} Archon ports"
+    model = CheckingLLM(query, "old Archon", theirs, moving)
     spoken = []
-    question = "Do agents test themselves?"
-    await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+    asked = ["Do agents test themselves?", "And what about ours?"]
+    await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
 
-    about = theirs == "Yes."
-    inside = [("Archon ports", "old Archon")] if about else []
-    assert searched == [(question, None), *inside]
-    assert spoken[0].startswith(IS_OLDER) == about
-    # If not, the answer is written from what it would be without a check.
-    assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
+    further = [then] if then else []
+    assert searched == [(asked[0], None), *further, (asked[1], None), *further]
+    inside = bool(then and then[1])
+    assert [text.startswith(IS_OLDER) for text in spoken] == [inside] * 2
+    # If neither, the answer is written from what it would be without a check.
+    shown = model.answered_from[-1]
+    assert (agent.GO_ON[:40] in shown) == inside
+    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(then and not inside)
+    # The last question alone reads as one about the old tool. Juno's replies aren't shown.
+    assert all(question in model.asked_if_moving[-1] for question in asked)
+    assert CLEAN_REPLY not in model.asked_if_moving[-1]
 
 
 async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
