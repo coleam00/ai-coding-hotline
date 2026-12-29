@@ -1086,11 +1086,14 @@ class Juno(Agent):
 
     def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
         """Whether the last search found an old video, and the caller has named something
-        in the title of one found lately. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question."""
+        in the title of one found lately, or a tool's new version was looked up lately: "How
+        do I install that one?" can be about it. More than half of the videos are old, so
+        most searches find some that have nothing to do with the question."""
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
         lately = said[said.index(last_messages(said)[0]) :]
+        if any(self._checks.get(getattr(item, "call_id", None)) for item in lately):
+            return True
         named = {
             word
             for item in caller_messages(said)

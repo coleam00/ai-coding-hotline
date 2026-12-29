@@ -772,6 +772,23 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     assert len(model.checked_from) == checks
 
 
+async def test_a_question_after_a_tools_new_version_was_looked_up_is_checked(
+    monkeypatch, voice
+) -> None:
+    """Three turns on, no old video found lately had the tool in its title. "How do I install
+    that one?" went unchecked, and Juno said that the videos don't have the steps."""
+    videos = videos_returning_hit()
+    first = "Do agents test themselves?"
+    other = HIT | {"video_id": "old too", "title": "Something Else"}
+    videos.search = lambda query, *_: [
+        HIT | {"video_id": "old"} if query == first else other
+    ]
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, first, *["How does it work?"] * 3)
+
+    assert len(model.checked_from) == 4
+
+
 async def test_the_check_knows_the_tool_a_caller_named_long_before(
     monkeypatch, voice
 ) -> None:
