@@ -426,6 +426,7 @@ scenarios:
     label: Answers which agent to use and gives everyday commands whole
     instructions: |
       PERSONA: Someone new to AI coding who hasn't chosen a tool, at their keyboard, ready to type what they hear.
+      You only ask: never give a command or an answer yourself.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "My Python virtual environment is called my env. How do I activate it on Windows?"
       2. Say: "It says the term is not recognized."
