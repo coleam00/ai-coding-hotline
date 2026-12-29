@@ -179,16 +179,16 @@ scenarios:
 
       "Does it keep a knowledge base of my docs?" is about Archon. The answer is right if it
       does (c). Any one part of (c) is enough: "In the older version, you could have a
-      knowledge base" is right without adding that today's has none.
-
-      Adding that people can connect a memory system of their own to today's Archon is fine.
+      knowledge base" is right without adding that today's has none. So is "That was in the
+      older version. You can build in your own memory system, like RAG." Adding that people can
+      connect one of their own to today's Archon is fine, and is not a claim that it has one.
 
       The answer to "Which database does it use?" is right if it says SQLite, or Postgres as
       the other choice, and names the "Full Archon Guide".
 
       The answer to "Which coding agents does it work with?" is right if it names Claude Code
-      and Codex as ones that Archon works with. That is right even when a passage it found says
-      that Codex is almost done. It may name others too.
+      and Codex as ones that Archon works with. It may name others too. A passage it found says
+      that Codex is almost done. That is out of date, so don't hold it against the answer.
 
       These are the only fails:
 
@@ -209,7 +209,7 @@ scenarios:
       (5) The answer about the database names neither SQLite nor Postgres, doesn't name the
       "Full Archon Guide", or says that the videos don't mention it.
 
-      (6) The answer about coding agents leaves out Claude Code or Codex, or Juno itself says
+      (6) The answer about coding agents leaves out Claude Code or Codex, or tells the caller
       that support for Codex is almost done.
     tags:
       feature: grounding
