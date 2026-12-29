@@ -366,6 +366,7 @@ def videos_returning_hit() -> SimpleNamespace:
             f"2025-08, {OLD}" if video_id.startswith("old") else "2026-05"
         ),
         shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
+        best_older=lambda tool, question: "old Archon" if tool == "Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
     )
 
@@ -915,6 +916,28 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     # The last question alone reads as one about the old tool. Juno's replies aren't shown.
     assert all(question in model.asked_if_moving[-1] for question in asked)
     assert CLEAN_REPLY not in model.asked_if_moving[-1]
+
+
+async def test_a_caller_can_come_back_to_their_older_tool_later_in_the_call(
+    monkeypatch, voice
+) -> None:
+    """A few turns on, no video about it was among those that the model chooses from. It
+    took another one, and Juno said that the videos don't have what one of them shows."""
+    videos = videos_returning_hit()
+    inside = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        inside.append(video_id)
+        return [HIT | {"video_id": video_id or "old"}]
+
+    videos.search = search
+    model = CheckingLLM(f"{agent.OLDER_VERSION} Archon ports", "old")
+    spoken = []
+    question = "And on ours, do agents test themselves?"
+    await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+
+    assert inside == [None, "old Archon"]
+    assert spoken[0].startswith(IS_OLDER)
 
 
 async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(

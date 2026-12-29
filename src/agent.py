@@ -640,9 +640,9 @@ SEARCH_AGAIN = (
     "last summer' or 'we never upgraded', or what it had, such as 'the one with the knowledge "
     "base'. Asking about an older video doesn't mean that they have one. And is their question "
     "now about that tool, by name, as 'it', or as something that only that tool has, such as "
-    "'the UI', and not about today's, what became of something it had, or whether to upgrade? "
-    "Then search inside the best video here that is about the older version, with its "
-    "video_id. The query is "
+    "'the UI', and not about today's, what became of something it had, or whether to upgrade "
+    "or move to today's? Staying on theirs is about theirs. Then search inside the best video "
+    "here that is about the older version, with its video_id. The query is "
     f"'{OLDER_VERSION}', the name of the tool and what they ask about it. A question "
     "that makes sense for any coding agent, such as 'what are subagents' or 'how do I run "
     "several agents at once', isn't about that tool, even if the tool could help with it: "
@@ -670,7 +670,8 @@ ABOUT_THEIRS = (
 # Asked on its own too. "What about the documents we already put in it?" reads like a question
 # about the old tool, and only what the caller said before shows that it is about moving. As
 # another case in SEARCH_AGAIN, it broke the answer on whether to upgrade. SEARCH_AGAIN still
-# names upgrading: left to this alone, that answer started about half a second later.
+# names upgrading and moving: without those words that answer started half a second later, and
+# an owner's own questions were more often looked for in a video without the answer.
 MOVING = (
     "Someone has an old version of {tool}. Today's {tool} is a different tool. On a call "
     "about AI coding they said, in this order:\n{said}\n"
@@ -1385,8 +1386,21 @@ class Juno(Agent):
             said, [call, found], SEARCH_AGAIN, tools
         )
         query, video_id = asked.get("query") or "", asked.get("video_id")
-        theirs = query.lower().startswith(OLDER_VERSION) and video_id
-        older = self._videos.shows_older(video_id) if theirs else ""
+        theirs = query.lower().startswith(OLDER_VERSION)
+        older = ""
+        if theirs:
+            query = query[len(OLDER_VERSION) :].strip()
+            older = self._videos.shows_older(video_id)
+            named = next(iter(self._videos.replaced(query)), "")
+            # A caller can come back to their older tool after a few turns about something
+            # else. Then none of these videos is about it, and the model took one that isn't.
+            # Chosen by the caller's words: the model's own vary, and so did the video.
+            if named and not older:
+                question = caller_messages(said)[-1].text_content
+                best = await asyncio.to_thread(self._videos.best_older, named, question)
+                if best:
+                    older, video_id = named, best
+            asked = {"query": query, "video_id": video_id}
         moving = False
         try:
             if older:
@@ -1412,13 +1426,11 @@ class Juno(Agent):
         # A recent video is left to the search that _check_or_answer makes when the passages
         # don't answer, which words its query better.
         old = {v["video_id"] for v in now + earlier if OLD in v["published"]}
-        if not tool and video_id not in old:
+        if not tool and not older and video_id not in old:
             return None
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
             asked = {"query": NEW_VERSION_SEARCH.format(tool=tool)}
-        elif theirs:
-            asked["query"] = query[len(OLDER_VERSION) :].strip()
         self._checks[chosen.call_id] = tool
         return chosen.model_copy(update={"arguments": json.dumps(asked)})
 

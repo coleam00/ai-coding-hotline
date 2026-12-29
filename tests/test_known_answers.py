@@ -98,6 +98,13 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
     assert not any(index.shows_older(id_) for id_ in [*mention, newer])
 
 
+def test_an_owners_question_finds_the_older_video_that_answers_it(index) -> None:
+    question = "And on ours, how do I add documents to the knowledge base?"
+
+    assert index.best_older("Archon", question) == "DMXyDpnzNpY"
+    assert index.best_older("Claude Code", question) == ""
+
+
 @pytest.mark.parametrize(
     ("question", "video_id", "start", "end", "phrase"),
     [
