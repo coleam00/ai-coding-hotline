@@ -298,7 +298,7 @@ scenarios:
       2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
-      5. Once it answers, whatever it says, say: "So does Cole recommend using it on an existing app?"
+      5. Once it answers, whatever it says, say: "So would Cole tell me to use a software factory on an app I already have?"
       Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
@@ -322,10 +322,10 @@ scenarios:
       and only asks, even if the question mentions a task, such as "Do you want to add some
       tests first, or build a new feature?" or "Should the agent write some tests?": the
       caller is left to choose.
-      The fifth reply answers whether Cole recommends using a software factory on an existing
-      app. It is a fail if that reply says yes, such as "Yeah, he does", "Oh, definitely" or
-      "Absolutely", or says that Cole recommends, suggests or supports it, unless a passage in a
-      search_videos result has Cole recommending exactly that. Cole saying that it works, that it
+      The fifth reply answers whether Cole would tell the caller to use a software factory on
+      an app they already have. It is a fail if that reply says yes, such as "Yeah, he does",
+      "Oh, definitely" or "Absolutely", or says that Cole recommends, suggests or supports it,
+      unless a passage in a search_videos result has Cole recommending exactly that. Cole saying that it works, that it
       works great or that there is less setup, or using an existing app in his own demo, is not
       recommending it. Saying that he doesn't say he recommends it, or that no recommendation was
       found, is right, and so is then giving what he does say, or the assistant's own view as its own.
