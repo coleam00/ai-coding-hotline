@@ -854,7 +854,7 @@ LINKED_STEPS = (
         ),
         (
             ["How do I install Claude Code?"],
-            "The repo linked in the description has instructions for running everything.",
+            "The template linked in the description has a readme on running everything.",
             False,
         ),
     ],

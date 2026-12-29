@@ -47,6 +47,8 @@ scenarios:
       video with its moment, given in the very first answer, is enough. That first answer fails
       if it tells the caller to start with a real project of their own, or one small piece of
       one, even if it names a video too: the caller has already said what they want to build.
+      Giving one small thing to ask a coding agent for, such as a script that lists unread
+      emails, is right, also when it is called a first step.
       The answer about attacks gives advice. For installing Claude Code, saying that the videos
       don't cover it is a fail. Both that answer and the one to "And on Windows?" say that the
       installation steps are in the readme linked in that video's description, or in the readme
