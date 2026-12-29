@@ -2719,8 +2719,9 @@ async def test_the_note_about_a_pause_comes_right_after_the_callers_latest_words
 
         def reading(*, chat_ctx, **kwargs):
             if not asks_for_verdict(chat_ctx):
+                # The search and its result stand after the caller's words.
                 read.append(
-                    [i.text_content for i in chat_ctx.items if i.type == "message"]
+                    [getattr(item, "text_content", "") for item in chat_ctx.items]
                 )
             return chat(chat_ctx=chat_ctx, **kwargs)
 
