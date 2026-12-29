@@ -22,6 +22,8 @@ dependencies = [
 dev = [
     "flask~=3.1",
     "pixeltable-pgserver",
+    # Only src/hotline/check_site.py uses this, with the Chrome that is installed.
+    "playwright>=1.66.1",
     "pytest",
     "pytest-asyncio",
     "pyyaml",

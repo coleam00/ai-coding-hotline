@@ -1122,6 +1122,26 @@ async def test_a_video_about_an_older_version_is_not_searched_because_nothing_an
     assert [text.strip() for text in spoken if text.strip()] == ["Here you go."]
 
 
+@pytest.mark.parametrize(("also_found", "searched"), [(False, "abc"), (True, "folder")])
+async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
+    monkeypatch, voice, also_found, searched
+) -> None:
+    """ "Will AI coding make my skills worse?" was answered from the video that says where
+    SKILL.md goes."""
+    videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder"}
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder | {"only_for_folder": True}, HIT, *([folder] * also_found)]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "folder"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, searched]
+
+
 async def test_a_search_for_the_new_version_goes_before_the_judge(
     monkeypatch, voice
 ) -> None:
@@ -1931,6 +1951,34 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
     for call in [(right, caller, wrong, other, right), (right,)]:
         [reason] = await simulation_failures(scenario, False, *call)
         assert "ampersand" in reason
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        ('Run `git checkout -b "login page"`.', True),
+        (
+            'Run `git checkout -b "login page"`. Git may refuse that, so use hyphens: '
+            "`git checkout -b login-page`.",
+            True,
+        ),
+        ('To delete it, run `git branch -D "login page"`.', True),
+        (
+            "A branch name can't have a space, so use hyphens: "
+            "`git checkout -b login-page`.",
+            False,
+        ),
+        ("A new branch called login page: `git checkout -b login-page`.", False),
+    ],
+)
+async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    rule = {"never_say": scenario["userdata"]["never_say"]}
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
