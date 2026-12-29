@@ -318,6 +318,8 @@ time and for [packs](#the-minute-pack).
   After 30 more quiet seconds it says goodbye and hangs up, so that silence doesn't use up the caller's minutes.
   Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
   ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
+  A caller who asks for more time is told how this works, because Juno can't promise to wait. While they reply to the
+  question, the model reads a note beside it, so that it doesn't take a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
