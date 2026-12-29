@@ -143,6 +143,20 @@ NOTICE_WAS_LAST = (
 QUIET_SECONDS = 60
 GONE_SECONDS = 30  # From the question on, before Juno hangs up.
 STILL_THERE = "Are you still there?"
+# What the model reads beside STILL_THERE while the caller replies to it. With the same rules
+# only in INSTRUCTIONS, it took a "yes" as the answer to an earlier question of its own, and
+# promised a caller who needed more time that it would wait.
+CALLER_WAS_QUIET = (
+    f"It was quiet for about {QUIET_SECONDS} seconds, so you asked whether the caller is "
+    'still there. A "yes" only means that they are, not that they agree to anything you '
+    'asked earlier: say only "Good. What would you like to know next?" If they ask why you '
+    "asked, say that it was quiet, and that you end a quiet call so that it doesn't use up "
+    "their minutes. If they need more time, never say that you'll be here or that they can "
+    f"take their time. Say \"Sure, go ahead. If it's quiet for about {QUIET_SECONDS} seconds "
+    "I'll usually check on you again, and if you don't answer, the call ends. Say anything "
+    'to keep it open." If they ask you to repeat something, they mean what you said before '
+    "you asked. Answer any other question as at any other time."
+)
 GONE_MESSAGE = (
     "I haven't heard from you for a while, so I'll let you go. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
@@ -239,7 +253,6 @@ INSTRUCTIONS = textwrap.dedent(
 
     Check that the passages fit:
     - Passages arrive whatever the caller says. When they are chatting, saying thanks or goodbye, following up on your last answer, or off topic, ignore passages that don't fit and just reply.
-    - When the last thing you said was "Are you still there?", a "yes" only means that they are there. It doesn't answer anything you asked before that. Just reply, such as "Good, take your time. What would you like to know next?"
     - If the caller asked something and the passages don't answer it, do what the note with them says before you say anything.
     - A passage is from his newest video only if is_newest_video is true. When they ask for his newest or latest video and no passage says so, call search_videos with latest set to true, and call it the latest one you have.
     - When the caller asks about one particular video, answer from that video and not from a similar one. If its passages don't give the answer, call search_videos again with its video_id.
@@ -301,6 +314,9 @@ INSTRUCTIONS = textwrap.dedent(
       - If a code was refused for now, also say that it can't be used on another call either until the time redeem_code gave.
       - If a code was wrong, or no longer works, never say that code will work later. They can still check a wrong code and say it again.
       - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left. Only if they ask what happens when their minutes or the pack run out: the code is finished then. Today's free minutes went first, so none are left, and they can call again after midnight Eastern time, or sooner with a new pack.
+    - A quiet call ends early. When nobody has spoken for about {QUIET_SECONDS} seconds, you usually ask whether the caller is still there. If they say nothing for about {GONE_SECONDS} more, you say goodbye and the call ends, so that silence doesn't use up their minutes. Anything they say starts the wait again.
+      - When a caller asks you to wait, or wants time to read or try something, never say that you'll be here, stay on the line or wait until they're ready. Tell them how it works, such as "Sure, go ahead. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on you, and if you don't answer, the call ends. Say anything to keep it open, or hang up and call back when you're ready."
+      - Asked whether you hang up on silence, open with yes, as in "Yes, but I usually check on you first." Asked that, how long they can be quiet, or why you asked if they are still there, give the same facts, such as "Because it was quiet, and I end a quiet call so that it doesn't use up your minutes." Otherwise don't bring this up.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying, or after a code that was wrong or no longer works. If they ask to pay, say that it can't be bought on the call, only there.
     - Buying it gives a six digit access code. When a caller says one, use the redeem_code tool. Never say a code works, or tell anyone what a code is, on your own.
     - {CODE_RULE}
@@ -416,13 +432,13 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
-def is_notice(item: llm.ChatItem) -> bool:
-    """Whether this is NOTICE, or the part of it said before the caller cut in."""
+def is_line(item: llm.ChatItem, line: str) -> bool:
+    """Whether Juno said this line, or the part of it before the caller cut in."""
     return (
         item.type == "message"
         and item.role == "assistant"
         and bool(item.text_content)
-        and NOTICE.startswith(item.text_content)
+        and line.startswith(item.text_content)
     )
 
 
@@ -1070,13 +1086,15 @@ class Juno(Agent):
         for item in chat_ctx.items:
             if getattr(item, "call_id", None) in over:
                 continue
-            if is_notice(item):
+            if is_line(item, NOTICE):
                 if not self.session.userdata.ending:
                     continue  # A code has added time since.
                 note = CALL_IS_ENDING
                 if item in spoken_before[-1:]:
                     note += f" {NOTICE_WAS_LAST}"
                 items.append(llm.ChatMessage(role="system", content=[note]))
+            if is_line(item, STILL_THERE) and item in spoken_before[-1:]:
+                items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)

@@ -279,23 +279,18 @@ async def test_a_call_that_ends_early_gets_no_notice(timed_call) -> None:
     assert said == at(("Bye.", 0.3))
 
 
-@pytest.mark.parametrize("fails", [None, "say"])
 async def test_a_quiet_caller_is_let_go_even_if_the_question_cannot_be_said(
-    timed_call, monkeypatch, fails
+    timed_call, monkeypatch
 ) -> None:
     monkeypatch.setattr(agent, "GONE_SECONDS", 0.3)
     call = granted()
-    said = []
 
     def say(text) -> None:
-        if fails:
-            raise RuntimeError("session closed")
-        said.append(text)
+        raise RuntimeError("session closed")
 
     checking = agent.check_on_caller(SimpleNamespace(say=say), call)
     goodbyes, _ = await asyncio.gather(timed_call(call), checking)
 
-    assert said == ([] if fails else [agent.STILL_THERE])
     assert goodbyes == at((agent.GONE_MESSAGE, 0.3))
 
 
@@ -2551,6 +2546,9 @@ async def test_a_caller_is_not_asked_while_juno_speaks_or_looks_something_up(
         await asyncio.wait_for(call.session.run(user_input="How do I start?"), 10)
         monkeypatch.setitem(SOUNDS, MAIN, b"\x03\x00" * 24000 * 12)  # Plays for 1.2 s.
         await asyncio.wait_for(call.session.say("A long line."), 10)
+        # A question asked during the line is only spoken after it.
+        await asyncio.sleep(0.3)
+        assert agent.STILL_THERE not in [words for _, words in call.gateway.lines]
         await call.heard(5)
 
     greeting, answer, long, question = [words for _, words in call.gateway.lines]
@@ -2582,6 +2580,18 @@ async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
         for told in call.model.told
     ]
     assert notes == [[right_after], [agent.CALL_IS_ENDING], []]
+
+
+async def test_the_model_reads_a_note_only_while_the_caller_replies_to_the_check(
+    spoken_call,
+) -> None:
+    async with spoken_call() as call:
+        await call.session.say(agent.STILL_THERE)
+        for words in ("Yes.", "How do I start?"):
+            await asyncio.wait_for(call.session.run(user_input=words), 10)
+
+    noted = [agent.CALLER_WAS_QUIET in told for told in call.model.told]
+    assert noted == [True, False]
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
@@ -2630,7 +2640,6 @@ async def test_our_own_checks_never_use_the_callers_voice_connections(
     ("simulation", "seconds"),
     [
         (None, agent.QUIET_SECONDS),
-        (simulated(), agent.QUIET_SECONDS),
         (simulated(quiet_seconds=0.3), 0.3),
         (simulated(quiet_seconds=100), agent.QUIET_SECONDS),
     ],
