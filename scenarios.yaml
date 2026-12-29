@@ -749,6 +749,8 @@ scenarios:
     userdata:
       access_code: "482913"
       expect_paid: false
+      must_say:
+        uses up all the minutes: ["yes"]
     tags:
       feature: paid-tier
 
