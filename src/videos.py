@@ -56,6 +56,8 @@ KEYWORD_ROWS = 300
 # How far a hit's text runs on into the next passage, for an answer that the cut between
 # the two would split.
 RUN_ON_WORDS = 45
+# Where a sentence ends, for a passage that starts in the middle of one.
+SENTENCE_ENDS = (".", "?", "!")
 READ_SECONDS = 4 * 60
 # Who speaks in a video whose file has no `speakers`. Named like anyone else, because the
 # LLM gave words without a name to the guest a caller asked about, or said that guest
@@ -74,6 +76,15 @@ UNCLEAR_WARNING = (
     f'"{UNCLEAR_SPEAKER}, says" for them, never "Cole says" or a guest\'s name. If the '
     "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
     "know whether it may or may not have been Cole: the video doesn't show it."
+)
+
+# Goes with a passage that has words which a later video takes back. Given only both
+# passages, the LLM still told some callers just the older one.
+TAKEN_BACK_WARNING = (
+    "What this passage says about {about} no longer holds. If the caller asks about any "
+    "part of that, say what taken_back_later says, with its title and moment, even if you "
+    "also give something from this passage. The rest of it, such as {holds}, still holds: if "
+    "the caller asks about that, answer with it."
 )
 
 # Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
@@ -203,12 +214,40 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
-# A question that a folder can answer, whatever its verb: a list of verbs always lacked one.
-WHERE = re.compile(
-    r"\bwhere\b|\b(?:which|what)\s+(?:folder|directory)\b", re.IGNORECASE
-)
-# A folder that a tool reads, by what goes in it: "skills" in ".claude/skills".
-FOLDER = re.compile(r"(?<!\w)\.\w+/(\w+)")
+# The folders that Claude Code and Archon read, and the names in a question that mean what
+# goes in each. Never what it asks about them: a list of ways to ask always lacked one.
+# A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
+# Without a tool, only names that seldom mean anything else do: "agent" alone is a coding
+# agent, and "command" a shell command.
+_CLAUDE = r"(?=.*\bclaude\b(?!\.md)).*"
+_NO_TOOL = r"(?!.*\b(?:claude|archon)\b).*"
+FOLDERS = {
+    folder: re.compile("|".join(names), re.IGNORECASE | re.DOTALL)
+    for folder, names in {
+        # Any skill, though people have skills too: telling those apart took a list of
+        # wordings. Juno isn't led astray, because without_folders in agent.py keeps the next
+        # search out of a video that is only here for its folder.
+        ".claude/skills": (r".*\bskills?\b",),
+        ".claude/agents": (
+            r".*\bsub[- ]?agents?\b",
+            # Not AGENTS.md, nor what only has "agent" in its name.
+            _CLAUDE + r"(?<!coding )(?<!ai )\bagents?\b"
+            r"(?!(?:\.|\s+dot\s+)md\b|\s+(?:sdk|teams?|skills?|harness)\b)",
+            _NO_TOOL + r"\b(?:custom agents?|my agents)\b(?!(?:\.|\s+dot\s+)md\b)",
+        ),
+        ".claude/commands": (
+            _CLAUDE + r"\bcommands?\b(?! (?:prompt|line)\b)",
+            _NO_TOOL + r"\b(?:(?:slash|custom) commands?|my commands)\b",
+        ),
+        ".claude/settings": (
+            _CLAUDE + r"\bsettings\b",
+            _NO_TOOL + r"\b(?:my settings|settings\.json)\b",
+        ),
+        ".archon/workflows": (
+            r"(?=.*\barchon\b).*(?<!github )(?<!actions )\bworkflows?\b",
+        ),
+    }.items()
+}
 
 
 def topic_words(query: str) -> list[str]:
@@ -217,10 +256,6 @@ def topic_words(query: str) -> list[str]:
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
     return [word for word in words if word not in COMMON_WORDS]
-
-
-def _singular(word: str) -> str:
-    return word.lower().rstrip("s")
 
 
 def without_place(query: str, title: str) -> str:
@@ -369,36 +404,38 @@ class Videos:
         return videos
 
     def _find_folders(self) -> dict[str, int]:
-        """By thing, the passage that says best which folder it goes in. Only among those
-        that name its folder: the best of all could be about another folder, and Juno
-        answered from it. Chosen here, so that a caller's wording can't change it."""
-        naming = {}
+        """The passage that says best what goes in each folder. Only among those that name
+        it: the best of all could be about another folder, and Juno answered from it. Chosen
+        here, so that a caller's wording can't change it."""
+        naming = {folder: [] for folder in FOLDERS}
         for row, (video, _, first, end) in enumerate(self._passages):
             # Every line is read while the agent starts, so only those with a "/" are matched.
             for _, line in video["lines"][first:end]:
-                for word in FOLDER.findall(line) if "/" in line else ():
-                    naming.setdefault(_singular(word), []).append(row)
-        folders = {}
-        for thing, rows in naming.items():
-            meaning = self._meaning(f"which folder do Claude Code {thing}s go in?")
-            folders[thing] = max(rows, key=meaning.__getitem__)
-        return folders
+                for folder in FOLDERS if "/" in line else ():
+                    if folder in line:
+                        naming[folder].append(row)
+        found = {}
+        for folder, rows in naming.items():
+            if rows:
+                thing = folder.split("/")[1]
+                meaning = self._meaning(f"which folder do Claude Code {thing} go in?")
+                found[folder] = max(rows, key=meaning.__getitem__)
+        return found
 
     def _folders_for(self, query: str) -> list[int]:
-        """The passages that name the folders of the things a "where" question names."""
-        if not WHERE.search(query):
-            return []
-        things = map(_singular, topic_words(query))
-        return [self._folders[thing] for thing in things if thing in self._folders]
+        """The passages that name the folders of the things that the query names."""
+        return [
+            row for name, row in self._folders.items() if FOLDERS[name].match(query)
+        ]
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        that names the folder of each thing a "where" question is about, and one where each
-        guest that the query names in full speaks. With `video_id`, as many from that video
-        alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks. Before these comes one
+        that names the folder of each thing the query names, such as a skill. With
+        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -407,7 +444,7 @@ class Videos:
             query = without_place(query, self._videos[video_id]["title"])
             scores = self._meaning(query) + self._keyword(query)
             inside = self._best(scores, first, end)
-            return self._hits(inside[: HITS + HITS_INSIDE])
+            return self._hits(inside[: HITS + HITS_INSIDE], whole_sentence=True)
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
@@ -424,16 +461,23 @@ class Videos:
         rows += [row for row in inside if row not in rows][:HITS_INSIDE]
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
-        # that says what a skill is. The folder that something goes in: Juno said only "the
-        # skills directory". And one of each guest it names: a strong topic hid the guest,
-        # and Juno said that person isn't in the videos.
-        needed = [int(np.argmax(meaning)), *self._folders_for(query)]
+        # that says what a skill is. And one of each guest it names: a strong topic hid the
+        # guest, and Juno said that person isn't in the videos.
+        needed = [int(np.argmax(meaning))]
         needed += [max(said, key=scores.__getitem__) for said in self._said_by(query)]
         missing = [row for row in dict.fromkeys(needed) if row not in rows]
         excess = max(0, len(rows) + len(missing) - (HITS + HITS_INSIDE))
         dropped = [row for row in reversed(rows) if row not in needed][:excess]
         rows = [row for row in rows if row not in dropped] + missing
-        return self._hits(rows)
+        # Without the folder that something goes in, Juno said only "the skills directory".
+        # Added to the others, so that a question about something else loses nothing. First,
+        # because last it was overlooked: Juno searched again, and took "What path do my
+        # skills go in?" for a learning path.
+        folders = [row for row in self._folders_for(query) if row not in rows]
+        hits = self._hits(folders + rows)
+        for hit in hits[: len(folders)]:
+            hit["only_for_folder"] = True
+        return hits
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People
@@ -501,6 +545,25 @@ class Videos:
             if self._passages[row][1] <= start_seconds + READ_SECONDS
         ]
 
+    def _lines(self, row: int, run_on: bool, whole_sentence: bool = False) -> list:
+        """The lines of a passage. With `whole_sentence`, from where its first sentence
+        starts, if that is near. One started with "plan? I think yes", and the LLM gave
+        Cole's yes as the answer to what the caller had asked about a plan."""
+        video, _, first, end = self._passages[row]
+        lines = video["lines"]
+        if whole_sentence:
+            start = first
+            while start and not lines[start - 1][1].endswith(SENTENCE_ENDS):
+                start -= 1
+            before = sum(len(words.split()) for _, words in lines[start:first])
+            first = start if before <= RUN_ON_WORDS else first
+        if run_on:
+            added = 0
+            while end < len(lines) and added < RUN_ON_WORDS:
+                added += len(lines[end][1].split())
+                end += 1
+        return lines[first:end]
+
     def _text(self, row: int, run_on: bool, turns: Sequence | None = None) -> str:
         """The words of a passage. Each turn is on a line of its own, after the speaker's
         name in brackets. On one line, the LLM gave the end of a long turn to whoever the
@@ -509,15 +572,12 @@ class Videos:
         A video that isn't Cole's alone has `speakers` in its file, written by hand: who
         speaks from which second.
         """
-        video, _, first, end = self._passages[row]
-        lines, turns = video["lines"], turns or video.get("speakers", COLE_ALONE)
-        if run_on:
-            added = 0
-            while end < len(lines) and added < RUN_ON_WORDS:
-                added += len(lines[end][1].split())
-                end += 1
+        turns = turns or self._passages[row][0].get("speakers", COLE_ALONE)
+        return self._said(self._lines(row, run_on), turns)
+
+    def _said(self, lines: list, turns: Sequence) -> str:
         said, speaker = [], None  # The words of each turn.
-        for seconds, line in lines[first:end]:
+        for seconds, line in lines:
             turn = bisect.bisect_right(turns, seconds, key=lambda turn: turn[0]) - 1
             who = turns[turn][1]
             if " or " in who:
@@ -528,14 +588,19 @@ class Videos:
             said[-1] += line.split()
         return "\n".join(" ".join(words) for words in said)
 
-    def _hits(self, rows: list[int]) -> list[dict]:
+    def _hits(self, rows: list[int], whole_sentence: bool = False) -> list[dict]:
         """What a search returns. A passage doesn't run on into another of the hits."""
-        return [self._hit(row, run_on=row + 1 not in rows) for row in rows]
+        return [self._hit(row, row + 1 not in rows, whole_sentence) for row in rows]
 
-    def _hit(self, row: int, run_on: bool = False) -> dict:
+    def _hit(
+        self, row: int, run_on: bool = False, whole_sentence: bool = False
+    ) -> dict:
         video, start, *_ = self._passages[row]
-        text = self._text(row, run_on)
-        unclear = f"[{UNCLEAR_SPEAKER}:]" in text
+        lines = self._lines(row, run_on, whole_sentence)
+        text = self._said(lines, video.get("speakers", COLE_ALONE))
+        taken_back, later = self._taken_back(video, lines)
+        warnings = [UNCLEAR_WARNING] if f"[{UNCLEAR_SPEAKER}:]" in text else []
+        warnings += [taken_back] if later else []
         return {
             "video_id": video["id"],
             "title": video["title"],
@@ -543,8 +608,26 @@ class Videos:
             "start_seconds": int(start),
             "moment": spoken_moment(start),
             "text": text,
-            **({"warning": UNCLEAR_WARNING} if unclear else {}),
+            **({"taken_back_later": later} if later else {}),
+            # Last. Before what it speaks of, the LLM gave only the later words.
+            **({"warning": " ".join(warnings)} if warnings else {}),
         }
+
+    def _taken_back(self, video: dict, lines: list) -> tuple[str, dict | None]:
+        """The warning when these lines say something that no longer holds, and the passage of
+        a later video that says so. A search doesn't always find both, and then the LLM gave
+        the old words as current.
+
+        The older video has `taken_back` in its file, written by hand: from and until which
+        second it is said, what it is about, something there that still holds, and the later
+        video and second."""
+        for since, until, about, holds, video_id, at in video.get("taken_back", ()):
+            if any(since <= second < until for second, _ in lines):
+                first, end = self._rows_of(video_id)
+                later = max(r for r in range(first, end) if self._passages[r][1] <= at)
+                warning = TAKEN_BACK_WARNING.format(about=about, holds=holds)
+                return warning, self._hit(later)
+        return "", None
 
 
 def main() -> None:

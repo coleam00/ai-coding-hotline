@@ -298,6 +298,18 @@ async def test_a_video_that_cannot_be_sent_is_still_saved(
         assert private not in caplog.text
 
 
+async def test_a_later_video_that_came_with_an_older_one_is_stored(db, salt) -> None:
+    older = passage("xyz", "Another One")
+    older["taken_back_later"] = passage("abc", "Agents That Test")
+    call = start()
+    await call.caller_joins()
+    call.looks_up(json.dumps({"passages": [older]}))
+    call.says(REPLY)
+    await call.ends()
+
+    assert db.execute("select video_id from answer_sources").fetchall() == [("abc",)]
+
+
 async def test_sources_never_break_a_call_or_reach_the_log(
     monkeypatch, salt, caplog
 ) -> None:
@@ -490,4 +502,22 @@ async def test_a_scenario_can_have_its_code_refused(outcome: str) -> None:
 
     assert (await call.time.redeem("000000")).outcome == "wrong"
     assert (await call.time.redeem("482913")).outcome == outcome
+    assert call.time.grant == Grant(MAX)
+
+
+async def test_a_scenario_can_shorten_a_simulated_call() -> None:
+    scenario = {"call_seconds": 70, "access_code": "482913"}
+    call = start(simulation=SimpleNamespace(userdata=lambda: scenario))
+
+    assert call.time.max_seconds == 70
+    assert call.time.grant == Grant(70)
+    assert (await call.time.redeem("482913")).outcome == "accepted"
+    assert call.time.grant == Grant(70, paid=True)
+
+
+async def test_a_scenario_cannot_lengthen_a_simulated_call() -> None:
+    scenario = {"call_seconds": MAX + 1}
+    call = start(simulation=SimpleNamespace(userdata=lambda: scenario))
+
+    assert call.time.max_seconds == MAX
     assert call.time.grant == Grant(MAX)
