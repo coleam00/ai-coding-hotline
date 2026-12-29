@@ -5,6 +5,377 @@
 "published": "2026-05-05",
 "duration": 4620,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+238.4,
+"a viewer in the chat"
+],
+[
+243.6,
+"Cole Medin"
+],
+[
+527.7,
+"a viewer in the chat"
+],
+[
+532.2,
+"Cole Medin"
+],
+[
+537.5,
+"a viewer in the chat"
+],
+[
+540.5,
+"Cole Medin"
+],
+[
+563.8,
+"a viewer in the chat"
+],
+[
+567.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+572.0,
+"Cole Medin"
+],
+[
+625.0,
+"a viewer in the chat"
+],
+[
+631.0,
+"Cole Medin"
+],
+[
+1053.9,
+"a viewer in the chat"
+],
+[
+1055.0,
+"Cole Medin"
+],
+[
+1088.0,
+"a viewer in the chat"
+],
+[
+1099.0,
+"Cole Medin"
+],
+[
+1302.6,
+"a viewer in the chat"
+],
+[
+1305.0,
+"Cole Medin"
+],
+[
+1317.7,
+"a viewer in the chat"
+],
+[
+1321.0,
+"Cole Medin"
+],
+[
+1870.0,
+"a viewer in the chat"
+],
+[
+1871.0,
+"Cole Medin"
+],
+[
+1880.0,
+"a viewer in the chat"
+],
+[
+1885.0,
+"Cole Medin"
+],
+[
+1959.0,
+"a viewer in the chat"
+],
+[
+1960.0,
+"Cole Medin"
+],
+[
+1962.0,
+"a viewer in the chat"
+],
+[
+1964.0,
+"Cole Medin"
+],
+[
+1968.0,
+"a viewer in the chat"
+],
+[
+1970.0,
+"Cole Medin"
+],
+[
+1980.0,
+"a viewer in the chat"
+],
+[
+1982.0,
+"Cole Medin"
+],
+[
+2067.0,
+"a viewer in the chat"
+],
+[
+2071.0,
+"Cole Medin"
+],
+[
+2080.0,
+"a viewer in the chat"
+],
+[
+2087.0,
+"Cole Medin"
+],
+[
+2095.0,
+"a viewer in the chat"
+],
+[
+2104.0,
+"Cole Medin"
+],
+[
+2111.0,
+"a viewer in the chat"
+],
+[
+2120.0,
+"Cole Medin"
+],
+[
+2138.0,
+"a viewer in the chat"
+],
+[
+2141.0,
+"Cole Medin"
+],
+[
+2286.0,
+"a viewer in the chat"
+],
+[
+2293.0,
+"Cole Medin"
+],
+[
+2326.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+2328.0,
+"Cole Medin"
+],
+[
+2369.0,
+"a viewer in the chat"
+],
+[
+2376.0,
+"Cole Medin"
+],
+[
+2391.0,
+"a viewer in the chat"
+],
+[
+2394.0,
+"Cole Medin"
+],
+[
+2571.0,
+"a viewer in the chat"
+],
+[
+2572.0,
+"Cole Medin"
+],
+[
+2581.0,
+"a viewer in the chat"
+],
+[
+2588.0,
+"Cole Medin"
+],
+[
+2625.0,
+"a viewer in the chat"
+],
+[
+2626.0,
+"Cole Medin"
+],
+[
+2664.0,
+"a viewer in the chat"
+],
+[
+2677.0,
+"Cole Medin"
+],
+[
+3329.0,
+"a viewer in the chat"
+],
+[
+3340.0,
+"Cole Medin"
+],
+[
+3407.0,
+"a viewer in the chat"
+],
+[
+3414.0,
+"Cole Medin"
+],
+[
+3444.0,
+"a viewer in the chat"
+],
+[
+3447.0,
+"Cole Medin"
+],
+[
+3465.0,
+"a viewer in the chat"
+],
+[
+3472.0,
+"Cole Medin"
+],
+[
+3688.0,
+"a viewer in the chat"
+],
+[
+3696.0,
+"Cole Medin"
+],
+[
+3713.0,
+"a viewer in the chat"
+],
+[
+3720.0,
+"Cole Medin"
+],
+[
+3742.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+3742.2,
+"Cole Medin"
+],
+[
+3786.0,
+"Cole Medin or a viewer in the chat"
+],
+[
+3792.0,
+"Cole Medin"
+],
+[
+3979.0,
+"a viewer in the chat"
+],
+[
+3983.0,
+"Cole Medin"
+],
+[
+3991.0,
+"a viewer in the chat"
+],
+[
+3995.0,
+"Cole Medin"
+],
+[
+4193.0,
+"a viewer in the chat"
+],
+[
+4202.0,
+"Cole Medin"
+],
+[
+4269.0,
+"a viewer in the chat"
+],
+[
+4271.0,
+"Cole Medin"
+],
+[
+4309.0,
+"a viewer in the chat"
+],
+[
+4317.0,
+"Cole Medin"
+],
+[
+4350.0,
+"a viewer in the chat"
+],
+[
+4354.0,
+"Cole Medin"
+],
+[
+4360.0,
+"a viewer in the chat"
+],
+[
+4361.0,
+"Cole Medin"
+],
+[
+4390,
+"a viewer in the chat"
+],
+[
+4394.0,
+"Cole Medin"
+],
+[
+4543.0,
+"a viewer in the chat"
+],
+[
+4544.0,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "All right. Welcome to our session building the roadmap for"],
 [5.0, "Archon. So I've been meaning to do this for actually quite a while now,"],
@@ -60,7 +431,9 @@
 [227.0, "then, you know, as we wait for Claude code to run, it'll be a nice"],
 [231.0, "time for me to like show some questions in the chat. So I can like"],
 [234.0, "click on something like this and we can see it pop up on my screen"],
-[238.0, "here. So you go through Andre Karpathy spec builder phase instead of planning. I'm"],
+[238.0, "here."],
+[238.4, "So you go through Andre Karpathy spec builder phase instead of planning."],
+[243.6, "I'm"],
 [244.0, "not actually familiar with Carpoth's spec builder phase. Uh, you might if you can"],
 [249.0, "like link to something, that'd be cool for me to check out, but uh, yeah,"],
 [252.0, "I'm not familiar. I mean Andre shares so many things that sometimes I forget or"],
@@ -123,15 +496,20 @@
 [512.0, "phase one? PR to a JSON registry. Okay, so we make a pull"],
 [517.0, "request and then that puts it to some kind of registry that um the"],
 [522.0, "slash workflows would read from, I think that makes sense. Okay, good. So"],
-[526.0, "I'll submit those answers. No questions yet, just this week sending out to learn"],
-[532.0, "Archon. Sounds good. Well, yeah, always let me know if you do have questions,"],
-[535.0, "Joe, as you get into using it. Yeah, marketplace would be dope. Why not"],
-[540.0, "node-based? Um, okay, glad you think the marketplace would be cool. Uh, not"],
+[526.0, "I'll submit those answers."],
+[527.7, "No questions yet, just this week sending out to learn"],
+[532.0, "Archon."],
+[532.2, "Sounds good. Well, yeah, always let me know if you do have questions,"],
+[535.0, "Joe, as you get into using it."],
+[537.5, "Yeah, marketplace would be dope. Why not"],
+[540.0, "node-based?"],
+[540.5, "Um, okay, glad you think the marketplace would be cool. Uh, not"],
 [546.0, "really sure what you mean by why not node-based. If you're talking about the"],
 [549.0, "workflow view, I mean that is kind of what I'm going for actually. Like"],
 [553.0, "if we look at roadmap.sh, I I this is sort of like a node-based"],
 [557.0, "roadmap. If if that's what you're referring to. That that is what I want"],
-[561.0, "to go for here. All right. Uh, why not give the link to the chat"],
+[561.0, "to go for here. All right. Uh,"],
+[563.8, "why not give the link to the chat"],
 [567.0, "and ask to do something similar, but change ABC? Why not give the link"],
 [572.0, "to the chat? Sorry, oh you mean for the roadmap design? Oh, you're saying"],
 [580.0, "like why not share roadmap.sh and ask it to copy? Um okay, so"],
@@ -340,7 +718,8 @@
 [1044.0, "we want under the hood with within our"],
 [1047.0, "TypeScript code."],
 [1048.0, "So, Archon is a an Arch TypeScript codebase."],
-[1053.0, "Yeah, Sean said Kiro has no escape."],
+[1053.0, "Yeah, Sean said"],
+[1053.9, "Kiro has no escape."],
 [1055.0, "Yeah, I appreciate you confirming."],
 [1056.0, "Because I mean, I I do have to check"],
 [1057.0, "once in a while because sometimes uh my"],
@@ -434,11 +813,13 @@
 [1294.0, "Um, yeah, like not vibing coding here."],
 [1297.0, "We're going to really dive into things and take a look before we ship."],
 [1301.0, "All right."],
-[1302.0, "Sean said, I'm building an SDK for the Gemini CLI."],
+[1302.0, "Sean said,"],
+[1302.6, "I'm building an SDK for the Gemini CLI."],
 [1305.0, "Very cool, Sean."],
 [1306.0, "I would love to to check that out once you have that."],
 [1310.0, "All right. What's the difference between Gemini CLI and the Gen AI SDK?"],
-[1315.0, "Yeah. Uh so, right, Sean Sean said, uh Gen AI is an agent SDK minus a CLI SDK."],
+[1315.0, "Yeah. Uh so, right, Sean Sean said, uh"],
+[1317.7, "Gen AI is an agent SDK minus a CLI SDK."],
 [1321.0, "So, that Gen AI agent SDK from Google is different."],
 [1325.0, "That's for building more general AI agents."],
 [1328.0, "It's not using the Gemini coding agent, like the Gemini CLI."],
@@ -1295,7 +1676,7 @@
 [3731.0, "So, that's that's not bad."],
 [3732.0, "I will take a B for um in AI code review of a massive code base."],
 [3742.0, "Yeah, slash rewind is a powerful feature in Claude."],
-[3742.0, "Uh, to restore go back to a previous point in the conversation, you also have slash by the way, if you want to have a quick side car conversation,"],
+[3742.2, "Uh, to restore go back to a previous point in the conversation, you also have slash by the way, if you want to have a quick side car conversation,"],
 [3750.0, "you can do um"],
 [3752.0, "slash fork or yeah slash branch, create a branch of the current conversation at this point."],
 [3758.0, "So you can run many different sessions based on like some initial context that you've set in a conversation."],
@@ -1459,7 +1840,8 @@
 [4377.0, "So we're going to add on to the onslaught pull request with yet another one, but this time"],
 [4382.0, "from me."],
 [4383.0, "All right, so we'll wait for that here."],
-[4389.0, "All right, workflow templates to customize on-demand for the situation."],
+[4389.0, "All right,"],
+[4390, "workflow templates to customize on-demand for the situation."],
 [4394.0, "That kind of is what the default workflows already are with Archon, though."],
 [4398.0, "Because we we ship defaults that you can use out of the box or take as inspiration."],
 [4403.0, "We've made them more general, so it's easy for you to customize it to your text stack,"],
