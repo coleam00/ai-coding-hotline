@@ -5,6 +5,181 @@
 "published": "2026-05-19",
 "duration": 5066,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+777,
+"a viewer in the chat"
+],
+[
+783,
+"Cole Medin"
+],
+[
+791,
+"a viewer in the chat"
+],
+[
+793.7,
+"Cole Medin"
+],
+[
+798,
+"a viewer in the chat"
+],
+[
+801,
+"Cole Medin"
+],
+[
+816,
+"a viewer in the chat"
+],
+[
+819.4,
+"Cole Medin"
+],
+[
+825,
+"a viewer in the chat"
+],
+[
+828.5,
+"Cole Medin"
+],
+[
+884,
+"a viewer in the chat"
+],
+[
+896,
+"Cole Medin"
+],
+[
+1538,
+"a viewer in the chat"
+],
+[
+1551,
+"Cole Medin"
+],
+[
+1980,
+"a viewer in the chat"
+],
+[
+1985.2,
+"Cole Medin"
+],
+[
+2128.2,
+"a viewer in the chat"
+],
+[
+2134,
+"Cole Medin"
+],
+[
+2225,
+"a viewer in the chat"
+],
+[
+2234,
+"Cole Medin"
+],
+[
+2347,
+"a viewer in the chat"
+],
+[
+2351.4,
+"Cole Medin"
+],
+[
+2585,
+"a viewer in the chat"
+],
+[
+2587,
+"Cole Medin"
+],
+[
+3800,
+"a viewer in the chat"
+],
+[
+3804,
+"Cole Medin"
+],
+[
+3808,
+"a viewer in the chat"
+],
+[
+3815,
+"Cole Medin"
+],
+[
+4076,
+"a viewer in the chat"
+],
+[
+4078,
+"Cole Medin"
+],
+[
+4717,
+"a viewer in the chat"
+],
+[
+4726,
+"Cole Medin"
+],
+[
+4745,
+"a viewer in the chat"
+],
+[
+4753,
+"Cole Medin"
+],
+[
+4758,
+"a viewer in the chat"
+],
+[
+4763,
+"Cole Medin"
+],
+[
+4767,
+"a viewer in the chat"
+],
+[
+4773,
+"Cole Medin"
+],
+[
+4775,
+"a viewer in the chat"
+],
+[
+4779,
+"Cole Medin"
+],
+[
+4879,
+"a viewer in the chat"
+],
+[
+4883.2,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "Welcome everyone to the next live stream, working on the dark"],
 [5.0, "factory. It's been a little bit now. I'm excited to get back into the dark factory."],
@@ -179,7 +354,8 @@
 [786.0, "specific open source project, but yeah, that's"],
 [788.0, "what I'm going for is power for the"],
 [790.0, "plan."],
-[791.0, "Opus for planning, Kimmy for implementation. Okay,"],
+[791.0, "Opus for planning, Kimmy for implementation."],
+[793.7, "Okay,"],
 [794.0, "yep, that's exactly what I'm doing. Glad"],
 [795.0, "we're on the same page, Sean."],
 [798.0, "Uh, regression testing, you should be able to"],
@@ -193,10 +369,12 @@
 [811.0, "We don't really need Opus for the regression"],
 [813.0, "testing."],
 [816.0, "Your plan should be good enough for a"],
-[818.0, "lesser model to implement. That that's"],
+[818.0, "lesser model to implement."],
+[819.4, "That that's"],
 [820.0, "exactly the idea here. Yeah."],
 [825.0, "Uh, benchmarking plan versus implementation tonight. Just"],
-[828.0, "wrote the pipeline. Okay, cool. Yeah, let"],
+[828.0, "wrote the pipeline."],
+[828.5, "Okay, cool. Yeah, let"],
 [829.0, "me know how that goes. I'm I'm curious"],
 [831.0, "because that that's a really cool idea"],
 [833.0, "is is benchmarking. I haven't really done that"],
@@ -553,7 +731,8 @@
 [1977.0, "unfortunately."],
 [1980.0, "Uh, how about trying a local model? I"],
 [1981.0, "managed to get Pi working with Quinn 3.6"],
-[1984.0, "on my 4090 this weekend. That's super cool,"],
+[1984.0, "on my 4090 this weekend."],
+[1985.2, "That's super cool,"],
 [1986.0, "Jeff. I won't be doing any testing with"],
 [1988.0, "local models because it takes a while to"],
 [1991.0, "download and and it like my computer has"],
@@ -616,7 +795,8 @@
 [2117.0, "It doesn't really matter that much in the"],
 [2119.0, "end."],
 [2121.0, "All right."],
-[2127.0, "Okay. So, Jeff's Jeff said using local models"],
+[2127.0, "Okay. So, Jeff's Jeff said"],
+[2128.2, "using local models"],
 [2129.0, "for lightweight workflow process step."],
 [2134.0, "Yeah, I mean, like as much as you"],
 [2135.0, "can okay, here's the thing."],
@@ -713,7 +893,8 @@
 [2342.0, "So, it looks like it's still chugging along"],
 [2343.0, "here, cool."],
 [2347.0, "Um, actually on local for implementation, heavy"],
-[2350.0, "frontier for review. Uh, that is impressive."],
+[2350.0, "frontier for review."],
+[2351.4, "Uh, that is impressive."],
 [2353.0, "I've never used a local model to actually"],
 [2355.0, "implement something in one of my real code"],
 [2357.0, "bases before."],
@@ -1379,7 +1560,8 @@
 [4869.0, "It's a problem with Archon, workflows being token efficient."],
 [4875.0, "All right. Well, I guess I'll just keep waiting here."],
 [4879.0, "Uh, use Claude models with with Kiro instead of the"],
-[4882.0, "Claude CLI. Oh, right, okay. Well, nice."],
+[4882.0, "Claude CLI."],
+[4883.2, "Oh, right, okay. Well, nice."],
 [4886.0, "Can you Yeah, I guess you're using just like the Kiro"],
 [4888.0, "subscription then, I assume."],
 [4892.0, "All right."],

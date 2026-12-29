@@ -39,7 +39,9 @@ This sample was made for the site. It is not a real call.
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video covers
 it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old Archon", or about a
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
-is usually answered from an old video about it. Asked about a particular video, old or new, Juno answers from that
+is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
+upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
+Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
@@ -72,7 +74,7 @@ lk agent simulate text --scenarios scenarios.yaml --concurrency 5 --yes   # simu
 lk agent deploy                                                           # ship to LiveKit Cloud
 ```
 
-The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/).
+The site's tests run the pages' own scripts, so they need [Node](https://nodejs.org/) and Chrome.
 
 - `src/agent.py`: Juno's prompt, tools and call handling
 - `src/voice.py`: Juno's voice, its backup, and [what happens when neither works](#the-voice)
@@ -86,7 +88,8 @@ The site's tests run the pages' own scripts, so they need [Node](https://nodejs.
 - `scenarios-regression.yaml`: older simulated calls, not run on every change
 - `src/hotline/`: the daily limit, the minute packs and their codes, Stripe's checkout, the call record, which
   videos an answer used, the numbers read from the record, the command that publishes the ledger's figures, the
-  site's written answers, and the changes and nudges read from GitHub
+  site's written answers, the changes and nudges read from GitHub, and which page sends which view, with
+  [the check](#the-site) that the live site can count one
 - `site/`: the public site, which `vercel.json` tells Vercel how to build
 - `telephony/dispatch-rule.json`: sends calls on the phone number to the agent
 - `livekit.toml`: which LiveKit Cloud agent this repo deploys to
@@ -387,6 +390,18 @@ uv run --env-file .env.local flask --app site/app.py run
   [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
 - **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
   [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
+- **Before reporting on visits, look at the last check of the live site.** Report a zero as "no visitors" only if it
+  says `success`. If it failed, the counts are too low by an unknown amount. An empty conclusion means it is still
+  running. Skipped runs are Vercel's other messages, so this leaves them out:
+
+  ```console
+  gh run list --workflow live-site.yml --json conclusion,event,createdAt,url --jq 'map(select(.conclusion != "skipped"))[0]'
+  ```
+
+- **What that check does:** `uv run python -m hotline.check_site` asks the live site, at `/counting`, to save one view of
+  each kind and undo it. Then it opens the home, talk, pricing and one answer page in Chrome, and checks that each tries
+  to send its one view. Those are stopped in the browser, so the check adds nothing to the numbers. GitHub runs it after
+  every production deploy and every six hours. It doesn't cover `talk_page_start` or `checkout`.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 - **Link previews:** a shared link to the site shows the page's own title and description, and
