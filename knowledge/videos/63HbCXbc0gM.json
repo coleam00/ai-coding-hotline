@@ -79,11 +79,39 @@
 "Ray Fernando, a guest"
 ],
 [
+1934.4,
+"a viewer in the chat"
+],
+[
+1935,
+"Ray Fernando, a guest"
+],
+[
+1939,
+"Ray Fernando, a guest or a viewer in the chat"
+],
+[
+1940,
+"a viewer in the chat"
+],
+[
+1948,
+"Ray Fernando, a guest"
+],
+[
 1950,
 "Cole Medin"
 ],
 [
 1994,
+"Ray Fernando, a guest"
+],
+[
+2009,
+"Ray Fernando, a guest or a viewer in the chat"
+],
+[
+2011,
 "Ray Fernando, a guest"
 ],
 [
@@ -96,6 +124,14 @@
 ],
 [
 2453,
+"Cole Medin"
+],
+[
+2512.2,
+"a viewer in the chat"
+],
+[
+2516.5,
 "Cole Medin"
 ],
 [
@@ -143,6 +179,10 @@
 "Ray Fernando, a guest"
 ],
 [
+3384.8,
+"a viewer in the chat"
+],
+[
 3389,
 "Cole Medin"
 ],
@@ -187,6 +227,14 @@
 "Cole Medin"
 ],
 [
+4065.2,
+"a viewer in the chat"
+],
+[
+4070,
+"Cole Medin"
+],
+[
 4129,
 "Ray Fernando, a guest"
 ],
@@ -227,6 +275,14 @@
 "Cole Medin"
 ],
 [
+4864.8,
+"a viewer in the chat"
+],
+[
+4869,
+"Cole Medin"
+],
+[
 5094,
 "Ray Fernando, a guest"
 ],
@@ -248,6 +304,14 @@
 ],
 [
 5154,
+"Cole Medin"
+],
+[
+5154.9,
+"a viewer in the chat"
+],
+[
+5157,
 "Cole Medin"
 ],
 [
@@ -335,6 +399,14 @@
 "Cole Medin"
 ],
 [
+5869,
+"a viewer in the chat"
+],
+[
+5875.9,
+"Cole Medin"
+],
+[
 5884,
 "Ray Fernando, a guest"
 ],
@@ -359,11 +431,39 @@
 "Cole Medin"
 ],
 [
+6062.7,
+"a viewer in the chat"
+],
+[
+6067,
+"Cole Medin or a viewer in the chat"
+],
+[
+6070,
+"Cole Medin"
+],
+[
+6077.1,
+"a viewer in the chat"
+],
+[
+6079.2,
+"Cole Medin"
+],
+[
 6112,
 "Ray Fernando, a guest"
 ],
 [
 6273,
+"Cole Medin"
+],
+[
+6294,
+"a viewer in the chat"
+],
+[
+6297.2,
 "Cole Medin"
 ],
 [
@@ -396,6 +496,14 @@
 ],
 [
 6724,
+"Cole Medin"
+],
+[
+6753.1,
+"a viewer in the chat"
+],
+[
+6755,
 "Cole Medin"
 ],
 [
@@ -459,6 +567,7 @@
 "Ray Fernando, a guest"
 ]
 ],
+"chat_checked": true,
 "lines": [
 [0.0, "before. Arrived on a live stream with another person."],
 [3.0, "So, I'm really excited for this."],
@@ -1080,7 +1189,8 @@
 [1916.0, "And so, now when we call Claude code programmatically, using the Claude agent SDK."],
 [1922.0, "So, we're actually like using Claude code in our Python code for this harness and but it'll be using our subscription, not our API key."],
 [1930.0, "Oh, that's that's brilliant."],
-[1931.0, "Um, I just want a big shout out to uh this person that says Pure Gold."],
+[1931.0, "Um, I just want a big shout out to uh this person that says"],
+[1934.4, "Pure Gold."],
 [1935.0, "Uh, thanks guys."],
 [1936.0, "Yeah, and uh I think another person had a comment here."],
 [1939.0, "It says like, great topic."],
@@ -1203,8 +1313,10 @@
 [2496.0, "Uh, oh, that was that sucked. That was so bad. And I did not have a coding assistant"],
 [2499.0, "back then. And so being able to just like have it rip through all the refactoring and do"],
 [2504.0, "the kind of validation to like make sure that there's no like deprecated code still is really"],
-[2509.0, "powerful. Um, WebDev Cody, it's cool to have you in the stream. He said, I tried this last"],
-[2513.0, "night for 24. It's pretty amazing. 128 commits in. I love it. Yeah, yeah. So it actually"],
+[2509.0, "powerful. Um, WebDev Cody, it's cool to have you in the stream. He said,"],
+[2512.2, "I tried this last"],
+[2513.0, "night for 24. It's pretty amazing. 128 commits in."],
+[2516.5, "I love it. Yeah, yeah. So it actually"],
 [2519.0, "makes it commit every single time it implements one of these features, which is another one of"],
 [2523.0, "those like little things that I just really appreciate with the harness here, because it'll basically"],
 [2527.0, "create a save state at every point. So that if anything fails, you could revert or it could"],
@@ -1493,7 +1605,8 @@
 [3378.0, "bit less experimental, more like you're a"],
 [3380.0, "part of the process, then you can."],
 [3382.0, "So, I I love this comment right here."],
-[3384.0, "Uh they're saying it's it's not Claude code,"],
+[3384.0, "Uh they're saying"],
+[3384.8, "it's it's not Claude code,"],
 [3386.0, "it's Claude coal."],
 [3389.0, "Yeah. I appreciate it. Yeah, it's a mix."],
 [3392.0, "It's like Claude code is the beast that"],
@@ -1721,7 +1834,8 @@
 [4055.0, "Like by the time I do my full loop, you know, the month is over and I everything kind of resets."],
 [4061.0, "Yeah, that makes sense."],
 [4062.0, "That's smart. That's actually what someone else in my chat said just now."],
-[4065.0, "Um, no rate limits for me, but I regularly toggle between open AI, Claude code and Gemini."],
+[4065.0, "Um,"],
+[4065.2, "no rate limits for me, but I regularly toggle between open AI, Claude code and Gemini."],
 [4070.0, "So, same as you, Ray. That's smart. I mean, like it's good to try different coding assistants and"],
 [4075.0, "I still consider Claude code to be the best out of all of them,"],
 [4077.0, "um but that gap is diminishing very quickly."],
@@ -1955,7 +2069,8 @@
 [4854.0, "this whole thing with a different provider."],
 [4857.0, "And so, let me talk about that really quickly."],
 [4860.0, "So, I'll go to the code base here."],
-[4864.0, "Um, Scott said the logs just you just"],
+[4864.0, "Um, Scott said"],
+[4864.8, "the logs just you just"],
 [4866.0, "showed was asking for the key."],
 [4869.0, "Um, it'll it'll find the key,"],
 [4871.0, "Scott, because I have the I have the key"],
@@ -2099,7 +2214,8 @@
 [5149.0, "In essence, you can basically do that here."],
 [5152.0, "Okay, that's good."],
 [5153.0, "Cool."],
-[5154.0, "Yeah, Rasmus said they have an an API,"],
+[5154.0, "Yeah, Rasmus said"],
+[5154.9, "they have an an API,"],
 [5156.0, "but not an SDK."],
 [5157.0, "Yeah."],
 [5158.0, "Which you could use that as well."],
@@ -2455,7 +2571,8 @@
 [5867.0, "and then something Rasmus said in the chat,"],
 [5869.0, "tested the remote um agent workflow manager harness"],
 [5872.0, "today, built a circle clone in a few"],
-[5875.0, "hours in Django. That's very cool. What?"],
+[5875.0, "hours in Django."],
+[5875.9, "That's very cool. What?"],
 [5877.0, "Oh, man. I haven't heard I haven't heard"],
 [5879.0, "Django in a long time. Um, wow."],
 [5882.0, "Have you heard have you used Django before,"],
@@ -2541,14 +2658,17 @@
 [6055.0, "Um, and there's actually a really interesting"],
 [6057.0, "comment in the chat that I want to bring"],
 [6060.0, "up and hear your thoughts on as well, Ray."],
-[6062.0, "Jeff said, just had a thought, no one is ever"],
+[6062.0, "Jeff said,"],
+[6062.7, "just had a thought, no one is ever"],
 [6065.0, "going to invent new programming languages"],
 [6067.0, "again like they used to, which I think is"],
 [6070.0, "a little bit of a hot take. I think I agree"],
 [6072.0, "with that. I would have to think about that"],
 [6074.0, "a lot more though, but I think that's true."],
-[6076.0, "And then Jeff also said, all stuff is becoming"],
-[6078.0, "the new programming language, which I appreciate"],
+[6076.0, "And then Jeff also said,"],
+[6077.1, "all stuff is becoming"],
+[6078.0, "the new programming language,"],
+[6079.2, "which I appreciate"],
 [6080.0, "that a lot, Jeff. But yeah, Ray, I'm curious"],
 [6082.0, "about your thoughts, like do you think that"],
 [6084.0, "cuz it's interesting like AI coding assistants"],
@@ -2642,7 +2762,8 @@
 [6290.0, "just drawing a parallel there, that makes"],
 [6291.0, "sense. So, that is interesting. Scott said"],
 [6294.0, "maybe every developer will have their own"],
-[6296.0, "language at some point. Like however, we"],
+[6296.0, "language at some point."],
+[6297.2, "Like however, we"],
 [6298.0, "want to work with our coding assistant as"],
 [6301.0, "long as there's a way that the coding assistant"],
 [6303.0, "can actually understand that new language"],
@@ -2822,7 +2943,9 @@
 [6736.0, "any kind of long-running task. It's just coding happens to be the most"],
 [6741.0, "common use case where you have these very long-running tasks. But it can even be like deep research, for example. You could apply this to deep research."],
 [6749.0, "Um"],
-[6750.0, "I love this comment from Scott. Ray loves cooking. Yes, I do."],
+[6750.0, "I love this comment from Scott."],
+[6753.1, "Ray loves cooking."],
+[6755.0, "Yes, I do."],
 [6756.0, "Do you like uh cooking like actual food ray, or is it is it just um cooking with ideas?"],
 [6762.0, "I for me, I'm like I have celiac disease. So I'm actually starting to explore more cooking stuff"],
 [6768.0, "because I want really good tasting food without like the compromise. And so uh you know, it's always very risky to go out to a restaurant with cross contamination because a lot of people really aren't paid enough to care, you know, like they're just paid enough to to just do their job and I get that, too and I respect that."],
