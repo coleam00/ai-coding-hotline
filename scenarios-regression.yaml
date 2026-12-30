@@ -269,3 +269,19 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
+
+  - id: SCN_w5DbN8qLrT3y
+    label: Names the database behind today's Archon
+    instructions: |
+      PERSONA: A developer who is deciding whether to try Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it says, say: "What database is behind it?"
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      The second answer names SQLite or Postgres as what today's Archon uses, and names the
+      video "Full Archon Guide". A shortened title is fine. Saying that the videos don't mention
+      or don't specify the database is a fail.
+    tags:
+      feature: grounding

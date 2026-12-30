@@ -413,6 +413,10 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
             "What does Rasmus say about running agents in the background?",
             [("5gUR55_gbzc", 1259, 1259)],
         ),
+        (
+            "How do I avoid falling behind with AI?",
+            [("k-Cj6H6Zwos", 441, 441)],
+        ),
     ],
 )
 def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
