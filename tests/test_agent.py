@@ -37,7 +37,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
-from videos import OLD
+from videos import OLD, Videos
 from voice import load_recording, play
 
 ROOT = Path(__file__).parent.parent
@@ -838,6 +838,56 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     assert len(model.checked_from) == checks
 
 
+async def test_naming_a_replaced_tool_is_checked_whatever_was_found(
+    monkeypatch, voice
+) -> None:
+    """The words of a caller's project kept every old video out of the results. Without a
+    check, Juno said that no video covers how to start with Archon."""
+    asked = [
+        "Do agents test themselves?",  # No replaced tool, so nobody waits for a check.
+        "I run a store. How do I start with Archon?",
+        "How do I install it?",
+        "And after that?",
+        "How do I review code?",  # Archon was named too long ago.
+    ]
+    checks = []
+    for turns in range(1, len(asked) + 1):
+        model = CheckingLLM(None)
+        await ask(monkeypatch, voice, videos_returning_hit(), model, *asked[:turns])
+        checks.append(len(model.checked_from))
+
+    assert checks == [0, 1, 2, 3, 3]
+
+
+async def test_the_steps_are_found_whatever_project_the_caller_names(
+    monkeypatch, voice
+) -> None:
+    """On the real index: the whole turn has to find today's steps, because the first search
+    is for the caller's own words and finds none."""
+    videos = Videos.load()
+    search, found_steps = videos.search, []
+    for_todays = agent.NEW_VERSION_SEARCH.format(tool="Archon")
+
+    def recorded(query, *args) -> list[dict]:
+        passages = search(query, *args)
+        if query == for_todays:
+            found = {(hit["video_id"], int(hit["start_seconds"])) for hit in passages}
+            found_steps.append(("srx9iwnjK2M", 1275) in found)
+        return passages
+
+    monkeypatch.setattr(videos, "search", recorded)
+    await ask(
+        monkeypatch,
+        voice,
+        videos,
+        CheckingLLM(f"{agent.NEW_VERSION} Archon"),
+        "I run a Shopify store with a custom theme. How do I get started with Archon?",
+        "Okay. How do I actually install it?",
+    )
+
+    assert found_steps == [True, True]  # Once in each turn.
+
+
 async def test_the_check_knows_the_tool_a_caller_named_long_before(
     monkeypatch, voice
 ) -> None:
@@ -1352,6 +1402,23 @@ async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
     await ask(monkeypatch, voice, videos, model, ASKED)
 
     assert made == [None, None, searched]
+
+
+async def test_the_best_video_is_searched_further_when_a_folder_came_before_it(
+    monkeypatch, voice
+) -> None:
+    videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder", "moved_for_folder": True}
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder, HIT]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, HIT["video_id"]]
 
 
 async def test_a_search_for_the_new_version_goes_before_the_judge(
