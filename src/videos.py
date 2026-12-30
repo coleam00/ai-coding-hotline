@@ -77,6 +77,14 @@ UNCLEAR_WARNING = (
     "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
     "know whether it may or may not have been Cole: the video doesn't show it."
 )
+# Goes with a passage that names a folder only in two parts, as in "a folder called commands"
+# inside ".claude". Without it Juno repeated those words and never said the path. Without
+# the example in quotes it did so too.
+FOLDER_IN_PARTS = (
+    "This names the folder `{0}`. If the caller asks where something goes, say that path, "
+    "as in 'put it in `{0}`', never as a folder inside another folder, and say what kind of "
+    "file goes there if the passage does."
+)
 
 # Goes with a passage that has words which a later video takes back. Given only both
 # passages, the LLM still told some callers just the older one.
@@ -423,15 +431,21 @@ class Videos:
 
     def _find_folders(self) -> dict[str, int]:
         """The passage that says best what goes in each folder. Only among those that name
-        it: the best of all could be about another folder, and Juno answered from it. Chosen
-        here, so that a caller's wording can't change it."""
+        it, whole or in two parts, as in "in .claude, a folder called commands": the best of
+        all could be about another folder, and Juno answered from it. Chosen here, so that a
+        caller's wording can't change it."""
         naming = {folder: [] for folder in FOLDERS}
         for row, (video, _, first, end) in enumerate(self._passages):
-            # Every line is read while the agent starts, so only those with a "/" are matched.
-            for _, line in video["lines"][first:end]:
-                for folder in FOLDERS if "/" in line else ():
-                    if folder in line:
-                        naming[folder].append(row)
+            text = " ".join(line for _, line in video["lines"][first:end])
+            for folder in FOLDERS:
+                outer, inner = folder.split("/")
+                if outer in text and (
+                    folder in text
+                    or re.search(
+                        rf"\b(?:folder|directory) (?:called|named) {inner}\b", text
+                    )
+                ):
+                    naming[folder].append(row)
         found = {}
         for folder, rows in naming.items():
             if rows:
@@ -440,20 +454,23 @@ class Videos:
                 found[folder] = max(rows, key=meaning.__getitem__)
         return found
 
-    def _folders_for(self, query: str) -> list[int]:
-        """The passages that name the folders of the things that the query names."""
-        return [
-            row for name, row in self._folders.items() if FOLDERS[name].match(query)
-        ]
+    def _folders_for(self, query: str) -> dict[str, int]:
+        """The folder of each thing that the query names, and the passage that names it."""
+        return {
+            folder: row
+            for folder, row in self._folders.items()
+            if FOLDERS[folder].match(query)
+        }
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
         video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. Before these comes one
-        that names the folder of each thing the query names, such as a skill. With
-        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
+        where each guest that the query names in full speaks. First, even when it is one
+        of these, comes one that names the folder of each thing the query names, such as a
+        skill. With `video_id`, as many from that video alone. With `latest`, from the
+        newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if CHATGPT_PLAN.search(query):
             # In front, because without_place can cut the end of a query.
@@ -492,12 +509,22 @@ class Videos:
         rows = [row for row in rows if row not in dropped] + missing
         # Without the folder that something goes in, Juno said only "the skills directory".
         # Added to the others, so that a question about something else loses nothing. First,
-        # because last it was overlooked: Juno searched again, and took "What path do my
-        # skills go in?" for a learning path.
-        folders = [row for row in self._folders_for(query) if row not in rows]
-        hits = self._hits(folders + rows)
-        for hit in hits[: len(folders)]:
-            hit["only_for_folder"] = True
+        # also when it was found anyway: lower down it was overlooked. Juno searched again,
+        # took "What path do my skills go in?" for a learning path, and asked what a caller
+        # meant by a Claude Code command.
+        folders = self._folders_for(query)
+        first = list(dict.fromkeys(folders.values()))
+        hits = self._hits(first + [row for row in rows if row not in first])
+        for folder, row in folders.items():
+            hit = hits[first.index(row)]
+            if row not in rows:
+                hit["only_for_folder"] = True
+            elif row != rows[0]:
+                hit["moved_for_folder"] = True  # So that the best can still be told.
+            # Never when the passage has the path: it can say more, as in
+            # ".claude/settings.json", and ".claude/settings" would be wrong.
+            if folder not in hit["text"]:
+                hit["folder"] = FOLDER_IN_PARTS.format(folder)
         return hits
 
     def _find_guests(self) -> dict[str, list[int]]:

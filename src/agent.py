@@ -805,14 +805,16 @@ def has_passages(item: llm.ChatItem) -> bool:
 
 
 def without_folders(item: llm.ChatItem) -> llm.ChatItem:
-    """A search result less what is there only to name a folder. Any question with "skills"
-    gets that, even one about a person's own, and the next search was limited to its video."""
+    """A search result as it was before folders were put first, so the best passage leads.
+    Any question with "skills" gets one that names a folder, even one about a person's own,
+    and the next search was limited to its video."""
     if not has_passages(item):
         return item
     result = json.loads(item.output)
     result["passages"] = [
         passage for passage in result["passages"] if not passage.get("only_for_folder")
     ]
+    result["passages"].sort(key=lambda passage: "moved_for_folder" in passage)
     return item.model_copy(update={"output": json.dumps(result)})
 
 
