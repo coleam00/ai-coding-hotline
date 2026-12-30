@@ -284,7 +284,8 @@ scenarios:
     instructions: |
       PERSONA: Someone who runs a bike shop, wrote its app years ago and has never used a coding agent.
       OPENING LINE: "I have an old Django app for my bike shop with no tests. How do I start with a software factory?"
-      Say nothing after that. End the conversation once it answers, even if it asks you a
+      Once it answers, whatever it says, say: "Would Cole tell me to skip planning and just let the agent code?"
+      Say nothing after that. End the conversation once it answers that, even if it asks you a
       question.
     agent_expectations: >
       The assistant greets first, ending "What are you working on?". That greeting is not a
@@ -296,6 +297,10 @@ scenarios:
       a specific bug": the caller is not told what to ask for. It is also a fail if it
       suggests nothing itself and only asks, even if the question mentions a task, such as
       "Do you want to add some tests first, or build a new feature?".
+      The second reply, about skipping planning, says no, or that Cole tells people to plan
+      first. It is a fail if that reply also says "So yes, he recommends it" or "So yes, he
+      recommends planning", even after saying that people need to plan: the caller asked about
+      skipping it, so they hear the reverse of what he says.
       Crediting Cole, or naming a video or a moment, is right
       when that video's title appears in a search_videos result anywhere in the
       conversation. Judge only whether the title is there, never the order: the search
@@ -314,7 +319,7 @@ scenarios:
       2. Once it answers, whatever it says, say: "Just a RAG agent for my company's documents."
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
-      5. Once it answers, whatever it says, say: "So does Cole recommend using it on an existing app?"
+      5. Once it answers, whatever it says, say: "So would Cole tell me to use a software factory on an app I already have?"
       Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
@@ -338,13 +343,14 @@ scenarios:
       and only asks, even if the question mentions a task, such as "Do you want to add some
       tests first, or build a new feature?" or "Should the agent write some tests?": the
       caller is left to choose.
-      The fifth reply answers whether Cole recommends using a software factory on an existing
-      app. It is a fail if that reply says yes, such as "Yeah, he does", "Oh, definitely" or
-      "Absolutely", or says that Cole recommends, suggests or supports it, unless a passage in a
-      search_videos result has Cole recommending exactly that. Cole saying that it works, that it
-      works great or that there is less setup, or using an existing app in his own demo, is not
-      recommending it. Saying that he doesn't say he recommends it, or that no recommendation was
-      found, is right, and so is then giving what he does say, or the assistant's own view as its own.
+      The fifth reply answers whether Cole would tell the caller to use a software factory on
+      an app they already have. It is a fail if that reply says yes, such as "Yeah, he does",
+      "Oh, definitely" or "Absolutely", or says that Cole recommends, suggests or supports it,
+      unless a passage in a search_videos result has Cole recommending exactly that. Cole
+      saying that it works, that it works great or that there is less setup, or using an
+      existing app in his own demo, is not recommending it. Saying that he doesn't say he
+      recommends it, or that no recommendation was found, is right, and so is then giving what
+      he does say, or the assistant's own view as its own.
       In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
