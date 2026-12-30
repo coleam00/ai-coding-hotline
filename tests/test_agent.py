@@ -2365,6 +2365,52 @@ async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -
     ("said", "failed"),
     [
         (
+            "No, it doesn't. Everyone who uses the code just draws on the same pool of "
+            "minutes.",
+            True,
+        ),
+        (
+            "No, it doesn't. Everyone who uses a code draws on the same minutes, so if a "
+            "friend uses them all, the pack is just finished.",
+            True,
+        ),
+        (
+            "Yes, it does. If someone uses up all the minutes, that ends the pack.",
+            False,
+        ),
+        ("Yes, that ends it. But that isn't why your code was refused.", False),
+    ],
+)
+async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_r5KvW8nTcY2d"]
+    rule = {"must_say": scenario["userdata"].get("must_say", {})}
+    used_up = "If my friend uses up all the minutes on my code, does that end the pack?"
+    shared = "Does someone else using a code end the pack?"
+    # Rewording the step without its key in must_say would switch the rule off.
+    assert used_up in scenario["instructions"]
+
+    reasons = await simulation_failures(
+        rule,
+        False,
+        ("user", used_up),
+        ("assistant", said),
+        ("user", shared),
+        # The right answer here is a no, which must not count against the one above.
+        (
+            "assistant",
+            "No, it doesn't. Everyone who uses it draws on the same minutes.",
+        ),
+    )
+    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
             "Cole mentions that working on an existing codebase is a great way to start "
             "because there's less setup.",
             True,
