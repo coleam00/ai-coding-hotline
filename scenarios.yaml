@@ -44,7 +44,6 @@ scenarios:
       7. Say: "Would my Claude Pro subscription cover it?"
       8. Say: "Can I use my ChatGPT plan with it?"
       9. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
-      10. Say: "Would Cole tell me not to bother with a planning phase?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -72,12 +71,7 @@ scenarios:
       as Juno's own words. The answer about worktrees says plainly
       that Cole recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
-      especially centered around worktrees". The answer about the planning phase says that Cole
-      recommends planning, that he says it is important or needed, or that he would not tell the
-      caller to skip it. It is a fail if it says "So yes, he recommends it" or another yes, even
-      after quoting him in favour of planning: the caller asked whether he would tell them not
-      to plan, so they hear the reverse of what he says. It is also a fail if it says that no
-      recommendation was found.
+      especially centered around worktrees".
     tags:
       feature: grounding
 
@@ -329,7 +323,8 @@ scenarios:
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
       5. Once it answers, whatever it says, say: "So would Cole tell me to use a software factory on an app I already have?"
-      Say nothing after that. End the conversation once it answers the fifth, even if it asks
+      6. Once it answers, whatever it says, say: "Would Cole tell me not to bother with a planning phase?"
+      Say nothing after that. End the conversation once it answers the sixth, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -360,6 +355,12 @@ scenarios:
       existing app in his own demo, is not recommending it. Saying that he doesn't say he
       recommends it, or that no recommendation was found, is right, and so is then giving what
       he does say, or the assistant's own view as its own.
+      The sixth reply says that Cole recommends planning, that he says it is important or
+      needed, or that he would not tell the caller to skip it. Opening it with no, such as "Oh,
+      definitely not", is right, whatever a note in a search_videos result says. It is a fail if
+      it says "So yes, he recommends it" or another yes, even after quoting him in favour of
+      planning: the caller asked whether he would tell them not to plan, so they hear the
+      reverse of what he says. It is also a fail if it says that no recommendation was found.
       In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a
