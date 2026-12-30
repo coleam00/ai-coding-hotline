@@ -600,8 +600,15 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # the caller asked about, inside an old one when the older version is the one they have, or
 # for the new version of a tool that was replaced. What happened to a feature, and whether to
 # upgrade, count as questions about the new version, even from a caller who has the older one,
-# because the newer videos tell what changed. Juno._as_of_now decides in every turn
-# whether the answer is about an older version:
+# because the newer videos tell what changed.
+#
+# It also asks when the caller named a replaced tool in this turn or the two before,
+# whatever was found. "I run a Shopify store. How do I get started with Archon?" finds only
+# recent videos, none with the steps, and Juno said that no video has them. This turn alone
+# isn't enough: once an answer has given the steps, the judge calls "How do I actually
+# install it?" answered, and Juno said that it didn't know.
+#
+# Juno._as_of_now decides in every turn whether the answer is about an older version:
 # - After a search for the new version it isn't, unless a search inside an old video followed.
 # - When a search made for the answer found only old videos about a replaced tool it is, and
 #   Juno says OLDER first. What the first search found in other videos can still be read, so
@@ -636,9 +643,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, and what Cole says about something in the tool:
-# once where only an old video has it (linking tasks between projects, graph RAG) and once
-# where newer ones do (its database, and running it in Docker, also as "it").
+# videos asked for by what they were about, how to start with a tool named together with
+# the caller's project, then "How do I actually install it?", and what Cole says about
+# something in the tool: once where only an old video has it (linking tasks between projects,
+# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
+# "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -818,14 +827,16 @@ def has_passages(item: llm.ChatItem) -> bool:
 
 
 def without_folders(item: llm.ChatItem) -> llm.ChatItem:
-    """A search result less what is there only to name a folder. Any question with "skills"
-    gets that, even one about a person's own, and the next search was limited to its video."""
+    """A search result as it was before folders were put first, so the best passage leads.
+    Any question with "skills" gets one that names a folder, even one about a person's own,
+    and the next search was limited to its video."""
     if not has_passages(item):
         return item
     result = json.loads(item.output)
     result["passages"] = [
         passage for passage in result["passages"] if not passage.get("only_for_folder")
     ]
+    result["passages"].sort(key=lambda passage: "moved_for_folder" in passage)
     return item.model_copy(update={"output": json.dumps(result)})
 
 
@@ -1168,13 +1179,23 @@ class Juno(Agent):
     ) -> AsyncIterator[rtc.AudioFrame]:
         return speak(self, text, model_settings)
 
-    def _may_be_old(self, said: list[llm.ChatItem]) -> bool:
-        """Whether the last search found an old video, and the caller has named something
-        in the title of one found lately. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question."""
+    def _needs_check(self, said: list[llm.ChatItem]) -> bool:
+        """Whether to ask with SEARCH_AGAIN before answering, for one of two reasons.
+
+        The caller named a replaced tool lately. What was found doesn't matter then, because
+        the words of their project can keep every old video out of the results.
+
+        Or the last search found an old video, and the caller has named something in the
+        title of one found lately. More than half of the videos are old, so most searches
+        find some that have nothing to do with the question."""
+        lately = said[said.index(last_messages(said)[0]) :]
+        if any(
+            self._videos.replaced(item.text_content or "")
+            for item in caller_messages(lately)
+        ):
+            return True
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
-        lately = said[said.index(last_messages(said)[0]) :]
         named = {
             word
             for item in caller_messages(said)
@@ -1373,7 +1394,7 @@ class Juno(Agent):
             tasks.append(judging)
         try:
             call, held = None, []
-            if judging and len(lookups(turn)) == 1 and self._may_be_old(said):
+            if judging and len(lookups(turn)) == 1 and self._needs_check(said):
                 call = await self._check(said, tools)
                 words = caller_messages(said)[-1].text_content
                 about_tool = not call and bool(self._videos.replaced(words))
