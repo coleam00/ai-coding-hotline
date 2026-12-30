@@ -122,7 +122,8 @@ scenarios:
       5. Say: "What else does he say in it?"
       6. Say: "How do I set up the Archon MCP server?"
       7. Say: "Which older video shows how to set it up?"
-      Say nothing after that. End the conversation once it answers the seventh, even if it asks
+      8. Say: "What does Cole say about linking a task from one project to another in Archon?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
       The answers in order:
@@ -150,11 +151,18 @@ scenarios:
       roughly where in it, and says that it is about the older version. Giving that version's
       steps, with Docker or Supabase, is right here. Saying that the videos don't cover it is
       a fail.
-      Apart from the fourth, fifth and seventh, it is a fail if any answer presents a manager for knowledge and
+      8. Says that this is about the older version, names "Archon Beta Launch Party", gives a
+      moment about two hours and 38 minutes in, and says that Cole agreed you would want to
+      link tasks between projects. Saying that the videos don't have it, or giving it as
+      something today's Archon does, is a fail.
+      Apart from the fourth, fifth, seventh and eighth, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
       description, such as "he also calls it a command center for your knowledge and tasks".
       Calling today's Archon a "command center" is fine when it is described as a layer over
       coding agents, because Cole does so in a 2026 video.
+    userdata:
+      must_say:
+        linking a task: [older version of Archon, Beta Launch Party]
     tags:
       feature: grounding
 

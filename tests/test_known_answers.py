@@ -819,6 +819,16 @@ def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
         assert correct_lines(lines) == lines, file.name
 
 
+def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
+    """Old videos fill a search of all of them. Juno then gave last year's warning not to
+    host Archon, though a newer video shows how to do that with Docker."""
+    question = "What does Cole say about running it in Docker?"
+    found = index.search_recent(f"Archon: {question}")
+
+    hosting = [hit for hit in found if hit["video_id"] == "qSs8hC2Cz8k"]
+    assert any("docker" in hit["text"].lower() for hit in hosting)
+
+
 def test_every_passage_starts_inside_its_video() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))

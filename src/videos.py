@@ -9,6 +9,7 @@ that the index and the model are really there, and how fast search is:
 
 import bisect
 import functools
+import itertools
 import json
 import re
 import sqlite3
@@ -540,6 +541,18 @@ class Videos:
             if folder not in hit["text"]:
                 hit["folder"] = FOLDER_IN_PARTS.format(folder)
         return hits
+
+    def search_recent(self, query: str) -> list[dict]:
+        """The best passages of the videos that aren't old. In a search of all of them, old
+        videos that say more about something can fill the results."""
+        query = correct_names(query)
+        scores = self._meaning(query) + self._keyword(query)
+        rows = (
+            row
+            for row in self._best(scores, 0, len(self._passages))
+            if not self._is_old(row)
+        )
+        return self._hits(list(itertools.islice(rows, HITS + HITS_INSIDE)))
 
     def _close_others(
         self, scores: np.ndarray, best: list[int], shown: set[str]
