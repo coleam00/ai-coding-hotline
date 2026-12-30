@@ -87,10 +87,8 @@ TAKEN_BACK_WARNING = (
     "the caller asks about that, answer with it."
 )
 
-# Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
-# live stream, and those that may be either. Else marking messages moved the results, and
-# "chat" found the marks.
-COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
+# How `speakers` names a viewer whose chat message is read aloud in a live stream.
+CHAT = "a viewer in the chat"
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -289,10 +287,15 @@ def without_place(query: str, title: str) -> str:
 
 
 def who_search_knows(video: dict) -> Sequence:
-    return [
-        (second, "Cole Medin" if COLE_AND_CHAT.issuperset(who.split(" or ")) else who)
-        for second, who in video.get("speakers", COLE_ALONE)
-    ]
+    """Whose words search takes each turn for. A chat message counts as whoever's turn it
+    was read in, Cole's or a guest's, and so does what may be either. Else marking messages
+    moved the results, and "chat" found the marks."""
+    speaker, turns = "Cole Medin", []
+    for second, who in video.get("speakers", COLE_ALONE):
+        names = [name for name in who.split(" or ") if name != CHAT]
+        speaker = " or ".join(names) or speaker
+        turns.append((second, speaker))
+    return turns
 
 
 def spoken_moment(seconds: float) -> str:
@@ -316,6 +319,7 @@ class Videos:
         """`videos` are the saved files, oldest first, each with its own vectors."""
         self._videos = {video["id"]: video for video in videos}
         self._newest = videos[-1]["id"]
+        self.titles = tuple(video["title"] for video in videos)
         self._passages = []  # One (video, start_seconds, first_line, end_line) per row.
         self._rows = {}  # Which rows belong to each video.
         for video, rows in zip(videos, vectors, strict=True):

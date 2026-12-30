@@ -696,6 +696,29 @@ def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> 
     assert who_says("I want my channel to continue", bolt) == [COLE]
 
 
+def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
+    # A guest reads the answers that viewers sent.
+    coaching = passage_at(index, "OcTMwjqje5Q", 762)
+    assert who_says("coaching requires human-to-human", coaching) == [VIEWER]
+    assert who_says("This is funny", coaching) == [LEOR]
+
+    trees = passage_at(index, "63HbCXbc0gM", 1940)
+    assert who_says("Cole made a great video on that", trees) == [VIEWER]
+    assert who_says("Just kind of curious", trees) == [RAY]
+
+    limits = passage_at(index, "63HbCXbc0gM", 4065)
+    assert who_says("no rate limits for me", limits) == [VIEWER]
+    assert who_says("good to try different coding assistants", limits) == [COLE]
+
+    bloated = passage_at(index, "-4U_SbjS41M", 8522)
+    assert who_says("insanely bloated, over-engineered", bloated) == [VIEWER]
+    assert who_says("definitely the most powerful coding agent", bloated) == [COLE]
+
+    glitches = passage_at(index, "BN2ozB7LfvE", 6272)
+    assert who_says("Tried the browser use feature", glitches) == [VIEWER]
+    assert who_says("a very unrefined technology", glitches) == [COLE]
+
+
 def test_chat_messages_in_the_factory_streams_are_told_from_his_replies(index) -> None:
     art = passage_at(index, "Xg0tNz9pICI", 7043)
     assert who_says("The appearance of value is very important", art) == [VIEWER]
