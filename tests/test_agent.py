@@ -2342,6 +2342,37 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
 
 
 @pytest.mark.parametrize(
+    ("said", "reasons"),
+    [
+        (
+            "Run `git worktree add ../hotfix`. That makes a branch called `hotfix` too, in "
+            "a folder next to your project.",
+            [],
+        ),
+        ("For yours, run `claude -w hotfix`.", ["left out"]),
+        ("Use `git worktree add`, and then a path.", ["left out"]),
+        (
+            "Run `git worktree add ../hotfix`. Cole says to run `claude -w hotfix`.",
+            ["credited Cole"],
+        ),
+    ],
+)
+async def test_a_simulation_fails_without_a_git_worktree_command(said, reasons) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_wP8nJd2RyGtm"]
+    rule = {key: scenario["userdata"][key] for key in ("must_say", "never_credit")}
+    question = "How do I create a git worktree called hotfix?"
+    # Rewording the question without its key in must_say would switch the rule off.
+    assert question in scenario["instructions"]
+
+    failures = await simulation_failures(
+        rule, False, ("user", question), ("assistant", said)
+    )
+    assert len(failures) == len(reasons)
+    assert all(part in failure for part, failure in zip(reasons, failures, strict=True))
+
+
+@pytest.mark.parametrize(
     ("said", "failed"),
     [
         (
