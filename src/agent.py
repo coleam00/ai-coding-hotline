@@ -54,8 +54,9 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
+from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
-from videos import OLD, Videos, correct_names, topic_words
+from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
 from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
 
 logger = logging.getLogger("agent")
@@ -268,6 +269,7 @@ INSTRUCTIONS = textwrap.dedent(
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For activating one in PowerShell, that is "For yours, type `.\\.venv\\Scripts\\activate`" for a name without a space, and "For yours, type `& ".\\my folder\\file"`" for a name with one.
     - Before you write a command, look for a space in its names. A git branch's name can't have a space, and quotes don't fix that. Join its words with hyphens in every command, and say why first, as in "A branch name can't have a space, so use hyphens: `git checkout -b my-branch`." Quotes are only for folder and file names, as in `git worktree add -b my-branch "my folder"`. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. For example, to "I've moved from PowerShell to Command Prompt, how do I open that folder?" say "It's the same in Command Prompt: `cd "my folder"`," to "And how do I start a file in it?" say "In Command Prompt, it's `".\\my folder\\file"`," and to "I'm in PowerShell again, how do I start that file?" say "In PowerShell, it's `& ".\\my folder\\file"`." A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
+    - For a worktree in Claude Code, never say "Cole says to run `claude -w demo`". Say "In [title], [moment], Cole says to [what this passage says, with a flag only if it is there]. For yours, run `claude -w demo`." Asked for a git worktree, give the git command.
     - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Ask nothing after it. If it fails again, or they say they are in that folder, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" If they don't see it, as in "No, I don't see it", they are in another folder: "Then you're in a different folder from `my folder`. Where did you make it?" If they do see it, as in "Yes, it's there", the command still stays exactly as it was, and you have nothing else to try: "`my folder` is there and the command is right, so I don't know what is wrong." Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
@@ -573,6 +575,17 @@ SEARCH_IS_DOWN = (
     "even with general knowledge."
 )
 
+# Goes with a search about a ChatGPT plan, which videos.CHATGPT_PLAN decides. Without it Juno
+# read what Cole says about a Codex subscription and still gave general advice about API keys.
+CODEX_PLAN = (
+    "If the caller asks about a ChatGPT plan: people use Codex with one, so it is what the "
+    "videos call a Codex subscription. When a passage says what a Codex subscription can be "
+    "used for, that answers the caller: give it, with its title and moment, and don't add "
+    "general advice about API keys. Say yourself that a ChatGPT plan is how people get a "
+    "Codex subscription, and credit Cole only with what he says about a Codex subscription, "
+    "never about ChatGPT."
+)
+
 # Said by code when the model's request fails, because the model can't say it then.
 NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
 
@@ -659,8 +672,9 @@ SEARCH_AGAIN = (
     "several agents at once', isn't about that tool, even if the tool could help with it: "
     "take 5. "
     "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
-    "works with, how to start with it, where something is in it, what happened to something it "
-    "had, or whether they can upgrade to it, by name, as 'it' or as a part such as 'the UI'? "
+    "works with, what it needs, how to start with it, where something is in it, what happened "
+    "to something it had, or whether they can upgrade to it, by name, as 'it' or as a part "
+    "such as 'the UI'? "
     f"Then the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
@@ -813,6 +827,38 @@ def without_folders(item: llm.ChatItem) -> llm.ChatItem:
         passage for passage in result["passages"] if not passage.get("only_for_folder")
     ]
     return item.model_copy(update={"output": json.dumps(result)})
+
+
+def title_beside_moment(passage: dict) -> dict:
+    """A passage as the model reads it. With the title and the moment apart, Juno gave one
+    video's title with the moment of another whose title is nearly the same."""
+    shown = {}
+    for key, value in passage.items():
+        if key == "moment":
+            shown["title_and_moment"] = f"{passage['title']}, {value}"
+        elif key != "title":
+            shown[key] = value
+    return shown
+
+
+def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
+    """What to tell the model about passages of a video whose title becomes another one's
+    when words are added or left out. The other video doesn't have to be among them: Juno
+    left "EVOLVED" out of a title, and what remained was that of another video. The shorter
+    title is said whole, because its opening words fit both."""
+    moments = {}
+    for passage in passages:
+        moments.setdefault(passage["title"], {})[passage["moment"]] = None
+    return "".join(
+        f" The passages of '{title}' from {' and '.join(moments[title])} are not in "
+        f"'{other}', which is a different video. When you use one, {rule}."
+        for longer, word, shorter in telling_words(titles)
+        for title, other, rule in (
+            (shorter, longer, f"say the title whole, without '{word}'"),
+            (longer, shorter, f"always say '{word}' in the title"),
+        )
+        if title in moments
+    )
 
 
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
@@ -1019,6 +1065,11 @@ class Juno(Agent):
                 + (
                     f" About the code that was refused: {WHY_WRONG}"
                     if self._code_was_wrong
+                    else ""
+                )
+                + (
+                    f" {CODEX_PLAN}"
+                    if how == "search" and CHATGPT_PLAN.search(args[0])
                     else ""
                 ),
             },
@@ -1270,12 +1321,20 @@ class Juno(Agent):
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
+        # Only for this turn. Left in, "always say 'EVOLVED'" made Juno add it to the title
+        # of the other video when the caller asked for the name of the one just given.
+        for item in turn:
+            if has_passages(item):
+                result = results[item.call_id]
+                result["note"] += which_video(result["passages"], self._videos.titles)
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            output = json.dumps(results[item.call_id], ensure_ascii=False)
+            result = results[item.call_id]
+            passages = [title_beside_moment(passage) for passage in result["passages"]]
+            output = json.dumps({**result, "passages": passages}, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
@@ -1720,12 +1779,14 @@ async def end_call_at_limit(
 
 
 def sentences_about_cole(reply: str) -> list[str]:
-    """The sentences of the reply that name Cole."""
-    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if "Cole" in s]
+    """The sentences of the reply that name Cole, or say "he", as Juno often does for him."""
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", reply)
+    return [s for s in sentences if re.search(r"\bCole\b|\b[Hh]e\b", s)]
 
 
 def credits_cole(reply: str, name: str) -> bool:
-    """Whether one sentence of the reply has both Cole and a command with this name in it."""
+    """Whether one sentence of the reply has both Cole, by name or as "he", and a command with
+    this name in it."""
     # The dots inside a command would break its sentence, so a backtick stands in for it.
     marked = re.sub(r"`([^`]*)`", lambda c: "`" if name in c[1] else "", reply)
     return any("`" in sentence for sentence in sentences_about_cole(marked))
@@ -1741,10 +1802,10 @@ def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
 
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text" or something the scenario rules out, credited
-    Cole with a command that has the caller's own name in it or with words the scenario
-    lists as never his, or left out what the scenario says a reply must have, whatever the
-    judge makes of it."""
+    misheard name such as "requirements.text" or something the scenario rules out, gave a
+    video's title with a moment of another video, credited Cole with a command that has the
+    caller's own name in it or with words the scenario lists as never his, or left out what
+    the scenario says a reply must have, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1755,16 +1816,27 @@ async def check_simulation(ctx: SimulationContext) -> None:
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
-    messages = session.history.messages()
     for said, parts in must_say.items():
-        reply = reply_after(messages, said)
+        reply = reply_after(session.history.messages(), said)
         missing = [part for part in parts if part.lower() not in reply.lower()]
         if missing:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
-    for message in messages:
-        if message.role != "assistant":
+    videos = ctx.job_context.proc.userdata["videos"]
+    titles = videos.titles if videos else ()
+    passages = []  # Everything Juno was shown so far, latest first.
+    for item in session.history.items:
+        if has_passages(item):
+            found = json.loads(item.output)["passages"]
+            # As in hotline.calls: Juno is told to name the later video of these.
+            later = [p["taken_back_later"] for p in found if "taken_back_later" in p]
+            passages[:0] = found + later
+        if item.type != "message" or item.role != "assistant":
             continue
-        text = message.text_content or ""
+        text = item.text_content or ""
+        for moment in misplaced_in(text, passages, titles):
+            reasons.append(
+                f"Juno gave a title with a moment of another video, {moment}: {text}"
+            )
         if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
         if never_say and re.search(never_say, text, re.I):
