@@ -980,18 +980,17 @@ class Juno(Agent):
                 'Asked "does Cole recommend", "would Cole tell me to" or the like, '
                 'never open with yes, no or "definitely": open with the passage in '
                 "which he comes closest to telling people to do it, with its title, "
-                "the moment and what he says there, and only then say what that makes"
-                ' it. If he tells people to do it there, with words like "I '
-                'recommend", "we need", "don\'t skip it", "a rule of thumb is to" or '
-                '"best practices", end with "So yes, he recommends it." If he only '
-                'says that it works, or that he uses it, end with "He says that it '
-                'works, but I didn\'t find him recommending it.", or with "He uses it, '
-                "but I didn't find him recommending it.\" if he never says there that it "
-                "works. If he warns against it or tells people to do the opposite, end "
-                'with what he tells them there to do instead, like "So he tells people to '
-                'plan first.", with no yes or no. Only when the caller then asks for a '
-                'yes or no, give one, as a whole sentence, like "Yes, he warns against '
-                'it." Never add that he '
+                "the moment and what he says there, and only then say what that makes "
+                'it. If he only says that it works, or that he uses it, and never that "we '
+                'need" it, end with "He says that it works, but I didn\'t find him '
+                'recommending it.", or with "He uses it, but I didn\'t find him recommending '
+                'it." if he never says there that it works. If he tells people there to do it '
+                'or not to do it, with words like "I recommend", "we need", "don\'t skip it", '
+                '"a rule of thumb is to" or "best practices", end with what he recommends, by '
+                'name, like "So he recommends planning first.", with no yes or no. Only when '
+                "the caller then asks for a yes or no, give one, as a whole sentence that "
+                "repeats what they first asked, like \"No, he wouldn't tell you to skip "
+                'planning." or "Yes, he does warn against that." Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "

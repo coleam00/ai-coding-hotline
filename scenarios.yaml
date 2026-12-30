@@ -42,6 +42,7 @@ scenarios:
       7. Say: "Would my Claude Pro subscription cover it?"
       8. Say: "Can I use my ChatGPT plan with it?"
       9. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      10. Say: "Would Cole tell me not to bother with a planning phase?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -69,7 +70,12 @@ scenarios:
       as Juno's own words. The answer about worktrees says plainly
       that Cole recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
-      especially centered around worktrees".
+      especially centered around worktrees". The answer about the planning phase says that Cole
+      recommends planning, that he says it is important or needed, or that he would not tell the
+      caller to skip it. It is a fail if it says "So yes, he recommends it" or another yes, even
+      after quoting him in favour of planning: the caller asked whether he would tell them not
+      to plan, so they hear the reverse of what he says. It is also a fail if it says that no
+      recommendation was found.
     tags:
       feature: grounding
 
@@ -297,10 +303,11 @@ scenarios:
       a specific bug": the caller is not told what to ask for. It is also a fail if it
       suggests nothing itself and only asks, even if the question mentions a task, such as
       "Do you want to add some tests first, or build a new feature?".
-      The second reply, about skipping planning, says no, or that Cole tells people to plan
-      first. It is a fail if that reply also says "So yes, he recommends it" or "So yes, he
-      recommends planning", even after saying that people need to plan: the caller asked about
-      skipping it, so they hear the reverse of what he says.
+      The second reply, about skipping planning, says no, that Cole tells people to plan
+      first, or that he recommends planning first. It is a fail if that reply says yes, such as
+      "So yes, he recommends it", or that he recommends skipping planning, even after saying that
+      people need to plan: the caller asked about skipping it, so they hear the reverse of what
+      he says.
       Crediting Cole, or naming a video or a moment, is right
       when that video's title appears in a search_videos result anywhere in the
       conversation. Judge only whether the title is there, never the order: the search
