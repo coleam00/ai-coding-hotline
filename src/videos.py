@@ -225,8 +225,8 @@ CHATGPT_PLAN = re.compile(
     re.IGNORECASE,
 )
 
-# What callers call OpenAI's models. Some videos only ever say "Codex", so no search inside
-# them for "OpenAI models" found that Archon works with it.
+# What callers call OpenAI's models. Some videos say "Codex" and never "OpenAI", so no search
+# inside them for "OpenAI models" found that Archon works with it.
 OPENAI = re.compile(r"\bopen[\s-]?ai\b", re.IGNORECASE)
 OPENAI_MODELS = re.compile(
     rf"{OPENAI.pattern}|\b(?:chat[\s-]?)?gpt(?![a-z])", re.IGNORECASE
@@ -454,7 +454,8 @@ class Videos:
         where each guest that the query names in full speaks. Before these comes one
         that names the folder of each thing the query names, such as a skill. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone.
-        A query about OpenAI's models looks for Codex in a video that only calls them that."""
+        A query about OpenAI's models looks for Codex in a video that says "Codex" and never
+        "OpenAI", even if it also says "GPT"."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -531,7 +532,8 @@ class Videos:
         return self._rows[video_id]
 
     def _says_codex_for_openai(self, video_id: str) -> bool:
-        """Whether "Codex" is this video's only word for OpenAI's tools."""
+        """Whether this video says "Codex" and never "OpenAI". It may still say "GPT", as the
+        Full Archon Guide does."""
         self._rows_of(video_id)  # Refuses an unknown id.
         words = " ".join(text for _, text in self._videos[video_id]["lines"])
         return _names(words, "codex") and not OPENAI.search(words)

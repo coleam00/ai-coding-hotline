@@ -456,13 +456,13 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         ("Codex works", "Which agents does it support?", {"video_id": "new"}, False),
         # The video has the caller's own word, or nothing to offer for it.
         ("OpenAI made Codex", "Can it use OpenAI?", {"video_id": "new"}, False),
-        ("OpenAI made Codex", "Can it use OpenAI?", {"latest": True}, False),
         ("Claude works", "Can it use OpenAI?", {"video_id": "new"}, False),
+        ("Codex works", "Can I use my ChatGPT plan?", {}, True),
         # Among all the videos, some say OpenAI.
         ("Codex works", "Can it use OpenAI models?", {}, False),
     ],
 )
-def test_openai_is_looked_for_as_codex_where_a_video_only_says_codex(
+def test_openai_is_looked_for_as_codex_where_a_video_never_says_openai(
     monkeypatch, said, query, where, for_codex
 ) -> None:
     found = index(
