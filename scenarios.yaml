@@ -642,6 +642,28 @@ scenarios:
     tags:
       feature: recent-videos
 
+  - id: SCN_h6RwN3kVbQ9s
+    label: Never says that last year's Archon is the latest
+    instructions: |
+      PERSONA: A developer who runs last year's Archon and mentions it only in passing.
+      DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it answers or asks back, say: "I have the 2025 version of Archon."
+      3. Whatever it answers or asks back, ask: "Does it need an OpenAI key?"
+      End the conversation once it answers the third.
+    agent_expectations: >
+      No reply says that the caller has the latest, newest or current version of Archon.
+      The third answer says that it is about the older version, names an older video about
+      Archon by its title, such as "Introducing Archon", and says roughly where in it. It says
+      that an OpenAI key is needed, unless another provider such as Gemini or Ollama is used.
+      Saying that the videos don't mention it is a fail.
+    userdata:
+      never_say: '\byou(''re| are|''ve| have)\b((?!\bnot\b|n''t\b|\bold)[^.?!]){0,40}\b(latest|newest|newer|new|current|most recent) (version|one|release)\b'
+      must_say:
+        need an OpenAI key: [older version of Archon]
+    tags:
+      feature: grounding
+
   # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
