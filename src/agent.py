@@ -1038,11 +1038,10 @@ class Juno(Agent):
                 "uses it or that he isn't against it, the answer is always \"No, I only "
                 'found him saying that it works.", or "No, I only found him using it.", '
                 "however they asked. That it works is never a yes. Otherwise it is yes "
-                "only if he says what they first asked, "
-                'like "Yes, he does warn against that." If you said there that he '
-                "recommends a thing, and they asked whether he is against it or would "
-                'tell them not to do it, it is no, like "No, he recommends" and that '
-                "thing. Never add that he "
+                'only if he says what they first asked, like "Yes, he does warn against '
+                'that." If you said there that he recommends a thing, and they asked '
+                "whether he is against it or would tell them to skip it or not to do it, "
+                'it is no, like "No, he recommends" and that thing. Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
