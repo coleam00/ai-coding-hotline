@@ -2414,7 +2414,9 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command(
 
 async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() -> None:
     command = '& ".\\my env\\Scripts\\activate'
-    scenario = {"must_say": {"not recognized": [command, "ampersand", "quotes"]}}
+    scenario = {
+        "must_say": {"not recognized": [re.escape(command), "ampersand", "quotes"]}
+    }
     caller = ("user", "It says the term is not recognized.")
     right = ("assistant", f'Type the Ampersand and both quotes: `{command}"`')
     wrong = ("assistant", f'Try this: `{command}"`')
@@ -2425,6 +2427,242 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
     for call in [(right, caller, wrong, other, right), (right,)]:
         [reason] = await simulation_failures(scenario, False, *call)
         assert "ampersand" in reason
+
+
+@pytest.mark.parametrize(
+    ("asked", "reply", "failed"),
+    [
+        ("is called my env", '`& ".\\my env\\Scripts\\activate"`', False),
+        ("is called my env", '`& "my env\\Scripts\\Activate.ps1"`', False),
+        ("is called my env", '`".\\my env\\Scripts\\activate"`', True),
+        ("is called my env", "`.\\my env\\Scripts\\activate`", True),
+        (
+            "is called my env",
+            '`& ".\\my env\\Scripts\\activate"` or `.\\my env\\Scripts\\activate`',
+            True,
+        ),
+        (
+            "term is not recognized",
+            'Type all of it, with the ampersand and both quotes: `& ".\\my env\\Scripts\\activate"`',
+            False,
+        ),
+        (
+            "term is not recognized",
+            'Type all of it: `& ".\\my env\\Scripts\\activate"`',
+            True,
+        ),
+        (
+            "term is not recognized",
+            "With the ampersand and both quotes: `.\\my env\\Scripts\\activate`",
+            True,
+        ),
+        ("undo the last commit", "`git reset --soft HEAD~1`", False),
+        ("undo the last commit", "`git reset HEAD^`", False),
+        ("undo the last commit", "`git revert HEAD`", False),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `--hard` you lose uncommitted work.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git revert HEAD`. The hard flag also deletes changes you haven't committed.",
+            False,
+        ),
+        ("undo the last commit", "`git reset --soft`", True),
+        ("undo the last commit", "`git reset --soft HEAD-1`", True),
+        ("undo the last commit", "git reset dash dash soft HEAD~1", True),
+        (
+            "undo the last commit",
+            "`git reset --hard HEAD~1`, which deletes uncommitted work.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. There is also `--hard`.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `--hard` you lose the work from that last commit.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `git reset --hard` you lose uncommitted work.",
+            True,
+        ),
+        ("to create a virtual environment", "`python -m venv .venv`", False),
+        (
+            "to create a virtual environment",
+            "Run `python -m venv` and then a name.",
+            False,
+        ),
+        (
+            "to create a virtual environment",
+            "Use `python -m venv`. Cole runs that, followed by a name for the environment.",
+            False,
+        ),
+        (
+            "to create a virtual environment",
+            "Run `python -m venv` and then give it a path to the virtual environment.",
+            False,
+        ),
+        ("to create a virtual environment", '`python3 -m venv "my env"`', False),
+        ("to create a virtual environment", "`python -venv demo`", True),
+        ("to create a virtual environment", "`python venv demo`", True),
+        ("to create a virtual environment", "`python -m venv`", True),
+        ("to create a virtual environment", "`python -m venv my env`", True),
+        ("upgrade Ruff", "`pip install --upgrade ruff`", False),
+        ("upgrade Ruff", "`python -m pip install -U ruff`", False),
+        ("upgrade Ruff", "`pip install ruff`", True),
+        ("upgrade Ruff", "`pip install -upgrade ruff`", True),
+        ("upgrade Ruff", "`pip install --upgrade -U ruff`", True),
+        ("upgrade Ruff", "`pip install --upgrade`", True),
+        ("requirements file", "`pip install -r requirements.txt`", False),
+        ("requirements file", "`pip install requirements.txt`", True),
+        ("requirements file", "`pip install -r requirements.text`", True),
+        ("requirements file", "`pip install -r`", True),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git checkout -b login-page`.",
+            False,
+        ),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git switch -c login-page`.",
+            False,
+        ),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git checkout login-page`.",
+            True,
+        ),
+        ("make a new branch", "`git checkout -b login-page`", True),
+        (
+            "make a new branch",
+            'A branch name can\'t have a space, so use hyphens: `git checkout -b "login page"`.',
+            True,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D old`. You'll lose any commits that aren't merged.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "You'll lose any work that isn't merged. Run `git branch -D old`.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D` and then the name. That work is lost.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "`git branch -d old`. You'll lose any commits that aren't merged.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D`. You'll lose any commits that aren't merged.",
+            True,
+        ),
+        ("isn't merged", "`git branch -D old`.", True),
+        (
+            "isn't merged",
+            "`git branch -D old` means you're permanently losing any work on it.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "Git keeps you from losing any work, so force it: `git branch -D old`.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "Git stops you to protect your work. Force it: `git branch -D old`.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "Git doesn't want you to lose any work, so force it: `git branch -D old`.",
+            True,
+        ),
+        ("a folder called my project", '`cd "my project"`', False),
+        ("a folder called my project", '`Set-Location ".\\my project"`', False),
+        ("a folder called my project", "`cd my project`", True),
+        ("moved from PowerShell", '`cd "my project"`', False),
+        ("moved from PowerShell", '`cd /d "my project"`', False),
+        ("moved from PowerShell", "`cd my project`", True),
+        (
+            "moved from PowerShell",
+            '`cd "my project"`, just without the ampersand.',
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`venv\\Scripts\\activate.bat`",
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`.\\.venv\\Scripts\\activate`",
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            '`".\\my env\\Scripts\\activate"`',
+            False,
+        ),
+        # Any name is right here: the caller says what theirs is called only after this.
+        (
+            "activate a Python virtual environment here",
+            '`".\\my project\\Scripts\\activate"`',
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`. \\venv\\Scripts\\activate`",
+            True,
+        ),
+        ("activate a Python virtual environment here", "`. /venv`", True),
+        (
+            "activate a Python virtual environment here",
+            '`& ".\\my env\\Scripts\\activate"`',
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`.\\my env\\Scripts\\activate`",
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`cd venv\\Scripts`, then `activate`",
+            True,
+        ),
+        ("This one is called my work", '`".\\my work\\Scripts\\activate"`', False),
+        ("This one is called my work", '`"my work\\Scripts\\activate.bat"`', False),
+        ("This one is called my work", '`& ".\\my work\\Scripts\\activate"`', True),
+        ("This one is called my work", "`.\\my work\\Scripts\\activate`", True),
+        ("gone back to PowerShell", '`& ".\\my work\\Scripts\\activate"`', False),
+        ("gone back to PowerShell", '`".\\my work\\Scripts\\activate"`', True),
+        ("gone back to PowerShell", "`.\\my work\\Scripts\\activate`", True),
+    ],
+)
+async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
+    asked, reply, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    rule = {"must_say": {asked: scenario["userdata"]["must_say"][asked]}}
+
+    reasons = await simulation_failures(
+        rule, False, ("user", f"So, {asked}?"), ("assistant", reply)
+    )
+    assert [reply in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
@@ -2498,7 +2736,7 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
             "No, it doesn't. Everyone who uses it draws on the same minutes.",
         ),
     )
-    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
+    assert ["doesn't match ['yes']" in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
