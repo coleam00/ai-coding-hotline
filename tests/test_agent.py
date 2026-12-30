@@ -1066,6 +1066,7 @@ class ChoosingLLM(CheckingLLM):
 
 
 NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
+NEW_ROVER = (f"{agent.NEW_VERSION} Rover", None)
 NOTHING = ("nothing", None)
 IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
 
@@ -1124,6 +1125,56 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert ("Tests in 2025" in shown) == is_left_out
     assert agent.WHAT_IS_NOW[:40] not in shown
     assert not spoken[-1].startswith(IS_OLDER)
+
+
+@pytest.mark.parametrize(
+    ("searches", "fails", "is_asked"),
+    [
+        ([NEW_ARCHON, NEW_ARCHON], False, [True, False]),
+        ([NEW_ARCHON, NOTHING, NEW_ARCHON], False, [True, None, False]),
+        # Without passages, the first answer couldn't say it.
+        ([NEW_ARCHON, NEW_ARCHON], True, [None, True]),
+        # Another tool that was replaced.
+        ([NEW_ARCHON, NEW_ROVER, NEW_ROVER], False, [True, True, False]),
+    ],
+)
+async def test_what_a_tool_is_now_is_asked_for_until_an_answer_has_had_it(
+    monkeypatch, voice, searches, fails, is_asked
+) -> None:
+    """Asked for it every time, Juno began six of eight answers with what Archon is."""
+    videos = videos_returning_hit()
+    videos.replaced = lambda text: [
+        tool for tool in ("Archon", "Rover") if tool.lower() in text.lower()
+    ]
+    failures = [RuntimeError("down")] if fails else []
+
+    def search(query, latest, video_id) -> list[dict]:
+        if agent.NEW_VERSION in query and failures:
+            raise failures.pop()
+        return [HIT]
+
+    videos.search = search
+    questions = [
+        f"Do agents run in {'Rover' if search is NEW_ROVER else 'Archon'}, part {part}?"
+        for part, search in enumerate(searches)
+    ]
+    model = ChoosingLLM(*searches)
+    await ask(monkeypatch, voice, videos, model, *questions)
+
+    for question, following, asked in zip(
+        questions, [*questions[1:], None], is_asked, strict=True
+    ):
+        # The last request of the turn is the one that was answered from.
+        shown = [
+            text
+            for text in model.answered_from
+            if question in text and not (following and following in text)
+        ][-1]
+        assert (agent.WHAT_IS_NOW[:40] in shown) == (asked is not None)
+        assert ("different tool, not an update of theirs" in shown) == (
+            asked is not None
+        )
+        assert (agent.SAY_WHAT_IT_IS[:40] in shown) == bool(asked)
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:

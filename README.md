@@ -43,7 +43,8 @@ is usually answered from an old video about it. Asked what happened to something
 upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
-answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Only the
+first answer in a call about the new version of such a tool is asked to start with what the tool is. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
 an answer is about the older version or the caller asks about an old video. When that may be what the caller asks
 about, as in "Can it still manage my tasks?", Juno is told to say which tool the answer is about. Otherwise, an answer

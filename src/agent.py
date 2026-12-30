@@ -629,6 +629,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# What the tool is now, Juno is asked to say only until an answer has had that (SAY_WHAT_IT_IS).
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -691,10 +692,16 @@ ABOUT_THEIRS = (
     "setting up, running or fixing what is on their computer? Answer yes if it is about "
     "{tool}, or no if anyone could ask it."
 )
+# How WHAT_IS_NOW asks for the answer. Asked to say what the tool is in every answer, Juno told
+# callers up to five more times in a call. So once an answer has had that, it isn't asked again.
+SAY_WHAT_IT_IS = (
+    "Start with what these newest passages say the tool is, in a few words, then answer "
+    "what the caller asked, from any search."
+)
+ONLY_ANSWER = "Answer what the caller asked, from any search."
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
-    "here. Start with what these newest passages say the tool is, in a few words, then answer "
-    "what the caller asked, from any search. If the caller has the older version and asks about "
+    "here. {start} If the caller has the older version and asks about "
     "upgrading, a newer release or moving over, begin instead by saying that today's is a "
     "different tool, not an update of theirs. Then say that the newer videos don't show how to "
     "move over, unless one of these passages does, and give today's steps to install it. "
@@ -1094,10 +1101,11 @@ class Juno(Agent):
             return search
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        before = said[: len(said) - len(turn)]
         # What Juno had said when the caller last spoke.
         spoken_before = [
             item
-            for item in said[: len(said) - len(turn)]
+            for item in before
             if item.type == "message" and item.role == "assistant" and item.text_content
         ]
         items = []
@@ -1113,7 +1121,7 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[note]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
-        chat_ctx.items, opening = self._as_of_now(items, turn)
+        chat_ctx.items, opening = self._as_of_now(items, turn, before)
         # Once a turn: the model can speak and then look something up.
         spoken = [item.text_content or "" for item in turn if item.type == "message"]
         if any(opening in words for words in spoken):
@@ -1217,14 +1225,34 @@ class Juno(Agent):
                 return self._search_for(words, video["video_id"], call_id)
         return None
 
+    def _told_what_it_is(self, before: list[llm.ChatItem]) -> set[str]:
+        """The replaced tools whose new version Juno has answered about in an earlier turn.
+
+        That is when Juno spoke after a search for it that worked, because the first such
+        answer was asked to say what the tool is."""
+        told, about = set(), ""
+        for item in before:
+            if has_passages(item) and item.call_id in self._checks:
+                about = self._checks[item.call_id]
+            elif item.type == "message" and item.role == "user":
+                about = ""
+            elif item.type == "message" and item.text_content and about:
+                told.add(about)
+        return told
+
     def _as_of_now(
-        self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
+        self,
+        items: list[llm.ChatItem],
+        turn: list[llm.ChatItem],
+        before: list[llm.ChatItem],
     ) -> tuple[list[llm.ChatItem], str]:
         """What the model reads for its answer in this turn, and what Juno says before the
         answer, or "".
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
+        An answer about the new version is asked to say what the tool is only if none of those
+        in `before`, the earlier turns, was.
         What videos say of the other version is left out of every result. What old videos say
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
@@ -1259,7 +1287,9 @@ class Juno(Agent):
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
             if worked:
-                worked[-1]["note"] += f" {WHAT_IS_NOW}"
+                told = self._checks[checks[0]] in self._told_what_it_is(before)
+                start = ONLY_ANSWER if told else SAY_WHAT_IT_IS
+                worked[-1]["note"] += f" {WHAT_IS_NOW.format(start=start)}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has
