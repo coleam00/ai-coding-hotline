@@ -87,10 +87,8 @@ TAKEN_BACK_WARNING = (
     "the caller asks about that, answer with it."
 )
 
-# Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
-# live stream, and those that may be either. Else marking messages moved the results, and
-# "chat" found the marks.
-COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
+# How `speakers` names a viewer whose chat message is read aloud in a live stream.
+CHAT = "a viewer in the chat"
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -101,6 +99,9 @@ COMMON_WORDS = frozenset(
     there they think thinks this to too us use video videos was we were what when where
     which who why will with would you your""".split()  # noqa: SIM905
 )
+# Inside one video these carry none either: "What database is behind it?" found the passages
+# that say "behind". Over all videos they help: "falling behind" finds what Cole says of it.
+COMMON_INSIDE = COMMON_WORDS | {"behind", "beneath", "under", "underneath"}
 
 # Names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
@@ -214,6 +215,17 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A caller who pays for ChatGPT. People use Codex with that plan, but the videos only ever say
+# "Codex subscription", so no search for "ChatGPT plan" found what Cole says about using one.
+# Not when the word after "plan" or "plus" shows that it means something else, as in "Can
+# ChatGPT plan my project?" and "ChatGPT plus Claude Code".
+CHATGPT_PLAN = re.compile(
+    r"\bchat[\s-]?gpt(?:'s)?\s+(?:(?:paid|plus|pro|team|business|monthly)\s+)?"
+    r"(?:plans?|subscriptions?|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
+    r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
+    re.IGNORECASE,
+)
+
 # The folders that Claude Code and Archon read, and the names in a question that mean what
 # goes in each. Never what it asks about them: a list of ways to ask always lacked one.
 # A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
@@ -250,12 +262,12 @@ FOLDERS = {
 }
 
 
-def topic_words(query: str) -> list[str]:
+def topic_words(query: str, common: frozenset[str] = COMMON_WORDS) -> list[str]:
     """The words that keywords search for. A name with dots in it, such as agents.md, is
     one word, said with "dot" or not."""
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
-    return [word for word in words if word not in COMMON_WORDS]
+    return [word for word in words if word not in common]
 
 
 def without_place(query: str, title: str) -> str:
@@ -271,10 +283,15 @@ def without_place(query: str, title: str) -> str:
 
 
 def who_search_knows(video: dict) -> Sequence:
-    return [
-        (second, "Cole Medin" if COLE_AND_CHAT.issuperset(who.split(" or ")) else who)
-        for second, who in video.get("speakers", COLE_ALONE)
-    ]
+    """Whose words search takes each turn for. A chat message counts as whoever's turn it
+    was read in, Cole's or a guest's, and so does what may be either. Else marking messages
+    moved the results, and "chat" found the marks."""
+    speaker, turns = "Cole Medin", []
+    for second, who in video.get("speakers", COLE_ALONE):
+        names = [name for name in who.split(" or ") if name != CHAT]
+        speaker = " or ".join(names) or speaker
+        turns.append((second, speaker))
+    return turns
 
 
 def spoken_moment(seconds: float) -> str:
@@ -298,6 +315,7 @@ class Videos:
         """`videos` are the saved files, oldest first, each with its own vectors."""
         self._videos = {video["id"]: video for video in videos}
         self._newest = videos[-1]["id"]
+        self.titles = tuple(video["title"] for video in videos)
         self._passages = []  # One (video, start_seconds, first_line, end_line) per row.
         self._rows = {}  # Which rows belong to each video.
         for video, rows in zip(videos, vectors, strict=True):
@@ -437,12 +455,15 @@ class Videos:
         that names the folder of each thing the query names, such as a skill. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
+        if CHATGPT_PLAN.search(query):
+            # In front, because without_place can cut the end of a query.
+            query = f"Codex subscription: {query}"
         if latest:
             video_id = self._newest
         if video_id:
             first, end = self._rows_of(video_id)
             query = without_place(query, self._videos[video_id]["title"])
-            scores = self._meaning(query) + self._keyword(query)
+            scores = self._meaning(query) + self._keyword(query, COMMON_INSIDE)
             inside = self._best(scores, first, end)
             return self._hits(inside[: HITS + HITS_INSIDE], whole_sentence=True)
 
@@ -508,10 +529,10 @@ class Videos:
         """How close each passage is to the query in meaning."""
         return self._vectors @ embed_query(query)
 
-    def _keyword(self, query: str) -> np.ndarray:
+    def _keyword(self, query: str, common: frozenset[str] = COMMON_WORDS) -> np.ndarray:
         """What the query's words add to each passage's score."""
         scores = np.zeros(len(self._passages), dtype=np.float32)
-        words = topic_words(query)
+        words = topic_words(query, common)
         if not words:
             return scores
         with self._lock:
