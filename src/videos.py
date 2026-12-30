@@ -212,6 +212,17 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A caller who pays for ChatGPT. People use Codex with that plan, but the videos only ever say
+# "Codex subscription", so no search for "ChatGPT plan" found what Cole says about using one.
+# Not when the word after "plan" or "plus" shows that it means something else, as in "Can
+# ChatGPT plan my project?" and "ChatGPT plus Claude Code".
+CHATGPT_PLAN = re.compile(
+    r"\bchat[\s-]?gpt(?:'s)?\s+(?:(?:paid|plus|pro|team|business|monthly)\s+)?"
+    r"(?:plans?|subscriptions?|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
+    r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
+    re.IGNORECASE,
+)
+
 # The folders that Claude Code and Archon read, and the names in a question that mean what
 # goes in each. Never what it asks about them: a list of ways to ask always lacked one.
 # A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
@@ -440,6 +451,9 @@ class Videos:
         that names the folder of each thing the query names, such as a skill. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
+        if CHATGPT_PLAN.search(query):
+            # In front, because without_place can cut the end of a query.
+            query = f"Codex subscription: {query}"
         if latest:
             video_id = self._newest
         if video_id:
