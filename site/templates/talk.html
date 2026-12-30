@@ -9,6 +9,7 @@
   button:disabled { opacity: .5; cursor: default; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   #state { min-height: 3.1em; margin: 1.5rem 0; font-size: 1.25rem; }
+  #videos { overflow-wrap: anywhere; }
 </style>
 {% endblock %}
 {% block body %}
@@ -26,6 +27,13 @@
     </div>
     <p id="state" aria-live="polite"><noscript>Talking here needs JavaScript. You can call the number below instead.</noscript></p>
     <div id="audio"></div>
+    {# The live region is always here, because one that appears along with its first words often isn't read out. #}
+    <div aria-live="polite">
+      <div id="named" hidden>
+        <p>Videos Juno named. Each link opens in a new tab.</p>
+        <ul id="videos"></ul>
+      </div>
+    </div>
     <p>Rather use a phone? Call <a href="{{ phone_link }}">{{ phone }}</a>.</p>
   </header>
 
@@ -40,11 +48,12 @@
 (() => {
   const PHONE = {{ phone|tojson }};
   const GOODBYE = {{ goodbye_attribute|tojson }};
+  const SOURCES = {{ sources_attribute|tojson }};
   const ANSWER_SECONDS = 20;
   const CONNECTION_FAILED = `The call couldn't connect. Check your internet connection and try again, or call ${PHONE}.`;
 
-  const [talk, hangUp, mute, listen, state, audio] =
-    ["talk", "hang-up", "mute", "listen", "state", "audio"].map((id) => document.getElementById(id));
+  const [talk, hangUp, mute, listen, state, audio, named, videos] =
+    ["talk", "hang-up", "mute", "listen", "state", "audio", "named", "videos"].map((id) => document.getElementById(id));
 
   const LiveKit = window.LivekitClient;
   if (!LiveKit) {
@@ -56,6 +65,27 @@
   // Screen readers read every change aloud, so the same words aren't written twice.
   function show(message) {
     if (state.textContent !== message) state.textContent = message;
+  }
+
+  // Adds the sources that aren't listed yet. The agent's list only grows, and rebuilding this
+  // one would have a screen reader read every link again.
+  function showVideos(sources) {
+    for (const { title, url, clock } of sources.slice(videos.children.length)) {
+      const link = document.createElement("a");
+      link.textContent = `${title}, at ${clock}`;
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const opened = () => count("/talk/video-open");
+      link.addEventListener("click", opened);
+      link.addEventListener("auxclick", (event) => {
+        if (event.button === 1) opened();  // The middle button opens it too.
+      });
+      const item = document.createElement("li");
+      item.append(link);
+      videos.append(item);
+    }
+    named.hidden = !videos.children.length;
   }
 
   // The call in progress, or null. Whatever is still running for an earlier call sees that
@@ -107,8 +137,11 @@
       if (room.state !== "connected") return "The connection dropped. Reconnecting…";
       return current.answered ? "You're talking with Juno." : "Waiting for Juno to pick up…";
     };
-    const readGoodbye = (participant) => {
-      if (participant.isAgent) current.goodbye ??= participant.attributes[GOODBYE] ?? null;
+    const readAttributes = (participant) => {
+      if (participant.isAgent) {
+        current.goodbye ??= participant.attributes[GOODBYE] ?? null;
+        if (call === current) showVideos(JSON.parse(participant.attributes[SOURCES] ?? "[]"));
+      }
       showState();
     };
     const checkJunoIsThere = () => {
@@ -123,10 +156,10 @@
         audio.append(track.attach());
         clearTimeout(current.timer);
         current.answered = true;
-        readGoodbye(participant);
+        readAttributes(participant);
       })
       .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
-      .on(RoomEvent.ParticipantAttributesChanged, (_, participant) => readGoodbye(participant))
+      .on(RoomEvent.ParticipantAttributesChanged, (_, participant) => readAttributes(participant))
       .on(RoomEvent.AudioPlaybackStatusChanged, () => {
         if (call === current) listen.hidden = room.canPlaybackAudio;
       })
@@ -191,6 +224,8 @@
 
   talk.addEventListener("click", () => {
     const current = (call = newCall());
+    videos.replaceChildren();
+    named.hidden = true;
     talk.hidden = true;
     hangUp.hidden = false;
     hangUp.focus();
