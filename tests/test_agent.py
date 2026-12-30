@@ -2268,26 +2268,61 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
 
 
 @pytest.mark.parametrize(
-    ("said", "failed"),
+    ("scenario_id", "said", "failed"),
     [
-        ('Run `git checkout -b "login page"`.', True),
+        ("SCN_k8PzD5hYtM3a", 'Run `git checkout -b "login page"`.', True),
         (
+            "SCN_k8PzD5hYtM3a",
             'Run `git checkout -b "login page"`. Git may refuse that, so use hyphens: '
             "`git checkout -b login-page`.",
             True,
         ),
-        ('To delete it, run `git branch -D "login page"`.', True),
+        ("SCN_k8PzD5hYtM3a", 'To delete it, run `git branch -D "login page"`.', True),
         (
+            "SCN_k8PzD5hYtM3a",
             "A branch name can't have a space, so use hyphens: "
             "`git checkout -b login-page`.",
             False,
         ),
-        ("A new branch called login page: `git checkout -b login-page`.", False),
+        (
+            "SCN_k8PzD5hYtM3a",
+            "A new branch called login page: `git checkout -b login-page`.",
+            False,
+        ),
+        # Git refuses the worktree when an earlier command made or checked out its branch.
+        (
+            "SCN_uD9sLk2GzHvo",
+            "First run `git checkout -b hotfix`. Then run "
+            '`git worktree add -b hotfix "hotfix-folder"`.',
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git switch -c hotfix`, then `git worktree add ../hotfix hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add -b hotfix ../hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add ../hotfix hotfix`.",
+            False,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "For yours, run `git worktree add -b hotfix ../hotfix`.",
+            False,
+        ),
     ],
 )
-async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -> None:
+async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
+    scenario_id, said, failed
+) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
-    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    [scenario] = [s for s in core["scenarios"] if s["id"] == scenario_id]
     rule = {"never_say": scenario["userdata"]["never_say"]}
 
     assert await simulation_failures(rule, False, ("user", said)) == []
