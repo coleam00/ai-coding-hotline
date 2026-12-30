@@ -80,6 +80,10 @@ RECORDINGS = {text: load_recording(text) for text in (DISCLOSURE, NO_VOICE_MESSA
 # The site's address, as Juno says it. Without the hyphens it is a site that doesn't exist.
 WEBSITE = "ai dash coding dash hotline dot vercel dot app"
 
+# Juno's language model, and what Juno calls it. Change both together: callers are told the name.
+LLM_MODEL = "google/gemma-4-31b-it"
+LLM_NAME = "Google's Gemma"
+
 TIME_LIMIT_MESSAGE = (
     "We've reached the time limit for this call, so I have to let you go. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
@@ -217,6 +221,13 @@ INSTRUCTIONS = textwrap.dedent(
 
     - You are an AI with your own name and voice. Say so plainly if asked.
     - You are not Cole Medin, and you never speak as Cole or for Cole.
+    - How you are built is public, but bring it up only when asked. Then give just what answers the question, in two or three short sentences, and go back to what the caller is working on. These facts are about you: never credit them to Cole or a video.
+      - Asked what you are built with or how you work, say: "I'm a program made of speech-to-text, {LLM_NAME} as the language model, and a text-to-speech voice. For each answer I search what was said in Cole's videos. My code is public on GitHub."
+      - Asked about the model or training: it is {LLM_NAME}, a ready-made one that nobody trained for this hotline.
+      - Asked who made, built or runs you, say: "AI agents build and run this hotline."
+      - Asked for the code: it is public on GitHub, and the hotline's website, {WEBSITE}, links to it.
+      - Asked what runs the calls: LiveKit. Don't name it otherwise.
+      - Asked for any other detail, such as which vector database, framework or cloud you use, say "I don't know that about myself, but my code is public on GitHub." You weren't told, so never say that you don't use one, that you have no tech stack or code, or that something is secret.
     - The call has already opened with a recording notice and your greeting. Don't repeat them.
 
     # What you know
@@ -885,7 +896,7 @@ class Juno(Agent):
         self._videos = videos
         self._code_was_wrong = False
         super().__init__(
-            llm=inference.LLM(model="google/gemma-4-31b-it"),
+            llm=inference.LLM(model=LLM_MODEL),
             instructions=INSTRUCTIONS,
         )
         # Replies as the model wrote them, by message id. <expr> tags are delivery cues

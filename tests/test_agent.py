@@ -1702,6 +1702,13 @@ def test_juno_says_the_address_the_site_has() -> None:
     assert spoken == "ai-coding-hotline.vercel.app"
 
 
+async def test_juno_names_the_language_model_it_uses() -> None:
+    assert agent.Juno().llm.model == agent.LLM_MODEL
+    assert agent.LLM_NAME in agent.INSTRUCTIONS
+    for word in agent.LLM_NAME.lower().replace("'s", "").split():
+        assert word in agent.LLM_MODEL
+
+
 async def test_the_video_an_answer_names_reaches_the_record(monkeypatch, voice) -> None:
     """Through a real session, whose events and tool results the recorder reads."""
     monkeypatch.setenv("DATABASE_URL", "unused")

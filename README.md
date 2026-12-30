@@ -55,7 +55,9 @@ version is one of the two, and code then also searches for the question inside a
 can take four searches in all. Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
-lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
+lists any video that isn't indexed, and why. Asked how it is built, Juno says what it is made of, that its language
+model is Google's Gemma, and that its code is public. It doesn't bring this up itself.
+Calls end after 10 minutes, and each caller has a [daily
 limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
 are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
 how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
