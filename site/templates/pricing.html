@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Being shown again after a failed checkout is not a view. #}
-{% set view = "" if failed else "/paywall-view" %}
+{% set view = "" if failed else views.paywall_view %}
 {% set pack = offer.PACK_SECONDS // 60 %}
 {% set price = "$%g"|format(offer.PACK_PRICE_CENTS / 100) %}
 {% block title %}More time with Juno: the AI Coding Hotline's minute pack{% endblock %}

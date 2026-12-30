@@ -3,7 +3,7 @@ import pytest
 from conftest import turns
 
 import videos
-from videos import Videos, correct_names, passages, spoken_moment
+from videos import CHATGPT_PLAN, Videos, correct_names, passages, spoken_moment
 
 
 def lines(*texts: str, every: int = 60) -> list:
@@ -106,6 +106,30 @@ def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
     assert correct_names(text) == text
 
 
+@pytest.mark.parametrize(
+    ("words", "is_plan"),
+    [
+        ("Can I use my ChatGPT plan with it?", True),
+        ("Do ChatGPT plans work with it?", True),
+        ("I have a ChatGPT subscription", True),
+        ("Are ChatGPT subscriptions supported?", True),
+        ("Does ChatGPT Plus work with it?", True),
+        ("I'm on ChatGPT Pro", True),
+        ("my Chat GPT Plus subscription", True),
+        ("I pay for ChatGPT, is that enough?", True),
+        ("I'm subscribed to ChatGPT", True),
+        ("How do I plan with ChatGPT?", False),
+        ("ChatGPT can plan it", False),
+        ("Can ChatGPT plan my project?", False),
+        ("Is ChatGPT plus Claude Code a good mix?", False),
+        ("Would my Claude Pro plan cover it?", False),
+        ("my ChatGPT project", False),
+    ],
+)
+def test_what_counts_as_a_chatgpt_plan(words, is_plan) -> None:
+    assert bool(CHATGPT_PLAN.search(words)) == is_plan
+
+
 def test_vectors_that_do_not_match_the_captions_are_refused() -> None:
     with pytest.raises(ValueError, match="refresh_videos"):
         Videos([video("a", "one", "two")], [np.zeros((1, 2))])
@@ -157,6 +181,42 @@ def test_only_a_passage_with_an_unclear_speaker_carries_the_warning(
     assert ["warning" in hit for hit in read] == [False, True, False]
 
 
+def test_a_search_inside_a_video_starts_each_passage_with_a_whole_sentence(
+    monkeypatch,
+) -> None:
+    """One started with "plan? I think yes", without what the yes was about."""
+    talk = video("a", "zebra", "plan? I think yes.", "lion", "end")
+    # The question is at the end of the passage before.
+    talk["lines"][0] = [0, "zebra " + "um " * 143 + "right."]
+    talk["lines"].insert(1, [59, "Is it slower on the lower"])
+    found = index(monkeypatch, talk)
+
+    [hit] = [h for h in found.search("plan", video_id="a") if "I think" in h["text"]]
+    assert hit["text"].startswith("[Cole Medin:] Is it slower on the lower plan? I")
+    assert hit["start_seconds"] == 60
+    # Not when the sentence starts too far back, as in captions without punctuation.
+    [hit] = [h for h in found.search("lion", video_id="a") if h["start_seconds"] == 120]
+    assert hit["text"].startswith("[Cole Medin:] lion")
+
+
+def test_words_that_a_later_video_takes_back_come_with_what_it_says(
+    monkeypatch,
+) -> None:
+    """Whichever search finds them, or the LLM gives them as current."""
+    older = video("a", "setup", "price", "goodbye")
+    older["taken_back"] = [[60, 61, "the price", "the date", "b", 70]]
+    later = video("b", "hello", "correction", published="2026-06-01")
+    both = index(monkeypatch, older, later)
+
+    [_, price, goodbye] = both.read("a", 60)
+    assert price["taken_back_later"] == both.read("b", 60)[1]
+    assert price["warning"] == videos.TAKEN_BACK_WARNING.format(
+        about="the price", holds="the date"
+    )
+    assert not {"taken_back_later", "warning"} & goodbye.keys()
+    assert any("taken_back_later" in hit for hit in both.search("price"))
+
+
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
@@ -179,7 +239,7 @@ def test_the_best_video_gets_four_more_hits_after_the_varied_ones(monkeypatch) -
     assert hits[5:] == [("a", 180), ("a", 240), ("a", 300), ("a", 360)]
 
 
-def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> None:
+def test_naming_a_thing_also_finds_its_folder(monkeypatch) -> None:
     # The first two fill the results: their words fit better than the last two's do.
     texts = {"a": ["skill put"] * 9, "b": ["put"] * 3}
     texts |= {"folder": [".claude/skills"], "wrong": ["folder .claude/commands"]}
@@ -193,13 +253,40 @@ def test_asking_where_to_put_something_also_finds_its_folder(monkeypatch) -> Non
     def videos_for(query: str) -> list[str]:
         return [hit["video_id"] for hit in found.search(query)]
 
-    others = videos_for("Why do I put a skill there?")
-    assert (len(others), others[-1]) == (9, "closest")
-    assert "folder" not in others
-    where = videos_for("Where do I put a skill?")
-    assert (len(where), where[-2:]) == (9, ["closest", "folder"])
-    # No passage names a folder for these.
+    # The folder, then the nine it finds anyway, whatever is asked about a skill. And
+    # never the folder of something else.
+    for question in ("Why do I put a skill there?", "Where do I put a skill?"):
+        assert videos_for(question) == ["folder", *"aaabbaaa", "closest"]
+        marked = [hit.get("only_for_folder", False) for hit in found.search(question)]
+        assert marked == [True] + [False] * 9
+    # Once and unmarked, when it is among the others.
+    also_found = found.search("Is .claude/skills for a skill?")
+    assert [hit["video_id"] for hit in also_found].count("folder") == 1
+    assert not any("only_for_folder" in hit for hit in also_found)
+    assert not any("moved_for_folder" in hit for hit in also_found)  # It is the best.
+    # The passage writes the folder, so it carries no line that gives it.
+    assert not any("folder" in hit for hit in also_found)
+    # No passage names a folder for hooks.
     assert not {"folder", "wrong"} & set(videos_for("Where do I put a hook?"))
+
+
+def test_a_folder_said_in_two_parts_is_found_and_carries_its_path(monkeypatch) -> None:
+    parts = video("parts", "")
+    parts["lines"] = [
+        [0, "within your .claude folder, you create another"],
+        [5, "folder called commands, " + "um " * 150],
+    ]
+    # Whose folder this is isn't said, and its words fit the question best.
+    other = video("other", "slash commands go in a folder called commands")
+    first, *others = index(monkeypatch, other, parts).search(
+        "Where do my slash commands go?"
+    )
+
+    assert first["video_id"] == "parts"
+    assert first["moved_for_folder"]
+    assert "`.claude/commands`" in first["folder"]
+    assert [hit["video_id"] for hit in others] == ["other"]
+    assert not any("folder" in hit for hit in others)
 
 
 # With this many passages before it, the one after a hit isn't a hit itself.
@@ -333,18 +420,22 @@ def test_only_a_guest_named_in_full_is_given_a_place(
 
 
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
+@pytest.mark.parametrize("reader", ["Cole Medin", "Ada Park, a guest"])
+def test_marking_chat_messages_does_not_move_the_results(
+    monkeypatch, reader, after
+) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
         # Unclear marks reach the LLM as "someone in the video", and would match "someone".
-        hits = found.search("Did someone or a viewer in the chat say it?")
+        # "Ada" matches a guest's turn, also where it is all viewers' messages.
+        hits = found.search("Did Ada, someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    cole = [[0, "Cole Medin"]]
+    turn = [[0, "Cole Medin"], [540, reader]]
     chat = "a viewer in the chat"
-    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
-    assert results(marks + after) == results(cole + after)
+    marks = [*turn, [600, chat], [660, f"{reader} or {chat}"], [720, reader]]
+    assert results(marks + after) == results(turn + after)
 
 
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])

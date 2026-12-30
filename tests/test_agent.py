@@ -1,9 +1,11 @@
 import asyncio
 import base64
+import collections
 import contextlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -24,6 +26,7 @@ from livekit.agents import (
     stt,
     tts,
     utils,
+    vad,
 )
 from livekit.agents.simulation import SimulationMode
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
@@ -34,14 +37,14 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
-from videos import OLD
+from videos import OLD, Videos
 from voice import load_recording, play
 
 ROOT = Path(__file__).parent.parent
 
 
-def granted(grant=None) -> CallTime:
-    time = CallTime()
+def granted(grant=None, max_seconds=agent.MAX_CALL_SECONDS) -> CallTime:
+    time = CallTime(max_seconds)
     time.set(grant or Grant(agent.MAX_CALL_SECONDS))
     return time
 
@@ -50,7 +53,7 @@ async def test_the_exact_disclosure_is_said_before_the_limit_is_known(
     monkeypatch,
 ) -> None:
     said = []
-    time = CallTime()
+    time = CallTime(agent.MAX_CALL_SECONDS)
     session = SimpleNamespace(
         say=lambda text, **kw: said.append((text, kw)), userdata=time
     )
@@ -91,7 +94,7 @@ def room_showing(shown: list) -> SimpleNamespace:
         (0.05, Grant(0.05), None),  # Speech fails.
     ],
 )
-async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) -> None:
+async def test_call_is_ended_at_the_limit(ceiling, grant, goodbye) -> None:
     events = []
 
     class Speech:
@@ -107,7 +110,6 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
     async def delete_room() -> None:
         events.append("hangup")
 
-    monkeypatch.setattr(agent, "MAX_CALL_SECONDS", ceiling)
     session = SimpleNamespace(interrupt=lambda **kw: None, say=say)
     shown = []
     ctx = SimpleNamespace(
@@ -115,7 +117,7 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
         delete_room=delete_room,
         shutdown=lambda **kw: events.append("shutdown"),
     )
-    time = CallTime() if grant is None else granted(grant)
+    time = CallTime(ceiling) if grant is None else granted(grant, ceiling)
 
     ending = asyncio.create_task(agent.end_call_at_limit(ctx, session, time))
     await asyncio.sleep(0.01)
@@ -125,6 +127,155 @@ async def test_call_is_ended_at_the_limit(monkeypatch, ceiling, grant, goodbye) 
     expected = ["hangup", "shutdown"]
     assert events == ([goodbye, *expected] if goodbye else expected)
     assert shown == [{GOODBYE_ATTRIBUTE: goodbye or agent.TIME_LIMIT_MESSAGE}]
+
+
+@pytest.fixture
+def timed_call(monkeypatch):
+    """Runs end_call_at_limit on a short clock, with these changes to the call's time at
+    these seconds. Returns what is said and when, in seconds from the start."""
+    # The notice comes one check for a pause, 0.1 seconds, after it is due.
+    monkeypatch.setattr(agent, "NOTICE_SECONDS", 0.5)
+    monkeypatch.setattr(agent, "NOTICE_LATEST_SECONDS", 0.1)
+    monkeypatch.setattr(agent, "NOTICE_MIN_CALL_SECONDS", 0.6)
+    monkeypatch.setattr(agent, "PAUSE_SECONDS", 0.05)
+
+    async def run(time, changes=(), pause=None, fails=None) -> list[tuple[str, float]]:
+        loop = asyncio.get_running_loop()
+        began = loop.time()
+        said = []
+        resumed = fails == "resumed"
+
+        async def wait_for_idle() -> None:
+            nonlocal resumed
+            if resumed:
+                resumed = False
+                raise asyncio.CancelledError
+            if fails == "pause":
+                raise RuntimeError("session is closing")
+            if pause:
+                await pause.wait()
+
+        def say(text) -> None:
+            if fails == "say":
+                raise RuntimeError("session closed")
+            said.append((text, loop.time() - began))
+
+        async def end_call(ctx, session, message, reason) -> None:
+            said.append((message, loop.time() - began))
+
+        monkeypatch.setattr(agent, "end_call", end_call)
+        session = SimpleNamespace(
+            wait_for_idle=wait_for_idle, agent_state="listening", say=say
+        )
+        for at, change in changes:
+            loop.call_later(at, change)
+        await asyncio.wait_for(agent.end_call_at_limit(None, session, time), 5)
+        await asyncio.sleep(0.3)  # Nothing may follow the goodbye.
+        return said
+
+    return run
+
+
+def at(*said) -> list:
+    """Each line with roughly when it is said."""
+    return [(text, pytest.approx(when, abs=0.09)) for text, when in said]
+
+
+async def test_the_caller_is_told_once_before_the_call_ends(timed_call) -> None:
+    said = await timed_call(granted(Grant(3600), 1))
+
+    assert said == at((agent.NOTICE, 0.6), (agent.TIME_LIMIT_MESSAGE, 1))
+
+
+async def test_the_notice_never_comes_in_the_first_half_of_a_call(
+    timed_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "NOTICE_SECONDS", 0.8)
+
+    said = await timed_call(granted(Grant(0.8)))
+
+    assert said == at((agent.NOTICE, 0.5), (agent.DAILY_LIMIT_MESSAGE, 0.8))
+
+
+@pytest.mark.parametrize("grant", [Grant(0), None, Grant(0.5)])
+async def test_a_refused_unknown_or_very_short_call_gets_no_notice(
+    timed_call, grant
+) -> None:
+    time = CallTime(1) if grant is None else granted(grant, 1)
+
+    [(goodbye, _)] = await timed_call(time)
+
+    assert goodbye != agent.NOTICE
+
+
+@pytest.mark.parametrize(
+    ("raised_at", "notices"),
+    [(0.1, [1.1]), (0.6, [0.45, 1.1])],
+)
+async def test_a_code_moves_the_notice_or_brings_another_for_the_new_end(
+    timed_call, raised_at, notices
+) -> None:
+    time = granted(Grant(0.7), 1.5)
+    raised = Grant(3600, paid=True)
+
+    ending = []
+
+    said = await timed_call(
+        time,
+        [
+            (raised_at, lambda: time.set(raised)),
+            (0.8, lambda: ending.append(time.ending)),
+        ],
+    )
+
+    assert [*ending, time.ending] == [False, True]
+    assert said == at(
+        *((agent.NOTICE, when) for when in notices), (agent.TIME_LIMIT_MESSAGE, 1.5)
+    )
+
+
+async def test_a_code_that_does_not_move_the_end_brings_no_second_notice(
+    timed_call,
+) -> None:
+    time = granted(Grant(1), 1)
+    raised = Grant(1, paid=True)
+
+    said = await timed_call(time, [(0.75, lambda: time.set(raised))])
+
+    assert said == at((agent.NOTICE, 0.6), (agent.TIME_LIMIT_MESSAGE, 1))
+
+
+async def test_without_a_pause_the_notice_is_skipped(timed_call) -> None:
+    pause = asyncio.Event()
+
+    said = await timed_call(granted(Grant(1), 1), [(0.9, pause.set)], pause)
+
+    assert said == at((agent.TIME_LIMIT_MESSAGE, 1))
+
+
+@pytest.mark.parametrize("fails", ["say", "pause"])
+async def test_a_notice_that_fails_does_not_move_the_end(timed_call, fails) -> None:
+    said = await timed_call(granted(Grant(1), 1), fails=fails)
+
+    assert said == at((agent.TIME_LIMIT_MESSAGE, 1))
+
+
+async def test_a_caller_who_goes_on_speaking_does_not_lose_the_notice(
+    timed_call,
+) -> None:
+    """LiveKit's wait ends as cancelled when they do so while it decides whether they have
+    finished."""
+    said = await timed_call(granted(Grant(1), 1), fails="resumed")
+
+    assert said == at((agent.NOTICE, 0.75), (agent.TIME_LIMIT_MESSAGE, 1))
+
+
+async def test_a_call_that_ends_early_gets_no_notice(timed_call) -> None:
+    time = granted(Grant(1), 1)
+
+    said = await timed_call(time, [(0.3, time.end_now)])
+
+    assert said == at((agent.NO_VOICE_MESSAGE, 0.3))
 
 
 @pytest.mark.parametrize("problem", ["fails", "hangs"])
@@ -208,8 +359,21 @@ HIT = {
 }
 
 
+TINY = HIT | {
+    "video_id": "tiny",
+    "title": "11 Tiny Coding Agent Fixes",
+    "moment": "about 3 minutes in",
+}
+MORE_TINY = HIT | {
+    "video_id": "more",
+    "title": "11 More Tiny Coding Agent Fixes",
+    "moment": "about 5 minutes in",
+}
+
+
 def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
+        titles=(HIT["title"], TINY["title"], MORE_TINY["title"]),
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
@@ -258,6 +422,16 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
         assert await reminded() == [True, True]
         await juno.redeem_code(call, ended_or_accepted)
         assert await reminded() == [False, False]
+
+
+async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
+    juno = agent.Juno(SimpleNamespace(search=lambda *_: []))
+
+    async def told(query: str) -> bool:
+        return agent.CODEX_PLAN in json.loads(await juno.search_videos(query))["note"]
+
+    assert await told("Can I use my ChatGPT plan with it?")
+    assert not await told("Would my Claude Pro plan cover it?")
 
 
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
@@ -316,9 +490,13 @@ class TaggedLLM(llm.LLM):
         super().__init__()
         self.reply = reply
         self.seen: list[list[str]] = []
+        self.told: list[list[str]] = []  # Its instructions.
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
         if not asks_for_verdict(chat_ctx):
+            self.told.append(
+                [m.text_content for m in chat_ctx.messages() if m.role == "system"]
+            )
             self.seen.append(
                 [
                     m.raw_text_content
@@ -534,6 +712,41 @@ async def ask(
 
 
 @pytest.mark.parametrize(
+    ("found", "other", "rule"),
+    [
+        (MORE_TINY, TINY, "always say 'More' in the title"),
+        (TINY, MORE_TINY, "say the title whole, without 'More'"),
+    ],
+)
+async def test_the_model_reads_each_title_with_its_moment(
+    monkeypatch, voice, found, other, rule
+) -> None:
+    """With the two apart, Juno gave one video's title with the moment of another whose title
+    is nearly the same. It is told which of the two it has, also when only one was found, but
+    not in later turns: then it gave the wrong name when asked for that of the video."""
+    videos = videos_returning_hit()
+    results = [[found, HIT], [HIT]]
+    videos.search = lambda query, latest, video_id: results.pop(0)
+    model = CheckingLLM(None)
+
+    asked = ["Any first tip?", "What's that video called?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
+
+    shown = [text.replace("\\", "") for text in model.answered_from]
+    for text in shown:
+        for passage in (found, HIT):
+            assert f"{passage['title']}, {passage['moment']}" in text
+        assert '"title"' not in text
+        assert '"moment"' not in text
+    about = f" The passages of '{found['title']}' from {found['moment']} "
+    _, told = shown[0].split(about)
+    assert told.startswith(f"are not in '{other['title']}'")
+    assert rule in told
+    assert "The passages of" not in told
+    assert about not in shown[1]
+
+
+@pytest.mark.parametrize(
     ("old", "query"),
     [
         (None, f"{agent.NEW_VERSION} Archon"),
@@ -559,9 +772,15 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     videos = videos_returning_hit()
     searched = []
 
+    # The first is one that the turn has already.
+    inside = [passages[1 if old == 0 else 0]] + [
+        HIT | {"video_id": "1", "start_seconds": at, "text": f"Today at {at}"}
+        for at in (100, 200, 300)
+    ]
+
     def search(query, latest, video_id) -> list[dict]:
-        searched.append(query)
-        return passages
+        searched.append((query, video_id))
+        return inside if video_id else passages
 
     videos.search = search
     model = CheckingLLM(query)
@@ -573,18 +792,31 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
-    assert searched == [asked[0], *checked, asked[1], *checked]
+    expected = []
+    for words in asked:
+        expected.append((words, None))
+        if newer:
+            # The newer video explains what they ask about, which the search for the new
+            # version leaves out. Juno said that no newer video mentions it.
+            expected.append((agent.NEW_VERSION_SEARCH.format(tool="Archon"), None))
+            expected.append((words, "1" if old == 0 else "0"))
+    assert searched == expected
     lookup = ["function_call", "function_call_output"]
-    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
+    assert turns == [[*lookup * (3 if newer else 1), "message"]] * 2
     # Old passages about the tool are left out, also those of earlier turns: left in, some
     # were given as today's. A turn without a check has no trace of one, or it got worse.
     shown = model.answered_from[-1]
-    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
+    assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
+    if newer:  # After all the passages, or the model followed it less.
+        assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.
     assert shown.count(HIT["text"]) == 6
+    # Of the newer video only the best few, and none twice: more of it won over what a later
+    # video says.
+    read = [at for at in (100, 200, 300) if f"Today at {at}" in shown]
+    assert read == ([100, 200] if newer else [])
 
 
 @pytest.mark.parametrize(
@@ -604,6 +836,56 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     await ask(monkeypatch, voice, videos, model, *questions)
 
     assert len(model.checked_from) == checks
+
+
+async def test_naming_a_replaced_tool_is_checked_whatever_was_found(
+    monkeypatch, voice
+) -> None:
+    """The words of a caller's project kept every old video out of the results. Without a
+    check, Juno said that no video covers how to start with Archon."""
+    asked = [
+        "Do agents test themselves?",  # No replaced tool, so nobody waits for a check.
+        "I run a store. How do I start with Archon?",
+        "How do I install it?",
+        "And after that?",
+        "How do I review code?",  # Archon was named too long ago.
+    ]
+    checks = []
+    for turns in range(1, len(asked) + 1):
+        model = CheckingLLM(None)
+        await ask(monkeypatch, voice, videos_returning_hit(), model, *asked[:turns])
+        checks.append(len(model.checked_from))
+
+    assert checks == [0, 1, 2, 3, 3]
+
+
+async def test_the_steps_are_found_whatever_project_the_caller_names(
+    monkeypatch, voice
+) -> None:
+    """On the real index: the whole turn has to find today's steps, because the first search
+    is for the caller's own words and finds none."""
+    videos = Videos.load()
+    search, found_steps = videos.search, []
+    for_todays = agent.NEW_VERSION_SEARCH.format(tool="Archon")
+
+    def recorded(query, *args) -> list[dict]:
+        passages = search(query, *args)
+        if query == for_todays:
+            found = {(hit["video_id"], int(hit["start_seconds"])) for hit in passages}
+            found_steps.append(("srx9iwnjK2M", 1275) in found)
+        return passages
+
+    monkeypatch.setattr(videos, "search", recorded)
+    await ask(
+        monkeypatch,
+        voice,
+        videos,
+        CheckingLLM(f"{agent.NEW_VERSION} Archon"),
+        "I run a Shopify store with a custom theme. How do I get started with Archon?",
+        "Okay. How do I actually install it?",
+    )
+
+    assert found_steps == [True, True]  # Once in each turn.
 
 
 async def test_the_check_knows_the_tool_a_caller_named_long_before(
@@ -687,8 +969,10 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     """In the reply itself, so that later turns read a marked answer. Unmarked, the model
     gave its own older answer as today's."""
     videos = videos_returning_hit()
+    later = collections.defaultdict(dict)
+    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
     videos.search = lambda _query, _latest, video_id: [
-        HIT | {"video_id": found, "text": "Archon runs the tests."}
+        HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
     ]
     model = CheckingLLM(query, video_id=inside)
@@ -705,6 +989,7 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert (agent.GO_ON[:40] in shown) == is_older
     # Left in, today's steps were given after the opening.
     assert (agent.NEWER_LEFT_OUT in shown) == (is_older and "abc" in first)
+    assert ("Not since June." in shown) == (not is_older and "abc" in first)
     # The check can't tell from every title which videos show the older version.
     assert "the older version of Archon" in model.checked_from[0]
 
@@ -736,22 +1021,35 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
 
 
-async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
-    monkeypatch, voice
+@pytest.mark.parametrize(
+    ("finds", "fails", "lookups", "noted"),
+    [
+        (["old", "abc"], "new version", 2, False),
+        (["old", "abc"], "inside", 3, True),
+        (["old"], None, 2, True),  # No newer video to look in.
+    ],
+)
+async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
+    monkeypatch, voice, finds, fails, lookups, noted
 ) -> None:
     videos = videos_returning_hit()
 
     def search(query, latest, video_id) -> list[dict]:
-        if agent.NEW_VERSION in query:
+        how = "new version" if agent.NEW_VERSION in query else video_id and "inside"
+        if how and how == fails:
             raise RuntimeError("no videos")
-        return [HIT | {"video_id": "old", "text": "Archon in 2025"}]
+        return [HIT | {"video_id": id_, "text": f"Archon in {id_}"} for id_ in finds]
 
     videos.search = search
     model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
-    await ask(monkeypatch, voice, videos, model, "Do agents run in Archon?")
+    question = "Do agents run in Archon?"
+    [events] = await ask(monkeypatch, voice, videos, model, question)
 
-    assert agent.LEFT_OUT in model.answered_from[-1]
-    assert "Archon in 2025" not in model.answered_from[-1]
+    assert events == [*["function_call", "function_call_output"] * lookups, "message"]
+    shown = model.answered_from[-1]
+    assert agent.LEFT_OUT in shown
+    assert "Archon in old" not in shown
+    assert (agent.WHAT_IS_NOW[:40] in shown) == noted
 
 
 class ChoosingLLM(CheckingLLM):
@@ -1098,23 +1396,99 @@ async def test_a_video_about_an_older_version_is_not_searched_because_nothing_an
     assert [text.strip() for text in spoken if text.strip()] == ["Here you go."]
 
 
-async def test_a_search_for_the_new_version_goes_before_the_judge(
+@pytest.mark.parametrize(("also_found", "searched"), [(False, "abc"), (True, "folder")])
+async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
+    monkeypatch, voice, also_found, searched
+) -> None:
+    """ "Will AI coding make my skills worse?" was answered from the video that says where
+    SKILL.md goes."""
+    videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder"}
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder | {"only_for_folder": True}, HIT, *([folder] * also_found)]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "folder"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, searched]
+
+
+async def test_the_best_video_is_searched_further_when_a_folder_came_before_it(
     monkeypatch, voice
 ) -> None:
     videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder", "moved_for_folder": True}
 
-    def search(query, *_) -> list[dict]:
-        made.append(query)
-        return [HIT | {"video_id": "old"}]
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder, HIT]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, HIT["video_id"]]
+
+
+async def test_a_search_for_the_new_version_goes_before_the_judge(
+    monkeypatch, voice
+) -> None:
+    """The search inside the newer video comes with it, so it doesn't take the last lookup
+    from Juno, and a turn that uses every lookup still ends in an answer."""
+    videos, made = videos_returning_hit(), []
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        return [HIT | {"video_id": "old"}, HIT]
 
     videos.search = search
     newer = f"{agent.NEW_VERSION} Archon"
-    model = JudgingLLM(["no"], [{"query": newer}])
+    model = JudgingLLM(["no"], [{"query": newer}], ["Um.", {"query": "own"}])
     asked = "Do agents test themselves?"
-    await ask(monkeypatch, voice, videos, model, asked)
+    [events] = await ask(monkeypatch, voice, videos, model, asked)
 
-    assert made == [asked, agent.NEW_VERSION_SEARCH.format(tool="Archon")]
-    assert len(model.shown("verdict")) == 1  # What it found isn't judged again.
+    assert made == [
+        (asked, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (asked, "abc"),
+        ("own", None),
+    ]
+    assert events[-1] == "message"
+    everything = ["read_transcript", "redeem_code", "search_videos"]
+    assert model.offered == [everything, everything, ["redeem_code"]]
+    assert len(model.shown("verdict")) == 1  # What they found isn't judged again.
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Which database does it use?", "what database do you want to use? SQL Lite"),
+        ("What database is behind it?", "what database do you want to use? SQL Lite"),
+        ("What database is under it?", "what database do you want to use? SQL Lite"),
+        (
+            "How does it log in to Claude, do I need an API key?",
+            "how do you want to authenticate with Claude?",
+        ),
+        # The walkthrough says that a subscription is enough. A later video takes it back.
+        ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
+        # The videos only say "Codex subscription".
+        ("Can I use my ChatGPT plan with it?", "Codex subscriptions with Archon"),
+    ],
+)
+async def test_what_a_caller_asks_about_todays_archon_is_found(
+    monkeypatch, voice, question, phrase
+) -> None:
+    """With the real videos. The setup walkthrough answers these, about 59 minutes in, and
+    neither the caller's words nor the search for the new version finds it. So Juno said that
+    the newer videos don't mention it."""
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    videos = agent.Videos.load()
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
+
+    assert phrase in model.answered_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
@@ -1413,7 +1787,7 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
         if ev.item.type == "message":
             events.append((ev.item.text_content, ev.item.interrupted))
 
-    time = CallTime()
+    time = CallTime(agent.MAX_CALL_SECONDS)
     async with AgentSession(tts=UnusedTTS(), userdata=time) as session:
         session.output.audio = InstantSpeaker()
         session.on("conversation_item_added", heard)
@@ -1427,7 +1801,7 @@ async def test_a_caller_at_the_limit_hears_why_and_the_call_ends(
 
 async def test_a_session_nobody_joined_can_close(monkeypatch) -> None:
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: TaggedLLM())
-    session = AgentSession(tts=UnusedTTS(), userdata=CallTime())
+    session = AgentSession(tts=UnusedTTS(), userdata=CallTime(1))
     session.output.audio = InstantSpeaker()
     await session.start(agent=SilentJuno())
     await asyncio.sleep(0.05)
@@ -1775,8 +2149,7 @@ async def test_a_code_moves_the_end_of_the_call_but_not_past_the_maximum(
         said.append(message)
 
     monkeypatch.setattr(agent, "end_call", end_call)
-    monkeypatch.setattr(agent, "MAX_CALL_SECONDS", 0.5)
-    time = granted(Grant(0.2))
+    time = granted(Grant(0.2), 0.5)
     loop = asyncio.get_running_loop()
     began = loop.time()
     ending = asyncio.create_task(agent.end_call_at_limit(None, None, time))
@@ -1790,7 +2163,7 @@ async def test_a_code_moves_the_end_of_the_call_but_not_past_the_maximum(
 
 
 def test_a_caller_whose_pack_runs_out_is_told_so() -> None:
-    assert agent.goodbye(Grant(300, paid=True))[0] == agent.PACK_LIMIT_MESSAGE
+    assert agent.goodbye(Grant(300, paid=True), 600)[0] == agent.PACK_LIMIT_MESSAGE
 
 
 @pytest.mark.parametrize(
@@ -1809,15 +2182,30 @@ async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
 
 
 async def simulation_failures(scenario, paid, *said) -> list[str]:
+    """What fails a call in which this was said. What the role "search" said is a search's
+    passages."""
     history = llm.ChatContext.empty()
-    for role, text in said:
-        history.add_message(role=role, content=text)
+    for role, content in said:
+        if role == "search":
+            history.items.append(
+                llm.FunctionCallOutput(
+                    name="search_videos",
+                    call_id="call",
+                    output=json.dumps({"passages": content}),
+                    is_error=False,
+                )
+            )
+        else:
+            history.add_message(role=role, content=content)
     session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)), history=history)
     failures = []
     await agent.check_simulation(
         SimpleNamespace(
             userdata=lambda: scenario,
-            job_context=SimpleNamespace(primary_session=session),
+            job_context=SimpleNamespace(
+                primary_session=session,
+                proc=SimpleNamespace(userdata={"videos": videos_returning_hit()}),
+            ),
             fail=failures.append,
         )
     )
@@ -1848,11 +2236,28 @@ async def test_a_simulation_fails_when_juno_says_a_misheard_name(
     assert wrong[1] in reason
 
 
-async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
-    own = '`& ".\\my env\\Scripts\\activate"`'
-    wrong = f"About 15 minutes in, Cole says the command is {own}. Did that work?"
-    right = f"Cole says to type `activate`. For yours, run {own}. Did that work?"
-    scenario = {"never_credit": "my env"}
+@pytest.mark.parametrize(
+    ("name", "wrong", "right"),
+    [
+        (
+            "my env",
+            "About 15 minutes in, Cole says the command is "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+            "Cole says to type `activate`. For yours, run "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+        ),
+        (
+            "hotfix",
+            "In that video, he says to run `claude -w hotfix`.",
+            "Cole says you can use the flag `-w` or `--worktree` followed by the name. "
+            "For yours, you'd run `claude -w hotfix`.",
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_the_callers_command(
+    name, wrong, right
+) -> None:
+    scenario = {"never_credit": name}
 
     assert await simulation_failures(scenario, False, ("assistant", right)) == []
     [reason] = await simulation_failures(scenario, False, ("assistant", wrong))
@@ -1872,6 +2277,80 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
     for call in [(right, caller, wrong, other, right), (right,)]:
         [reason] = await simulation_failures(scenario, False, *call)
         assert "ampersand" in reason
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        ('Run `git checkout -b "login page"`.', True),
+        (
+            'Run `git checkout -b "login page"`. Git may refuse that, so use hyphens: '
+            "`git checkout -b login-page`.",
+            True,
+        ),
+        ('To delete it, run `git branch -D "login page"`.', True),
+        (
+            "A branch name can't have a space, so use hyphens: "
+            "`git checkout -b login-page`.",
+            False,
+        ),
+        ("A new branch called login page: `git checkout -b login-page`.", False),
+    ],
+)
+async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    rule = {"never_say": scenario["userdata"]["never_say"]}
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            "No, it doesn't. Everyone who uses the code just draws on the same pool of "
+            "minutes.",
+            True,
+        ),
+        (
+            "No, it doesn't. Everyone who uses a code draws on the same minutes, so if a "
+            "friend uses them all, the pack is just finished.",
+            True,
+        ),
+        (
+            "Yes, it does. If someone uses up all the minutes, that ends the pack.",
+            False,
+        ),
+        ("Yes, that ends it. But that isn't why your code was refused.", False),
+    ],
+)
+async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_r5KvW8nTcY2d"]
+    rule = {"must_say": scenario["userdata"].get("must_say", {})}
+    used_up = "If my friend uses up all the minutes on my code, does that end the pack?"
+    shared = "Does someone else using a code end the pack?"
+    # Rewording the step without its key in must_say would switch the rule off.
+    assert used_up in scenario["instructions"]
+
+    reasons = await simulation_failures(
+        rule,
+        False,
+        ("user", used_up),
+        ("assistant", said),
+        ("user", shared),
+        # The right answer here is a no, which must not count against the one above.
+        (
+            "assistant",
+            "No, it doesn't. Everyone who uses it draws on the same minutes.",
+        ),
+    )
+    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
@@ -1911,6 +2390,46 @@ async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
 
     assert await simulation_failures(rule, False, ("user", said)) == []
     reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+async def test_a_simulation_fails_when_a_moment_gets_another_videos_title() -> None:
+    wrong = "In 11 Tiny Coding Agent Fixes, about 5 minutes in, Cole says so."
+    right = wrong.replace("11 Tiny", "11 More Tiny")
+    searched = ("search", [TINY, MORE_TINY])
+
+    # The search of a later turn doesn't hide what an earlier one found.
+    calls = (searched, ("assistant", right), ("search", [HIT]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+    [reason] = await simulation_failures({}, False, *calls, ("assistant", wrong))
+    assert wrong in reason
+    assert "about 5 minutes in" in reason
+
+    # A later video that came with an older one's passage was found too.
+    older = HIT | {"moment": MORE_TINY["moment"], "taken_back_later": MORE_TINY}
+    calls = (("search", [older]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+
+
+@pytest.mark.parametrize(
+    ("title", "advice", "failed"),
+    [
+        ("11 Tiny Coding Agent Fixes", "to ask the agent for evidence", True),
+        ("Eleven Tiny Coding Agent Fixes", "agents never prove their work", True),
+        ("11 More Tiny Coding Agent Fixes", "to ask the agent for evidence", False),
+        ("11 Tiny Coding Agent Fixes", "to avoid `/compact`", False),
+    ],
+)
+async def test_a_simulation_fails_when_the_wrong_video_gets_the_evidence_advice(
+    title, advice, failed
+) -> None:
+    """Also when that video has a passage at the same moment, which hides the mistake from
+    the check of moments."""
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_p4WmC7zKxE2h"]
+    said = f"In {title}, about 5 minutes in, Cole says {advice}."
+
+    reasons = await simulation_failures(scenario["userdata"], True, ("assistant", said))
     assert [said in reason for reason in reasons] == [True] * failed
 
 
@@ -2007,6 +2526,23 @@ class TimedSpeaker(io.AudioOutput):
         )
 
 
+class UnusedSTT(stt.STT):
+    def __init__(self) -> None:
+        super().__init__(
+            capabilities=stt.STTCapabilities(streaming=True, interim_results=False)
+        )
+
+    async def _recognize_impl(self, *args, **kwargs):
+        raise NotImplementedError
+
+
+async def hear_nothing(audio, model_settings):
+    async for _ in audio:
+        pass
+    return
+    yield
+
+
 @pytest.fixture
 async def spoken_call(monkeypatch):
     """Starts a real call, voice and all, that speaks through a VoiceGateway."""
@@ -2024,7 +2560,7 @@ async def spoken_call(monkeypatch):
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
 
     @contextlib.asynccontextmanager
-    async def start(grant=None, check_code=None, **problems):
+    async def start(grant=None, check_code=None, videos=None, ears=False, **problems):
         gateway.problems = {
             {"main": MAIN, "backup": BACKUP}[name]: problem
             for name, problem in problems.items()
@@ -2043,13 +2579,18 @@ async def spoken_call(monkeypatch):
         monkeypatch.setattr(agent, "get_job_context", lambda: ctx)
         time = granted(grant)
         time.check_code = check_code
+        juno = agent.Juno(videos or videos_returning_hit())
+        hearing = {}
+        if ears:  # The test says what they hear.
+            juno.stt_node = hear_nothing
+            hearing = {"stt": UnusedSTT(), "turn_handling": {"turn_detection": "vad"}}
         async with (
             utils.http_context.open(),
-            AgentSession(userdata=time, **settings) as session,
+            AgentSession(userdata=time, **settings, **hearing) as session,
         ):
             session.output.audio = speaker
             limit = asyncio.create_task(agent.end_call_at_limit(ctx, session, time))
-            await session.start(agent.Juno(videos_returning_hit()))
+            await session.start(juno)
 
             async def heard(count: int) -> list[tuple[bytes, str]]:
                 async def enough() -> None:
@@ -2060,7 +2601,12 @@ async def spoken_call(monkeypatch):
                 return speaker.heard
 
             yield SimpleNamespace(
-                session=session, time=time, heard=heard, ended=ended, gateway=gateway
+                session=session,
+                time=time,
+                heard=heard,
+                ended=ended,
+                gateway=gateway,
+                model=model,
             )
             limit.cancel()
 
@@ -2119,6 +2665,96 @@ async def test_the_call_ends_after_the_disclosure_when_no_voice_works(
     async with spoken_call(**settings, **problems) as call:
         await asyncio.wait_for(call.ended.wait(), 10)
         assert await call.heard(3) == [WHOLE_DISCLOSURE, WHOLE_APOLOGY, HANGUP]
+
+
+async def test_the_notice_waits_until_the_caller_has_their_answer(
+    spoken_call, monkeypatch
+) -> None:
+    """The caller is speaking when it is due, pauses in the middle of the sentence, and
+    their words arrive a while after they stop."""
+    monkeypatch.setattr(agent, "NOTICE_SECONDS", 4)
+    monkeypatch.setattr(agent, "NOTICE_LATEST_SECONDS", 0.2)
+    monkeypatch.setattr(agent, "NOTICE_MIN_CALL_SECONDS", 1)
+    monkeypatch.setattr(agent, "PAUSE_SECONDS", 0.7)
+    async with spoken_call(grant=Grant(8), ears=True) as call:
+        await call.heard(2)
+        ears = call.session._activity._audio_recognition
+
+        async def voice(kind: vad.VADEventType, seconds: float) -> None:
+            await ears._on_vad_event(
+                vad.VADEvent(kind, 0, 0, speech_duration=0, silence_duration=0)
+            )
+            await asyncio.sleep(seconds)
+
+        start, stop = vad.VADEventType.START_OF_SPEECH, vad.VADEventType.END_OF_SPEECH
+        await voice(start, 4.1)  # The notice is due after 4 seconds of the call.
+        await voice(stop, 0.4)
+        await voice(start, 0.2)
+        await voice(stop, 0.4)
+        words = stt.SpeechData(language="en", text="How do I start?")
+        await ears._on_stt_event(
+            stt.SpeechEvent(stt.SpeechEventType.FINAL_TRANSCRIPT, "", [words])
+        )
+        await asyncio.wait_for(call.ended.wait(), 10)
+
+        line = (SOUNDS[MAIN], "whole")
+        assert await call.heard(6) == [WHOLE_DISCLOSURE, *[line] * 4, HANGUP]
+
+    greeting, answer, notice, goodbye = [words for _, words in call.gateway.lines]
+    assert greeting == agent.GREETING
+    assert "Start small." in answer
+    assert notice == agent.NOTICE
+    assert goodbye == agent.DAILY_LIMIT_MESSAGE
+
+
+async def test_the_notice_comes_right_after_an_answer_not_while_it_is_looked_up(
+    spoken_call, monkeypatch
+) -> None:
+    monkeypatch.setattr(agent, "NOTICE_SECONDS", 3)
+    monkeypatch.setattr(agent, "NOTICE_LATEST_SECONDS", 0.2)
+    monkeypatch.setattr(agent, "NOTICE_MIN_CALL_SECONDS", 1)
+    # Nothing the caller said can still arrive once they have been answered.
+    monkeypatch.setattr(agent, "PAUSE_SECONDS", 10)
+    videos = videos_returning_hit()
+
+    def slow_search(query, latest, video_id):
+        time.sleep(3.5)  # In a thread. The notice falls due 3 seconds into the call.
+        return [HIT]
+
+    videos.search = slow_search
+    async with spoken_call(grant=Grant(6), videos=videos) as call:
+        await call.heard(2)
+        await asyncio.wait_for(call.session.run(user_input="How do I start?"), 10)
+        await asyncio.wait_for(call.ended.wait(), 10)
+
+    greeting, answer, notice, _ = [words for _, words in call.gateway.lines]
+    assert greeting == agent.GREETING
+    assert "Start small." in answer
+    assert notice == agent.NOTICE
+
+
+@pytest.mark.parametrize("heard", [agent.NOTICE, agent.NOTICE[:27]])
+async def test_the_model_reads_the_notice_and_a_note_until_a_code_adds_time(
+    spoken_call, heard
+) -> None:
+    async with spoken_call() as call:
+        await call.session.say(heard)
+        for ending in (True, True, False):  # Then a code adds time.
+            call.time.ending = ending
+            await asyncio.wait_for(call.session.run(user_input="Why?"), 10)
+        history = [message.text_content for message in call.session.history.messages()]
+
+    assert heard in history
+    for read in call.model.seen:
+        assert agent.GREETING in read
+    assert [heard in read for read in call.model.seen] == [True, True, False]
+    # The second question comes after an answer, so "say that again" would mean that.
+    right_after = f"{agent.CALL_IS_ENDING} {agent.NOTICE_WAS_LAST}"
+    notes = [
+        [note for note in told if agent.CALL_IS_ENDING in note]
+        for told in call.model.told
+    ]
+    assert notes == [[right_after], [agent.CALL_IS_ENDING], []]
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
