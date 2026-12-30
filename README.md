@@ -473,13 +473,17 @@ as Bing. Google doesn't take part. **A submission doesn't guarantee that a page 
   visitors or callers. `/ledger` and `/videos` are left out because they change all the time, and IndexNow asks sites not
   to resubmit unchanged pages. `/bought` is never submitted.
 - **When:** after each production deploy, `.github/workflows/indexnow.yml` renders these pages from the new version and
-  from the one that was live before, and submits only those that are new or different. The home page's scoreboard,
-  changelog and time don't count as a change. A change to the shared layout or style changes every page.
-- **To see what would be submitted,** without submitting anything: `uv run python site/indexnow.py`.
-- **To submit every page by hand:** `gh workflow run indexnow.yml`. Only do this for the first submission, or when an
-  automatic one was missed.
+  from the last version whose pages were all submitted, and submits those that are new or different. If none of `main`'s
+  last 100 commits is such a version, or it can't be rendered any more, every page is submitted. The home page's
+  scoreboard, changelog and time don't count as a change. A change to the shared layout or style changes every page.
+- **Where that version is kept:** as an `IndexNow` status on its commit, which the workflow adds after an answer of 200 or
+  202, or when no page changed. A failed submission adds none, so the next deploy submits those pages again.
+- **To list these pages,** without submitting anything: `uv run python site/indexnow.py`.
+- **To submit every page by hand,** changed or not: `gh workflow run indexnow.yml`. It is only needed if a search engine
+  seems to have lost them, and fails if `main`'s newest commit isn't live yet.
 - **How to read a run:** 200 means the pages were submitted. 202 means they were received and the key is still being
-  checked. Anything else fails the run, which shows in GitHub Actions and can be rerun there. The site isn't affected.
+  checked. Anything else fails the run, which shows in GitHub Actions. It can be rerun there, but the next deploy also
+  tries again. The site isn't affected.
 - **The key** is `INDEXNOW_KEY` in `site/app.py`. The site serves it as a text file, which shows that it is our site. It
   isn't a secret.
 
