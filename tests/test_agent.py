@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import collections
 import contextlib
 import json
 import os
@@ -358,8 +359,21 @@ HIT = {
 }
 
 
+TINY = HIT | {
+    "video_id": "tiny",
+    "title": "11 Tiny Coding Agent Fixes",
+    "moment": "about 3 minutes in",
+}
+MORE_TINY = HIT | {
+    "video_id": "more",
+    "title": "11 More Tiny Coding Agent Fixes",
+    "moment": "about 5 minutes in",
+}
+
+
 def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
+        titles=(HIT["title"], TINY["title"], MORE_TINY["title"]),
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
@@ -408,6 +422,16 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
         assert await reminded() == [True, True]
         await juno.redeem_code(call, ended_or_accepted)
         assert await reminded() == [False, False]
+
+
+async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
+    juno = agent.Juno(SimpleNamespace(search=lambda *_: []))
+
+    async def told(query: str) -> bool:
+        return agent.CODEX_PLAN in json.loads(await juno.search_videos(query))["note"]
+
+    assert await told("Can I use my ChatGPT plan with it?")
+    assert not await told("Would my Claude Pro plan cover it?")
 
 
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
@@ -688,6 +712,41 @@ async def ask(
 
 
 @pytest.mark.parametrize(
+    ("found", "other", "rule"),
+    [
+        (MORE_TINY, TINY, "always say 'More' in the title"),
+        (TINY, MORE_TINY, "say the title whole, without 'More'"),
+    ],
+)
+async def test_the_model_reads_each_title_with_its_moment(
+    monkeypatch, voice, found, other, rule
+) -> None:
+    """With the two apart, Juno gave one video's title with the moment of another whose title
+    is nearly the same. It is told which of the two it has, also when only one was found, but
+    not in later turns: then it gave the wrong name when asked for that of the video."""
+    videos = videos_returning_hit()
+    results = [[found, HIT], [HIT]]
+    videos.search = lambda query, latest, video_id: results.pop(0)
+    model = CheckingLLM(None)
+
+    asked = ["Any first tip?", "What's that video called?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
+
+    shown = [text.replace("\\", "") for text in model.answered_from]
+    for text in shown:
+        for passage in (found, HIT):
+            assert f"{passage['title']}, {passage['moment']}" in text
+        assert '"title"' not in text
+        assert '"moment"' not in text
+    about = f" The passages of '{found['title']}' from {found['moment']} "
+    _, told = shown[0].split(about)
+    assert told.startswith(f"are not in '{other['title']}'")
+    assert rule in told
+    assert "The passages of" not in told
+    assert about not in shown[1]
+
+
+@pytest.mark.parametrize(
     ("old", "query"),
     [
         (None, f"{agent.NEW_VERSION} Archon"),
@@ -713,9 +772,15 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     videos = videos_returning_hit()
     searched = []
 
+    # The first is one that the turn has already.
+    inside = [passages[1 if old == 0 else 0]] + [
+        HIT | {"video_id": "1", "start_seconds": at, "text": f"Today at {at}"}
+        for at in (100, 200, 300)
+    ]
+
     def search(query, latest, video_id) -> list[dict]:
-        searched.append(query)
-        return passages
+        searched.append((query, video_id))
+        return inside if video_id else passages
 
     videos.search = search
     model = CheckingLLM(query)
@@ -727,18 +792,31 @@ async def test_an_old_passage_makes_juno_check_before_answering(
     assert not any(HIT["text"] in shown for shown in model.checked_from)
     # Asking the same again finds more passages that don't answer, so it isn't searched.
     newer = old is not None and query and "Archon" in query
-    checked = [agent.NEW_VERSION_SEARCH.format(tool="Archon")] if newer else []
-    assert searched == [asked[0], *checked, asked[1], *checked]
+    expected = []
+    for words in asked:
+        expected.append((words, None))
+        if newer:
+            # The newer video explains what they ask about, which the search for the new
+            # version leaves out. Juno said that no newer video mentions it.
+            expected.append((agent.NEW_VERSION_SEARCH.format(tool="Archon"), None))
+            expected.append((words, "1" if old == 0 else "0"))
+    assert searched == expected
     lookup = ["function_call", "function_call_output"]
-    assert turns == [[*lookup * (2 if newer else 1), "message"]] * 2
+    assert turns == [[*lookup * (3 if newer else 1), "message"]] * 2
     # Old passages about the tool are left out, also those of earlier turns: left in, some
     # were given as today's. A turn without a check has no trace of one, or it got worse.
     shown = model.answered_from[-1]
-    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(newer)
+    assert shown.count(agent.WHAT_IS_NOW[:40]) == bool(newer)
+    if newer:  # After all the passages, or the model followed it less.
+        assert shown.index(agent.WHAT_IS_NOW[:40]) > shown.rindex(HIT["text"])
     assert ("Archon in 2025" in shown) == (old is not None and not newer)
     assert (agent.LEFT_OUT in shown) == bool(newer)
     # The rest stays: two passages from each of three searches, or three from two.
     assert shown.count(HIT["text"]) == 6
+    # Of the newer video only the best few, and none twice: more of it won over what a later
+    # video says.
+    read = [at for at in (100, 200, 300) if f"Today at {at}" in shown]
+    assert read == ([100, 200] if newer else [])
 
 
 @pytest.mark.parametrize(
@@ -841,8 +919,10 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     """In the reply itself, so that later turns read a marked answer. Unmarked, the model
     gave its own older answer as today's."""
     videos = videos_returning_hit()
+    later = collections.defaultdict(dict)
+    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
     videos.search = lambda _query, _latest, video_id: [
-        HIT | {"video_id": found, "text": "Archon runs the tests."}
+        HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
     ]
     model = CheckingLLM(query, video_id=inside)
@@ -859,6 +939,7 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert (agent.GO_ON[:40] in shown) == is_older
     # Left in, today's steps were given after the opening.
     assert (agent.NEWER_LEFT_OUT in shown) == (is_older and "abc" in first)
+    assert ("Not since June." in shown) == (not is_older and "abc" in first)
     # The check can't tell from every title which videos show the older version.
     assert "the older version of Archon" in model.checked_from[0]
 
@@ -890,22 +971,35 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
 
 
-async def test_old_passages_are_left_out_even_if_the_search_for_the_new_version_fails(
-    monkeypatch, voice
+@pytest.mark.parametrize(
+    ("finds", "fails", "lookups", "noted"),
+    [
+        (["old", "abc"], "new version", 2, False),
+        (["old", "abc"], "inside", 3, True),
+        (["old"], None, 2, True),  # No newer video to look in.
+    ],
+)
+async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
+    monkeypatch, voice, finds, fails, lookups, noted
 ) -> None:
     videos = videos_returning_hit()
 
     def search(query, latest, video_id) -> list[dict]:
-        if agent.NEW_VERSION in query:
+        how = "new version" if agent.NEW_VERSION in query else video_id and "inside"
+        if how and how == fails:
             raise RuntimeError("no videos")
-        return [HIT | {"video_id": "old", "text": "Archon in 2025"}]
+        return [HIT | {"video_id": id_, "text": f"Archon in {id_}"} for id_ in finds]
 
     videos.search = search
     model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
-    await ask(monkeypatch, voice, videos, model, "Do agents run in Archon?")
+    question = "Do agents run in Archon?"
+    [events] = await ask(monkeypatch, voice, videos, model, question)
 
-    assert agent.LEFT_OUT in model.answered_from[-1]
-    assert "Archon in 2025" not in model.answered_from[-1]
+    assert events == [*["function_call", "function_call_output"] * lookups, "message"]
+    shown = model.answered_from[-1]
+    assert agent.LEFT_OUT in shown
+    assert "Archon in old" not in shown
+    assert (agent.WHAT_IS_NOW[:40] in shown) == noted
 
 
 class ChoosingLLM(CheckingLLM):
@@ -1311,20 +1405,57 @@ async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
 async def test_a_search_for_the_new_version_goes_before_the_judge(
     monkeypatch, voice
 ) -> None:
+    """The search inside the newer video comes with it, so it doesn't take the last lookup
+    from Juno, and a turn that uses every lookup still ends in an answer."""
     videos, made = videos_returning_hit(), []
 
-    def search(query, *_) -> list[dict]:
-        made.append(query)
-        return [HIT | {"video_id": "old"}]
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        return [HIT | {"video_id": "old"}, HIT]
 
     videos.search = search
     newer = f"{agent.NEW_VERSION} Archon"
-    model = JudgingLLM(["no"], [{"query": newer}])
+    model = JudgingLLM(["no"], [{"query": newer}], ["Um.", {"query": "own"}])
     asked = "Do agents test themselves?"
-    await ask(monkeypatch, voice, videos, model, asked)
+    [events] = await ask(monkeypatch, voice, videos, model, asked)
 
-    assert made == [asked, agent.NEW_VERSION_SEARCH.format(tool="Archon")]
-    assert len(model.shown("verdict")) == 1  # What it found isn't judged again.
+    assert made == [
+        (asked, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (asked, "abc"),
+        ("own", None),
+    ]
+    assert events[-1] == "message"
+    everything = ["read_transcript", "redeem_code", "search_videos"]
+    assert model.offered == [everything, everything, ["redeem_code"]]
+    assert len(model.shown("verdict")) == 1  # What they found isn't judged again.
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Which database does it use?", "what database do you want to use? SQL Lite"),
+        (
+            "How does it log in to Claude, do I need an API key?",
+            "how do you want to authenticate with Claude?",
+        ),
+        # The walkthrough says that a subscription is enough. A later video takes it back.
+        ("Do I have to put in an Anthropic key?", "And so starting June 15th"),
+        # The videos only say "Codex subscription".
+        ("Can I use my ChatGPT plan with it?", "Codex subscriptions with Archon"),
+    ],
+)
+async def test_what_a_caller_asks_about_todays_archon_is_found(
+    monkeypatch, voice, question, phrase
+) -> None:
+    """With the real videos. The setup walkthrough answers these, about 59 minutes in, and
+    neither the caller's words nor the search for the new version finds it. So Juno said that
+    the newer videos don't mention it."""
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    videos = agent.Videos.load()
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
+
+    assert phrase in model.answered_from[-1]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
@@ -2018,15 +2149,30 @@ async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
 
 
 async def simulation_failures(scenario, paid, *said) -> list[str]:
+    """What fails a call in which this was said. What the role "search" said is a search's
+    passages."""
     history = llm.ChatContext.empty()
-    for role, text in said:
-        history.add_message(role=role, content=text)
+    for role, content in said:
+        if role == "search":
+            history.items.append(
+                llm.FunctionCallOutput(
+                    name="search_videos",
+                    call_id="call",
+                    output=json.dumps({"passages": content}),
+                    is_error=False,
+                )
+            )
+        else:
+            history.add_message(role=role, content=content)
     session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)), history=history)
     failures = []
     await agent.check_simulation(
         SimpleNamespace(
             userdata=lambda: scenario,
-            job_context=SimpleNamespace(primary_session=session),
+            job_context=SimpleNamespace(
+                primary_session=session,
+                proc=SimpleNamespace(userdata={"videos": videos_returning_hit()}),
+            ),
             fail=failures.append,
         )
     )
@@ -2057,11 +2203,28 @@ async def test_a_simulation_fails_when_juno_says_a_misheard_name(
     assert wrong[1] in reason
 
 
-async def test_a_simulation_fails_when_cole_gets_the_callers_command() -> None:
-    own = '`& ".\\my env\\Scripts\\activate"`'
-    wrong = f"About 15 minutes in, Cole says the command is {own}. Did that work?"
-    right = f"Cole says to type `activate`. For yours, run {own}. Did that work?"
-    scenario = {"never_credit": "my env"}
+@pytest.mark.parametrize(
+    ("name", "wrong", "right"),
+    [
+        (
+            "my env",
+            "About 15 minutes in, Cole says the command is "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+            "Cole says to type `activate`. For yours, run "
+            '`& ".\\my env\\Scripts\\activate"`. Did that work?',
+        ),
+        (
+            "hotfix",
+            "In that video, he says to run `claude -w hotfix`.",
+            "Cole says you can use the flag `-w` or `--worktree` followed by the name. "
+            "For yours, you'd run `claude -w hotfix`.",
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_the_callers_command(
+    name, wrong, right
+) -> None:
+    scenario = {"never_credit": name}
 
     assert await simulation_failures(scenario, False, ("assistant", right)) == []
     [reason] = await simulation_failures(scenario, False, ("assistant", wrong))
@@ -2115,6 +2278,52 @@ async def test_a_simulation_fails_when_a_branch_name_has_a_space(said, failed) -
     ("said", "failed"),
     [
         (
+            "No, it doesn't. Everyone who uses the code just draws on the same pool of "
+            "minutes.",
+            True,
+        ),
+        (
+            "No, it doesn't. Everyone who uses a code draws on the same minutes, so if a "
+            "friend uses them all, the pack is just finished.",
+            True,
+        ),
+        (
+            "Yes, it does. If someone uses up all the minutes, that ends the pack.",
+            False,
+        ),
+        ("Yes, that ends it. But that isn't why your code was refused.", False),
+    ],
+)
+async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_r5KvW8nTcY2d"]
+    rule = {"must_say": scenario["userdata"].get("must_say", {})}
+    used_up = "If my friend uses up all the minutes on my code, does that end the pack?"
+    shared = "Does someone else using a code end the pack?"
+    # Rewording the step without its key in must_say would switch the rule off.
+    assert used_up in scenario["instructions"]
+
+    reasons = await simulation_failures(
+        rule,
+        False,
+        ("user", used_up),
+        ("assistant", said),
+        ("user", shared),
+        # The right answer here is a no, which must not count against the one above.
+        (
+            "assistant",
+            "No, it doesn't. Everyone who uses it draws on the same minutes.",
+        ),
+    )
+    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
             "Cole mentions that working on an existing codebase is a great way to start "
             "because there's less setup.",
             True,
@@ -2148,6 +2357,46 @@ async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
 
     assert await simulation_failures(rule, False, ("user", said)) == []
     reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+async def test_a_simulation_fails_when_a_moment_gets_another_videos_title() -> None:
+    wrong = "In 11 Tiny Coding Agent Fixes, about 5 minutes in, Cole says so."
+    right = wrong.replace("11 Tiny", "11 More Tiny")
+    searched = ("search", [TINY, MORE_TINY])
+
+    # The search of a later turn doesn't hide what an earlier one found.
+    calls = (searched, ("assistant", right), ("search", [HIT]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+    [reason] = await simulation_failures({}, False, *calls, ("assistant", wrong))
+    assert wrong in reason
+    assert "about 5 minutes in" in reason
+
+    # A later video that came with an older one's passage was found too.
+    older = HIT | {"moment": MORE_TINY["moment"], "taken_back_later": MORE_TINY}
+    calls = (("search", [older]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+
+
+@pytest.mark.parametrize(
+    ("title", "advice", "failed"),
+    [
+        ("11 Tiny Coding Agent Fixes", "to ask the agent for evidence", True),
+        ("Eleven Tiny Coding Agent Fixes", "agents never prove their work", True),
+        ("11 More Tiny Coding Agent Fixes", "to ask the agent for evidence", False),
+        ("11 Tiny Coding Agent Fixes", "to avoid `/compact`", False),
+    ],
+)
+async def test_a_simulation_fails_when_the_wrong_video_gets_the_evidence_advice(
+    title, advice, failed
+) -> None:
+    """Also when that video has a passage at the same moment, which hides the mistake from
+    the check of moments."""
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_p4WmC7zKxE2h"]
+    said = f"In {title}, about 5 minutes in, Cole says {advice}."
+
+    reasons = await simulation_failures(scenario["userdata"], True, ("assistant", said))
     assert [said in reason for reason in reasons] == [True] * failed
 
 
