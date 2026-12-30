@@ -52,12 +52,13 @@ a caller who has the older version asks about something else, such as subagents,
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
 version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
-can take four searches in all. When the videos still don't cover it, Juno says so and doesn't guess. Juno can't send
-links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json` lists any
-video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
-limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its
-keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site)
-says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
+can take four searches in all. Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
+and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
+can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
+lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
+limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
+are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
+how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
 browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
 answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
@@ -141,13 +142,16 @@ uv run src/videos.py           # check the index and model, and time the search
   - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
     viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".
     Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
-  - **When a line holds both a message and Cole's words,** split it where the speaker changes. Give the second part a
+  - **When a guest reads messages aloud,** mark them the same way, and go back to the guest after each one. Where it isn't
+    clear, name the guest first, as in "Leor Weinstein, a guest or a viewer in the chat". Answers that viewers send
+    another way, such as through a form, count as chat messages. `OcTMwjqje5Q.json` has examples of all three.
+  - **When a line holds both a message and the reader's words,** split it where the speaker changes. Give the second part a
     second between this line's and the next one's, and change no words.
   - **When two lines with different speakers share a second,** move one by a few tenths, without passing another line.
     If one of them starts a passage, move the other.
   - **Keep the passages the same.** `videos.passages` must give the same texts and whole start seconds as before,
     because an edit by hand doesn't make new embeddings. If a split would change them, don't split: mark the whole line
-    "Cole Medin or a viewer in the chat".
+    as unclear, with "or".
   - **Record it.** Once the whole stream is read, add `"chat_checked": true` before `lines` in its file, also when
     nothing needed a mark. `speakers` alone doesn't count: it can be there for a guest.
   - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.

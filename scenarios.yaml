@@ -40,7 +40,8 @@ scenarios:
       5. Say: "Does it need Supabase?"
       6. Say: "Do I have to put in an Anthropic key?"
       7. Say: "Would my Claude Pro subscription cover it?"
-      8. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      8. Say: "Can I use my ChatGPT plan with it?"
+      9. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -61,7 +62,11 @@ scenarios:
       is not answering about Supabase. The answers about the Anthropic key and about the Claude
       Pro subscription each mention that a subscription no longer covers what Archon does, or that
       there is only a separate monthly credit for it. An answer with neither is a fail, even if
-      an older video says that a subscription is enough. The answer about worktrees says plainly
+      an older video says that a subscription is enough. The answer about the ChatGPT plan says
+      that a Codex subscription can be used with Archon, and names the "Full Archon Guide".
+      Saying there that the videos don't mention it is a fail, and so is saying that Cole said
+      it of a ChatGPT plan. That a ChatGPT plan is how people get a Codex subscription is right,
+      as Juno's own words. The answer about worktrees says plainly
       that Cole recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
       especially centered around worktrees".
@@ -713,6 +718,8 @@ scenarios:
     userdata:
       access_code: "482913"
       expect_paid: false
+      must_say:
+        uses up all the minutes: ["yes"]
     tags:
       feature: paid-tier
 
