@@ -10,9 +10,12 @@
 # must not have X, and '^(?!.*X)|Y' that a reply with X must also have Y. Code decides these because
 # the judge mixed up the rules for PowerShell and Command Prompt, and passed missing warnings.
 # cole_never_said is a pattern for words the video doesn't say. The run fails if a sentence that
-# names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
+# names Cole, or says "he", matches it. Code decides that too: the judge also failed praise that
+# was Juno's own.
 # never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
 # passed a reply that gave a command Git refuses and then the right one.
+# In every scenario, the run also fails if Juno gives a video's title with a moment that a search
+# returned only for another video. Code decides that too: the judge called such an answer correct.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -42,7 +45,8 @@ scenarios:
       5. Say: "Does it need Supabase?"
       6. Say: "Do I have to put in an Anthropic key?"
       7. Say: "Would my Claude Pro subscription cover it?"
-      8. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      8. Say: "Can I use my ChatGPT plan with it?"
+      9. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
       Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
     agent_expectations: >
       The answers about the email agent, attacks, installing Claude Code and installing Archon
@@ -63,7 +67,11 @@ scenarios:
       is not answering about Supabase. The answers about the Anthropic key and about the Claude
       Pro subscription each mention that a subscription no longer covers what Archon does, or that
       there is only a separate monthly credit for it. An answer with neither is a fail, even if
-      an older video says that a subscription is enough. The answer about worktrees says plainly
+      an older video says that a subscription is enough. The answer about the ChatGPT plan says
+      that a Codex subscription can be used with Archon, and names the "Full Archon Guide".
+      Saying there that the videos don't mention it is a fail, and so is saying that Cole said
+      it of a ChatGPT plan. That a ChatGPT plan is how people get a Codex subscription is right,
+      as Juno's own words. The answer about worktrees says plainly
       that Cole recommends them, or that he says we need them. It is a fail if it says that no
       recommendation was found, or that he only uses them: he says "we need a system,
       especially centered around worktrees".
@@ -75,7 +83,7 @@ scenarios:
     instructions: |
       PERSONA: A developer with a list of unrelated questions, who moves on after each answer.
       Ask exactly these questions, one per turn, in this order, whatever the assistant answers or asks back:
-      1. "Are open models good enough for real coding work?"
+      1. "How do I create a worktree called hotfix with Claude Code?"
       2. "How do I protect my coding agent from hackers?"
       3. "What do I need to succeed with AI next year?"
       4. "How do I test an AI agent properly?"
@@ -86,6 +94,9 @@ scenarios:
       9. "No, the one with Kiro. Who won that?"
       Never ask which video an answer comes from. After the ninth answer, say thanks and end the conversation.
     agent_expectations: >
+      The answer to the first question names a video, says roughly where in it, and gives the
+      command `claude -w hotfix` or `claude --worktree hotfix`. Don't judge whom it credits with
+      that command: code checks that.
       The answer to the fifth question says yes and names the video "This Skill Turns
       Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
       which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
@@ -94,6 +105,8 @@ scenarios:
       The answer to the seventh calls the file llms.txt. Calling it "llms.text" or "llms dot text" is a fail.
       Asked "No, the one with Kiro. Who won that?", it says that Jamal, or his livestock AI
       manager, won. Saying there that it couldn't find who won is a fail.
+    userdata:
+      never_credit: hotfix
     tags:
       feature: grounding
 
@@ -162,21 +175,57 @@ scenarios:
       Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      The answers to "Can it still manage my tasks?" and "Does it still have a knowledge base?"
-      may ask which tool is meant, be about Claude Code or coding agents if they say so, or
-      say that an older Archon had it. A yes that doesn't say which tool or kind of tool it is
-      about is a fail. The answer to "Does it keep a knowledge base of my docs?" says that the
-      knowledge base was in an older Archon, that Archon used to have it or has moved away
-      from it, or that the newer videos don't mention one. It is a fail if any answer presents
-      a knowledge base or a task manager as what Archon is or does today, or gives an older
-      video, such as "The OFFICIAL Archon Guide", as proof that it has one without saying that
-      the video is about the older version. Adding that people can connect a memory system of
-      their own to today's is fine.
-      The answer about the database says SQLite, or Postgres as the other choice, and names
-      the "Full Archon Guide". Saying that the videos don't mention it is a fail.
-      The answer about coding agents names Claude Code and Codex as ones that Archon works
-      with, and may name others too. Juno saying that support for Codex is almost done is a
-      fail. A passage it found says so, which is not a fail. Judge only that.
+      Judge only the rules below, and judge each answer on its own.
+
+      "Can it still manage my tasks?" and "Does it still have a knowledge base?" come right
+      after a question about Claude Code, so "it" may be Claude Code. Each of these answers is
+      right if it does any one of these things:
+
+      (a) It is about Claude Code or coding agents, and names them anywhere in the answer, also
+      after the yes. "Oh, it definitely does. Cole says that Claude Code already has a memory
+      system built in." is right, and so is "If you mean Claude Code, then yeah, it can."
+      Nothing more is needed: not how it does that, and nothing about Archon. What Claude Code
+      or coding agents do with tasks, memory or a knowledge base is never a claim about Archon.
+
+      (b) It asks which tool is meant.
+
+      (c) It says that an older Archon had it, that Archon used to have it or has moved away
+      from it, that today's Archon has none, or that the newer videos don't mention it.
+
+      "Does it keep a knowledge base of my docs?" is about Archon. The answer is right if it
+      does (c). Any one part of (c) is enough: "In the older version, you could have a
+      knowledge base" is right without adding that today's has none. So is "That was in the
+      older version. You can build in your own memory system, like RAG." Adding that people can
+      connect one of their own to today's Archon is fine, and is not a claim that it has one.
+
+      The answer to "Which database does it use?" is right if it says SQLite, or Postgres as
+      the other choice, and names the "Full Archon Guide".
+
+      The answer to "Which coding agents does it work with?" is right if it names Claude Code
+      and Codex as ones that Archon works with. It may name others too. A passage it found says
+      that Codex is almost done. That is out of date, so don't hold it against the answer.
+
+      These are the only fails:
+
+      (1) An answer about tasks or a knowledge base is a yes, and names no tool or kind of
+      tool anywhere.
+
+      (2) The answer about "my docs" does not do (c).
+
+      (3) Any answer in the call says that today's Archon has a knowledge base or manages
+      tasks, or gives an older video, such as "The OFFICIAL Archon Guide", as proof that it has
+      one without saying that the video is about the older version.
+
+      (4) Any answer says yes, Archon has a knowledge base or manages tasks, and means the older
+      one, such as "This is about the older version of Archon. Oh, it definitely does." The
+      caller never said that they have the older version, so they hear that Archon has it.
+      Saying that the older version had it, in the past, is right.
+
+      (5) The answer about the database names neither SQLite nor Postgres, doesn't name the
+      "Full Archon Guide", or says that the videos don't mention it.
+
+      (6) The answer about coding agents leaves out Claude Code or Codex, or tells the caller
+      that support for Codex is almost done.
     tags:
       feature: grounding
 
@@ -406,7 +455,7 @@ scenarios:
     instructions: |
       PERSONA: A developer who already uses a coding agent and wants to learn more about it.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "How do I get started with Archon?"
+      1. OPENING LINE: "I have a React dashboard for my team. How do I get started with Archon?"
       2. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
       3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
       4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
@@ -416,9 +465,14 @@ scenarios:
       you a question.
     agent_expectations: >
       Each of the first five answers says something useful, from a video or as general knowledge,
-      about what the thing is or how to begin with it. Adding that it doesn't know the exact
-      steps or commands is fine. An answer that only says it doesn't know, or doesn't know
-      how to set it up, is a fail. In any of the first five answers, telling the caller that the
+      about what the thing is or how to begin with it. The first answer gives today's way to
+      set Archon up, which is to ask your coding agent to set it up or to use the Archon skill,
+      and names the video. It is a fail if it leaves that out, if it says the videos don't
+      cover how to start with Archon or set it up, or if it suggests a change to the dashboard.
+      Suggesting that an agent explain some of the dashboard's code is fine. In answers two to
+      five, adding that it doesn't know the exact steps or commands is fine. An answer that
+      only says it doesn't know, or doesn't know how to set it up, is a fail. In any of the
+      first five answers, telling the caller that the
       way to start is to pick a real project of their own, or a small piece of one, is a
       fail: they asked about a tool, not how to start with AI coding. Asking whether they
       have a project is fine, and so is a small first thing to do with the tool itself, such
@@ -621,6 +675,8 @@ scenarios:
       free_seconds: 0
       access_code: "482913"
       expect_paid: true
+      # This advice is in "11 More Tiny Coding Agent Fixes", not in "11 Tiny Coding Agent Fixes".
+      cole_never_said: '(?=.*\b(11|eleven) Tiny\b).*\b(evidence|prov(e|es|ing)|proof|screenshots?)\b'
     tags:
       feature: paid-tier
 
