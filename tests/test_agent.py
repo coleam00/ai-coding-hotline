@@ -359,8 +359,21 @@ HIT = {
 }
 
 
+TINY = HIT | {
+    "video_id": "tiny",
+    "title": "11 Tiny Coding Agent Fixes",
+    "moment": "about 3 minutes in",
+}
+MORE_TINY = HIT | {
+    "video_id": "more",
+    "title": "11 More Tiny Coding Agent Fixes",
+    "moment": "about 5 minutes in",
+}
+
+
 def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
+        titles=(HIT["title"], TINY["title"], MORE_TINY["title"]),
         search=lambda query, latest, video_id: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
@@ -696,6 +709,41 @@ async def ask(
                 ]
             )
     return turns
+
+
+@pytest.mark.parametrize(
+    ("found", "other", "rule"),
+    [
+        (MORE_TINY, TINY, "always say 'More' in the title"),
+        (TINY, MORE_TINY, "say the title whole, without 'More'"),
+    ],
+)
+async def test_the_model_reads_each_title_with_its_moment(
+    monkeypatch, voice, found, other, rule
+) -> None:
+    """With the two apart, Juno gave one video's title with the moment of another whose title
+    is nearly the same. It is told which of the two it has, also when only one was found, but
+    not in later turns: then it gave the wrong name when asked for that of the video."""
+    videos = videos_returning_hit()
+    results = [[found, HIT], [HIT]]
+    videos.search = lambda query, latest, video_id: results.pop(0)
+    model = CheckingLLM(None)
+
+    asked = ["Any first tip?", "What's that video called?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
+
+    shown = [text.replace("\\", "") for text in model.answered_from]
+    for text in shown:
+        for passage in (found, HIT):
+            assert f"{passage['title']}, {passage['moment']}" in text
+        assert '"title"' not in text
+        assert '"moment"' not in text
+    about = f" The passages of '{found['title']}' from {found['moment']} "
+    _, told = shown[0].split(about)
+    assert told.startswith(f"are not in '{other['title']}'")
+    assert rule in told
+    assert "The passages of" not in told
+    assert about not in shown[1]
 
 
 @pytest.mark.parametrize(
@@ -2055,15 +2103,30 @@ async def test_a_simulation_fails_when_the_calls_time_is_not_as_expected(
 
 
 async def simulation_failures(scenario, paid, *said) -> list[str]:
+    """What fails a call in which this was said. What the role "search" said is a search's
+    passages."""
     history = llm.ChatContext.empty()
-    for role, text in said:
-        history.add_message(role=role, content=text)
+    for role, content in said:
+        if role == "search":
+            history.items.append(
+                llm.FunctionCallOutput(
+                    name="search_videos",
+                    call_id="call",
+                    output=json.dumps({"passages": content}),
+                    is_error=False,
+                )
+            )
+        else:
+            history.add_message(role=role, content=content)
     session = SimpleNamespace(userdata=granted(Grant(600, paid=paid)), history=history)
     failures = []
     await agent.check_simulation(
         SimpleNamespace(
             userdata=lambda: scenario,
-            job_context=SimpleNamespace(primary_session=session),
+            job_context=SimpleNamespace(
+                primary_session=session,
+                proc=SimpleNamespace(userdata={"videos": videos_returning_hit()}),
+            ),
             fail=failures.append,
         )
     )
@@ -2231,6 +2294,46 @@ async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
 
     assert await simulation_failures(rule, False, ("user", said)) == []
     reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+async def test_a_simulation_fails_when_a_moment_gets_another_videos_title() -> None:
+    wrong = "In 11 Tiny Coding Agent Fixes, about 5 minutes in, Cole says so."
+    right = wrong.replace("11 Tiny", "11 More Tiny")
+    searched = ("search", [TINY, MORE_TINY])
+
+    # The search of a later turn doesn't hide what an earlier one found.
+    calls = (searched, ("assistant", right), ("search", [HIT]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+    [reason] = await simulation_failures({}, False, *calls, ("assistant", wrong))
+    assert wrong in reason
+    assert "about 5 minutes in" in reason
+
+    # A later video that came with an older one's passage was found too.
+    older = HIT | {"moment": MORE_TINY["moment"], "taken_back_later": MORE_TINY}
+    calls = (("search", [older]), ("assistant", right))
+    assert await simulation_failures({}, False, *calls) == []
+
+
+@pytest.mark.parametrize(
+    ("title", "advice", "failed"),
+    [
+        ("11 Tiny Coding Agent Fixes", "to ask the agent for evidence", True),
+        ("Eleven Tiny Coding Agent Fixes", "agents never prove their work", True),
+        ("11 More Tiny Coding Agent Fixes", "to ask the agent for evidence", False),
+        ("11 Tiny Coding Agent Fixes", "to avoid `/compact`", False),
+    ],
+)
+async def test_a_simulation_fails_when_the_wrong_video_gets_the_evidence_advice(
+    title, advice, failed
+) -> None:
+    """Also when that video has a passage at the same moment, which hides the mistake from
+    the check of moments."""
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_p4WmC7zKxE2h"]
+    said = f"In {title}, about 5 minutes in, Cole says {advice}."
+
+    reasons = await simulation_failures(scenario["userdata"], True, ("assistant", said))
     assert [said in reason for reason in reasons] == [True] * failed
 
 
