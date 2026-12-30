@@ -3,7 +3,7 @@ import pytest
 from conftest import turns
 
 import videos
-from videos import Videos, correct_names, passages, spoken_moment
+from videos import CHATGPT_PLAN, Videos, correct_names, passages, spoken_moment
 
 
 def lines(*texts: str, every: int = 60) -> list:
@@ -104,6 +104,30 @@ def test_misheard_names_are_corrected(heard, right) -> None:
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
     assert correct_names(text) == text
+
+
+@pytest.mark.parametrize(
+    ("words", "is_plan"),
+    [
+        ("Can I use my ChatGPT plan with it?", True),
+        ("Do ChatGPT plans work with it?", True),
+        ("I have a ChatGPT subscription", True),
+        ("Are ChatGPT subscriptions supported?", True),
+        ("Does ChatGPT Plus work with it?", True),
+        ("I'm on ChatGPT Pro", True),
+        ("my Chat GPT Plus subscription", True),
+        ("I pay for ChatGPT, is that enough?", True),
+        ("I'm subscribed to ChatGPT", True),
+        ("How do I plan with ChatGPT?", False),
+        ("ChatGPT can plan it", False),
+        ("Can ChatGPT plan my project?", False),
+        ("Is ChatGPT plus Claude Code a good mix?", False),
+        ("Would my Claude Pro plan cover it?", False),
+        ("my ChatGPT project", False),
+    ],
+)
+def test_what_counts_as_a_chatgpt_plan(words, is_plan) -> None:
+    assert bool(CHATGPT_PLAN.search(words)) == is_plan
 
 
 def test_vectors_that_do_not_match_the_captions_are_refused() -> None:
@@ -444,18 +468,22 @@ def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
 
 
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
-def test_marking_chat_messages_does_not_move_the_results(monkeypatch, after) -> None:
+@pytest.mark.parametrize("reader", ["Cole Medin", "Ada Park, a guest"])
+def test_marking_chat_messages_does_not_move_the_results(
+    monkeypatch, reader, after
+) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
         found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
         # Unclear marks reach the LLM as "someone in the video", and would match "someone".
-        hits = found.search("Did someone or a viewer in the chat say it?")
+        # "Ada" matches a guest's turn, also where it is all viewers' messages.
+        hits = found.search("Did Ada, someone or a viewer in the chat say it?")
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
-    cole = [[0, "Cole Medin"]]
+    turn = [[0, "Cole Medin"], [540, reader]]
     chat = "a viewer in the chat"
-    marks = [*cole, [600, chat], [660, f"Cole Medin or {chat}"], [720, "Cole Medin"]]
-    assert results(marks + after) == results(cole + after)
+    marks = [*turn, [600, chat], [660, f"{reader} or {chat}"], [720, reader]]
+    assert results(marks + after) == results(turn + after)
 
 
 @pytest.mark.parametrize("query", ["my AGENTS.md file", "my AGENTS dot MD file"])

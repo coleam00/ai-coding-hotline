@@ -94,10 +94,8 @@ TAKEN_BACK_WARNING = (
     "the caller asks about that, answer with it."
 )
 
-# Whose words search takes as Cole's: his own, those of chat messages he reads aloud in a
-# live stream, and those that may be either. Else marking messages moved the results, and
-# "chat" found the marks.
-COLE_AND_CHAT = frozenset({"Cole Medin", "a viewer in the chat"})
+# How `speakers` names a viewer whose chat message is read aloud in a live stream.
+CHAT = "a viewer in the chat"
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -221,6 +219,17 @@ PLACE = re.compile(
     re.IGNORECASE,
 )
 
+# A caller who pays for ChatGPT. People use Codex with that plan, but the videos only ever say
+# "Codex subscription", so no search for "ChatGPT plan" found what Cole says about using one.
+# Not when the word after "plan" or "plus" shows that it means something else, as in "Can
+# ChatGPT plan my project?" and "ChatGPT plus Claude Code".
+CHATGPT_PLAN = re.compile(
+    r"\bchat[\s-]?gpt(?:'s)?\s+(?:(?:paid|plus|pro|team|business|monthly)\s+)?"
+    r"(?:plans?|subscriptions?|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
+    r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
+    re.IGNORECASE,
+)
+
 # The folders that Claude Code and Archon read, and the names in a question that mean what
 # goes in each. Never what it asks about them: a list of ways to ask always lacked one.
 # A thing and its tool count anywhere: "an agent in Claude Code", "Claude Code's agents".
@@ -278,10 +287,15 @@ def without_place(query: str, title: str) -> str:
 
 
 def who_search_knows(video: dict) -> Sequence:
-    return [
-        (second, "Cole Medin" if COLE_AND_CHAT.issuperset(who.split(" or ")) else who)
-        for second, who in video.get("speakers", COLE_ALONE)
-    ]
+    """Whose words search takes each turn for. A chat message counts as whoever's turn it
+    was read in, Cole's or a guest's, and so does what may be either. Else marking messages
+    moved the results, and "chat" found the marks."""
+    speaker, turns = "Cole Medin", []
+    for second, who in video.get("speakers", COLE_ALONE):
+        names = [name for name in who.split(" or ") if name != CHAT]
+        speaker = " or ".join(names) or speaker
+        turns.append((second, speaker))
+    return turns
 
 
 def spoken_moment(seconds: float) -> str:
@@ -305,6 +319,7 @@ class Videos:
         """`videos` are the saved files, oldest first, each with its own vectors."""
         self._videos = {video["id"]: video for video in videos}
         self._newest = videos[-1]["id"]
+        self.titles = tuple(video["title"] for video in videos)
         self._passages = []  # One (video, start_seconds, first_line, end_line) per row.
         self._rows = {}  # Which rows belong to each video.
         for video, rows in zip(videos, vectors, strict=True):
@@ -445,6 +460,9 @@ class Videos:
         that names the folder of each thing the query names, such as a skill. With
         `video_id`, as many from that video alone. With `latest`, from the newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
+        if CHATGPT_PLAN.search(query):
+            # In front, because without_place can cut the end of a query.
+            query = f"Codex subscription: {query}"
         if latest:
             video_id = self._newest
         if video_id:
