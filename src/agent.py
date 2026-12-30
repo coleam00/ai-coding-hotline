@@ -1024,9 +1024,10 @@ class Juno(Agent):
                 'name, like "So he recommends planning first.", with no yes or no. Only when '
                 "the caller then asks for a yes or no, give one, as a whole sentence. It is "
                 'yes only if he says what they first asked, like "Yes, he does warn against '
-                'that." If he recommends the thing they asked about not doing, it is no, '
-                'like "No, he recommends planning." If you didn\'t find him recommending it, '
-                'it is no, like "No, I only found him saying that it works." Never add that he '
+                'that." If they asked whether he is against a thing he recommends, or would '
+                'tell them not to do it, it is no, like "No, he recommends" and that thing. '
+                "If you didn't find him recommending it, it is no, like \"No, I only found him "
+                'saying that it works." Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
