@@ -10,7 +10,7 @@ from hotline import check_site, record
 from hotline.views import VIEWS
 
 NO_DATABASE = "postgresql://u:hunter2@127.0.0.1:1/db"
-SEND = "if (!navigator.webdriver) navigator.sendBeacon("
+SEND = 'count("/visit", '
 
 
 @pytest.fixture(autouse=True)
@@ -157,7 +157,7 @@ def test_the_command_passes_on_a_working_site_and_adds_nothing(
     ("old", "new", "sent"),
     [
         ("const site =", "throw new Error('broken'); const site =", "it sent []"),
-        (f'{SEND}"/visit"', f'{SEND}"/visits"', "it sent [['/visits', 'unknown']]"),
+        (SEND, 'count("/visits", ', "it sent [['/visits', 'unknown']]"),
         (
             SEND,
             f'navigator.sendBeacon("/visit", "unknown"); {SEND}',
