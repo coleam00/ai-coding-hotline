@@ -106,6 +106,9 @@ COMMON_WORDS = frozenset(
     there they think thinks this to too us use video videos was we were what when where
     which who why will with would you your""".split()  # noqa: SIM905
 )
+# Inside one video these carry none either: "What database is behind it?" found the passages
+# that say "behind". Over all videos they help: "falling behind" finds what Cole says of it.
+COMMON_INSIDE = COMMON_WORDS | {"behind", "beneath", "under", "underneath"}
 
 # Names that transcripts often mishear, and the right ones. Only spellings that
 # can't mean anything else in these videos: "cloud" alone stays, because it is also
@@ -266,12 +269,12 @@ FOLDERS = {
 }
 
 
-def topic_words(query: str) -> list[str]:
+def topic_words(query: str, common: frozenset[str] = COMMON_WORDS) -> list[str]:
     """The words that keywords search for. A name with dots in it, such as agents.md, is
     one word, said with "dot" or not."""
     spoken = re.sub(r"\s+dot\s+(?=\w)", ".", query.lower())
     words = re.findall(r"\w+(?:\.\w+)*", spoken)
-    return [word for word in words if word not in COMMON_WORDS]
+    return [word for word in words if word not in common]
 
 
 def without_place(query: str, title: str) -> str:
@@ -468,7 +471,7 @@ class Videos:
         if video_id:
             first, end = self._rows_of(video_id)
             query = without_place(query, self._videos[video_id]["title"])
-            scores = self._meaning(query) + self._keyword(query)
+            scores = self._meaning(query) + self._keyword(query, COMMON_INSIDE)
             inside = self._best(scores, first, end)
             return self._hits(inside[: HITS + HITS_INSIDE], whole_sentence=True)
 
@@ -561,10 +564,10 @@ class Videos:
         """How close each passage is to the query in meaning."""
         return self._vectors @ embed_query(query)
 
-    def _keyword(self, query: str) -> np.ndarray:
+    def _keyword(self, query: str, common: frozenset[str] = COMMON_WORDS) -> np.ndarray:
         """What the query's words add to each passage's score."""
         scores = np.zeros(len(self._passages), dtype=np.float32)
-        words = topic_words(query)
+        words = topic_words(query, common)
         if not words:
             return scores
         with self._lock:
