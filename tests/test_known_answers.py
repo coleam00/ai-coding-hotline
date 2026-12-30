@@ -355,6 +355,29 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
     assert len(index.search(question)) == 9
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does Cole recommend using a software factory on an existing codebase?",
+        "Can I use a software factory on an existing codebase?",
+        "software factory on an existing codebase",
+        "Can I point an AI software factory at my existing app?",
+        "Will a software factory work with a codebase I already have?",
+    ],
+)
+def test_a_video_that_fills_the_results_does_not_hide_the_one_that_answers(
+    index, question
+) -> None:
+    hits = index.search(question)
+
+    [advice] = [
+        hit["text"]
+        for hit in hits
+        if (hit["video_id"], hit["start_seconds"]) == ("GQatuTWSRqY", 562)
+    ]
+    assert "small epic" in advice
+
+
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
 # Each place is a video and the first and last second at which its passage may start.
 @pytest.mark.parametrize(
@@ -794,6 +817,16 @@ def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
     for file in FILES:
         lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
         assert correct_lines(lines) == lines, file.name
+
+
+def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
+    """Old videos fill a search of all of them. Juno then gave last year's warning not to
+    host Archon, though a newer video shows how to do that with Docker."""
+    question = "What does Cole say about running it in Docker?"
+    found = index.search_recent(f"Archon: {question}")
+
+    hosting = [hit for hit in found if hit["video_id"] == "qSs8hC2Cz8k"]
+    assert any("docker" in hit["text"].lower() for hit in hosting)
 
 
 def test_every_passage_starts_inside_its_video() -> None:
