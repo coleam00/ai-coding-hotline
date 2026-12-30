@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from hotline import (  # noqa: E402
     AGENT_NAME,
+    FREE_SECONDS_ATTRIBUTE,
     GOODBYE_ATTRIBUTE,
     SITE,
     allowance,
@@ -306,7 +307,11 @@ def indexnow_key():
 
 @app.get("/talk")
 def talk():
-    page = render_template("talk.html", goodbye_attribute=GOODBYE_ATTRIBUTE)
+    page = render_template(
+        "talk.html",
+        goodbye_attribute=GOODBYE_ATTRIBUTE,
+        free_seconds_attribute=FREE_SECONDS_ATTRIBUTE,
+    )
     return page, FIXED_PAGE_CACHING
 
 

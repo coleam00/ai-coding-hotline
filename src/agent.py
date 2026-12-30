@@ -52,7 +52,7 @@ from hotline.allowance import (
     Grant,
 )
 from hotline.callers import hide_private_details
-from hotline.calls import CallTime, record_call
+from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
@@ -105,8 +105,6 @@ PACK_LIMIT_MESSAGE = (
     "Your free time comes back at midnight Eastern time. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
-
-SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
 # Said once before the end of a call, in a pause. True however late the pause comes.
 NOTICE = (
@@ -1566,14 +1564,8 @@ async def end_call(
 ) -> None:
     """Say `message` over anything else being said, then hang up."""
     logger.info("ending call: %s", reason)
-    try:
-        # The talk page shows it. A phone call has nobody to read it.
-        await asyncio.wait_for(
-            ctx.room.local_participant.set_attributes({GOODBYE_ATTRIBUTE: message}),
-            timeout=SHOW_GOODBYE_TIMEOUT_SECONDS,
-        )
-    except Exception as error:
-        logger.warning("could not send the goodbye: %s", type(error).__name__)
+    # A phone call has nobody to read it.
+    await show_on_page(ctx, GOODBYE_ATTRIBUTE, message)
     try:
         session.interrupt(force=True)
         recording = RECORDINGS.get(message)

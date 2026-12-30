@@ -25,6 +25,14 @@
       <p class="notice">Calls are recorded and handled by an AI.</p>
     </div>
     <p id="state" aria-live="polite"><noscript>Talking here needs JavaScript. You can call the number below instead.</noscript></p>
+    {# The live region is always here, because one that appears along with its first words often isn't read out. #}
+    <div aria-live="polite">
+      <div id="time-left" hidden>
+        <p>You have about <span id="minutes-left"></span> of free time left today. You can call again right away.</p>
+        <p class="muted"><a href="/pricing">How to get more time</a></p>
+      </div>
+      <p id="no-time-left" hidden>Your free time for today is used up. It comes back at midnight Eastern time. <a href="/pricing">Get more time</a></p>
+    </div>
     <div id="audio"></div>
     <p>Rather use a phone? Call <a href="{{ phone_link }}">{{ phone }}</a>.</p>
   </header>
@@ -40,11 +48,14 @@
 (() => {
   const PHONE = {{ phone|tojson }};
   const GOODBYE = {{ goodbye_attribute|tojson }};
+  const FREE_SECONDS = {{ free_seconds_attribute|tojson }};
+  const MAX_CALL_SECONDS = {{ offer.MAX_CALL_SECONDS }};
+  const MIN_CALL_SECONDS = {{ offer.MIN_CALL_SECONDS }};
   const ANSWER_SECONDS = 20;
   const CONNECTION_FAILED = `The call couldn't connect. Check your internet connection and try again, or call ${PHONE}.`;
 
-  const [talk, hangUp, mute, listen, state, audio] =
-    ["talk", "hang-up", "mute", "listen", "state", "audio"].map((id) => document.getElementById(id));
+  const [talk, hangUp, mute, listen, state, audio, timeLeft, minutesLeft, noTimeLeft] =
+    ["talk", "hang-up", "mute", "listen", "state", "audio", "time-left", "minutes-left", "no-time-left"].map((id) => document.getElementById(id));
 
   const LiveKit = window.LivekitClient;
   if (!LiveKit) {
@@ -62,6 +73,20 @@
   // it isn't this one and does nothing.
   let call = null;
 
+  // The whole free minutes the caller has left after this call: 0 when that is too little for
+  // another one, null when it isn't known. A call never counts for more than the longest one.
+  function freeMinutesLeft({ answered, freeSeconds, startedAt }) {
+    if (!answered || freeSeconds === null) return null;
+    const left = freeSeconds - Math.min(MAX_CALL_SECONDS, (Date.now() - startedAt) / 1000);
+    return left < MIN_CALL_SECONDS ? 0 : Math.floor(left / 60);
+  }
+
+  function showFreeTime(minutes) {
+    if (minutes) minutesLeft.textContent = `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+    timeLeft.hidden = !minutes;
+    noTimeLeft.hidden = minutes !== 0;
+  }
+
   // Every ending goes through here, and only the first one of a call counts.
   function end(ending, message) {
     if (call !== ending) return;
@@ -74,6 +99,7 @@
     talk.hidden = false;
     talk.focus();
     show(message);
+    showFreeTime(freeMinutesLeft(ending));
   }
 
   let idWithoutStorage;
@@ -97,7 +123,9 @@
 
   function newCall() {
     const room = new Room();
-    const current = { room, track: null, timer: null, answered: false, goodbye: null };
+    const current = {
+      room, track: null, timer: null, answered: false, goodbye: null, freeSeconds: null, startedAt: null,
+    };
 
     const showState = () => {
       if (call === current) show(current.goodbye ?? describe());
@@ -107,8 +135,13 @@
       if (room.state !== "connected") return "The connection dropped. Reconnecting…";
       return current.answered ? "You're talking with Juno." : "Waiting for Juno to pick up…";
     };
-    const readGoodbye = (participant) => {
-      if (participant.isAgent) current.goodbye ??= participant.attributes[GOODBYE] ?? null;
+    const readAttributes = (participant) => {
+      if (participant.isAgent) {
+        current.goodbye ??= participant.attributes[GOODBYE] ?? null;
+        // The latest one counts: an access code takes the number back by emptying it.
+        const freeSeconds = participant.attributes[FREE_SECONDS];
+        current.freeSeconds = freeSeconds ? Number(freeSeconds) : null;
+      }
       showState();
     };
     const checkJunoIsThere = () => {
@@ -123,10 +156,10 @@
         audio.append(track.attach());
         clearTimeout(current.timer);
         current.answered = true;
-        readGoodbye(participant);
+        readAttributes(participant);
       })
       .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
-      .on(RoomEvent.ParticipantAttributesChanged, (_, participant) => readGoodbye(participant))
+      .on(RoomEvent.ParticipantAttributesChanged, (_, participant) => readAttributes(participant))
       .on(RoomEvent.AudioPlaybackStatusChanged, () => {
         if (call === current) listen.hidden = room.canPlaybackAudio;
       })
@@ -169,6 +202,8 @@
     if (!response.ok) return end(current, answer.message);
     if (call !== current) return;
 
+    // Before the agent's own clock starts, so that what is shown as left is never too much.
+    current.startedAt = Date.now();
     await room.connect(answer.url, answer.token);
     if (call !== current) return room.disconnect();
     showConnected(current);
@@ -191,6 +226,7 @@
 
   talk.addEventListener("click", () => {
     const current = (call = newCall());
+    showFreeTime(null);
     talk.hidden = true;
     hangUp.hidden = false;
     hangUp.focus();
@@ -198,7 +234,9 @@
     show("Waiting for your microphone…");
     connect(current).catch(() => end(current, CONNECTION_FAILED));
   });
-  hangUp.addEventListener("click", () => end(call, "You hung up. Talk again any time."));
+  hangUp.addEventListener("click", () => {
+    end(call, freeMinutesLeft(call) === 0 ? "You hung up." : "You hung up. Talk again any time.");
+  });
   mute.addEventListener("click", async () => {
     const { track } = call;
     await (track.isMuted ? track.unmute() : track.mute());

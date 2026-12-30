@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import datetime, timezone
 
 from livekit import rtc
@@ -17,7 +17,7 @@ from livekit.agents import (
     JobContext,
 )
 
-from hotline import allowance, purchases, record
+from hotline import FREE_SECONDS_ATTRIBUTE, allowance, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
@@ -29,6 +29,7 @@ logger = logging.getLogger("hotline")
 CHECK_TIMEOUT_SECONDS = 3  # About as long as the disclosure takes to say.
 SAVE_TIMEOUT_SECONDS = 5  # The SDK gives the whole shutdown 10 seconds.
 REDEEM_TIMEOUT_SECONDS = 5  # The caller is waiting in silence.
+SHOW_TIMEOUT_SECONDS = 2  # The goodbye waits for this before it is said.
 
 # Juno's tools that return passages of the videos.
 VIDEO_TOOLS = ("search_videos", "read_transcript")
@@ -48,6 +49,8 @@ class CallTime:
         self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
+        # Shows every grant on the caller's page. None on a call without one.
+        self.on_grant: Callable[[Grant], None] | None = None
         self._checking = asyncio.Lock()
 
     def set(self, grant: Grant) -> None:
@@ -55,6 +58,8 @@ class CallTime:
         if not self.first.done():
             self.first.set_result(grant)
         self.changed.set()
+        if self.on_grant is not None:
+            self.on_grant(grant)
 
     def end_now(self) -> None:
         self.over = True
@@ -85,6 +90,20 @@ class CallTime:
         """The grant, once no code is being checked."""
         async with self._checking:
             return self.grant
+
+
+async def show_on_page(ctx: JobContext, attribute: str, value: str) -> None:
+    """Give the caller's talk page something to show. A failure is only logged."""
+    try:
+        await asyncio.wait_for(
+            ctx.room.local_participant.set_attributes({attribute: value}),
+            SHOW_TIMEOUT_SECONDS,
+        )
+    except Exception as error:
+        # Only the class name: the message could repeat the value.
+        logger.warning(
+            "could not send %s to the page: %s", attribute, type(error).__name__
+        )
 
 
 def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> CallTime:
@@ -158,7 +177,7 @@ def _record_call(
 
     call: record.Call | None = None
     first_audio_at: float | None = None
-    saves: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
+    running: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
     # Everything Juno was shown, latest first: a follow-up can be answered from an earlier
     # search.
     passages: list[dict] = []
@@ -174,10 +193,17 @@ def _record_call(
             # Only the class name: see record.connect.
             logger.warning("could not record the call: %s", type(error).__name__)
 
+    def in_background(work: Coroutine) -> None:
+        task = asyncio.create_task(work)
+        running.add(task)
+        task.add_done_callback(running.discard)
+
     def save_soon() -> None:
-        task = asyncio.create_task(save())
-        saves.add(task)
-        task.add_done_callback(saves.discard)
+        in_background(save())
+
+    def show_free_time(grant: Grant) -> None:
+        left = "" if grant.free_left is None else str(grant.free_left)
+        in_background(show_on_page(ctx, FREE_SECONDS_ATTRIBUTE, left))
 
     def save_first_audio() -> None:
         if call is None or first_audio_at is None:
@@ -218,6 +244,8 @@ def _record_call(
             started_at = participant.joined_at or datetime.now(timezone.utc)
             call = record.Call(caller, started_at)
             save_first_audio()
+            if caller.kind == "browser":
+                time.on_grant = show_free_time
             granted = await check_allowance()
             if not missing:
                 time.check_code = lambda code: purchases.redeem(

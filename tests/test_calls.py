@@ -10,7 +10,7 @@ import pytest
 from livekit import rtc
 from livekit.agents import llm
 
-from hotline import calls, purchases, record
+from hotline import FREE_SECONDS_ATTRIBUTE, calls, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import BROWSER_ID_ATTRIBUTE, identify
 from hotline.calls import record_call
@@ -18,6 +18,7 @@ from hotline.calls import record_call
 NUMBER = "+12025550100"
 MAX = 600
 SIP = rtc.ParticipantKind.PARTICIPANT_KIND_SIP
+BROWSER_ID = "7d9f1b5e-6f0b-4a39-9a56-0c1a4b1f2d11"
 JOINED = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 
 
@@ -29,6 +30,11 @@ class FakeCall:
         self.on = self.hooks.__setitem__
         self.is_fake_job = lambda: fake_job
         self.simulation_context = lambda: simulation
+        self.shown = []  # What the caller's page was sent.
+        self.room = SimpleNamespace(local_participant=self)
+
+    async def set_attributes(self, attributes: dict) -> None:
+        self.shown.append(attributes)
 
     def add_participant_entrypoint(self, callback) -> None:
         self.hooks["joined"] = callback
@@ -139,7 +145,7 @@ async def test_a_browser_has_the_same_daily_limit_as_a_phone(db, salt) -> None:
     granted = []
     for _ in range(4):
         call = start()  # Left open, so each one holds its full ten minutes.
-        await call.visitor_joins("7d9f1b5e-6f0b-4a39-9a56-0c1a4b1f2d11")
+        await call.visitor_joins(BROWSER_ID)
         granted.append(call.time.grant.seconds)
 
     assert granted == [MAX, MAX, MAX, 0]
@@ -262,11 +268,11 @@ async def test_a_caller_gets_what_the_record_says_is_left(db, salt) -> None:
 
     call = start()
     await call.caller_joins()
-    assert call.time.grant == Grant(5 * 60)
+    assert call.time.grant == Grant(5 * 60, free_left=5 * 60)
 
     refused = start()  # The one before is still open.
     await refused.caller_joins()
-    assert refused.time.grant == Grant(0)
+    assert refused.time.grant == Grant(0, free_left=0)
 
 
 async def test_a_call_is_saved_as_soon_as_the_caller_hangs_up(db, salt) -> None:
@@ -393,9 +399,96 @@ async def test_a_code_that_cannot_be_checked_leaves_the_free_time(
         monkeypatch.setattr(purchases, "redeem", lambda *_: threading.Event().wait(0.3))
 
     assert (await call.time.redeem(pack_code)).outcome == "unavailable"
-    assert call.time.grant == Grant(MAX)
+    assert call.time.grant == Grant(MAX, free_left=1800)
     assert "could not check a code: " in caplog.text
     for private in (pack_code, "cs_test_secret", "hunter2"):
+        assert private not in caplog.text
+
+
+def free_seconds(*values: str) -> list[dict]:
+    return [{FREE_SECONDS_ATTRIBUTE: value} for value in values]
+
+
+@pytest.mark.parametrize(
+    ("used_minutes", "sent"),
+    [((), "1800"), ((10, 10, 5), "300"), ((10, 10, 10), "0")],
+)
+async def test_a_browser_caller_is_sent_the_free_time_they_have(
+    db, salt, used_minutes, sent
+) -> None:
+    kind = rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
+    attributes = {BROWSER_ID_ATTRIBUTE: BROWSER_ID}
+    caller = identify(SimpleNamespace(kind=kind, attributes=attributes), "salt")
+    for minutes in used_minutes:
+        ended_at = JOINED + timedelta(minutes=minutes)
+        record.save_call(record.Call(caller, JOINED, ended_at=ended_at))
+
+    call = start()
+    await call.visitor_joins(BROWSER_ID)
+    await call.ends()
+
+    assert call.shown == free_seconds(sent)
+
+
+async def test_an_access_code_takes_the_free_time_off_the_page(db, pack_code) -> None:
+    call = start()
+    await call.visitor_joins(BROWSER_ID)
+    assert (await call.time.redeem(pack_code)).outcome == "accepted"
+    await call.ends()
+
+    assert call.shown == free_seconds("1800", "")
+
+
+async def test_an_outage_sends_no_number(monkeypatch, salt) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:hunter2@127.0.0.1:1/db")
+    call = start()
+    await call.visitor_joins(BROWSER_ID)
+    await call.ends()
+
+    assert call.time.grant == Grant(MAX)
+    assert call.shown == free_seconds("")
+
+
+async def test_a_phone_caller_is_sent_nothing(db, salt) -> None:
+    call = start()
+    await call.caller_joins()
+    await call.ends()
+
+    assert call.shown == []
+
+
+@pytest.mark.parametrize("problem", ["RuntimeError", "TimeoutError"])
+async def test_free_time_that_cannot_be_sent_holds_up_nothing(
+    db, salt, monkeypatch, caplog, problem
+) -> None:
+    tried = asyncio.Event()
+
+    async def set_attributes(attributes: dict) -> None:
+        tried.set()
+        if problem == "RuntimeError":
+            raise RuntimeError(f"not connected: {attributes}")
+        await asyncio.Event().wait()
+
+    call = start()
+    call.set_attributes = set_attributes
+    if problem == "TimeoutError":
+        monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.5)
+    await call.visitor_joins(BROWSER_ID)
+    # Known before the send has even begun.
+    assert call.time.grant == Grant(MAX, free_left=1800)
+    assert not tried.is_set()
+
+    await call.ends()
+    assert db.execute("select ended_at is null from calls").fetchall() == [(False,)]
+
+    async def logged() -> None:
+        while "could not send" not in caplog.text:
+            await asyncio.sleep(0.02)
+
+    await asyncio.wait_for(logged(), 5)
+    expected = f"could not send {FREE_SECONDS_ATTRIBUTE} to the page: {problem}"
+    assert expected in caplog.text
+    for private in ("not connected", "1800"):
         assert private not in caplog.text
 
 
