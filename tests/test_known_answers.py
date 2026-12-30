@@ -301,7 +301,8 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
 
 
 AGENTS = ("HJ9VvIG3Rps", 417), ".claude/agents"
-COMMANDS = ("ni8Xl0ANx0E", 410), ".claude/commands"
+# Says it in two parts, "within your .claude folder" and "another folder called commands".
+COMMANDS = ("amEUIuBKwvg", 688), ".claude/commands"
 SETTINGS = ("0q0UbO4oqgQ", 520), ".claude/settings"
 WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 
@@ -314,6 +315,9 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
         ("Where do I save an agent in Claude Code?", AGENTS),
         ("What path do slash commands go in?", COMMANDS),
         ("Where does a command in Claude Code go?", COMMANDS),
+        ("Where do I put a Claude Code command?", COMMANDS),
+        ("Where do my slash commands go?", COMMANDS),
+        ("A slash command I wrote myself", COMMANDS),
         ("Where does settings.json go?", SETTINGS),
         ("Where do I change Claude Code's settings?", SETTINGS),
         ("Where's the settings file for Claude Code?", SETTINGS),
@@ -323,12 +327,14 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 )
 def test_other_things_are_found_with_their_folder(index, question, expected) -> None:
     place, folder = expected
-    found = {
-        (hit["video_id"], hit["start_seconds"]): hit["text"]
-        for hit in index.search(question)
-    }
+    first = index.search(question)[0]
 
-    assert folder in found.get(place, "")
+    assert (first["video_id"], first["start_seconds"]) == place
+    # Only the passage on commands doesn't write its folder whole, so it carries the path.
+    if expected == COMMANDS:
+        assert f"`{folder}`" in first["folder"]
+    else:
+        assert folder in first["text"]
 
 
 @pytest.mark.parametrize(
@@ -412,6 +418,10 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
         (
             "What does Rasmus say about running agents in the background?",
             [("5gUR55_gbzc", 1259, 1259)],
+        ),
+        (
+            "How do I avoid falling behind with AI?",
+            [("k-Cj6H6Zwos", 441, 441)],
         ),
     ],
 )
