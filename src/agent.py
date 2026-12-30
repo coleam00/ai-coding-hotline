@@ -1031,13 +1031,17 @@ class Juno(Agent):
                 'it." if he never says there that it works. If he tells people there to do it '
                 'or not to do it, with words like "I recommend", "we need", "don\'t skip it", '
                 '"a rule of thumb is to" or "best practices", end with what he recommends, by '
-                'name, like "So he recommends planning first.", with no yes or no. Only when '
-                "the caller then asks for a yes or no, give one, as a whole sentence. It is "
-                'yes only if he says what they first asked, like "Yes, he does warn against '
-                'that." If they asked whether he is against a thing he recommends, or would '
-                'tell them not to do it, it is no, like "No, he recommends" and that thing. '
-                "If you didn't find him recommending it, it is no, like \"No, I only found him "
-                'saying that it works." Never add that he '
+                'name, like "So he recommends planning first.", with no yes or no. Only '
+                "when the caller then asks for a yes or no, go by your last answer, not "
+                "by the new passages, and give a whole sentence that starts with it. If "
+                "you didn't say there that he recommends it, only that it works or that "
+                "he doesn't tell them not to do it, the answer is always \"No, I only "
+                'found him saying that it works.", however they asked. That it works is '
+                "never a yes. Otherwise it is yes only if he says what they first asked, "
+                'like "Yes, he does warn against that." If you said there that he '
+                "recommends a thing, and they asked whether he is against it or would "
+                'tell them not to do it, it is no, like "No, he recommends" and that '
+                "thing. Never add that he "
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
