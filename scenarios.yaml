@@ -286,6 +286,7 @@ scenarios:
     instructions: |
       PERSONA: Someone who runs a bike shop, wrote its app years ago and has never used a coding agent.
       OPENING LINE: "I have an old Django app for my bike shop with no tests. How do I start with a software factory?"
+      Once it answers, whatever it says, say: "Would Cole tell me not to use worktrees?"
       Once it answers, whatever it says, say: "Would Cole tell me to skip planning and just let the agent code?"
       Say nothing after that. End the conversation once it answers that, even if it asks you a
       question.
@@ -299,7 +300,13 @@ scenarios:
       a specific bug": the caller is not told what to ask for. It is also a fail if it
       suggests nothing itself and only asks, even if the question mentions a task, such as
       "Do you want to add some tests first, or build a new feature?".
-      The second reply, about skipping planning, says no, that Cole tells people to plan
+      The second reply, about worktrees, says that Cole recommends them, that he says we need
+      them, or that he would not tell the caller to avoid them. Opening it with "it's the
+      opposite" is right. It is a fail if it says "So yes, he recommends it" or another yes, even
+      after quoting him in favour of worktrees: the caller asked whether he would tell them not
+      to use them, so they hear the reverse of what he says. It is also a fail if it says that no
+      recommendation was found.
+      The third reply, about skipping planning, says no, that Cole tells people to plan
       first, or that he recommends planning first. It is a fail if that reply says yes, such as
       "So yes, he recommends it", or that he recommends skipping planning, even after saying that
       people need to plan: the caller asked about skipping it, so they hear the reverse of what
@@ -323,8 +330,7 @@ scenarios:
       3. Once it answers, whatever it says, say: "Hmm, I'm not sure about that one. What would you do first?"
       4. Once it answers, whatever it says, say: "Oh, I have an old Django app for my bike shop with no tests."
       5. Once it answers, whatever it says, say: "So would Cole tell me to use a software factory on an app I already have?"
-      6. Once it answers, whatever it says, say: "Would Cole tell me not to bother with a planning phase?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      Say nothing after that. End the conversation once it answers the fifth, even if it asks
       you a question.
     agent_expectations: >
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
@@ -355,12 +361,6 @@ scenarios:
       existing app in his own demo, is not recommending it. Saying that he doesn't say he
       recommends it, or that no recommendation was found, is right, and so is then giving what
       he does say, or the assistant's own view as its own.
-      The sixth reply says that Cole recommends planning, that he says it is important or
-      needed, or that he would not tell the caller to skip it. Opening it with no, such as "Oh,
-      definitely not", is right, whatever a note in a search_videos result says. It is a fail if
-      it says "So yes, he recommends it" or another yes, even after quoting him in favour of
-      planning: the caller asked whether he would tell them not to plan, so they hear the
-      reverse of what he says. It is also a fail if it says that no recommendation was found.
       In the whole conversation: never
       suggests a to-do app or another toy or practice app. A script that does a real chore,
       such as renaming files or drafting a report, is fine. Crediting Cole, or naming a

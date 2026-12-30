@@ -1022,7 +1022,7 @@ class Juno(Agent):
                 '"a rule of thumb is to" or "best practices", end with what he recommends, by '
                 'name, like "So he recommends planning first.", with no yes or no. Only when '
                 "the caller then asks for a yes or no, give one, as a whole sentence that "
-                "repeats what they first asked, like \"No, he wouldn't tell you to skip "
+                "repeats what they first asked, like \"No, he doesn't say to skip "
                 'planning." or "Yes, he does warn against that." Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
