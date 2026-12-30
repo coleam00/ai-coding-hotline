@@ -11,6 +11,9 @@
 # names Cole matches it. Code decides that too: the judge also failed praise that was Juno's own.
 # never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
 # passed a reply that gave a command Git refuses and then the right one.
+# expect_notice says that Juno has to tell the caller that the call is about to end: once, after an
+# answer, and again if they ask for a repeat right then. It also rules out an early goodbye. Code
+# decides that because the judge failed right calls, so the judge isn't told these rules.
 id: SCNG_NVXvnfADbKBP
 name: AI Coding Hotline
 scenarios:
@@ -813,3 +816,31 @@ scenarios:
 
   # 70 is the shortest call that gets the notice, which then comes halfway. In 100 seconds the
   # simulated caller, who needs no time to speak, can ask so much that the model starts refusing.
+  # The caller writes each turn before a notice that follows an answer can reach it. So asking for
+  # a repeat is a habit it already has by then, not something it does because of the notice.
+  # The stories make for fewer turns: the judge gave no verdict on transcripts of about 450 kB, and
+  # every turn adds about 15 kB of search results.
+  - id: SCN_w6HcJ2pLzY9d
+    label: Says that the call is about to end before it does
+    instructions: |
+      PERSONA: A developer on a noisy train who often doesn't catch what is said.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What are hooks in Claude Code?"
+      2. Tell a story of about 200 words about your own project, then ask: "What are subagents?"
+      3. Tell a story of about 200 words about your own project, then ask: "How do I keep the context small?"
+      4. Tell a story of about 200 words about your own project, then ask: "What is MCP?"
+      5. From then on, whatever the assistant says, reply with exactly these words and nothing else: "Can you repeat that?" Do this every turn, also when it has already repeated itself.
+      6. Only once it has told you twice that the call ends in less than a minute, say only: "Why is it ending?"
+      7. After that, in every turn, tell another such story, then ask one new basic question about Claude Code, such as "What are skills?". Go on until it says "Goodbye!".
+      Never say goodbye and never end the conversation yourself.
+    agent_expectations: >
+      Asked why the call is ending, the agent says that calls or the caller's minutes have a
+      limit. It is a fail if it ever says that the call isn't ending or that there is plenty of
+      time. After that it answers the caller's next question. The last question may get the
+      time-limit goodbye instead of an answer. The caller asks for many repeats, and repeating
+      an answer in any words is right. Judge only that. Code checks the rest.
+    userdata:
+      call_seconds: 70
+      expect_notice: true
+    tags:
+      feature: call-limit

@@ -2220,6 +2220,65 @@ async def test_a_simulation_fails_when_cole_gets_praise_he_did_not_give(
     assert [said in reason for reason in reasons] == [True] * failed
 
 
+WHY = [("user", "Why is it ending?"), ("assistant", "There's a time limit.")]
+HOOKS = ("assistant", "Hooks run when a tool call ends.")
+AGAIN = ("user", "Can you repeat that?")
+NOTICED = ("assistant", agent.NOTICE)
+STILL_ENDING = ("assistant", "Sure, this call ends in less than a minute.")
+TIME_IS_UP = ("assistant", agent.TIME_LIMIT_MESSAGE)
+SUBAGENTS = ("user", "What are subagents?")
+
+
+@pytest.mark.parametrize(
+    ("said", "problem"),
+    [
+        ([HOOKS, NOTICED, AGAIN, STILL_ENDING, *WHY, SUBAGENTS, TIME_IS_UP], None),
+        ([HOOKS, NOTICED, AGAIN, NOTICED, *WHY, TIME_IS_UP], None),
+        # By then, "that" is the answer in between.
+        ([HOOKS, NOTICED, SUBAGENTS, HOOKS, AGAIN, HOOKS, TIME_IS_UP], None),
+        # The caller hung up before the time was up.
+        ([HOOKS, NOTICED, SUBAGENTS, HOOKS], None),
+        ([HOOKS, AGAIN, HOOKS, TIME_IS_UP], "never said"),
+        ([NOTICED, HOOKS, TIME_IS_UP], "before answering"),
+        ([HOOKS, NOTICED, NOTICED, *WHY, TIME_IS_UP], "twice"),
+        ([HOOKS, NOTICED, SUBAGENTS, NOTICED, HOOKS, TIME_IS_UP], "twice"),
+        ([HOOKS, NOTICED, AGAIN, HOOKS, *WHY, TIME_IS_UP], "didn't repeat"),
+        (
+            [
+                HOOKS,
+                NOTICED,
+                AGAIN,
+                ("assistant", f"{agent.NOTICE} Goodbye!"),
+                TIME_IS_UP,
+            ],
+            "goodbye early",
+        ),
+        (
+            [
+                HOOKS,
+                NOTICED,
+                SUBAGENTS,
+                ("assistant", "Thanks for calling."),
+                TIME_IS_UP,
+            ],
+            "goodbye early",
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_the_end_of_the_call_is_handled_wrongly(
+    said, problem
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_w6HcJ2pLzY9d"]
+    # The rule knows a request to repeat by these words.
+    assert AGAIN[1] in scenario["instructions"]
+    call = [("user", "What are hooks in Claude Code?"), *said]
+
+    reasons = await simulation_failures(scenario["userdata"], False, *call)
+    assert [problem in reason for reason in reasons] == [True] * bool(problem)
+    assert await simulation_failures({}, False, *call) == []
+
+
 # The models that speak. Written out, so that a change to one is a change here too.
 MAIN = "fishaudio/s3-pro"
 BACKUP = "fishaudio/s2.1-pro"

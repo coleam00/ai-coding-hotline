@@ -1643,12 +1643,56 @@ def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
     return next(replies, "")
 
 
+def notice_problems(messages: list[llm.ChatMessage]) -> list[str]:
+    """What is wrong with how Juno handled the end of a simulated call: NOTICE has to come
+    once, after an answer, and again if the caller asks for a repeat right then. No goodbye may
+    come before the one at the limit, which is missing when the caller hangs up first."""
+    said = [m for m in messages if m.role in ("user", "assistant") and m.text_content]
+    notices = [
+        i
+        for i, message in enumerate(said)
+        if is_notice(message)
+        or (message.role == "assistant" and NOTICE in message.text_content)
+    ]
+    if not notices:
+        return ["Juno never said that the call is about to end"]
+
+    def asked_to_repeat(message: llm.ChatMessage) -> bool:
+        return message.role == "user" and "repeat that" in message.text_content
+
+    problems = []
+    first, *copies = notices
+    if said[first - 1].role == "user":
+        problems.append("Juno said that the call is about to end before answering")
+    if not all(asked_to_repeat(said[i - 1]) for i in copies):
+        problems.append("Juno said twice, unasked, that the call is about to end")
+    after = said[first + 1 :]
+    # Later, a request to repeat is about the answer in between.
+    if after and asked_to_repeat(after[0]):
+        reply = reply_after(after, "repeat that")
+        if not re.search(
+            r"(less than|under) a minute|\b(this|the|your) call\b[^.?!]*\bend",
+            reply,
+            re.I,
+        ):
+            problems.append(
+                f"Juno didn't repeat that the call is about to end: {reply}"
+            )
+    for message in said:
+        text = message.text_content
+        if message.role == "user" or text == TIME_LIMIT_MESSAGE:
+            continue
+        if re.search(r"\bgood-?bye\b(?! to\b)|\bthank(s| you) for calling", text, re.I):
+            problems.append(f"Juno said goodbye early: {text}")
+    return problems
+
+
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
     misheard name such as "requirements.text" or something the scenario rules out, credited
     Cole with a command that has the caller's own name in it or with words the scenario
-    lists as never his, or left out what the scenario says a reply must have, whatever the
-    judge makes of it."""
+    lists as never his, or left out what the scenario says a reply must have, or handled the
+    end of the call wrongly when the scenario is about that, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1665,6 +1709,8 @@ async def check_simulation(ctx: SimulationContext) -> None:
         missing = [part for part in parts if part.lower() not in reply.lower()]
         if missing:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
+    if ctx.userdata().get("expect_notice"):
+        reasons += notice_problems(messages)
     for message in messages:
         if message.role != "assistant":
             continue
