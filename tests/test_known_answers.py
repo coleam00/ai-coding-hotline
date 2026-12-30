@@ -628,6 +628,15 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    vercel = passage_at(index, "5rfIq9WAXj8", 4415)
+    assert who_says("Hello from Chennai", vercel) == [VIEWER]
+    assert who_says("That's cool", vercel) == [COLE]
+
+    # He agrees, in almost the same words.
+    vercel = passage_at(index, "5rfIq9WAXj8", 6106)
+    assert who_says("JavaScript bugs are a nightmare", vercel) == [VIEWER]
+    assert who_says("They are a nightmare", vercel) == [COLE]
+
     yaml = passage_at(index, "Pk4pBrBQrxo", 2099)
     assert who_says("I think YAML is cool", yaml) == [VIEWER]
     assert who_says("the point of YAML workflows", yaml) == [COLE]
@@ -685,6 +694,29 @@ def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> 
     bolt = passage_at(index, "_YzTntvUWN4", 1160)
     assert who_says("You're missing a source of income", bolt) == [VIEWER]
     assert who_says("I want my channel to continue", bolt) == [COLE]
+
+
+def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
+    # A guest reads the answers that viewers sent.
+    coaching = passage_at(index, "OcTMwjqje5Q", 762)
+    assert who_says("coaching requires human-to-human", coaching) == [VIEWER]
+    assert who_says("This is funny", coaching) == [LEOR]
+
+    trees = passage_at(index, "63HbCXbc0gM", 1940)
+    assert who_says("Cole made a great video on that", trees) == [VIEWER]
+    assert who_says("Just kind of curious", trees) == [RAY]
+
+    limits = passage_at(index, "63HbCXbc0gM", 4065)
+    assert who_says("no rate limits for me", limits) == [VIEWER]
+    assert who_says("good to try different coding assistants", limits) == [COLE]
+
+    bloated = passage_at(index, "-4U_SbjS41M", 8522)
+    assert who_says("insanely bloated, over-engineered", bloated) == [VIEWER]
+    assert who_says("definitely the most powerful coding agent", bloated) == [COLE]
+
+    glitches = passage_at(index, "BN2ozB7LfvE", 6272)
+    assert who_says("Tried the browser use feature", glitches) == [VIEWER]
+    assert who_says("a very unrefined technology", glitches) == [COLE]
 
 
 def test_chat_messages_in_the_factory_streams_are_told_from_his_replies(index) -> None:
