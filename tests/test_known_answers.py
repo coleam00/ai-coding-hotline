@@ -355,6 +355,29 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
     assert len(index.search(question)) == 9
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does Cole recommend using a software factory on an existing codebase?",
+        "Can I use a software factory on an existing codebase?",
+        "software factory on an existing codebase",
+        "Can I point an AI software factory at my existing app?",
+        "Will a software factory work with a codebase I already have?",
+    ],
+)
+def test_a_video_that_fills_the_results_does_not_hide_the_one_that_answers(
+    index, question
+) -> None:
+    hits = index.search(question)
+
+    [advice] = [
+        hit["text"]
+        for hit in hits
+        if (hit["video_id"], hit["start_seconds"]) == ("GQatuTWSRqY", 562)
+    ]
+    assert "small epic" in advice
+
+
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
 # Each place is a video and the first and last second at which its passage may start.
 @pytest.mark.parametrize(
