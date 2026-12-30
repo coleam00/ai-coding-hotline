@@ -55,8 +55,9 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
+from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
-from videos import OLD, Videos, correct_names, topic_words
+from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
 from voice import (
     CHECK_MODEL,
     MODEL,
@@ -166,7 +167,8 @@ GONE_MESSAGE = (
 # wordings quoted there. As the last thing the model read, it also replaced some real answers.
 IF_THEY_PAUSE = (
     "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
-    "read or try something, or are busy for a while? Then don't promise to wait. Your whole "
+    "read or try something, or are busy for a while, but will stay on the call? If they thank "
+    "you for the call or say goodbye, just say goodbye. Else don't promise to wait. Your whole "
     f"reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on "
     "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
     "mention it."
@@ -614,6 +616,17 @@ SEARCH_IS_DOWN = (
     "even with general knowledge."
 )
 
+# Goes with a search about a ChatGPT plan, which videos.CHATGPT_PLAN decides. Without it Juno
+# read what Cole says about a Codex subscription and still gave general advice about API keys.
+CODEX_PLAN = (
+    "If the caller asks about a ChatGPT plan: people use Codex with one, so it is what the "
+    "videos call a Codex subscription. When a passage says what a Codex subscription can be "
+    "used for, that answers the caller: give it, with its title and moment, and don't add "
+    "general advice about API keys. Say yourself that a ChatGPT plan is how people get a "
+    "Codex subscription, and credit Cole only with what he says about a Codex subscription, "
+    "never about ChatGPT."
+)
+
 # Said by code when the model's request fails, because the model can't say it then.
 NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
 
@@ -691,8 +704,9 @@ SEARCH_AGAIN = (
     "several agents at once', isn't about that tool, even if the tool could help with it: "
     "take 5. "
     "4. Did they ask anything else about a tool, such as what it is, what it can do, what it "
-    "works with, how to start with it, where something is in it, what happened to something it "
-    "had, or whether they can upgrade to it, by name, as 'it' or as a part such as 'the UI'? "
+    "works with, what it needs, how to start with it, where something is in it, what happened "
+    "to something it had, or whether they can upgrade to it, by name, as 'it' or as a part "
+    "such as 'the UI'? "
     f"Then the query is '{NEW_VERSION}' and the name of the tool the call is about, never of a "
     "part such as 'MCP server', nothing else, and no video_id. "
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
@@ -833,6 +847,38 @@ def without_folders(item: llm.ChatItem) -> llm.ChatItem:
         passage for passage in result["passages"] if not passage.get("only_for_folder")
     ]
     return item.model_copy(update={"output": json.dumps(result)})
+
+
+def title_beside_moment(passage: dict) -> dict:
+    """A passage as the model reads it. With the title and the moment apart, Juno gave one
+    video's title with the moment of another whose title is nearly the same."""
+    shown = {}
+    for key, value in passage.items():
+        if key == "moment":
+            shown["title_and_moment"] = f"{passage['title']}, {value}"
+        elif key != "title":
+            shown[key] = value
+    return shown
+
+
+def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
+    """What to tell the model about passages of a video whose title becomes another one's
+    when words are added or left out. The other video doesn't have to be among them: Juno
+    left "EVOLVED" out of a title, and what remained was that of another video. The shorter
+    title is said whole, because its opening words fit both."""
+    moments = {}
+    for passage in passages:
+        moments.setdefault(passage["title"], {})[passage["moment"]] = None
+    return "".join(
+        f" The passages of '{title}' from {' and '.join(moments[title])} are not in "
+        f"'{other}', which is a different video. When you use one, {rule}."
+        for longer, word, shorter in telling_words(titles)
+        for title, other, rule in (
+            (shorter, longer, f"say the title whole, without '{word}'"),
+            (longer, shorter, f"always say '{word}' in the title"),
+        )
+        if title in moments
+    )
 
 
 def lookups(turn: list[llm.ChatItem]) -> list[llm.FunctionToolCall]:
@@ -1055,6 +1101,11 @@ class Juno(Agent):
                 + (
                     f" About the code that was refused: {WHY_WRONG}"
                     if self._code_was_wrong
+                    else ""
+                )
+                + (
+                    f" {CODEX_PLAN}"
+                    if how == "search" and CHATGPT_PLAN.search(args[0])
                     else ""
                 ),
             },
@@ -1302,12 +1353,20 @@ class Juno(Agent):
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
+        # Only for this turn. Left in, "always say 'EVOLVED'" made Juno add it to the title
+        # of the other video when the caller asked for the name of the one just given.
+        for item in turn:
+            if has_passages(item):
+                result = results[item.call_id]
+                result["note"] += which_video(result["passages"], self._videos.titles)
         opening = OLDER.format(tool=older) if older else ""
 
         def as_read(item: llm.ChatItem) -> llm.ChatItem:
             if not has_passages(item):
                 return item
-            output = json.dumps(results[item.call_id], ensure_ascii=False)
+            result = results[item.call_id]
+            passages = [title_beside_moment(passage) for passage in result["passages"]]
+            output = json.dumps({**result, "passages": passages}, ensure_ascii=False)
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
@@ -1735,10 +1794,10 @@ def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
 
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
-    misheard name such as "requirements.text" or something the scenario rules out, credited
-    Cole with a command that has the caller's own name in it or with words the scenario
-    lists as never his, or left out what the scenario says a reply must have, whatever the
-    judge makes of it."""
+    misheard name such as "requirements.text" or something the scenario rules out, gave a
+    video's title with a moment of another video, credited Cole with a command that has the
+    caller's own name in it or with words the scenario lists as never his, or left out what
+    the scenario says a reply must have, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1749,16 +1808,27 @@ async def check_simulation(ctx: SimulationContext) -> None:
     paid = session.userdata.grant.paid
     if expected is not None and paid != expected:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
-    messages = session.history.messages()
     for said, parts in must_say.items():
-        reply = reply_after(messages, said)
+        reply = reply_after(session.history.messages(), said)
         missing = [part for part in parts if part.lower() not in reply.lower()]
         if missing:
             reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
-    for message in messages:
-        if message.role != "assistant":
+    videos = ctx.job_context.proc.userdata["videos"]
+    titles = videos.titles if videos else ()
+    passages = []  # Everything Juno was shown so far, latest first.
+    for item in session.history.items:
+        if has_passages(item):
+            found = json.loads(item.output)["passages"]
+            # As in hotline.calls: Juno is told to name the later video of these.
+            later = [p["taken_back_later"] for p in found if "taken_back_later" in p]
+            passages[:0] = found + later
+        if item.type != "message" or item.role != "assistant":
             continue
-        text = message.text_content or ""
+        text = item.text_content or ""
+        for moment in misplaced_in(text, passages, titles):
+            reasons.append(
+                f"Juno gave a title with a moment of another video, {moment}: {text}"
+            )
         if correct_names(text) != text:
             reasons.append(f"Juno said a misheard name: {text}")
         if never_say and re.search(never_say, text, re.I):
