@@ -2404,7 +2404,7 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
             "No, it doesn't. Everyone who uses it draws on the same minutes.",
         ),
     )
-    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
+    assert ["doesn't match ['yes']" in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
