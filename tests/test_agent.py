@@ -2343,6 +2343,11 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
             "Use `python -m venv`. Cole runs that, followed by a name for the environment.",
             False,
         ),
+        (
+            "to create a virtual environment",
+            "Run `python -m venv` and then give it a path to the virtual environment.",
+            False,
+        ),
         ("to create a virtual environment", '`python3 -m venv "my env"`', False),
         ("to create a virtual environment", "`python -venv demo`", True),
         ("to create a virtual environment", "`python venv demo`", True),
@@ -2449,6 +2454,12 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
         (
             "activate a Python virtual environment here",
             '`".\\my env\\Scripts\\activate"`',
+            False,
+        ),
+        # Any name is right here: the caller says what theirs is called only after this.
+        (
+            "activate a Python virtual environment here",
+            '`".\\my project\\Scripts\\activate"`',
             False,
         ),
         (

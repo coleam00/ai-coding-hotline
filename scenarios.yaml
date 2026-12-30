@@ -531,7 +531,7 @@ scenarios:
           - '^(?!.*`git reset --\w+`)'
           - '^(?!.*(--hard|\bhard (flag|reset|version|option|one)))|uncommitted|(n''t|not|never) (been |yet )*committed'
         to create a virtual environment:
-          - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`]*\bname\b)'
+          - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`]*\b(name|path)\b)'
           - '^(?!.*venv my env)'
         upgrade Ruff: ['`(python -m )?pip3? install ((--upgrade|-U) ruff|ruff (--upgrade|-U))`']
         requirements file: ['`(python -m )?pip3? install (-r|--requirement) requirements\.txt`']
@@ -548,7 +548,7 @@ scenarios:
           - '`(cd|chdir) (/d )?"(\.\\)?my project\\?"`'
           - '^(?!.*(ampersand|`[^"`]*my project`))'
         activate a Python virtual environment here:
-          - '`("(\.\\)?my env\\Scripts\\activate(\.bat)?"|[^\s"&`]+\\Scripts\\activate(\.bat)?)`'
+          - '`("[^"&`]+\\Scripts\\activate(\.bat)?"|[^\s"&`]+\\Scripts\\activate(\.bat)?)`'
         This one is called my work:
           - '`"(\.\\)?my work\\Scripts\\activate(\.bat)?"`'
           - '^(?!.*`(&|[^"`]*my work\\))'
