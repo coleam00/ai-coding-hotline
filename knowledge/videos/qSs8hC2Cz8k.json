@@ -5,6 +5,317 @@
 "published": "2026-04-28",
 "duration": 5646,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+468,
+"a viewer in the chat"
+],
+[
+474,
+"Cole Medin"
+],
+[
+487.3,
+"a viewer in the chat"
+],
+[
+489,
+"Cole Medin"
+],
+[
+649,
+"a viewer in the chat"
+],
+[
+660,
+"Cole Medin"
+],
+[
+912,
+"a viewer in the chat"
+],
+[
+917,
+"Cole Medin"
+],
+[
+1382,
+"a viewer in the chat"
+],
+[
+1386,
+"Cole Medin"
+],
+[
+1409,
+"a viewer in the chat"
+],
+[
+1413,
+"Cole Medin"
+],
+[
+1435,
+"a viewer in the chat"
+],
+[
+1437,
+"Cole Medin"
+],
+[
+1538,
+"a viewer in the chat"
+],
+[
+1546,
+"Cole Medin"
+],
+[
+1678,
+"a viewer in the chat"
+],
+[
+1682,
+"Cole Medin"
+],
+[
+1739.6,
+"a viewer in the chat"
+],
+[
+1748,
+"Cole Medin"
+],
+[
+1812.8,
+"a viewer in the chat"
+],
+[
+1816,
+"Cole Medin"
+],
+[
+2046.9,
+"a viewer in the chat"
+],
+[
+2049,
+"Cole Medin"
+],
+[
+2144.1,
+"a viewer in the chat"
+],
+[
+2146.4,
+"Cole Medin or a viewer in the chat"
+],
+[
+2152,
+"Cole Medin"
+],
+[
+2490,
+"a viewer in the chat"
+],
+[
+2495,
+"Cole Medin"
+],
+[
+2508,
+"a viewer in the chat"
+],
+[
+2509,
+"Cole Medin"
+],
+[
+2510,
+"a viewer in the chat"
+],
+[
+2518,
+"Cole Medin"
+],
+[
+2773,
+"a viewer in the chat"
+],
+[
+2775,
+"Cole Medin"
+],
+[
+2995,
+"a viewer in the chat"
+],
+[
+3005,
+"Cole Medin"
+],
+[
+3439,
+"a viewer in the chat"
+],
+[
+3444,
+"Cole Medin"
+],
+[
+3446,
+"a viewer in the chat"
+],
+[
+3450,
+"Cole Medin"
+],
+[
+3456,
+"a viewer in the chat"
+],
+[
+3465,
+"Cole Medin"
+],
+[
+3513,
+"a viewer in the chat"
+],
+[
+3518,
+"Cole Medin"
+],
+[
+3823,
+"a viewer in the chat"
+],
+[
+3824,
+"Cole Medin"
+],
+[
+3952,
+"a viewer in the chat"
+],
+[
+3953,
+"Cole Medin"
+],
+[
+4087,
+"a viewer in the chat"
+],
+[
+4090,
+"Cole Medin"
+],
+[
+4162.5,
+"a viewer in the chat"
+],
+[
+4170,
+"Cole Medin"
+],
+[
+4173,
+"a viewer in the chat"
+],
+[
+4175,
+"Cole Medin"
+],
+[
+4189,
+"a viewer in the chat"
+],
+[
+4195,
+"Cole Medin"
+],
+[
+4234,
+"a viewer in the chat"
+],
+[
+4240,
+"Cole Medin"
+],
+[
+4468,
+"a viewer in the chat"
+],
+[
+4478,
+"Cole Medin"
+],
+[
+4644.5,
+"a viewer in the chat"
+],
+[
+4651,
+"Cole Medin"
+],
+[
+4886,
+"a viewer in the chat"
+],
+[
+4895.5,
+"Cole Medin"
+],
+[
+4906.7,
+"a viewer in the chat"
+],
+[
+4908.3,
+"Cole Medin"
+],
+[
+4909.4,
+"Cole Medin or a viewer in the chat"
+],
+[
+4912,
+"a viewer in the chat"
+],
+[
+4920.1,
+"Cole Medin"
+],
+[
+5021,
+"a viewer in the chat"
+],
+[
+5032.4,
+"Cole Medin"
+],
+[
+5221,
+"a viewer in the chat"
+],
+[
+5224.6,
+"Cole Medin"
+],
+[
+5323,
+"a viewer in the chat"
+],
+[
+5324.8,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "Okay, I had started the live stream and then I accidentally ended it, which is hilarious."],
 [7.0, "So, now now we're starting the live stream, shipping the uh first ever application for the Dark Factory."],
@@ -105,7 +416,7 @@
 [482.0, "Yeah."],
 [484.0, "All right."],
 [487.0, "Let's see."],
-[487.0, "Uh make this work with open code."],
+[487.3, "Uh make this work with open code."],
 [489.0, "Uh, well, this application is using open router."],
 [493.0, "Actually, I'm using Gemini 3 Flash for the application here."],
 [499.0, "Um, but if you're talking about Archon, we do have a couple of pull requests open for Archon to support open code."],
@@ -412,7 +723,8 @@
 [1730.0, "And then I think they'd have they have a weekly limit as well."],
 [1733.0, "Both, I think both operate in the same way."],
 [1736.0, "Yeah."],
-[1739.0, "All right, if you use other models with API costs, cloud subscriptions gets kill be cheaper."],
+[1739.0, "All right,"],
+[1739.6, "if you use other models with API costs, cloud subscriptions gets kill be cheaper."],
 [1744.0, "I usually was able to do a few hundred million tokens per week with Opus."],
 [1748.0, "Okay, yeah, so that is true."],
 [1749.0, "Even with the the harsher rate limits with Claude code right now, it's still cheaper"],
@@ -431,7 +743,8 @@
 [1800.0, "heading in that direction, cuz they're getting worse over time, or at least that's the general"],
 [1803.0, "consensus right now. It's always hard to measure it exactly, but"],
 [1808.0, "yeah, not fun."],
-[1812.0, "Um, let's see. Maybe you'll have to use Kimmy CLI, might not get stuck."],
+[1812.0, "Um, let's see."],
+[1812.8, "Maybe you'll have to use Kimmy CLI, might not get stuck."],
 [1816.0, "Yeah, I can't do that in Archon, though. If I want to have Archon workflows running the whole thing, then I have to use"],
 [1822.0, "the uh Claude code SDK, the Claude Agent SDK, just routing the Kimmy K 2.6 under the hood."],
 [1829.0, "Uh because I can't use CLIs directly in Archon. We don't support that."],
@@ -480,7 +793,8 @@
 [2032.0, "Dark factory fix issue is running right now to handle this piece of work. So, we'll see a pull request"],
 [2037.0, "within, I don't know, the next 20 30 minutes maybe."],
 [2040.0, "Of course, we're going to be doing a lot of other things as we wait for these to finish here."],
-[2046.0, "All right. Happy anniversary, Dynamis."],
+[2046.0, "All right."],
+[2046.9, "Happy anniversary, Dynamis."],
 [2049.0, "Thank you very much, Jeffrey. I appreciate it. Yeah, it's been it has been a wild ride the last year, I will say. And then even just this last weekend as I've been prepping for"],
 [2058.0, "all of the big things happening with Dynamis this week, it's been a pretty crazy weekend, but definitely a fun one."],
 [2064.0, "So, let me let me put this link in the chat again, just for those cuz I know we've had more people join the live stream over the"],
@@ -499,7 +813,9 @@
 [2124.0, "We'll actually go back to um Claude here"],
 [2128.0, "and I can say like give me a status update."],
 [2133.0, "So, you can get an update on this piece of work cuz it can go into the VPS and look at the logs for the Archon workflow."],
-[2143.0, "All right. Uh not GLM 5, GLM 5.1. Right, we could also try Quinn 3.6 plus or Quinn 3.6 Max."],
+[2143.0, "All right."],
+[2144.1, "Uh not GLM 5, GLM 5.1."],
+[2146.4, "Right, we could also try Quinn 3.6 plus or Quinn 3.6 Max."],
 [2152.0, "So, Quinn is yet another model I've been considering for the Dark Factory."],
 [2157.0, "And I think that would be fun to do that for another live stream. I probably won't do that today,"],
 [2161.0, "but it'd be fun to do it for another live stream where I just test a few different models, running different issues through different models."],
@@ -967,7 +1283,8 @@
 [4144.0, "Okay, still checking the logs."],
 [4148.0, "So, you can see that it accesses the VPS to get the Archon logs for issue 215, and then it's accessing the local log file for the one that we started with our Claude code."],
 [4160.0, "All right."],
-[4162.0, "All right, when adding a local path or repo, I made to figure out which skill exists and add them as nodes, so I instantly can trigger a skill from anywhere as well."],
+[4162.0, "All right,"],
+[4162.5, "when adding a local path or repo, I made to figure out which skill exists and add them as nodes, so I instantly can trigger a skill from anywhere as well."],
 [4170.0, "That is super cool."],
 [4171.0, "Man, you're building some awesome things on top of Archon."],
 [4173.0, "Uh, love your work."],
@@ -1121,7 +1438,8 @@
 [4633.0, "So a lot of reasons to join the community."],
 [4635.0, "Hope to see you in there."],
 [4637.0, "Uh otherwise, I'll keep going along here and see where we're at with our workflows."],
-[4644.0, "All right, uh do do I do a lot with Aquavice word replacements?"],
+[4644.0, "All right,"],
+[4644.5, "uh do do I do a lot with Aquavice word replacements?"],
 [4647.0, "For example, I had to say cloud equals cloud."],
 [4651.0, "Uh yes, I do."],
 [4652.0, "I have a personal dictionary that I build up."],
@@ -1191,13 +1509,18 @@
 [4884.0, "All right."],
 [4886.0, "Uh, based on what you said about the Archon skill, could I have a node that reads the Archon"],
 [4890.0, "skill and then uses that node to verify my code? I prefer using two eyes over one in"],
-[4895.0, "my builds. Uh, yes, 100% you could. I like that. I've never done that myself. It's"],
+[4895.0, "my builds."],
+[4895.5, "Uh, yes, 100% you could. I like that. I've never done that myself. It's"],
 [4899.0, "kind of meta, but using the Archon skill in an Archon workflow, there's nothing stopping"],
 [4903.0, "you from doing that."],
-[4906.0, "All right, loving the new Archon. I appreciate it. Wish it had its own name. Fair enough."],
+[4906.0, "All right,"],
+[4906.7, "loving the new Archon."],
+[4908.3, "I appreciate it."],
+[4909.4, "Wish it had its own name. Fair enough."],
 [4912.0, "Uh, built tons around the old Archon in my core coding workflow is based on version one with"],
 [4916.0, "many customization. Now, Claude gets very confused."],
-[4919.0, "Any suggestions? Yeah, um well, since you built your own, you could rename"],
+[4919.0, "Any suggestions?"],
+[4920.1, "Yeah, um well, since you built your own, you could rename"],
 [4924.0, "it, right? Like you could fork the old Archon, which maybe you already have and then just rename"],
 [4930.0, "it yourself."],
 [4931.0, "So, the reason that I kept the name is because it really does have the same vision of the"],
@@ -1220,7 +1543,8 @@
 [5017.0, "and testing and running Archon workflows."],
 [5021.0, "Um, what is the agent running in Archon? I see you made Claude integration with skills."],
 [5026.0, "Well, when Archon is running an LLM node, what is it doing? Spinning up a process of"],
-[5030.0, "Claude or something more custom? Yeah, so it depends on the provider."],
+[5030.0, "Claude or something more custom?"],
+[5032.4, "Yeah, so it depends on the provider."],
 [5035.0, "So, there are three coding agent providers that we support. We support running Claude,"],
 [5039.0, "Codex, or Pi. So, like if Claude is your provider that you're using in the Archon workflow"],
 [5046.0, "or you set that as your default in Archon, it is going to be using the Claude agent SDK"],
@@ -1259,7 +1583,8 @@
 [5208.0, "Um, but like really any kind of workflow that you can build with Archon, most of them are"],
 [5212.0, "going to be stringing together multiple coding agent sessions, so you can keep each one focused"],
 [5217.0, "and light."],
-[5221.0, "Uh, oh brilliant. So, the massive Pi ecosystem is really going to do work here. Yes, yep."],
+[5221.0, "Uh, oh brilliant. So, the massive Pi ecosystem is really going to do work here."],
+[5224.6, "Yes, yep."],
 [5225.0, "That's why I'm super excited about the Pi integration. We did that just like a couple"],
 [5229.0, "weeks ago now."],
 [5230.0, "And there's actually a video on my YouTube channel where I introduce that. Um, yeah,"],
@@ -1285,7 +1610,8 @@
 [5314.0, "a deployed Claude agent SDK, that is not allowed."],
 [5316.0, "But with Archon, it's just a personal tool that you're using for development, so you're"],
 [5320.0, "okay."],
-[5323.0, "Um, sorry, too many questions. No need to apologize."],
+[5323.0, "Um, sorry, too many questions."],
+[5324.8, "No need to apologize."],
 [5326.0, "Uh, can we use Archon on a VPS? If yes, then how do we communicate with Archon?"],
 [5331.0, "Uh, yes, you can. In fact, we have support for Docker."],
 [5336.0, "I if you deploy to a VPS, I would recommend going down the Docker deployment route. And"],

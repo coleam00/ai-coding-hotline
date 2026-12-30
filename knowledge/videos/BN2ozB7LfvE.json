@@ -17,8 +17,417 @@
 [
 718,
 "Cole Medin"
+],
+[
+956.9,
+"a viewer in the chat"
+],
+[
+961,
+"Cole Medin"
+],
+[
+1345.8,
+"a viewer in the chat"
+],
+[
+1348,
+"Cole Medin"
+],
+[
+1414,
+"a viewer in the chat"
+],
+[
+1419.1,
+"Cole Medin"
+],
+[
+1423,
+"a viewer in the chat"
+],
+[
+1427,
+"Cole Medin"
+],
+[
+1435.4,
+"a viewer in the chat"
+],
+[
+1441,
+"Cole Medin"
+],
+[
+1444,
+"a viewer in the chat"
+],
+[
+1446,
+"Cole Medin"
+],
+[
+1459,
+"a viewer in the chat"
+],
+[
+1461,
+"Cole Medin"
+],
+[
+1507.5,
+"a viewer in the chat"
+],
+[
+1510,
+"Cole Medin"
+],
+[
+1560.2,
+"a viewer in the chat"
+],
+[
+1562,
+"Cole Medin"
+],
+[
+1632,
+"a viewer in the chat"
+],
+[
+1640,
+"Cole Medin"
+],
+[
+1705,
+"a viewer in the chat"
+],
+[
+1708,
+"Cole Medin"
+],
+[
+1835,
+"a viewer in the chat"
+],
+[
+1837,
+"Cole Medin"
+],
+[
+1844.8,
+"a viewer in the chat"
+],
+[
+1854.1,
+"Cole Medin"
+],
+[
+1908,
+"a viewer in the chat"
+],
+[
+1912,
+"Cole Medin"
+],
+[
+1916.8,
+"a viewer in the chat"
+],
+[
+1918,
+"Cole Medin"
+],
+[
+1924.1,
+"a viewer in the chat"
+],
+[
+1926.3,
+"Cole Medin"
+],
+[
+3825.5,
+"a viewer in the chat"
+],
+[
+3829,
+"Cole Medin"
+],
+[
+3877.1,
+"a viewer in the chat"
+],
+[
+3880,
+"Cole Medin"
+],
+[
+3942.5,
+"a viewer in the chat"
+],
+[
+3949,
+"Cole Medin"
+],
+[
+4025,
+"a viewer in the chat"
+],
+[
+4029,
+"Cole Medin"
+],
+[
+4087.2,
+"a viewer in the chat"
+],
+[
+4090,
+"Cole Medin"
+],
+[
+4094,
+"a viewer in the chat"
+],
+[
+4104,
+"Cole Medin"
+],
+[
+4162,
+"a viewer in the chat"
+],
+[
+4166,
+"Cole Medin"
+],
+[
+4251,
+"a viewer in the chat"
+],
+[
+4252,
+"Cole Medin"
+],
+[
+4350,
+"a viewer in the chat"
+],
+[
+4352,
+"Cole Medin"
+],
+[
+4524,
+"a viewer in the chat"
+],
+[
+4534,
+"Cole Medin"
+],
+[
+5268,
+"a viewer in the chat"
+],
+[
+5274,
+"Cole Medin"
+],
+[
+5279,
+"a viewer in the chat"
+],
+[
+5281,
+"Cole Medin"
+],
+[
+5282,
+"Cole Medin or a viewer in the chat"
+],
+[
+5286,
+"Cole Medin"
+],
+[
+5336.3,
+"a viewer in the chat"
+],
+[
+5339,
+"Cole Medin"
+],
+[
+5422,
+"a viewer in the chat"
+],
+[
+5425.7,
+"Cole Medin"
+],
+[
+5432.9,
+"a viewer in the chat"
+],
+[
+5440,
+"Cole Medin"
+],
+[
+5482.5,
+"a viewer in the chat"
+],
+[
+5485.6,
+"Cole Medin"
+],
+[
+5487.6,
+"a viewer in the chat"
+],
+[
+5494.2,
+"Cole Medin"
+],
+[
+5521.8,
+"a viewer in the chat"
+],
+[
+5524,
+"Cole Medin"
+],
+[
+5541.8,
+"a viewer in the chat"
+],
+[
+5543.1,
+"Cole Medin"
+],
+[
+5548.3,
+"a viewer in the chat"
+],
+[
+5549,
+"Cole Medin"
+],
+[
+5555.3,
+"a viewer in the chat"
+],
+[
+5562.7,
+"Cole Medin"
+],
+[
+5626.2,
+"a viewer in the chat"
+],
+[
+5631.1,
+"Cole Medin"
+],
+[
+5683.2,
+"a viewer in the chat"
+],
+[
+5686,
+"Cole Medin"
+],
+[
+5880.5,
+"a viewer in the chat"
+],
+[
+5891,
+"Cole Medin"
+],
+[
+5956.3,
+"a viewer in the chat"
+],
+[
+5957,
+"Cole Medin"
+],
+[
+5961,
+"a viewer in the chat"
+],
+[
+5964.7,
+"Cole Medin"
+],
+[
+6108,
+"a viewer in the chat"
+],
+[
+6111,
+"Cole Medin"
+],
+[
+6118,
+"a viewer in the chat"
+],
+[
+6120,
+"Cole Medin"
+],
+[
+6178,
+"a viewer in the chat"
+],
+[
+6179,
+"Cole Medin"
+],
+[
+6194.3,
+"a viewer in the chat"
+],
+[
+6195,
+"Cole Medin"
+],
+[
+6238,
+"a viewer in the chat"
+],
+[
+6242,
+"Cole Medin"
+],
+[
+6270,
+"a viewer in the chat"
+],
+[
+6274,
+"Cole Medin"
+],
+[
+6305,
+"a viewer in the chat"
+],
+[
+6309,
+"Cole Medin"
+],
+[
+6318,
+"a viewer in the chat"
+],
+[
+6320,
+"Cole Medin"
 ]
 ],
+"chat_checked": true,
 "lines": [
 [5.0, "All right, we are live. Welcome"],
 [8.0, "to the Automator AI Agent Hackathon"],
@@ -384,7 +793,8 @@
 [941.0, "So, the travel agent, which, by the way, someone in the chat,"],
 [945.0, "let me just uh let me see if I can find this here. Someone specifically called out the travel agent and said it was absolutely awesome."],
 [952.0, "Let me see if I can."],
-[955.0, "Yeah, David. Yeah, David said whoever made the travel agent that thing is fire voted for you."],
+[955.0, "Yeah, David. Yeah, David said"],
+[956.9, "whoever made the travel agent that thing is fire voted for you."],
 [961.0, "Um, and, yes. Yeah, the travel agent was absolutely phenomenal."],
 [963.0, "So, best voice flow agent overall. And then the second plus best voice flow agent"],
 [969.0, "is Gilbert. So, I actually have to go down quite a bit here because all these other agents are built with"],
@@ -491,7 +901,8 @@
 [1336.0, "I've never done this before, so this is all very, very new."],
 [1340.0, "Um let's see here."],
 [1342.0, "Oh yeah, this is this is the comment I was talking about earlier"],
-[1345.0, "where David said, whoever made the travel agent, that thing is fire."],
+[1345.0, "where David said,"],
+[1345.8, "whoever made the travel agent, that thing is fire."],
 [1348.0, "And uh I agree, and you even voted for you."],
 [1351.0, "So thank you, by the way."],
 [1352.0, "Like David, you are a competitor also voting for other agents."],
@@ -513,12 +924,14 @@
 [1404.0, "I'd highly recommend checking it out for anyone who actually wants to do any live streaming here."],
 [1410.0, "Um yeah, and Muhammad, the winner of the Automator AI Agent Hackathon,"],
 [1414.0, "congrats everyone who built something awesome."],
-[1417.0, "The innovation at this hackathon was inspiring, and I very much agree."],
+[1417.0, "The innovation at this hackathon was inspiring,"],
+[1419.1, "and I very much agree."],
 [1420.0, "So, thank you, Muhammad."],
 [1423.0, "Came into this community a few weeks ago, seeing all the projects has me hyped."],
 [1427.0, "Same here. I'm very hyped myself."],
 [1429.0, "Although I didn't come into this community a few weeks ago."],
-[1435.0, "Um yeah, winners winning aside, the real win was seeing so many creative ideas come to life."],
+[1435.0, "Um yeah,"],
+[1435.4, "winners winning aside, the real win was seeing so many creative ideas come to life."],
 [1439.0, "Huge respect to all the teams."],
 [1441.0, "Yes, I agree."],
 [1444.0, "The Reddit agent was fire."],
@@ -544,7 +957,8 @@
 [1497.0, "uh voice flow agent on the leaderboard there."],
 [1499.0, "So that was the criteria for uh the voice flow special prize."],
 [1506.0, "Um, yeah, what else do we got here?"],
-[1507.0, "Stephen, I love the images you're generating for these."],
+[1507.0, "Stephen,"],
+[1507.5, "I love the images you're generating for these."],
 [1510.0, "Thank you very much."],
 [1511.0, "Actually, my wife helped me make them, uh, because I was grinding out, getting all of your agents up on the live agent studio,"],
 [1517.0, "which was a ton of work, like I said earlier, uh, configuring everything with environment variables and getting it into my own N8N or voice flow, whatever."],
@@ -559,7 +973,8 @@
 [1553.0, "So, yeah, big shout out to her."],
 [1556.0, "Images were really cool."],
 [1558.0, "Uh, yeah, Nate, thank you for being here, man."],
-[1560.0, "Uh, thanks for setting up the community, Cole."],
+[1560.0, "Uh,"],
+[1560.2, "thanks for setting up the community, Cole."],
 [1562.0, "You are so welcome."],
 [1563.0, "Uh, Nate was one of the guest judges, actually, for this hackathon, as I announced in LinkedIn and the think tank and everywhere."],
 [1571.0, "Um, so, yeah, thank you, Nate, for being a part of this, um, and for helping judge the N8N agents as well."],
@@ -640,12 +1055,13 @@
 [1835.0, "Everyone created great AI agents."],
 [1837.0, "Thank you very much for for dropping in and and saying that."],
 [1841.0, "Um let's see what else we got here."],
-[1844.0, "Simon said, sometimes it's hard to not feel a bit sad about the results."],
+[1844.0, "Simon said,"],
+[1844.8, "sometimes it's hard to not feel a bit sad about the results."],
 [1849.0, "Uh but all of you are right."],
 [1850.0, "This is an incredible valuable experience and we should be proud for even attempting"],
 [1853.0, "such a thing."],
 [1854.0, "Thank you all."],
-[1854.0, "Yeah, thank you very much Simon for saying that and I totally understand"],
+[1854.1, "Yeah, thank you very much Simon for saying that and I totally understand"],
 [1858.0, "um that it can be a little unfortunate if if you put a lot of work into building"],
 [1863.0, "an awesome agent, which you did, by the way."],
 [1865.0, "And Simon, I think that you built an incredible agent."],
@@ -668,10 +1084,13 @@
 [1912.0, "Thank you."],
 [1912.0, "I appreciate that a lot."],
 [1913.0, "That really does mean a lot."],
-[1916.0, "All right, great challenge."],
+[1916.0, "All right,"],
+[1916.8, "great challenge."],
 [1918.0, "I agree."],
 [1920.0, "Fake W for all."],
-[1923.0, "Uh, Lauren said, so much creativity and talent here and I very much agree with"],
+[1923.0, "Uh, Lauren said,"],
+[1924.1, "so much creativity and talent here"],
+[1926.3, "and I very much agree with"],
 [1928.0, "every single one of you guys's agents here."],
 [1931.0, "All right, and then the last comment that I've got here and then I'll go back over"],
 [1934.0, "to looking at some of these specific winners here."],
@@ -1134,7 +1553,8 @@
 [3802.0, "Um, so let's see here."],
 [3813.0, "I'm just kind of catching up on the chat really quickly here."],
 [3823.0, "Let's see."],
-[3825.0, "Michael said, the sort of feedback is so valuable for those of us who are new to software development."],
+[3825.0, "Michael said,"],
+[3825.5, "the sort of feedback is so valuable for those of us who are new to software development."],
 [3829.0, "And, yeah, this this chat is from a little bit ago."],
 [3832.0, "So, I'm not sure if you're talking about me or someone else in the chat."],
 [3835.0, "Um, but I mean, I'll just say really quick like that is my goal is to,"],
@@ -1148,7 +1568,8 @@
 [3864.0, "So, I hope that kind of feedback really just helps you"],
 [3867.0, "understand what goes into better building better AI agents or just better production code in general."],
 [3873.0, "Um, so, yeah."],
-[3876.0, "Kai said, uh, thanks guys, had a blast building it."],
+[3876.0, "Kai said, uh,"],
+[3877.1, "thanks guys, had a blast building it."],
 [3880.0, "And Muhammad said, uh, nice work, Kai."],
 [3882.0, "This is for the the Ask Reddit agent, which, yeah, was super good."],
 [3885.0, "So, yeah, nice work with that."],
@@ -1165,7 +1586,8 @@
 [3926.0, "Um, so, yeah, I was far away at a CrossFit competition with I didn't even have my computer with me."],
 [3932.0, "So, obviously couldn't live stream then."],
 [3934.0, "Um, but, yeah, usually Saturday mornings is when I'll be doing my live streams."],
-[3941.0, "Uh, Genius Excel said, my AI agent didn't work well in the live agent studio."],
+[3941.0, "Uh, Genius Excel said,"],
+[3942.5, "my AI agent didn't work well in the live agent studio."],
 [3946.0, "Redirect redirection to stripe payment page."],
 [3949.0, "Yeah, I'm sorry about that."],
 [3950.0, "Um, it's kind of tough like,"],
@@ -1195,11 +1617,13 @@
 [4074.0, "and you should be able to reach out to them there."],
 [4076.0, "Um, so, yeah, I think feedback would probably be appreciated by everyone."],
 [4080.0, "I know if I built an agent for a hackathon, I would definitely be open to feedback, for sure."],
-[4086.0, "Um, yeah, and then Muhammad said, incredible effort, Cole."],
+[4086.0, "Um, yeah, and then Muhammad said,"],
+[4087.2, "incredible effort, Cole."],
 [4088.0, "Huge respect for putting all together."],
 [4090.0, "Thank you very much, uh, for that."],
 [4092.0, "Yeah."],
-[4093.0, "And then, um, I wanted to understand how the web scraper agent handles the back-end text stack, as we need different proxy for smooth functionality."],
+[4093.0, "And then, um,"],
+[4094.0, "I wanted to understand how the web scraper agent handles the back-end text stack, as we need different proxy for smooth functionality."],
 [4104.0, "Um, oh, yeah, I assume you mean like how is it able to actually scrape different pages?"],
 [4107.0, "Like if they have captures or are blocking certain things."],
 [4111.0, "Um, yeah, that's a good question."],
@@ -1476,7 +1900,8 @@
 [5325.0, "So, my goal is to really make it so that it's accessible to everybody."],
 [5329.0, "Um, and that's why I think the Archon is just the perfect project."],
 [5332.0, "It's super meta."],
-[5334.0, "Um, and then, yeah, Kareen said Pydantic also released a graph library."],
+[5334.0, "Um, and then, yeah, Kareen said"],
+[5336.3, "Pydantic also released a graph library."],
 [5339.0, "Um, yes, they did."],
 [5340.0, "And I actually do talk about this in my video on Wednesday, um, that they they have their own version of something kind of like Lang graph."],
 [5345.0, "The reason that I'm using Lang graph instead, though, even though it would be kind of simple to just keep everything within the Pydantic AI ecosystem,"],
@@ -1495,9 +1920,12 @@
 [5409.0, "lot of the stuff that seems like the graph library is getting"],
 [5413.0, "to, but they're very, very, very new. Um"],
 [5417.0, "yeah, glad that some of you guys are excited about"],
-[5421.0, "this as well. I fine tune an LLM to become"],
-[5424.0, "a chair, but didn't win. I don't think I saw"],
-[5427.0, "that submission come through. Uh let's see. I"],
+[5421.0, "this as well."],
+[5422.0, "I fine tune an LLM to become"],
+[5424.0, "a chair, but didn't win."],
+[5425.7, "I don't think I saw"],
+[5427.0, "that submission come through. Uh let's see."],
+[5432.9, "I"],
 [5433.0, "tried financial futures and want to build an agnetic team"],
 [5436.0, "that manages trade logic risk and optimizations. Can Archon help?"],
 [5440.0, "Yes, the goal is to build Archon into something that"],
@@ -1516,9 +1944,13 @@
 [5472.0, "see. I've got some crazy ideas for Archon. We'll"],
 [5474.0, "see how far we can take it the next couple"],
 [5476.0, "of months here. And yep, free and open source entirely."],
-[5481.0, "That is right. Henceforth known as the stack. That"],
-[5486.0, "is right, yep. Use an LLM to generate templates"],
-[5491.0, "for these framework workflows. So I assume you're"],
+[5481.0, "That is right."],
+[5482.5, "Henceforth known as the stack."],
+[5485.6, "That"],
+[5486.0, "is right, yep."],
+[5487.6, "Use an LLM to generate templates"],
+[5491.0, "for these framework workflows."],
+[5494.2, "So I assume you're"],
 [5496.0, "saying like using LLM to build something with Pytic"],
 [5499.0, "AI and lang graph to use as a template for"],
 [5502.0, "other LLMs later on. And I I think that's"],
@@ -1528,18 +1960,25 @@
 [5512.0, "it generate the template and then refine it and then"],
 [5515.0, "use that as a starting point for other LLMs when"],
 [5517.0, "they're using something like Archon, I think that's a"],
-[5519.0, "really good idea, for sure. Waiting for the video,"],
+[5519.0, "really good idea, for sure."],
+[5521.8, "Waiting for the video,"],
 [5524.0, "glad to hear it. Hi from Japan. Greetings."],
 [5529.0, "Glad to have you here. It's so cool all"],
 [5531.0, "the people that we have from all over the world."],
 [5533.0, "Saw someone from Belgium earlier in the live stream. So,"],
 [5536.0, "welcome to you as well. Uh, let's see here."],
-[5540.0, "Let's go Archon. Yes, sounds amazing. I'm glad it"],
+[5540.0, "Let's go Archon. Yes,"],
+[5541.8, "sounds amazing."],
+[5543.1, "I'm glad it"],
 [5544.0, "does. It yeah, I'm super excited for it. Jay"],
-[5548.0, "said I'm late. It is all good, Jay. Happy to"],
-[5551.0, "have you here, man. Let's see here. I know"],
+[5548.0, "said"],
+[5548.3, "I'm late."],
+[5549.0, "It is all good, Jay. Happy to"],
+[5551.0, "have you here, man. Let's see here."],
+[5555.3, "I know"],
 [5556.0, "a little Python, um, and I do JavaScript ecosystem"],
-[5560.0, "now, so maybe I use this to learn Python. Yeah,"],
+[5560.0, "now, so maybe I use this to learn Python."],
+[5562.7, "Yeah,"],
 [5563.0, "definitely, yeah. And like maybe I could build a"],
 [5565.0, "version of Archon for JS at some point, um,"],
 [5569.0, "but it couldn't use Pytic AI, obviously. It'd have"],
@@ -1563,9 +2002,11 @@
 [5618.0, "a good time talking about Archon and then going over"],
 [5620.0, "all the the automator AI agent hackathon winners as"],
 [5623.0, "well. Um, so can you explain about integrating an"],
-[5625.0, "LLM into a bolt app? I want to have"],
+[5625.0, "LLM into a bolt app?"],
+[5626.2, "I want to have"],
 [5627.0, "an LLM check data and provide a response about the"],
-[5629.0, "data. Is it easy to do? Um, so the"],
+[5629.0, "data. Is it easy to do?"],
+[5631.1, "Um, so the"],
 [5632.0, "short answer is yes, it's pretty easy to do."],
 [5635.0, "Um, the way that you would do this is you"],
 [5637.0, "would create an API endpoint with fast API or"],
@@ -1583,7 +2024,8 @@
 [5673.0, "workflows, um, and then also with fast API endpoint."],
 [5676.0, "So, I mentioned those two examples because that's what"],
 [5678.0, "I've done before even on my channel as well."],
-[5683.0, "Uh, human in the loop is super important right now."],
+[5683.0, "Uh,"],
+[5683.2, "human in the loop is super important right now."],
 [5686.0, "Yes, that is very true. So, for those of"],
 [5688.0, "you who don't know, human in the loop is essentially"],
 [5690.0, "having an agential workflow built with something like lang"],
@@ -1653,7 +2095,8 @@
 [5869.0, "hallucinating for each part of importing the packages, defining"],
 [5874.0, "the dependencies, creating the agent, creating the tools, all"],
 [5877.0, "of that. Um, so, yeah, I hope that that makes"],
-[5880.0, "sense. Capabilities greater than tools, completely agree. But how do"],
+[5880.0, "sense."],
+[5880.5, "Capabilities greater than tools, completely agree. But how do"],
 [5885.0, "you handle managing clearing old tools when you don't use"],
 [5888.0, "them anymore, in case you want to use it again?"],
 [5891.0, "Um, so I mean, in general, I'll typically find"],
@@ -1680,9 +2123,13 @@
 [5945.0, "switch back with one environment variable to use the"],
 [5948.0, "old framework or whatever. Like I I don't worry"],
 [5951.0, "about that. Um, so I hope that makes sense."],
-[5956.0, "Cool. Can't wait. Yes, I assume you're talking about"],
-[5959.0, "Archon, but yeah, super exciting. I learned so much"],
-[5962.0, "about open source apps. Your videos are amazing. Thank"],
+[5956.0, "Cool."],
+[5956.3, "Can't wait."],
+[5957.0, "Yes, I assume you're talking about"],
+[5959.0, "Archon, but yeah, super exciting."],
+[5961.0, "I learned so much"],
+[5962.0, "about open source apps. Your videos are amazing."],
+[5964.7, "Thank"],
 [5965.0, "you very much, Brenna. I appreciate it a lot."],
 [5969.0, "Anyone have the GitHub link, uh, to Archon?"],
 [5972.0, "So, yeah, I can actually get that for you really"],
@@ -1796,7 +2243,8 @@
 [6190.0, "Welcome."],
 [6192.0, "Lake Tahoe,"],
 [6194.0, "all right."],
-[6194.0, "Yeah, perfect time."],
+[6194.0, "Yeah,"],
+[6194.3, "perfect time."],
 [6195.0, "I'm glad."],
 [6196.0, "Yeah, I I think it I think it really is."],
 [6198.0, "Perfect for you as well."],

@@ -5,6 +5,157 @@
 "published": "2026-05-10",
 "duration": 7616,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+486.0,
+"a viewer in the chat"
+],
+[
+493.4,
+"Cole Medin"
+],
+[
+1764.0,
+"a viewer in the chat"
+],
+[
+1769.0,
+"Cole Medin"
+],
+[
+2128.0,
+"a viewer in the chat"
+],
+[
+2130.2,
+"Cole Medin"
+],
+[
+2151.0,
+"a viewer in the chat"
+],
+[
+2158.0,
+"Cole Medin"
+],
+[
+2587.0,
+"a viewer in the chat"
+],
+[
+2595.0,
+"Cole Medin"
+],
+[
+2618.7,
+"a viewer in the chat"
+],
+[
+2625.0,
+"Cole Medin"
+],
+[
+3350.0,
+"a viewer in the chat"
+],
+[
+3359.0,
+"Cole Medin"
+],
+[
+4046.0,
+"a viewer in the chat"
+],
+[
+4055.0,
+"Cole Medin"
+],
+[
+4118.0,
+"a viewer in the chat"
+],
+[
+4125.1,
+"Cole Medin"
+],
+[
+4366.0,
+"a viewer in the chat"
+],
+[
+4374.0,
+"Cole Medin"
+],
+[
+4494.5,
+"a viewer in the chat"
+],
+[
+4502.0,
+"Cole Medin"
+],
+[
+5002.0,
+"a viewer in the chat"
+],
+[
+5004,
+"Cole Medin"
+],
+[
+5370.0,
+"a viewer in the chat"
+],
+[
+5376.7,
+"Cole Medin"
+],
+[
+5719.0,
+"a viewer in the chat"
+],
+[
+5729.0,
+"Cole Medin"
+],
+[
+5899.0,
+"a viewer in the chat"
+],
+[
+5902.0,
+"Cole Medin"
+],
+[
+5918.1,
+"a viewer in the chat"
+],
+[
+5928.0,
+"Cole Medin"
+],
+[
+6504.0,
+"a viewer in the chat"
+],
+[
+6515.0,
+"Cole Medin"
+],
+[
+6674.0,
+"a viewer in the chat"
+],
+[
+6681.0,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "welcome everyone to the live stream where I show you"],
 [3.0, "my up-to-date AI coding workflow and how Archon"],
@@ -176,7 +327,8 @@
 [486.0, "Just honestly want to thank you for giving us Archon."],
 [488.0, "Literally, don't ship any PR without my customer or"],
 [491.0, "my custom PR reviews for, uh, from the built-in"],
-[493.0, "ones. Very cool. And yes, you're very, very welcome."],
+[493.0, "ones."],
+[493.4, "Very cool. And yes, you're very, very welcome."],
 [497.0, "And I love that you built your own poll request"],
 [499.0, "review workflows because that really is the the goal"],
 [503.0, "of Archon is to allow you to build your own"],
@@ -800,7 +952,8 @@
 [2121.0, "requests for each one of them."],
 [2125.0, "Right."],
 [2128.0, "You can have multiple LLM wikis for different"],
-[2130.0, "purposes. Uh yes, you can. I actually do"],
+[2130.0, "purposes."],
+[2130.2, "Uh yes, you can. I actually do"],
 [2132.0, "myself. So, this this whole like repository LLM"],
 [2136.0, "Wiki is one, and then I also have"],
 [2137.0, "like my entities where I'm like building up"],
@@ -940,7 +1093,8 @@
 [2606.0, "Like Claude Code, it's definitely not, you know, universally the best coding agent anymore."],
 [2612.0, "It gets it's a very close race, especially between Claude and and Codex."],
 [2615.0, "But I still am using Claude primarily."],
-[2618.0, "Um, and then how do you measure 10x again?"],
+[2618.0, "Um, and then"],
+[2618.7, "how do you measure 10x again?"],
 [2620.0, "Shouldn't everything be done by now, given how fast everything is these days?"],
 [2625.0, "Yeah, so uh obviously, I don't have like some hard and fast benchmark for measuring like, okay, I'm 12 times as fast as I was a year ago, or 22 times as fast."],
 [2636.0, "Like, right?"],
@@ -1210,7 +1364,8 @@
 [4100.0, "My recommendation would just be like specifically to ask it to ask you a lot of questions."],
 [4106.0, "so that you guys can get on the same page with that uh with like what features you want to take from BMAT. Or if you really want to try to copy the whole thing, which might take a while, but you could."],
 [4118.0, "What Archon does is basically keep the agent more grounded with targeted context."],
-[4122.0, "It can confuse on specific context that is not relevant. Exactly. Yeah, like one of the best parts of having a full workflow where we are stringing together different coding agent sessions is we can make each session very, very focused. And that's powerful for coding agents because they get overwhelmed"],
+[4122.0, "It can confuse on specific context that is not relevant."],
+[4125.1, "Exactly. Yeah, like one of the best parts of having a full workflow where we are stringing together different coding agent sessions is we can make each session very, very focused. And that's powerful for coding agents because they get overwhelmed"],
 [4138.0, "with context just like people do if you try to have it do too many things in the same conversation."],
 [4147.0, "Uh, what about having Archon run as a standalone without the use of a CLI? Why have the models run within Archon to power it?"],
 [4154.0, "So,"],
@@ -1291,7 +1446,8 @@
 [4480.0, "with Archon or take inspiration from, it's just load the Archon skill, load in that repo"],
 [4485.0, "or whatever and tell it how it can combine or build an Archon workflow around that open-source"],
 [4490.0, "project."],
-[4494.0, "All right, follow-up within Archon Settings UI, you have an LLM provider list dropdown and"],
+[4494.0, "All right,"],
+[4494.5, "follow-up within Archon Settings UI, you have an LLM provider list dropdown and"],
 [4498.0, "a dropdown for the models they provide."],
 [4502.0, "Yeah, so that that's more experimental."],
 [4505.0, "That we're we're something we're working on right now."],
@@ -1412,7 +1568,8 @@
 [4992.0, "say, give me a status update. I just want to see where we're"],
 [4994.0, "at right now with the workflows that we're invoking for the more like"],
 [4998.0, "Brownfield development here."],
-[5002.0, "A lot of loops. Exactly. Yeah, you know, loops are pretty important. I mean"],
+[5002.0, "A lot of loops."],
+[5004, "Exactly. Yeah, you know, loops are pretty important. I mean"],
 [5009.0, "maybe you don't realize it when you're working with Claude Code, but you're"],
 [5012.0, "doing loops all the time. Iterative feedback, having it like kind of loop"],
 [5016.0, "over its own work. You you generally never want to accept the first"],
@@ -1498,7 +1655,8 @@
 [5359.0, "one over the other. Um, but yeah, this looks like really really cool."],
 [5368.0, "Right."],
 [5370.0, "I'm looking at uh digging into more harnesses. I'm curious if I should"],
-[5373.0, "start with Archon or Pydantic or something else. So, uh my recommendation would"],
+[5373.0, "start with Archon or Pydantic or something else."],
+[5376.7, "So, uh my recommendation would"],
 [5379.0, "be to start with Archon if you're looking at building harnesses specifically for"],
 [5384.0, "AI coding. Now, like I said earlier, Archon you can theoretically build really"],
 [5390.0, "any agentic workflow as an Archon workflow. Uh but I would say that"],
@@ -1590,7 +1748,7 @@
 [5911.0, "That's what this is."],
 [5912.0, "Um, but if you have more ideas, I'm definitely open to it."],
 [5918.0, "All right."],
-[5918.0, "Uh, is there any task related tutorials anywhere besides your normal YouTube videos or live?"],
+[5918.1, "Uh, is there any task related tutorials anywhere besides your normal YouTube videos or live?"],
 [5923.0, "If not, would be super helpful."],
 [5924.0, "I'm getting stuck trying to go through all your vids to find exact steps."],
 [5928.0, "Um, so yeah, I mean, Dynamus community, it definitely has more content where I go deeper on these things."],

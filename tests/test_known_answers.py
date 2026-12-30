@@ -301,7 +301,8 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
 
 
 AGENTS = ("HJ9VvIG3Rps", 417), ".claude/agents"
-COMMANDS = ("ni8Xl0ANx0E", 410), ".claude/commands"
+# Says it in two parts, "within your .claude folder" and "another folder called commands".
+COMMANDS = ("amEUIuBKwvg", 688), ".claude/commands"
 SETTINGS = ("0q0UbO4oqgQ", 520), ".claude/settings"
 WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 
@@ -314,6 +315,9 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
         ("Where do I save an agent in Claude Code?", AGENTS),
         ("What path do slash commands go in?", COMMANDS),
         ("Where does a command in Claude Code go?", COMMANDS),
+        ("Where do I put a Claude Code command?", COMMANDS),
+        ("Where do my slash commands go?", COMMANDS),
+        ("A slash command I wrote myself", COMMANDS),
         ("Where does settings.json go?", SETTINGS),
         ("Where do I change Claude Code's settings?", SETTINGS),
         ("Where's the settings file for Claude Code?", SETTINGS),
@@ -323,12 +327,14 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 )
 def test_other_things_are_found_with_their_folder(index, question, expected) -> None:
     place, folder = expected
-    found = {
-        (hit["video_id"], hit["start_seconds"]): hit["text"]
-        for hit in index.search(question)
-    }
+    first = index.search(question)[0]
 
-    assert folder in found.get(place, "")
+    assert (first["video_id"], first["start_seconds"]) == place
+    # Only the passage on commands doesn't write its folder whole, so it carries the path.
+    if expected == COMMANDS:
+        assert f"`{folder}`" in first["folder"]
+    else:
+        assert folder in first["text"]
 
 
 @pytest.mark.parametrize(
@@ -412,6 +418,10 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
         (
             "What does Rasmus say about running agents in the background?",
             [("5gUR55_gbzc", 1259, 1259)],
+        ),
+        (
+            "How do I avoid falling behind with AI?",
+            [("k-Cj6H6Zwos", 441, 441)],
         ),
     ],
 )
@@ -629,6 +639,23 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    vercel = passage_at(index, "5rfIq9WAXj8", 4415)
+    assert who_says("Hello from Chennai", vercel) == [VIEWER]
+    assert who_says("That's cool", vercel) == [COLE]
+
+    # He agrees, in almost the same words.
+    vercel = passage_at(index, "5rfIq9WAXj8", 6106)
+    assert who_says("JavaScript bugs are a nightmare", vercel) == [VIEWER]
+    assert who_says("They are a nightmare", vercel) == [COLE]
+
+    yaml = passage_at(index, "Pk4pBrBQrxo", 2099)
+    assert who_says("I think YAML is cool", yaml) == [VIEWER]
+    assert who_says("the point of YAML workflows", yaml) == [COLE]
+
+    apology = passage_at(index, "RSk6R_2GYZo", 3333)
+    assert who_says("my main Claude session has apologized", apology) == [VIEWER]
+    assert who_says("that's how coding agents are", apology) == [COLE]
+
     # The only two in the longest stream. Cole says the viewer's name before each.
     nvidia = passage_at(index, "QDy5ZXurI6c", 18391)
     assert who_says("Hoping to start a multi agentic workflow", nvidia) == [VIEWER]
@@ -694,6 +721,54 @@ def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:
     assert who_says("opinionated harness", after) == [COLE]
 
 
+def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
+    # A guest reads the answers that viewers sent.
+    coaching = passage_at(index, "OcTMwjqje5Q", 762)
+    assert who_says("coaching requires human-to-human", coaching) == [VIEWER]
+    assert who_says("This is funny", coaching) == [LEOR]
+
+    trees = passage_at(index, "63HbCXbc0gM", 1940)
+    assert who_says("Cole made a great video on that", trees) == [VIEWER]
+    assert who_says("Just kind of curious", trees) == [RAY]
+
+    limits = passage_at(index, "63HbCXbc0gM", 4065)
+    assert who_says("no rate limits for me", limits) == [VIEWER]
+    assert who_says("good to try different coding assistants", limits) == [COLE]
+
+    bloated = passage_at(index, "-4U_SbjS41M", 8522)
+    assert who_says("insanely bloated, over-engineered", bloated) == [VIEWER]
+    assert who_says("definitely the most powerful coding agent", bloated) == [COLE]
+
+    glitches = passage_at(index, "BN2ozB7LfvE", 6272)
+    assert who_says("Tried the browser use feature", glitches) == [VIEWER]
+    assert who_says("a very unrefined technology", glitches) == [COLE]
+
+
+def test_chat_messages_in_the_factory_streams_are_told_from_his_replies(index) -> None:
+    art = passage_at(index, "Xg0tNz9pICI", 7043)
+    assert who_says("The appearance of value is very important", art) == [VIEWER]
+    assert who_says("is the norm of the future", art) == [VIEWER]
+    assert who_says("people crave individual attention", art) == [COLE]
+
+    game = passage_at(index, "IsWEWB-Ownk", 2054)
+    assert who_says("the gaming industry needs this", game) == [VIEWER]
+    assert who_says("a lot of gamers that like will refuse", game) == [COLE]
+
+    stats = passage_at(index, "qSs8hC2Cz8k", 3446)
+    assert who_says("I have forked and added a stats page", stats) == [VIEWER]
+    assert who_says("I love those kinds of stats", stats) == [COLE]
+
+    # His reply is the first of two lines on the same second.
+    plans = passage_at(index, "qGm6gtHpJq0", 1547)
+    assert who_says("I have a workflow just to make plans", plans) == [VIEWER]
+    assert who_says("Yeah, I love that", plans) == [COLE]
+
+    # His reply was on the message's last line, split by hand.
+    qwen = passage_at(index, "C1dS-oFoyhk", 4589)
+    assert who_says("Archon works pretty well for implementation", qwen) == [VIEWER]
+    assert who_says("That's cool.", qwen) == [COLE]
+
+
 def test_every_list_of_speakers_is_in_order() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
@@ -706,6 +781,17 @@ def test_every_list_of_speakers_is_in_order() -> None:
         assert starts[-1] < video["duration"], file.name
         assert all(names), file.name
         assert all(a != b for a, b in itertools.pairwise(names)), file.name
+
+
+def test_everything_marked_as_taken_back_is_in_a_later_video() -> None:
+    saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
+    by_id = {video["id"]: video for video in saved}
+    for video in saved:
+        for since, until, about, holds, later, at in video.get("taken_back", ()):
+            assert any(since <= second < until for second, _ in video["lines"]), since
+            assert about and holds
+            assert by_id[later]["published"] > video["published"]
+            assert 0 <= at < by_id[later]["duration"]
 
 
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:

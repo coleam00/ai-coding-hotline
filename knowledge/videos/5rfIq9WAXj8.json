@@ -5,6 +5,29 @@
 "published": "2024-06-15",
 "duration": 8136,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+4415,
+"a viewer in the chat"
+],
+[
+4417,
+"Cole Medin"
+],
+[
+6106,
+"a viewer in the chat"
+],
+[
+6109,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [2.0, "All right, back for the second stream of the day,"],
 [6.0, "winning the Generative AI Agents Developer contest."],
@@ -1348,7 +1371,8 @@
 [4400.0, "I know my response message is right because it it prints out fine. It just doesn't save to the database."],
 [4410.0, "Um, Oh wait."],
 [4411.0, "Hey Seth, thanks for coming in and viewing my stream."],
-[4415.0, "Greetings. Hello from Chennai, India. That's cool."],
+[4415.0, "Greetings. Hello from Chennai, India."],
+[4417.0, "That's cool."],
 [4419.0, "I I'm glad to see people joining from across the globe. I'm from Minnesota, United States. So, it's really cool to see someone coming in from India."],
 [4428.0, "Glad to have you here."],
 [4430.0, "Uh, it's cool that you're a software engineer as well."],
