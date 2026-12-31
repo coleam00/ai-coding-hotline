@@ -1109,6 +1109,8 @@ class Juno(Agent):
         # it would answer a "Yes or no?" about something else, and LiveKit can ask for a reply
         # before the caller's turn has ended.
         self._stances: dict[str, dict] = {}
+        # The verdicts said after an answer.
+        self._verdicts: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self._checking_on_caller: asyncio.Task[None] | None = None
 
@@ -1368,7 +1370,7 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
             if item in turn[:1]:  # What came right after the caller's words.
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
-            items.append(self._tagged.get(item.id, item))
+            items.append(self._without_verdict(self._tagged.get(item.id, item)))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
         # Once a turn: the model can speak and then look something up.
@@ -1766,9 +1768,21 @@ class Juno(Agent):
             if not judging.done():
                 yield FlushSentinel()  # Or the voice holds back the last sentence.
             if line := await judged():
+                self._verdicts.add(line)
                 yield f" {line}"
         finally:
             await utils.aio.cancel_and_wait(judging)
+
+    def _without_verdict(self, item: llm.ChatItem) -> llm.ChatItem:
+        """What Juno said, as the model wrote it. Shown a verdict as its own words, it ended
+        the next such answer with one too, and code added another."""
+        if item.type == "message" and item.role == "assistant":
+            words = item.raw_text_content or ""
+            for line in self._verdicts:
+                if words.endswith(f" {line}"):
+                    words = words.removesuffix(f" {line}")
+                    return item.model_copy(update={"content": [words]})
+        return item
 
     async def _stance(self, chat_ctx: llm.ChatContext, seconds: float) -> dict:
         """The model's reply to STANCE, or {} when it fails or takes too long. It reads what

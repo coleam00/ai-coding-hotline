@@ -1385,6 +1385,19 @@ async def test_a_bare_yes_or_no_is_answered_from_the_question_before(
     assert "Automatic captions" not in model.stance_from[0]
 
 
+async def test_the_model_never_reads_a_verdict_as_its_own_words(
+    monkeypatch, voice
+) -> None:
+    """It copied them: "So Cole recommends planning. So Cole warns against skipping it.\""""
+    asked = [INVERTED, "Would he tell me to skip planning?"]
+    _, spoken, model = await asked_for_a_verdict(
+        monkeypatch, voice, [stance(), stance(doing="planning")], *asked
+    )
+
+    assert "So Cole recommends using worktrees." in spoken
+    assert model.seen == [[], [TAGGED_REPLY]]
+
+
 async def test_a_verdict_never_answers_another_question(monkeypatch, voice) -> None:
     other = "Yes or no, do I need Supabase?"
     turns, spoken, model = await asked_for_a_verdict(

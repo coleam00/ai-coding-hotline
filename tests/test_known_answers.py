@@ -22,6 +22,19 @@ def index() -> Videos:
 
 
 @pytest.mark.parametrize(
+    ("words", "named"),
+    [
+        ("Does Rasmus Widing recommend PRPs?", True),
+        ("would ray fernando tell me to type?", True),
+        ("Is the Max plan worth it?", False),
+        ("Does Cole recommend worktrees?", False),
+    ],
+)
+def test_a_guest_is_known_by_their_full_name(index, words, named) -> None:
+    assert index.names_guest(words) == named
+
+
+@pytest.mark.parametrize(
     ("question", "video_id", "start", "end"),
     [
         # Exact names.
