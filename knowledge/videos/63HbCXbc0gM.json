@@ -43,7 +43,7 @@
 "Cole Medin"
 ],
 [
-1471,
+1472,
 "Ray Fernando, a guest"
 ],
 [
@@ -59,7 +59,7 @@
 "Cole Medin"
 ],
 [
-1620,
+1621,
 "Ray Fernando, a guest"
 ],
 [
@@ -67,7 +67,7 @@
 "Cole Medin"
 ],
 [
-1765,
+1766,
 "Ray Fernando, a guest"
 ],
 [
@@ -119,7 +119,7 @@
 "Cole Medin"
 ],
 [
-2372,
+2376,
 "Ray Fernando, a guest"
 ],
 [
@@ -163,6 +163,22 @@
 "Ray Fernando, a guest"
 ],
 [
+2950,
+"Cole Medin"
+],
+[
+2952,
+"Ray Fernando, a guest"
+],
+[
+2954,
+"Cole Medin"
+],
+[
+2959,
+"Ray Fernando, a guest"
+],
+[
 3005,
 "Cole Medin"
 ],
@@ -195,7 +211,7 @@
 "Cole Medin"
 ],
 [
-3722,
+3722.5,
 "Ray Fernando, a guest"
 ],
 [
@@ -263,6 +279,14 @@
 "Ray Fernando, a guest"
 ],
 [
+4616,
+"Cole Medin"
+],
+[
+4621,
+"Ray Fernando, a guest"
+],
+[
 4661,
 "Cole Medin"
 ],
@@ -323,7 +347,7 @@
 "Cole Medin"
 ],
 [
-5224,
+5224.5,
 "Ray Fernando, a guest"
 ],
 [
@@ -367,7 +391,7 @@
 "Cole Medin"
 ],
 [
-5595,
+5596,
 "Ray Fernando, a guest"
 ],
 [
@@ -383,7 +407,7 @@
 "Cole Medin"
 ],
 [
-5810,
+5811,
 "Ray Fernando, a guest"
 ],
 [
@@ -407,7 +431,7 @@
 "Cole Medin"
 ],
 [
-5884,
+5885,
 "Ray Fernando, a guest"
 ],
 [
@@ -415,8 +439,12 @@
 "Cole Medin"
 ],
 [
-5919,
+5921,
 "Ray Fernando, a guest"
+],
+[
+5958,
+"Cole Medin or Ray Fernando, a guest"
 ],
 [
 5961,
@@ -1029,7 +1057,8 @@
 [1464.0, "process that I moved over to linear that I'll"],
 [1467.0, "explain in a bit. But like I said, I want"],
 [1469.0, "to start by covering how the harness works with"],
-[1471.0, "without my additions on top. So did you make"],
+[1471.0, "without my additions on top."],
+[1472.0, "So did you make"],
 [1474.0, "that feature list by hand or you just kind"],
 [1476.0, "of prompted an agent and like yapped a whole"],
 [1478.0, "bunch of things or how did that kind of"],
@@ -1086,7 +1115,8 @@
 [1614.0, "within the initializer prompt, we're telling it to like"],
 [1616.0, "read this and then make all the features based"],
 [1619.0, "on that. So it's it's entirely flexible. Like you"],
-[1620.0, "can put whatever you want here. Wait, hold up."],
+[1620.0, "can put whatever you want here."],
+[1621.0, "Wait, hold up."],
 [1623.0, "So you're saying that if I want to"],
 [1627.0, "create a new app, the structure that is currently"],
 [1631.0, "laid out in this type of thing here, is"],
@@ -1141,7 +1171,8 @@
 [1758.0, "back to the app spec. The initializer agent will"],
 [1761.0, "create the feature list based on the app spec,"],
 [1763.0, "and then this is the source of truth for"],
-[1765.0, "all the agents, the coding agents going forward. I"],
+[1765.0, "all the agents, the coding agents going forward."],
+[1766.0, "I"],
 [1767.0, "see. Yeah, because in in my scenario what I"],
 [1770.0, "was thinking was like, for those who are just"],
 [1772.0, "kind of coming along here, this is probably going"],
@@ -1283,7 +1314,8 @@
 [2361.0, "We have the whole settings panel where I can switch between my themes."],
 [2364.0, "I I can adjust my model that I'm using and the max tokens, keyboards it even built in keyboard shortcuts."],
 [2371.0, "Like there's so many features here."],
-[2372.0, "There's a reason why this feature list is over 200 long because You're blowing my mind right now."],
+[2372.0, "There's a reason why this feature list is over 200 long because"],
+[2376.0, "You're blowing my mind right now."],
 [2379.0, "So, autonomously."],
 [2381.0, "This is just has been running."],
 [2383.0, "This is obviously from the blog post, but the power like we're getting the templates."],
@@ -1409,7 +1441,9 @@
 [2935.0, "another reason that I I just like the idea of having all of the context managed in a place"],
 [2940.0, "that's easy for me to view, right?"],
 [2943.0, "My guy, everyone in the chat, spam AGI because Codeman has literally unlocked AGI right"],
-[2949.0, "now, let's go. Oh, I appreciate that. Wow, this is crazy."],
+[2949.0, "now, let's go."],
+[2950.0, "Oh, I appreciate that."],
+[2952.0, "Wow, this is crazy."],
 [2954.0, "Yeah. Well, yeah, thank you. Ray, you're a good hype man."],
 [2959.0, "I'm okay, I love this stuff just like everyone else watching the stream. I'm like geeking"],
 [2964.0, "out live, like live, that's my reaction."],
@@ -1742,7 +1776,8 @@
 [3713.0, "And that's what we're doing with this harness here."],
 [3716.0, "And so, yeah, I think that's like kind of a"],
 [3718.0, "all I wanted as like a little overview here unless you think there's anything else that we should explain"],
-[3722.0, "Ray before we get into Now, that that's perfect."],
+[3722.0, "Ray before we get into"],
+[3722.5, "Now, that that's perfect."],
 [3723.0, "I'm excited to kick this process off. And if you've been following along and you've been loving this,"],
 [3727.0, "I love everyone who's been able to kind of follow along and and uh show show their regards,"],
 [3732.0, "you know, obviously, thumbs up goes very well for the algo,"],
@@ -2258,7 +2293,7 @@
 [5220.0, "They have they also have a headless mode"],
 [5222.0, "for running the CLI, but again, it's not"],
 [5224.0, "the same thing."],
-[5224.0, "I wonder if Open Code lets you configure"],
+[5224.5, "I wonder if Open Code lets you configure"],
 [5226.0, "like custom URLs."],
 [5227.0, "So, they might actually That would probably make"],
 [5229.0, "sense, you know?"],
@@ -2445,7 +2480,8 @@
 [5587.0, "in the shower, like hitting the button or"],
 [5590.0, "Right. Yeah. Sounds like they're successful,"],
 [5593.0, "but not leveraging tools as much as they"],
-[5595.0, "could be even. Yeah, you know, everyone's moving"],
+[5595.0, "could be even."],
+[5596.0, "Yeah, you know, everyone's moving"],
 [5598.0, "fast right now. So it's kind of really"],
 [5601.0, "cool to see different perspectives and like actually"],
 [5604.0, "seeing you take this idea with linear and"],
@@ -2543,7 +2579,8 @@
 [5803.0, "that to play around with them, but they're"],
 [5805.0, "they're not just like play tools either, right?"],
 [5808.0, "Like it's just me experimenting and like sharing"],
-[5810.0, "that with you. Well, I just saw a"],
+[5810.0, "that with you."],
+[5811.0, "Well, I just saw a"],
 [5812.0, "bunch of tasks get moved to done. Holy"],
 [5814.0, "smokes. No, no, so that that was um"],
 [5816.0, "just because the in progress column went away."],
@@ -2576,7 +2613,8 @@
 [5877.0, "Oh, man. I haven't heard I haven't heard"],
 [5879.0, "Django in a long time. Um, wow."],
 [5882.0, "Have you heard have you used Django before,"],
-[5884.0, "Ray? Have you heard A long time ago."],
+[5884.0, "Ray? Have you heard"],
+[5885.0, "A long time ago."],
 [5886.0, "I think I some of my internal tools"],
 [5888.0, "at Apple that I built were based off"],
 [5890.0, "of that. Okay, okay. That's cool."],
@@ -2592,7 +2630,8 @@
 [5914.0, "love for Django. But I yeah, I moved"],
 [5916.0, "to React and then I did not look"],
 [5918.0, "back, but I still think it's a great"],
-[5919.0, "framework. Yeah. Yeah. To get started, it"],
+[5919.0, "framework. Yeah. Yeah."],
+[5921.0, "To get started, it"],
 [5923.0, "taught me a lot about like early like"],
 [5925.0, "web developments and um like I mean"],
 [5929.0, "because I'm not a web developer by trade,"],
@@ -2607,7 +2646,8 @@
 [5949.0, "I pass around data objects between different things"],
 [5952.0, "in a like programmatic way, um, and then,"],
 [5955.0, "you know, it wasn't PHP, so it was"],
-[5956.0, "like, okay, this is cool. Right, as"],
+[5956.0, "like, okay, this is cool."],
+[5958.0, "Right, as"],
 [5959.0, "long as it's not PHP. Yeah. Yeah,"],
 [5961.0, "oh, man. Yeah, and and Django implements um"],
 [5964.0, "the MVC architecture, and I assume that's"],
