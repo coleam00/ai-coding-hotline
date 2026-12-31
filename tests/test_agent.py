@@ -2873,8 +2873,8 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
             "a folder next to your project.",
             [],
         ),
-        ("For yours, run `claude -w hotfix`.", ["left out"]),
-        ("Use `git worktree add`, and then a path.", ["left out"]),
+        ("For yours, run `claude -w hotfix`.", ["doesn't match"]),
+        ("Use `git worktree add`, and then a path.", ["doesn't match"]),
         (
             "Run `git worktree add ../hotfix`. Cole says to run `claude -w hotfix`.",
             ["credited Cole"],
