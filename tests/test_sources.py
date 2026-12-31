@@ -177,6 +177,26 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
             [],
         ),
         ("He says so about 5 minutes in.", [TINY, MORE_TINY], []),
+        # The second video is mentioned without its title, so no title is wrong.
+        (
+            "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so. Also, in a "
+            "live Q&A video, about 5 minutes in, he says why.",
+            [TINY, MORE_TINY],
+            [],
+        ),
+        (
+            "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so. He says about "
+            "5 minutes in another video that it works.",
+            [TINY, MORE_TINY],
+            [],
+        ),
+        # Still the video that was named.
+        (
+            "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so. About 5 "
+            "minutes in of that same video, he says why.",
+            [TINY, MORE_TINY],
+            ["about 5 minutes in"],
+        ),
     ],
 )
 def test_a_moment_given_with_another_videos_title_is_misplaced(
