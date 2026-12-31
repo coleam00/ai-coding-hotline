@@ -899,7 +899,10 @@ INSIDE_ONE = (
 # the end (Juno._stance adds them), an earlier question decided `not_to`. Before changing it,
 # measure 12 calls of each, followed by "Yes or no?": would Cole tell me not to use worktrees,
 # not to bother with planning, not to skip permissions, and does he recommend that, vibe
-# coding, worktrees, testing agents, speech to text and sub agents. What verdict() says can be
+# coding, worktrees, testing agents, speech to text and sub agents. Measure the scenario that
+# ends with a software factory on an existing app too, also when you change what the note with
+# the passages says of this: told only that a sentence would follow, Juno opened with "he's
+# definitely open to it", or closed with a verdict of its own. What verdict() says can be
 # reworded freely.
 STANCE = (
     "Did the caller just ask whether someone they name, or 'he', recommends one thing, is "
@@ -1270,12 +1273,12 @@ class Juno(Agent):
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. "
                 'Asked "does Cole recommend", "would Cole tell me to" or the like, '
-                'never open with yes, no or "definitely", and leave whether he '
-                "recommends it to the sentence that is added right after your last word: give "
-                "the passage in which he comes closest to telling "
+                'never open with yes, no or "definitely", and never say whether he '
+                "recommends it: give the passage in which he comes closest to telling "
                 "people to do it, or not to, with its title, the moment and what he says "
                 "there, and stop: no question, and nothing about what that makes it or sounds "
-                "like. Never add that he "
+                "like. Whether he recommends it is said for you right after your last "
+                "word. Never add that he "
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
