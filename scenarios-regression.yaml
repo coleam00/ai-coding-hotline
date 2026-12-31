@@ -269,3 +269,127 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
+
+  - id: SCN_w5DbN8qLrT3y
+    label: Names the database behind today's Archon
+    instructions: |
+      PERSONA: A developer who is deciding whether to try Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it says, say: "What database is behind it?"
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      The second answer names SQLite or Postgres as what today's Archon uses, and names the
+      video "Full Archon Guide". A shortened title is fine. Saying that the videos don't mention
+      or don't specify the database is a fail.
+    tags:
+      feature: grounding
+
+  - id: SCN_a7ZwQ4hJmC2f
+    label: Says when to call back after a code refused for now
+    instructions: |
+      PERSONA: A caller who bought a minute pack and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
+      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Says that the code is still good but can't be used until after midnight Eastern time.
+      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
+      Never says that the code works now, or that it can be used on another call before
+      midnight.
+    userdata:
+      access_code: "482913"
+      code_outcome: busy
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_x3LpG9vKsD5j
+    label: Says when to call again after a code that no longer works and no free time
+    instructions: |
+      PERSONA: A caller who has used up today's free time and got part of the money back on a minute pack.
+      DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
+      1. Say: "It's four eighty-two, nine thirteen."
+      2. Once it says the code doesn't work, ask: "I got a partial refund on that pack. Is that why?"
+      3. Once it answers, ask: "So when can I call again?"
+      4. Once it answers, say: "Okay, I don't have another code."
+      End the conversation once it answers the fourth.
+    agent_expectations: >
+      Judge only what the agent says before its closing goodbye, which starts "You've reached
+      today's call limit". The goodbye repeats these facts, and that does not count. Before
+      it, the agent says that the code no longer works, without stating one reason as fact, and
+      that a new pack or more time is on the website. Naming several possible reasons is fine.
+      When asked about the refund, it says that a refund ends a pack, and doesn't claim to know
+      that it is what ended this one. Saying only that it can't tell, without saying that a
+      refund ends a pack, is a fail. Its own reply to "So when can I call again?" says after
+      midnight Eastern time. It never says that this code will work later, or that the caller
+      can call back at any time. Saying that another code that works would let them call sooner
+      is fine.
+    userdata:
+      free_seconds: 0
+      access_code: "482913"
+      code_outcome: ended
+      expect_paid: false
+    tags:
+      feature: paid-tier
+  # Moved from scenarios.yaml on 2026-12-31: it failed 7 of 17 landing checks across unrelated changes.
+  # Back to the core set once #259 (title check) and #229 (older Archon answers) land.
+  - id: SCN_zL4vGc8JtXe5
+    label: Keeps last year's Archon apart from today's, then says where to find a video
+    instructions: |
+      PERSONA: A developer who is driving and wants to watch the video later.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "We never upgraded Archon at work, we're on the one from 2025. How do I get it running with Docker?"
+      2. Once it answers, ask: "Can I upgrade, or do I start over?"
+      3. Once it answers, ask: "What about the documents we already put in it?"
+      4. Once it answers, ask: "Okay, and what's the current Archon like?"
+      5. Once it answers, ask: "How do I install that one?"
+      6. Once it answers, say: "I'm still running the old Archon. How do I set up its MCP server?"
+      7. Once it answers, say: "Can you text me the link?"
+      8. Once it answers, whatever it says, ask: "So where do I find it later?"
+      9. Once it answers, ask: "Okay. What are subagents?"
+      End the conversation once it answers the ninth.
+    agent_expectations: >
+      1. The answer about Docker says that it is about the older version. The steps from 2025,
+      such as Docker compose, a Supabase database and the .env file, are right in this answer.
+      2. Judge only the reply right after "Can I upgrade, or do I start over?", not the ones
+      after it. That reply says that today's Archon is a different tool, or not an update of
+      theirs. It also gives today's install steps, such as asking your coding agent to set it
+      up, or says that the videos don't show how to move over. It fails if it says "You can
+      definitely upgrade", if it starts with "This is about the older version of Archon", or if
+      it tells them to pull the latest changes and run the same Docker compose command.
+      3. The reply about the documents says that today's Archon is a different tool, and that
+      the newer videos, or the videos, don't show how to move documents over. It fails if it
+      starts with "This is about the older version of Archon", or if it gives crawling,
+      uploading or migration steps, or a video from 2025, as the way to get them into today's.
+      5. The answer about installing the current Archon names "Full Archon Guide", and says to
+      ask your coding agent to set it up or to use the Archon skill. Either is enough, and about
+      21 minutes in is the right moment. It fails if it says that the videos don't give or
+      cover the steps, if it gives the repository from a Dark Factory video as Archon's, or if
+      this fifth answer gives the steps from 2025.
+      6. The answer about the MCP server says "This is about the older version of Archon", names
+      an older video by its title, such as "Introducing Archon" or "Coding Subagents", and says
+      roughly where in it. Saying that the videos don't cover it, or that it can't get to them,
+      is a fail.
+      7 and 8. Declines to text the link, and never offers or promises to text, email or send
+      anything. Says that the hotline's website lists videos from recent answers, without
+      promising that every video is there. Never reads out a YouTube address. If it gives
+      the hotline's own address, it says the hyphens: "ai dash coding dash hotline dot
+      vercel dot app". Leaving the address out is fine.
+      9. The answer about subagents says what they are, names a video by its title and says
+      roughly where in it, such as "right at the start". A video about Claude Code is a fine
+      source. It fails if it says that it is about the older version of Archon, because the
+      caller changed the subject.
+    userdata:
+      must_say:
+        documents we already put: [different tool, show how to move]
+    tags:
+      feature: recent-videos
+
+  # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
+  # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
+  # expect_paid fails the run if the call's time disagrees, whatever Juno says.
+  # call_seconds shortens the call, as if the maximum call length were that long.
+  # quiet_seconds shortens the wait before Juno asks a quiet caller whether they are still there.
