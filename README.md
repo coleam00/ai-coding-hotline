@@ -41,6 +41,9 @@ it and roughly where. Asked about a tool that newer videos say was replaced, suc
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
 is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
 upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
+Asked what Cole said about something that only a video about the older version covers, Juno gives it from that video
+and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
+request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
@@ -51,11 +54,14 @@ built from a single search that finds both old and other videos may be about the
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
-version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
-can take four searches in all. Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
+version is one of the two, and code then also searches for the question inside a newer video about it. When only an
+old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
+beside the quick one of the newer videos that decides on it.
+Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
-can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
-lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
+can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
+browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video that
+isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
 limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
 are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
 how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
@@ -411,11 +417,12 @@ uv run --env-file .env.local flask --app site/app.py run
 - **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
   `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
   `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
-  [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
-  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
+  [`talk_page_start`](#calls-in-the-browser), opening a link to a video Juno named there a `talk_video_open`, which
+  doesn't say which video, and a completed test purchase a `checkout`. Previews and local runs add none. A row
+  holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
   [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
-- **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
-  [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
+- **Our own checks:** a browser that says it is automated adds no visit, view or `talk_video_open`. That doesn't catch
+  everything: [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **Before reporting on visits, look at the last check of the live site.** Report a zero as "no visitors" only if it
   says `success`. If it failed, the counts are too low by an unknown amount. An empty conclusion means it is still
   running. Skipped runs are Vercel's other messages, so this leaves them out:
@@ -427,7 +434,7 @@ uv run --env-file .env.local flask --app site/app.py run
 - **What that check does:** `uv run python -m hotline.check_site` asks the live site, at `/counting`, to save one view of
   each kind and undo it. Then it opens the home, talk, pricing and one answer page in Chrome, and checks that each tries
   to send its one view. Those are stopped in the browser, so the check adds nothing to the numbers. GitHub runs it after
-  every production deploy and every six hours. It doesn't cover `talk_page_start` or `checkout`.
+  every production deploy and every six hours. It doesn't cover `talk_page_start`, `talk_video_open` or `checkout`.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 - **Link previews:** a shared link to the site shows the page's own title and description, and
@@ -472,13 +479,17 @@ as Bing. Google doesn't take part. **A submission doesn't guarantee that a page 
   visitors or callers. `/ledger` and `/videos` are left out because they change all the time, and IndexNow asks sites not
   to resubmit unchanged pages. `/bought` is never submitted.
 - **When:** after each production deploy, `.github/workflows/indexnow.yml` renders these pages from the new version and
-  from the one that was live before, and submits only those that are new or different. The home page's scoreboard,
-  changelog and time don't count as a change. A change to the shared layout or style changes every page.
-- **To see what would be submitted,** without submitting anything: `uv run python site/indexnow.py`.
-- **To submit every page by hand:** `gh workflow run indexnow.yml`. Only do this for the first submission, or when an
-  automatic one was missed.
+  from the last version whose pages were all submitted, and submits those that are new or different. If none of `main`'s
+  last 100 commits is such a version, or it can't be rendered any more, every page is submitted. The home page's
+  scoreboard, changelog and time don't count as a change. A change to the shared layout or style changes every page.
+- **Where that version is kept:** as an `IndexNow` status on its commit, which the workflow adds after an answer of 200 or
+  202, or when no page changed. A failed submission adds none, so the next deploy submits those pages again.
+- **To list these pages,** without submitting anything: `uv run python site/indexnow.py`.
+- **To submit every page by hand,** changed or not: `gh workflow run indexnow.yml`. It is only needed if a search engine
+  seems to have lost them, and fails if `main`'s newest commit isn't live yet.
 - **How to read a run:** 200 means the pages were submitted. 202 means they were received and the key is still being
-  checked. Anything else fails the run, which shows in GitHub Actions and can be rerun there. The site isn't affected.
+  checked. Anything else fails the run, which shows in GitHub Actions. It can be rerun there, but the next deploy also
+  tries again. The site isn't affected.
 - **The key** is `INDEXNOW_KEY` in `site/app.py`. The site serves it as a text file, which shows that it is our site. It
   isn't a secret.
 
@@ -492,7 +503,8 @@ opens it there.
   moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing is
   listed, so not every video Juno names is here.
 - **What it never shows:** when a video was used, or which ones came from one call. That could point to a caller,
-  so the list is in order of title.
+  so the list is in order of title. A caller in the browser sees their own call's videos [on the talk
+  page](#calls-in-the-browser).
 - **When it updates:** within about a minute, once the call's row is saved. It stays empty until the agent is
   deployed with the [call record](#the-call-record) set up. Simulations and local runs add nothing.
 
@@ -503,6 +515,9 @@ On `/talk` a visitor presses Talk and reaches the same agent as the phone number
 `/talk/start`, which answers with a token. The token lasts a minute and lets the browser join one new room, send
 only its microphone, and change nothing else. LiveKit's key and secret stay on the server.
 
+- **The videos Juno names** appear on the page as links that open at the moment, once the reply has been played.
+  They stay until the page is closed or a new call starts. The agent sends them to that call's page only, by the same
+  rule as [recent videos](#recent-videos), and the site doesn't store or serve them.
 - **Who the caller is:** a random UUID kept in the browser. Clearing the browser's storage makes a new caller, so
   starts are limited too.
 - **Start limits:** 10 a day from one network and 100 a day from everyone, both in
@@ -520,7 +535,7 @@ To turn it on, in this order. Until the first two are done, the page says calls 
 2. Add the three LiveKit settings to Vercel, for Production only, so that previews can't start real calls:
    `vercel env add LIVEKIT_URL production`, then the same for `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
 3. Deploy the site, and the agent with `lk agent deploy`. An older agent still takes the calls, but the page can't
-   show why it ended one.
+   show why it ended one or link to the videos Juno names.
 4. Call from `/talk`, and check that `talk_page_starts` and `browser_callers` in `hotline.metrics` go up by one.
 
 To try it locally, never run an agent under the name `ai-coding-hotline`, because it could be sent real callers.

@@ -55,8 +55,8 @@ create table if not exists funnel_events (
 alter table funnel_events drop constraint if exists funnel_events_kind_check;
 alter table funnel_events add constraint funnel_events_kind_check check (
     kind in (
-        'visit', 'answer_page_view', 'talk_page_view', 'talk_page_start', 'paywall_view',
-        'checkout'
+        'visit', 'answer_page_view', 'talk_page_view', 'talk_page_start',
+        'talk_video_open', 'paywall_view', 'checkout'
     )
 );
 -- For a visit or a talk_page_view, one word for where the visitor came from. Null on other
@@ -153,6 +153,8 @@ on conflict do nothing;
 --   coming from another of our own pages. The home page's link to /talk carries the word.
 -- talk_page_starts: calls the site let a browser start. Automated browsers count here and
 --   in calls, so both can include our own tests.
+-- talk_video_opens: times a link to a video that Juno named was opened on /talk in
+--   production. Openings, not people, and never which video. Automated browsers send none.
 -- p50/p95_first_audio_ms: over the calls that reached first audio, or null with none.
 create or replace function hotline_metrics(since timestamptz) returns json
 language sql stable as $$
@@ -181,6 +183,7 @@ language sql stable as $$
             count(*) filter (where kind = 'answer_page_view') as answer_page_views,
             count(*) filter (where kind = 'talk_page_view') as talk_page_views,
             count(*) filter (where kind = 'talk_page_start') as talk_page_starts,
+            count(*) filter (where kind = 'talk_video_open') as talk_video_opens,
             count(*) filter (where kind = 'paywall_view') as paywall_views,
             count(*) filter (where kind = 'checkout') as checkouts
         from funnel_events where occurred_at >= since
@@ -213,6 +216,7 @@ language sql stable as $$
         'talk_page_views', talk_page_views,
         'talk_page_views_from', talk_page_views_from,
         'talk_page_starts', talk_page_starts,
+        'talk_video_opens', talk_video_opens,
         'paywall_views', paywall_views,
         'checkouts', checkouts,
         'p50_first_audio_ms', p50,

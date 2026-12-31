@@ -9,6 +9,7 @@ that the index and the model are really there, and how fast search is:
 
 import bisect
 import functools
+import itertools
 import json
 import re
 import sqlite3
@@ -47,6 +48,14 @@ HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
 # overall aren't the ones that answer. A search inside one video returns HITS and these.
 HITS_INSIDE = 4
+# On a topic that many videos cover, their best passages score almost the same, and still one
+# video fills the results. Then other videos that score within CLOSE of the best one get those
+# last places, if there are at least CLOSE_VIDEOS. Added to the results instead, they found a
+# little more, but the LLM took 58 ms longer to start its answer. Tuned on known answers, and
+# the range is narrow: 0.085 lost one about software factories on existing code, and 0.1 lost
+# one about where skills go.
+CLOSE = 0.09
+CLOSE_VIDEOS = 3
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -76,6 +85,14 @@ UNCLEAR_WARNING = (
     f'"{UNCLEAR_SPEAKER}, says" for them, never "Cole says" or a guest\'s name. If the '
     "caller asks who it was, or whether it was Cole or his opinion, say that you don't "
     "know whether it may or may not have been Cole: the video doesn't show it."
+)
+# Goes with a passage that names a folder only in two parts, as in "a folder called commands"
+# inside ".claude". Without it Juno repeated those words and never said the path. Without
+# the example in quotes it did so too.
+FOLDER_IN_PARTS = (
+    "This names the folder `{0}`. If the caller asks where something goes, say that path, "
+    "as in 'put it in `{0}`', never as a folder inside another folder, and say what kind of "
+    "file goes there if the passage does."
 )
 
 # Goes with a passage that has words which a later video takes back. Given only both
@@ -423,15 +440,21 @@ class Videos:
 
     def _find_folders(self) -> dict[str, int]:
         """The passage that says best what goes in each folder. Only among those that name
-        it: the best of all could be about another folder, and Juno answered from it. Chosen
-        here, so that a caller's wording can't change it."""
+        it, whole or in two parts, as in "in .claude, a folder called commands": the best of
+        all could be about another folder, and Juno answered from it. Chosen here, so that a
+        caller's wording can't change it."""
         naming = {folder: [] for folder in FOLDERS}
         for row, (video, _, first, end) in enumerate(self._passages):
-            # Every line is read while the agent starts, so only those with a "/" are matched.
-            for _, line in video["lines"][first:end]:
-                for folder in FOLDERS if "/" in line else ():
-                    if folder in line:
-                        naming[folder].append(row)
+            text = " ".join(line for _, line in video["lines"][first:end])
+            for folder in FOLDERS:
+                outer, inner = folder.split("/")
+                if outer in text and (
+                    folder in text
+                    or re.search(
+                        rf"\b(?:folder|directory) (?:called|named) {inner}\b", text
+                    )
+                ):
+                    naming[folder].append(row)
         found = {}
         for folder, rows in naming.items():
             if rows:
@@ -440,20 +463,24 @@ class Videos:
                 found[folder] = max(rows, key=meaning.__getitem__)
         return found
 
-    def _folders_for(self, query: str) -> list[int]:
-        """The passages that name the folders of the things that the query names."""
-        return [
-            row for name, row in self._folders.items() if FOLDERS[name].match(query)
-        ]
+    def _folders_for(self, query: str) -> dict[str, int]:
+        """The folder of each thing that the query names, and the passage that names it."""
+        return {
+            folder: row
+            for folder, row in self._folders.items()
+            if FOLDERS[folder].match(query)
+        }
 
     def search(
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one. The closest in meaning is always among them, and so is one
-        where each guest that the query names in full speaks. Before these comes one
-        that names the folder of each thing the query names, such as a skill. With
-        `video_id`, as many from that video alone. With `latest`, from the newest alone."""
+        video of the first one, or from other videos when one video fills the results of a
+        topic that many cover. The closest in meaning is always among them, and so is one
+        where each guest that the query names in full speaks. First, even when it is one
+        of these, comes one that names the folder of each thing the query names, such as a
+        skill. With `video_id`, as many from that video alone. With `latest`, from the
+        newest alone."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if CHATGPT_PLAN.search(query):
             # In front, because without_place can cut the end of a query.
@@ -469,17 +496,22 @@ class Videos:
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
+        best = self._best(scores, 0, len(self._passages))
         rows, per_video = [], {}
-        for row in self._best(scores, 0, len(self._passages)):
+        for row in best:
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
                 rows.append(row)
             if len(rows) == HITS:
                 break
+        others = []
+        if max(per_video.values()) >= HITS_PER_VIDEO:
+            others = self._close_others(scores, best, set(per_video))[:HITS_INSIDE]
         best_video = self._passages[rows[0]][0]["id"]
         inside = self._best(scores, *self._rows_of(best_video))
-        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        inside = [row for row in inside if row not in rows]
+        rows += inside[: HITS_INSIDE - len(others)] + others
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
         # that says what a skill is. And one of each guest it names: a strong topic hid the
@@ -492,13 +524,57 @@ class Videos:
         rows = [row for row in rows if row not in dropped] + missing
         # Without the folder that something goes in, Juno said only "the skills directory".
         # Added to the others, so that a question about something else loses nothing. First,
-        # because last it was overlooked: Juno searched again, and took "What path do my
-        # skills go in?" for a learning path.
-        folders = [row for row in self._folders_for(query) if row not in rows]
-        hits = self._hits(folders + rows)
-        for hit in hits[: len(folders)]:
-            hit["only_for_folder"] = True
+        # also when it was found anyway: lower down it was overlooked. Juno searched again,
+        # took "What path do my skills go in?" for a learning path, and asked what a caller
+        # meant by a Claude Code command.
+        folders = self._folders_for(query)
+        first = list(dict.fromkeys(folders.values()))
+        hits = self._hits(first + [row for row in rows if row not in first])
+        for folder, row in folders.items():
+            hit = hits[first.index(row)]
+            if row not in rows:
+                hit["only_for_folder"] = True
+            elif row != rows[0]:
+                hit["moved_for_folder"] = True  # So that the best can still be told.
+            # Never when the passage has the path: it can say more, as in
+            # ".claude/settings.json", and ".claude/settings" would be wrong.
+            if folder not in hit["text"]:
+                hit["folder"] = FOLDER_IN_PARTS.format(folder)
         return hits
+
+    def search_recent(self, query: str) -> list[dict]:
+        """The best passages of the videos that aren't old. In a search of all of them, old
+        videos that say more about something can fill the results."""
+        query = correct_names(query)
+        scores = self._meaning(query) + self._keyword(query)
+        rows = (
+            row
+            for row in self._best(scores, 0, len(self._passages))
+            if not self._is_old(row)
+        )
+        return self._hits(list(itertools.islice(rows, HITS + HITS_INSIDE)))
+
+    def _close_others(
+        self, scores: np.ndarray, best: list[int], shown: set[str]
+    ) -> list[int]:
+        """The best passage of each video not in `shown` that scores nearly as well as the
+        best one, or none when only a few do. `best` has all rows, best first.
+
+        Juno tells from the results whether an answer is about an older version of a tool. So
+        old videos don't count, and nothing does when the best video is old."""
+        if self._is_old(best[0]):
+            return []
+        others = {}
+        for row in best:
+            if scores[row] < scores[best[0]] - CLOSE:
+                break
+            video_id = self._passages[row][0]["id"]
+            if video_id not in shown and not self._is_old(row):
+                others.setdefault(video_id, row)
+        return list(others.values()) if len(others) >= CLOSE_VIDEOS else []
+
+    def _is_old(self, row: int) -> bool:
+        return OLD in self.published(self._passages[row][0]["id"])
 
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People

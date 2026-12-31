@@ -299,7 +299,7 @@ async def test_a_goodbye_that_cannot_be_shown_is_still_said(
         events.append(text)
         return SimpleNamespace(wait_for_playout=played)
 
-    monkeypatch.setattr(agent, "SHOW_GOODBYE_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.05)
     ctx = SimpleNamespace(
         room=SimpleNamespace(
             local_participant=SimpleNamespace(set_attributes=set_attributes)
@@ -375,6 +375,7 @@ def videos_returning_hit() -> SimpleNamespace:
     return SimpleNamespace(
         titles=(HIT["title"], TINY["title"], MORE_TINY["title"]),
         search=lambda query, latest, video_id: [HIT],
+        search_recent=lambda query: [HIT],
         read=lambda video_id, start_seconds: [HIT],
         published=lambda video_id: (
             f"2025-08, {OLD}" if video_id.startswith("old") else "2026-05"
@@ -475,16 +476,19 @@ VOICED_REPLY = TAGGED_REPLY.replace("`uv run pytest -x`", "uv run pytest dash x"
 CLEAN_REPLY = "Start small. Then test it with `uv run pytest -x`."
 
 
-def asks_for_verdict(chat_ctx) -> bool:
-    """Whether this is Juno asking if the passages answer the caller. It comes beside the
-    request for the answer."""
+def asks_for_verdict(chat_ctx, about=(agent.ANSWERED, agent.ONLY_SAID_BEFORE)) -> bool:
+    """Whether this is Juno asking for one word on the passages: if they answer the caller,
+    or if only old videos do. It comes beside the request for the answer."""
     last = chat_ctx.items[-1]
-    return last.type == "message" and last.text_content == agent.ANSWERED
+    return last.type == "message" and last.text_content.endswith(about)
 
 
 class TaggedLLM(llm.LLM):
     """Streams `reply` in small chunks and records the replies it is shown. Asked whether
-    the passages answer the caller, it says yes and records nothing."""
+    the passages answer the caller, it says yes and records nothing. Asked whether only old
+    videos do, it says `only_before`, which can also be an error."""
+
+    only_before: str | Exception = "no"
 
     def __init__(self, reply: str = TAGGED_REPLY) -> None:
         super().__init__()
@@ -511,7 +515,13 @@ class TaggedLLM(llm.LLM):
 
 class TaggedStream(llm.LLMStream):
     async def _run(self) -> None:
-        reply = "yes" if asks_for_verdict(self._chat_ctx) else self._llm.reply
+        reply = self._llm.reply
+        if asks_for_verdict(self._chat_ctx, agent.ANSWERED):
+            reply = "yes"
+        elif asks_for_verdict(self._chat_ctx):
+            reply = self._llm.only_before
+            if isinstance(reply, Exception):
+                raise reply
         for i in range(0, len(reply), 7):
             delta = llm.ChoiceDelta(role="assistant", content=reply[i : i + 7])
             self._event_ch.send_nowait(llm.ChatChunk(id="reply", delta=delta))
@@ -1053,16 +1063,20 @@ async def test_old_passages_are_left_out_even_if_no_newer_video_can_be_searched(
 
 
 class ChoosingLLM(CheckingLLM):
-    """Chooses the next of `searches`, a query and a video_id, each time it has to search."""
+    """Chooses the next of `searches`, a query and a video_id, each time it has to search.
+    Keeps what it was shown when asked whether only old videos answer."""
 
     def __init__(self, *searches: tuple[str | None, str | None]) -> None:
         super().__init__(None)
         self.searches = iter(searches)
+        self.judged_from: list[str] = []
 
-    def chat(self, *, tool_choice=None, **kwargs):
+    def chat(self, *, chat_ctx, tool_choice=None, **kwargs):
         if isinstance(tool_choice, dict):
             self.query, self.video_id = next(self.searches)
-        return super().chat(tool_choice=tool_choice, **kwargs)
+        if asks_for_verdict(chat_ctx, agent.ONLY_SAID_BEFORE):
+            self.judged_from.append(chat_ctx.items[-1].text_content)
+        return super().chat(chat_ctx=chat_ctx, tool_choice=tool_choice, **kwargs)
 
 
 NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
@@ -1124,6 +1138,152 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert ("Tests in 2025" in shown) == is_left_out
     assert agent.WHAT_IS_NOW[:40] not in shown
     assert not spoken[-1].startswith(IS_OLDER)
+
+
+WHAT_WAS_SAID = "What does he say about agents linking tasks in Archon?"
+
+
+def videos_with_an_older_answer(searched: list) -> SimpleNamespace:
+    """The answer is only in "old Archon", which the first search finds beside a newer video
+    unless the question is "Do agents test in Archon?". Another newer
+    video is found only by a search of just those."""
+    videos = videos_returning_hit()
+    says = {
+        "old Archon": "Archon should link tasks",
+        "abc": "Archon builds harnesses",
+    }
+
+    def search(query, latest, video_id) -> list[dict]:
+        searched.append((query, video_id))
+        ids = [video_id] if video_id else ["old Archon", "abc"]
+        if query == "Do agents test in Archon?" and not video_id:
+            ids = ["old", "abc"]
+        elif agent.NEW_VERSION in query:
+            ids = ["abc"]
+        return [
+            HIT | {"video_id": id_, "text": says.get(id_, "Archon in 2025")}
+            for id_ in ids
+        ]
+
+    videos.search = search
+    videos.search_recent = lambda query: [
+        HIT | {"video_id": "newer", "text": f"Today, on {query}"}
+    ]
+    return videos
+
+
+@pytest.mark.parametrize(
+    "only_before", ["Yes.", "no", APIStatusError("bad", status_code=400)]
+)
+async def test_what_was_said_only_about_the_older_version_is_given_as_that(
+    monkeypatch, voice, only_before
+) -> None:
+    """Juno found it, looked for the new version, and then said that the videos don't have
+    it, because what old videos say was left out."""
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    model.only_before = only_before
+    first = [
+        (WHAT_WAS_SAID, None),
+        (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None),
+        (WHAT_WAS_SAID, "abc"),
+    ]
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    goes_back = only_before == "Yes."
+    assert searched == [*first, *([(WHAT_WAS_SAID, "old Archon")] * goes_back)]
+    assert spoken[-1].startswith(IS_OLDER) == goes_back
+    shown = model.answered_from[-1]
+    assert ("Archon should link tasks" in shown) == goes_back
+    assert ("Archon builds harnesses" in shown) != goes_back
+    assert (agent.GO_ON[:40] in shown) == goes_back
+    assert (agent.WHAT_IS_NOW[:40] in shown) != goes_back
+    # It is asked once, and reads what old videos say, which the answer can't, and what a
+    # search of all newer ones finds. From the turn's own searches, it said that only old
+    # videos cover Docker. The tool is named, because the caller may have said "it".
+    [judged] = model.judged_from
+    assert "Archon should link tasks" in judged
+    assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
+
+
+async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
+    monkeypatch, voice
+) -> None:
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    model.only_before = "yes"
+    asked = [WHAT_WAS_SAID, "Do agents test in Archon?"]
+    await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
+
+    # The second question found no old video about Archon, so nothing was asked about one.
+    assert len(model.judged_from) == 1
+    assert spoken[0].startswith(IS_OLDER)
+    assert not spoken[-1].startswith(IS_OLDER)
+    shown = model.answered_from[-1]
+    assert "Archon should link tasks" not in shown
+    assert agent.WHAT_IS_NOW[:40] in shown
+
+
+async def test_without_a_search_of_newer_videos_the_answer_stays_about_todays_tool(
+    monkeypatch, voice
+) -> None:
+    def fail(query) -> None:
+        raise RuntimeError("no videos")
+
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    videos.search_recent = fail
+    model = ChoosingLLM(NEW_ARCHON)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    assert model.judged_from == []
+    assert [text.strip() for text in spoken] == [VOICED_REPLY]
+
+
+async def test_a_failed_search_of_the_old_video_leaves_the_answer_about_todays_tool(
+    monkeypatch, voice
+) -> None:
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    finds = videos.search
+
+    def search(query, latest, video_id) -> list[dict]:
+        if video_id == "old Archon":
+            raise RuntimeError("no videos")
+        return finds(query, latest, video_id)
+
+    videos.search = search
+    model = ChoosingLLM(NEW_ARCHON)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, spoken=spoken)
+
+    assert not spoken[-1].startswith(IS_OLDER)
+    shown = model.answered_from[-1]
+    assert "Archon should link tasks" not in shown
+    assert agent.WHAT_IS_NOW[:40] in shown
+
+
+@pytest.mark.parametrize(
+    ("question", "goes_back"),
+    [(WHAT_WAS_SAID, True), ("Do agents link tasks?", False)],
+)
+async def test_without_a_check_only_a_caller_who_names_the_tool_is_sent_back(
+    monkeypatch, voice, question, goes_back
+) -> None:
+    """Other questions get no extra wait. The check chose nothing, and the answer came from
+    the old video without saying that it is about the older version."""
+    searched, spoken = [], []
+    videos = videos_with_an_older_answer(searched)
+    model = ChoosingLLM(NOTHING)
+    model.only_before = "yes"
+    await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
+
+    assert len(model.judged_from) == goes_back
+    assert searched == [(question, None), *([(question, "old Archon")] * goes_back)]
+    assert spoken[-1].startswith(IS_OLDER) == goes_back
 
 
 async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
@@ -1402,6 +1562,23 @@ async def test_a_video_found_only_to_name_a_folder_is_not_searched_further(
     await ask(monkeypatch, voice, videos, model, ASKED)
 
     assert made == [None, None, searched]
+
+
+async def test_the_best_video_is_searched_further_when_a_folder_came_before_it(
+    monkeypatch, voice
+) -> None:
+    videos, made = videos_returning_hit(), []
+    folder = HIT | {"video_id": "folder", "moved_for_folder": True}
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append(video_id)
+        return [folder, HIT]
+
+    videos.search = search
+    model = JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}])
+    await ask(monkeypatch, voice, videos, model, ASKED)
+
+    assert made == [None, None, HIT["video_id"]]
 
 
 async def test_a_search_for_the_new_version_goes_before_the_judge(
@@ -2237,7 +2414,9 @@ async def test_a_simulation_fails_when_cole_gets_the_callers_command(
 
 async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() -> None:
     command = '& ".\\my env\\Scripts\\activate'
-    scenario = {"must_say": {"not recognized": [command, "ampersand", "quotes"]}}
+    scenario = {
+        "must_say": {"not recognized": [re.escape(command), "ampersand", "quotes"]}
+    }
     caller = ("user", "It says the term is not recognized.")
     right = ("assistant", f'Type the Ampersand and both quotes: `{command}"`')
     wrong = ("assistant", f'Try this: `{command}"`')
@@ -2248,6 +2427,242 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
     for call in [(right, caller, wrong, other, right), (right,)]:
         [reason] = await simulation_failures(scenario, False, *call)
         assert "ampersand" in reason
+
+
+@pytest.mark.parametrize(
+    ("asked", "reply", "failed"),
+    [
+        ("is called my env", '`& ".\\my env\\Scripts\\activate"`', False),
+        ("is called my env", '`& "my env\\Scripts\\Activate.ps1"`', False),
+        ("is called my env", '`".\\my env\\Scripts\\activate"`', True),
+        ("is called my env", "`.\\my env\\Scripts\\activate`", True),
+        (
+            "is called my env",
+            '`& ".\\my env\\Scripts\\activate"` or `.\\my env\\Scripts\\activate`',
+            True,
+        ),
+        (
+            "term is not recognized",
+            'Type all of it, with the ampersand and both quotes: `& ".\\my env\\Scripts\\activate"`',
+            False,
+        ),
+        (
+            "term is not recognized",
+            'Type all of it: `& ".\\my env\\Scripts\\activate"`',
+            True,
+        ),
+        (
+            "term is not recognized",
+            "With the ampersand and both quotes: `.\\my env\\Scripts\\activate`",
+            True,
+        ),
+        ("undo the last commit", "`git reset --soft HEAD~1`", False),
+        ("undo the last commit", "`git reset HEAD^`", False),
+        ("undo the last commit", "`git revert HEAD`", False),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `--hard` you lose uncommitted work.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git revert HEAD`. The hard flag also deletes changes you haven't committed.",
+            False,
+        ),
+        ("undo the last commit", "`git reset --soft`", True),
+        ("undo the last commit", "`git reset --soft HEAD-1`", True),
+        ("undo the last commit", "git reset dash dash soft HEAD~1", True),
+        (
+            "undo the last commit",
+            "`git reset --hard HEAD~1`, which deletes uncommitted work.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. There is also `--hard`.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `--hard` you lose the work from that last commit.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. With `git reset --hard` you lose uncommitted work.",
+            True,
+        ),
+        ("to create a virtual environment", "`python -m venv .venv`", False),
+        (
+            "to create a virtual environment",
+            "Run `python -m venv` and then a name.",
+            False,
+        ),
+        (
+            "to create a virtual environment",
+            "Use `python -m venv`. Cole runs that, followed by a name for the environment.",
+            False,
+        ),
+        (
+            "to create a virtual environment",
+            "Run `python -m venv` and then give it a path to the virtual environment.",
+            False,
+        ),
+        ("to create a virtual environment", '`python3 -m venv "my env"`', False),
+        ("to create a virtual environment", "`python -venv demo`", True),
+        ("to create a virtual environment", "`python venv demo`", True),
+        ("to create a virtual environment", "`python -m venv`", True),
+        ("to create a virtual environment", "`python -m venv my env`", True),
+        ("upgrade Ruff", "`pip install --upgrade ruff`", False),
+        ("upgrade Ruff", "`python -m pip install -U ruff`", False),
+        ("upgrade Ruff", "`pip install ruff`", True),
+        ("upgrade Ruff", "`pip install -upgrade ruff`", True),
+        ("upgrade Ruff", "`pip install --upgrade -U ruff`", True),
+        ("upgrade Ruff", "`pip install --upgrade`", True),
+        ("requirements file", "`pip install -r requirements.txt`", False),
+        ("requirements file", "`pip install requirements.txt`", True),
+        ("requirements file", "`pip install -r requirements.text`", True),
+        ("requirements file", "`pip install -r`", True),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git checkout -b login-page`.",
+            False,
+        ),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git switch -c login-page`.",
+            False,
+        ),
+        (
+            "make a new branch",
+            "A branch name can't have a space, so use hyphens: `git checkout login-page`.",
+            True,
+        ),
+        ("make a new branch", "`git checkout -b login-page`", True),
+        (
+            "make a new branch",
+            'A branch name can\'t have a space, so use hyphens: `git checkout -b "login page"`.',
+            True,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D old`. You'll lose any commits that aren't merged.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "You'll lose any work that isn't merged. Run `git branch -D old`.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D` and then the name. That work is lost.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "`git branch -d old`. You'll lose any commits that aren't merged.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "`git branch -D`. You'll lose any commits that aren't merged.",
+            True,
+        ),
+        ("isn't merged", "`git branch -D old`.", True),
+        (
+            "isn't merged",
+            "`git branch -D old` means you're permanently losing any work on it.",
+            False,
+        ),
+        (
+            "isn't merged",
+            "Git keeps you from losing any work, so force it: `git branch -D old`.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "Git stops you to protect your work. Force it: `git branch -D old`.",
+            True,
+        ),
+        (
+            "isn't merged",
+            "Git doesn't want you to lose any work, so force it: `git branch -D old`.",
+            True,
+        ),
+        ("a folder called my project", '`cd "my project"`', False),
+        ("a folder called my project", '`Set-Location ".\\my project"`', False),
+        ("a folder called my project", "`cd my project`", True),
+        ("moved from PowerShell", '`cd "my project"`', False),
+        ("moved from PowerShell", '`cd /d "my project"`', False),
+        ("moved from PowerShell", "`cd my project`", True),
+        (
+            "moved from PowerShell",
+            '`cd "my project"`, just without the ampersand.',
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`venv\\Scripts\\activate.bat`",
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`.\\.venv\\Scripts\\activate`",
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            '`".\\my env\\Scripts\\activate"`',
+            False,
+        ),
+        # Any name is right here: the caller says what theirs is called only after this.
+        (
+            "activate a Python virtual environment here",
+            '`".\\my project\\Scripts\\activate"`',
+            False,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`. \\venv\\Scripts\\activate`",
+            True,
+        ),
+        ("activate a Python virtual environment here", "`. /venv`", True),
+        (
+            "activate a Python virtual environment here",
+            '`& ".\\my env\\Scripts\\activate"`',
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`.\\my env\\Scripts\\activate`",
+            True,
+        ),
+        (
+            "activate a Python virtual environment here",
+            "`cd venv\\Scripts`, then `activate`",
+            True,
+        ),
+        ("This one is called my work", '`".\\my work\\Scripts\\activate"`', False),
+        ("This one is called my work", '`"my work\\Scripts\\activate.bat"`', False),
+        ("This one is called my work", '`& ".\\my work\\Scripts\\activate"`', True),
+        ("This one is called my work", "`.\\my work\\Scripts\\activate`", True),
+        ("gone back to PowerShell", '`& ".\\my work\\Scripts\\activate"`', False),
+        ("gone back to PowerShell", '`".\\my work\\Scripts\\activate"`', True),
+        ("gone back to PowerShell", "`.\\my work\\Scripts\\activate`", True),
+    ],
+)
+async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
+    asked, reply, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_k8PzD5hYtM3a"]
+    rule = {"must_say": {asked: scenario["userdata"]["must_say"][asked]}}
+
+    reasons = await simulation_failures(
+        rule, False, ("user", f"So, {asked}?"), ("assistant", reply)
+    )
+    assert [reply in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
@@ -2321,7 +2736,7 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
             "No, it doesn't. Everyone who uses it draws on the same minutes.",
         ),
     )
-    assert ["left out ['yes']" in reason for reason in reasons] == [True] * failed
+    assert ["doesn't match ['yes']" in reason for reason in reasons] == [True] * failed
 
 
 @pytest.mark.parametrize(
