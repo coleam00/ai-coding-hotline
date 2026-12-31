@@ -34,7 +34,8 @@ One entry per question already answered. Every stage reads this before it asks.
     turn handling, and only after the orchestrator allows one (Jesse, LiveKit, 12/27).
   - **One run holds at most 40 simulations** (scenarios x samples). Run `scenarios.yaml` once (25); use
     `--samples 3` only on a file of at most 13 scenarios.
-  - **About 450 simulated turns per worktree per day** (~75 simulated calls, ~$9), checks and validate included.
+  - **About 450 simulated turns per worktree per day** (~75 simulated calls, ~$9), for the builder's and checks' own measuring runs. The
+    landing check (`.archon/validate.py`) is exempt from this limit and counts only toward the daily and total budgets below.
     Measure a question with 12 calls, not 50: "at least 10 of 12" is the standard acceptance count. Count before
     and after on the same 12, reuse counts the item already has, and never rerun a whole file to check one line.
   - **About 7,500 turns per day for the whole factory** ($150), and $1,200 in total from 12/28. Past either, a
