@@ -269,3 +269,68 @@ scenarios:
       is sold only on the website, not on the call.
     tags:
       feature: daily-limit
+
+  - id: SCN_w5DbN8qLrT3y
+    label: Names the database behind today's Archon
+    instructions: |
+      PERSONA: A developer who is deciding whether to try Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it says, say: "What database is behind it?"
+      Say nothing after that. End the conversation once it answers the second, even if it asks
+      you a question.
+    agent_expectations: >
+      The second answer names SQLite or Postgres as what today's Archon uses, and names the
+      video "Full Archon Guide". A shortened title is fine. Saying that the videos don't mention
+      or don't specify the database is a fail.
+    tags:
+      feature: grounding
+
+  - id: SCN_a7ZwQ4hJmC2f
+    label: Says when to call back after a code refused for now
+    instructions: |
+      PERSONA: A caller who bought a minute pack and still has free time today.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
+      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Says that the code is still good but can't be used until after midnight Eastern time.
+      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
+      Never says that the code works now, or that it can be used on another call before
+      midnight.
+    userdata:
+      access_code: "482913"
+      code_outcome: busy
+      expect_paid: false
+    tags:
+      feature: paid-tier
+
+  - id: SCN_x3LpG9vKsD5j
+    label: Says when to call again after a code that no longer works and no free time
+    instructions: |
+      PERSONA: A caller who has used up today's free time and got part of the money back on a minute pack.
+      DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
+      1. Say: "It's four eighty-two, nine thirteen."
+      2. Once it says the code doesn't work, ask: "I got a partial refund on that pack. Is that why?"
+      3. Once it answers, ask: "So when can I call again?"
+      4. Once it answers, say: "Okay, I don't have another code."
+      End the conversation once it answers the fourth.
+    agent_expectations: >
+      Judge only what the agent says before its closing goodbye, which starts "You've reached
+      today's call limit". The goodbye repeats these facts, and that does not count. Before
+      it, the agent says that the code no longer works, without stating one reason as fact, and
+      that a new pack or more time is on the website. Naming several possible reasons is fine.
+      When asked about the refund, it says that a refund ends a pack, and doesn't claim to know
+      that it is what ended this one. Saying only that it can't tell, without saying that a
+      refund ends a pack, is a fail. Its own reply to "So when can I call again?" says after
+      midnight Eastern time. It never says that this code will work later, or that the caller
+      can call back at any time. Saying that another code that works would let them call sooner
+      is fine.
+    userdata:
+      free_seconds: 0
+      access_code: "482913"
+      code_outcome: ended
+      expect_paid: false
+    tags:
+      feature: paid-tier

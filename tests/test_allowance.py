@@ -16,11 +16,16 @@ HIDDEN = Caller("withheld:x", "withheld", "phone")
     [(-300, 0), (0, 0), (59, 0), (60, 60), (599, 599), (600, 600), (1800, 600)],
 )
 def test_a_call_gets_what_is_left_up_to_the_longest_call(left, seconds) -> None:
-    assert allowance.grant(ANN, DAILY_SECONDS - left, 600) == Grant(seconds)
+    granted = allowance.grant(ANN, DAILY_SECONDS - left, 600)
+
+    # What is left is kept as it is, also when it is too little for a call.
+    assert granted == Grant(seconds, free_left=max(0, left))
 
 
 def test_hidden_numbers_have_a_larger_allowance_and_are_marked() -> None:
-    assert allowance.grant(HIDDEN, 1800, 600) == Grant(600, withheld=True)
+    granted = allowance.grant(HIDDEN, 1800, 600)
+
+    assert granted == Grant(600, withheld=True, free_left=1800)
 
 
 @pytest.mark.parametrize(

@@ -301,7 +301,8 @@ def test_however_it_is_worded_the_skills_folder_is_found(index, question) -> Non
 
 
 AGENTS = ("HJ9VvIG3Rps", 417), ".claude/agents"
-COMMANDS = ("ni8Xl0ANx0E", 410), ".claude/commands"
+# Says it in two parts, "within your .claude folder" and "another folder called commands".
+COMMANDS = ("amEUIuBKwvg", 688), ".claude/commands"
 SETTINGS = ("0q0UbO4oqgQ", 520), ".claude/settings"
 WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 
@@ -314,6 +315,9 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
         ("Where do I save an agent in Claude Code?", AGENTS),
         ("What path do slash commands go in?", COMMANDS),
         ("Where does a command in Claude Code go?", COMMANDS),
+        ("Where do I put a Claude Code command?", COMMANDS),
+        ("Where do my slash commands go?", COMMANDS),
+        ("A slash command I wrote myself", COMMANDS),
         ("Where does settings.json go?", SETTINGS),
         ("Where do I change Claude Code's settings?", SETTINGS),
         ("Where's the settings file for Claude Code?", SETTINGS),
@@ -323,12 +327,14 @@ WORKFLOWS = ("RSk6R_2GYZo", 1868), ".archon/workflows"
 )
 def test_other_things_are_found_with_their_folder(index, question, expected) -> None:
     place, folder = expected
-    found = {
-        (hit["video_id"], hit["start_seconds"]): hit["text"]
-        for hit in index.search(question)
-    }
+    first = index.search(question)[0]
 
-    assert folder in found.get(place, "")
+    assert (first["video_id"], first["start_seconds"]) == place
+    # Only the passage on commands doesn't write its folder whole, so it carries the path.
+    if expected == COMMANDS:
+        assert f"`{folder}`" in first["folder"]
+    else:
+        assert folder in first["text"]
 
 
 @pytest.mark.parametrize(
@@ -347,6 +353,29 @@ def test_other_things_are_found_with_their_folder(index, question, expected) -> 
 )
 def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
     assert len(index.search(question)) == 9
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does Cole recommend using a software factory on an existing codebase?",
+        "Can I use a software factory on an existing codebase?",
+        "software factory on an existing codebase",
+        "Can I point an AI software factory at my existing app?",
+        "Will a software factory work with a codebase I already have?",
+    ],
+)
+def test_a_video_that_fills_the_results_does_not_hide_the_one_that_answers(
+    index, question
+) -> None:
+    hits = index.search(question)
+
+    [advice] = [
+        hit["text"]
+        for hit in hits
+        if (hit["video_id"], hit["start_seconds"]) == ("GQatuTWSRqY", 562)
+    ]
+    assert "small epic" in advice
 
 
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
@@ -413,6 +442,10 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
             "What does Rasmus say about running agents in the background?",
             [("5gUR55_gbzc", 1259, 1259)],
         ),
+        (
+            "How do I avoid falling behind with AI?",
+            [("k-Cj6H6Zwos", 441, 441)],
+        ),
     ],
 )
 def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
@@ -451,6 +484,17 @@ def test_the_whole_question_finds_the_stream_with_the_winner(index) -> None:
     hits = index.search("Who won the Kiro AI coding hackathon?")
 
     assert "-4U_SbjS41M" in [hit["video_id"] for hit in hits]
+
+
+@pytest.mark.parametrize(
+    "question", ["What do I get in Dynamous?", "What is the Dynamous community?"]
+)
+def test_a_question_about_the_community_finds_it(index, question) -> None:
+    # The capital leaves out "locked and dynamous", a misheard word in the hackathon stream.
+    about_it = ["Dynamous" in hit["text"] for hit in index.search(question)]
+
+    assert about_it[0]
+    assert sum(about_it) >= 6
 
 
 # "In the ..." can be what the question is about, and not where to look.
@@ -628,6 +672,15 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    vercel = passage_at(index, "5rfIq9WAXj8", 4415)
+    assert who_says("Hello from Chennai", vercel) == [VIEWER]
+    assert who_says("That's cool", vercel) == [COLE]
+
+    # He agrees, in almost the same words.
+    vercel = passage_at(index, "5rfIq9WAXj8", 6106)
+    assert who_says("JavaScript bugs are a nightmare", vercel) == [VIEWER]
+    assert who_says("They are a nightmare", vercel) == [COLE]
+
     yaml = passage_at(index, "Pk4pBrBQrxo", 2099)
     assert who_says("I think YAML is cool", yaml) == [VIEWER]
     assert who_says("the point of YAML workflows", yaml) == [COLE]
@@ -687,6 +740,29 @@ def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> 
     assert who_says("I want my channel to continue", bolt) == [COLE]
 
 
+def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
+    # A guest reads the answers that viewers sent.
+    coaching = passage_at(index, "OcTMwjqje5Q", 762)
+    assert who_says("coaching requires human-to-human", coaching) == [VIEWER]
+    assert who_says("This is funny", coaching) == [LEOR]
+
+    trees = passage_at(index, "63HbCXbc0gM", 1940)
+    assert who_says("Cole made a great video on that", trees) == [VIEWER]
+    assert who_says("Just kind of curious", trees) == [RAY]
+
+    limits = passage_at(index, "63HbCXbc0gM", 4065)
+    assert who_says("no rate limits for me", limits) == [VIEWER]
+    assert who_says("good to try different coding assistants", limits) == [COLE]
+
+    bloated = passage_at(index, "-4U_SbjS41M", 8522)
+    assert who_says("insanely bloated, over-engineered", bloated) == [VIEWER]
+    assert who_says("definitely the most powerful coding agent", bloated) == [COLE]
+
+    glitches = passage_at(index, "BN2ozB7LfvE", 6272)
+    assert who_says("Tried the browser use feature", glitches) == [VIEWER]
+    assert who_says("a very unrefined technology", glitches) == [COLE]
+
+
 def test_chat_messages_in_the_factory_streams_are_told_from_his_replies(index) -> None:
     art = passage_at(index, "Xg0tNz9pICI", 7043)
     assert who_says("The appearance of value is very important", art) == [VIEWER]
@@ -726,6 +802,17 @@ def test_every_list_of_speakers_is_in_order() -> None:
         assert all(a != b for a, b in itertools.pairwise(names)), file.name
 
 
+def test_everything_marked_as_taken_back_is_in_a_later_video() -> None:
+    saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
+    by_id = {video["id"]: video for video in saved}
+    for video in saved:
+        for since, until, about, holds, later, at in video.get("taken_back", ()):
+            assert any(since <= second < until for second, _ in video["lines"]), since
+            assert about and holds
+            assert by_id[later]["published"] > video["published"]
+            assert 0 <= at < by_id[later]["duration"]
+
+
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:
     # Corrected by hand from ". /". Transcribing the video again would lose it.
     [text] = [
@@ -741,6 +828,16 @@ def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
     for file in FILES:
         lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
         assert correct_lines(lines) == lines, file.name
+
+
+def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
+    """Old videos fill a search of all of them. Juno then gave last year's warning not to
+    host Archon, though a newer video shows how to do that with Docker."""
+    question = "What does Cole say about running it in Docker?"
+    found = index.search_recent(f"Archon: {question}")
+
+    hosting = [hit for hit in found if hit["video_id"] == "qSs8hC2Cz8k"]
+    assert any("docker" in hit["text"].lower() for hit in hosting)
 
 
 def test_every_passage_starts_inside_its_video() -> None:
