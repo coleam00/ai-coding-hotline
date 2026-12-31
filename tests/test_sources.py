@@ -40,6 +40,19 @@ MORE_TINY = passage(
 WEBSITE = passage("Turn ANY Website into LLM Knowledge in SECONDS", 157)
 EVOLVED = passage("Turn ANY Website into LLM Knowledge in Seconds - EVOLVED", 434)
 FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
+DOMINATE = passage("How to DOMINATE with AI in 2025", 300)
+WORKFLOW = passage(
+    "\U0001f534LIVE - My AI Coding Workflow has 10x'd Again with Archon - See it in Action",
+    300,
+)
+ROADMAP = passage("\U0001f534LIVE - What's Next for Archon - Live Roadmap Session", 300)
+CHESS = passage(
+    "Live AI Q&A + Crushing it in Chess at the Same Time - Come Hang Out!", 300
+)
+LESSONS = passage("My Top 20 Lessons from Building 100s of AI Agents", 540)
+BLUEPRINT = passage("Build ANY AI Agent with this Context Engineering Blueprint", 60)
+# What Juno says before it goes on to a second video.
+FIRST = "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so. "
 
 
 @pytest.mark.parametrize(
@@ -118,6 +131,29 @@ FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
         ("He says I built my own tests, about 12 minutes in.", [BUILT], []),
         # Two videos fit what was said.
         ("In Agents That, about 12 minutes in, he says so.", [TESTS, SIBLING], []),
+        # A second video, named by less than its title or after its moment.
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [TINY, DOMINATE],
+        ),
+        (
+            FIRST + "In My AI Coding Workflow has 10x'd Again with Archon, about 5 "
+            "minutes in, he says why.",
+            [TINY, WORKFLOW],
+            [TINY, WORKFLOW],
+        ),
+        (
+            FIRST
+            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
+            [TINY, DOMINATE],
+            [TINY, DOMINATE],
+        ),
+        (
+            FIRST + "In a live Q&A, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            [TINY],
+        ),
         # Nothing was used, whatever the search returned.
         ("The videos don't cover it. In general, start small.", [TESTS, START], []),
         ("Agents That Test Themselves covers that.", [TESTS], []),
@@ -197,13 +233,96 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
             [TINY, MORE_TINY],
             ["about 5 minutes in"],
         ),
+        (
+            FIRST + "In that same video, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            ["about 5 minutes in"],
+        ),
+        # The second video is told by a word of its title.
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, CHESS, passage(DOMINATE["title"], 900)],
+            ["about 5 minutes in"],
+        ),
+        # Its title loses what comes before or after a " - ".
+        (
+            FIRST + "In My AI Coding Workflow has 10x'd Again with Archon, about 5 "
+            "minutes in, he says why.",
+            [TINY, WORKFLOW],
+            [],
+        ),
+        (
+            FIRST + "In a Live Roadmap Session, about 5 minutes in, he says why.",
+            [TINY, ROADMAP],
+            [],
+        ),
+        # Nothing tells which video it is.
+        (
+            FIRST + "In a separate Q and A video, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            [],
+        ),
+        (
+            FIRST + "In a live Q&amp;A, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            [],
+        ),
+        (
+            FIRST + "In an older video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        (
+            FIRST + "He runs it in the terminal. In another video, about 5 minutes in, "
+            "he says why.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        # The title comes after the moment.
+        (
+            FIRST
+            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        (
+            FIRST
+            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
+            [TINY, CHESS],
+            ["about 5 minutes in"],
+        ),
+        # Advice from one video, given under the title of another.
+        (
+            "In Build ANY AI Agent with this Context Engineering Blueprint, about nine "
+            "minutes in, he says to start small.",
+            [LESSONS],
+            ["about 9 minutes in"],
+        ),
     ],
 )
 def test_a_moment_given_with_another_videos_title_is_misplaced(
     reply, passages, misplaced
 ) -> None:
     titles = [
-        video["title"] for video in (TINY, MORE_TINY, WEBSITE, EVOLVED, START_TOO)
+        video["title"]
+        for video in (
+            TINY,
+            MORE_TINY,
+            WEBSITE,
+            EVOLVED,
+            START_TOO,
+            DOMINATE,
+            WORKFLOW,
+            ROADMAP,
+            CHESS,
+            LESSONS,
+            BLUEPRINT,
+        )
     ]
 
     assert misplaced_in(reply, passages, titles) == misplaced

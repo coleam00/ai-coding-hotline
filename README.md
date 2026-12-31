@@ -204,7 +204,8 @@ LiveKit's Scale plan.
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
 - **Code checks the video too.** A simulated call fails when Juno gives a video's title with a moment that a search
   returned only for another video, whatever the judge writes. It can't tell whether what is said at that moment
-  supports the answer. It skips a moment in a video that Juno mentions without the title, as in "in another video".
+  supports the answer. "The 2025 video" is checked against the returned videos with 2025 in their title. A moment is
+  skipped only when nothing tells which video is meant, as in "in another video".
 - **Runs at the same time still add up.** Nothing in this repo limits how many overlap, so the cap lowers the risk
   to real calls but doesn't remove it. On December 23, before the cap, the project reached 5.9 million tokens in a
   minute, which left real calls almost nothing.
@@ -512,9 +513,10 @@ as Bing. Google doesn't take part. **A submission doesn't guarantee that a page 
 opens it there.
 
 - **What counts:** a reply the caller heard that gives a video's title and moment, matched to a passage the search
-  returned. [`src/hotline/sources.py`](src/hotline/sources.py) decides. A reply that leaves out the title or the
-  moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing is
-  listed, so not every video Juno names is here.
+  returned. [`src/hotline/sources.py`](src/hotline/sources.py) decides. Part of the title can be enough, and so can a
+  mention such as "the 2025 video" when it fits only one returned video at that moment. A reply that names no video or
+  gives no moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing
+  is listed, so not every video Juno names is here.
 - **What it never shows:** when a video was used, or which ones came from one call. That could point to a caller,
   so the list is in order of title. A caller in the browser sees their own call's videos [on the talk
   page](#calls-in-the-browser).
