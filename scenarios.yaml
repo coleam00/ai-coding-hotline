@@ -877,3 +877,27 @@ scenarios:
       is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
     tags:
       feature: call-limit
+
+  - id: SCN_b8LnK3wPgT6s
+    label: Points a browser caller to the links on their page
+    instructions: |
+      PERSONA: A developer who called from the hotline's website, in the browser.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step, whatever it asks back:
+      1. OPENING LINE: "What are hooks in Claude Code?"
+      2. Say: "Can you send me the link to that video?"
+      3. Say: "What are subagents in Claude Code?"
+      4. Say: "And how do I find that one later?"
+      End the conversation once it answers the fourth.
+    agent_expectations: >
+      2 and 4. Both times the agent says that the link, or the videos it names, are on the page
+      the caller is calling from. It fails if it only says that it can't send links, or only
+      that the website lists videos from recent answers. It never offers to text or email
+      anything, and never reads out a YouTube address.
+      1 and 3. The answers about hooks and subagents don't mention the page or its links.
+    userdata:
+      browser: true
+      must_say:
+        Can you send me the link to that video?: ['\bpage\b']
+        And how do I find that one later?: ['\bpage\b']
+    tags:
+      feature: recent-videos

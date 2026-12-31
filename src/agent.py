@@ -171,6 +171,19 @@ IF_THEY_PAUSE = (
     "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
     "mention it."
 )
+# Beside it on a call from the talk page, once that page has links. Code adds it, because the
+# model can't tell where a caller is or whether a link has arrived. It names no moment: a video
+# can be linked at an earlier one than Juno gave last.
+LINKS_ON_PAGE = (
+    "The caller is on the hotline's website, on the page they are calling from. That page now "
+    "shows links to these videos you named: {titles}. If they ask for a link to one of these, "
+    "or how to find it later, say that the link is on the page they are calling from, and stays "
+    "there until they close it or start a new call. This goes before what you were told about "
+    "the list of recent answers. If they mean a video that isn't named here, never say that its "
+    "link is on the page: answer as you were told. You still can't text or email anything, and "
+    "you never read a link aloud. Otherwise ignore this note, and never bring up the page or "
+    "its links yourself."
+)
 
 
 def goodbye(grant: Grant | None, max_seconds: float) -> tuple[str, str]:
@@ -1251,6 +1264,8 @@ class Juno(Agent):
             for item in said[: len(said) - len(turn)]
             if item.type == "message" and item.role == "assistant" and item.text_content
         ]
+        videos_on_page = self.session.userdata.videos_on_page
+        linked = videos_on_page() if videos_on_page else []
         items = []
         for item in chat_ctx.items:
             if getattr(item, "call_id", None) in over:
@@ -1266,6 +1281,10 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
             if item in turn[:1]:  # What came right after the caller's words.
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
+                if linked:
+                    titles = ", ".join(f'"{title}"' for title in linked)
+                    note = LINKS_ON_PAGE.format(titles=titles)
+                    items.append(llm.ChatMessage(role="system", content=[note]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)

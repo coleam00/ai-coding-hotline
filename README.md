@@ -61,7 +61,8 @@ Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscri
 and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
 videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
-browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
+browser, the page they called from shows links to the videos Juno names, and Juno points a caller who asks to those
+that are there. `knowledge/coverage.json` lists any video
 that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
 each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's
 test mode once its keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The
@@ -219,6 +220,9 @@ LiveKit's Scale plan.
 - **To simulate a quiet caller,** `quiet_seconds` shortens the wait before Juno asks whether they are still there. It
   can't lengthen it, and real calls never read it. A simulated caller answers within about a second and can't stay
   silent, so only the unit tests cover the hang-up.
+- **To simulate a caller in the browser,** set `browser: true`. The simulated room then gets the links that the
+  [talk page](#calls-in-the-browser) would show, and Juno reads them as on a real call. Nothing is recorded, and real
+  calls never read it. The page itself isn't covered.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -530,7 +534,8 @@ only its microphone, and change nothing else. LiveKit's key and secret stay on t
 
 - **The videos Juno names** appear on the page as links that open at the moment, once the reply has been played.
   They stay until the page is closed or a new call starts. The agent sends them to that call's page only, by the same
-  rule as [recent videos](#recent-videos), and the site doesn't store or serve them.
+  rule as [recent videos](#recent-videos), and the site doesn't store or serve them. Juno mentions them only when the
+  caller asks for a link or how to find a video later, and only names the ones that the page has by then.
 - **Who the caller is:** a random UUID kept in the browser. Clearing the browser's storage makes a new caller, so
   starts are limited too.
 - **Start limits:** 10 a day from one network and 100 a day from everyone, both in

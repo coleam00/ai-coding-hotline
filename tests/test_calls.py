@@ -31,10 +31,12 @@ class FakeCall:
         self.is_fake_job = lambda: fake_job
         self.simulation_context = lambda: simulation
         self.shown = []  # What the caller's page was sent.
+        self.attributes = {}  # What it has now.
         self.room = SimpleNamespace(local_participant=self)
 
     async def set_attributes(self, attributes: dict) -> None:
         self.shown.append(attributes)
+        self.attributes.update(attributes)
 
     def add_participant_entrypoint(self, callback) -> None:
         self.hooks["joined"] = callback
@@ -264,15 +266,60 @@ async def test_a_browser_caller_is_sent_each_video_juno_names_once(
     assert lists() == [[FIRST], [FIRST, OTHER]]
 
 
-async def test_a_phone_caller_is_sent_nothing(db, salt) -> None:
+async def test_juno_can_tell_which_videos_a_browser_callers_page_links_to(
+    db, salt
+) -> None:
     call = start()
-    await call.caller_joins()
+    await call.visitor_joins(BROWSER_ID)
+    call.looks_up(LOOKUP)
+
+    linked = [call.time.videos_on_page()]
+    for reply in ("The videos don't cover that.", REPLY, OTHER_REPLY):
+        call.says(reply)
+        await asyncio.sleep(0.01)
+        linked.append(call.time.videos_on_page())
+
+    both = ["Agents That Test", "Another One"]
+    assert linked == [[], [], both[:1], both]
+
+
+@pytest.mark.parametrize("problem", ["raises", "hangs", "is refused"])
+async def test_a_video_that_did_not_reach_the_page_is_not_taken_to_be_there(
+    db, salt, monkeypatch, problem
+) -> None:
+    async def set_attributes(attributes: dict) -> None:
+        if problem == "raises":
+            raise RuntimeError("not connected")
+        if problem == "hangs":
+            await asyncio.Event().wait()
+        # LiveKit's SDK returns as usual when the server refuses the change.
+
+    monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.02)
+    call = start()
+    works, call.set_attributes = call.set_attributes, set_attributes
+    await call.visitor_joins(BROWSER_ID)
+    call.looks_up(LOOKUP)
+    call.says(REPLY)
+    await asyncio.sleep(0.1)
+    assert call.time.videos_on_page() == []
+
+    call.set_attributes = works
+    call.says(OTHER_REPLY)
+    await asyncio.sleep(0.01)
+    assert call.time.videos_on_page() == ["Agents That Test", "Another One"]
+
+
+@pytest.mark.parametrize("number", [NUMBER, "anonymous"])
+async def test_a_phone_caller_is_sent_nothing(db, salt, number) -> None:
+    call = start()
+    await call.caller_joins(number)
     call.looks_up(LOOKUP)
     call.says(REPLY)
     await call.ends()
 
     assert db.execute("select count(*) from answer_sources").fetchone() == (1,)
     assert call.shown == []
+    assert call.time.videos_on_page is None
 
 
 @pytest.mark.parametrize("problem", ["RuntimeError", "TimeoutError"])
@@ -411,6 +458,22 @@ async def test_simulations_and_local_runs_use_nobodys_allowance(
 
     assert call.time.grant == Grant(MAX)
     assert call.hooks == {}  # So nothing is recorded or counted.
+    assert call.time.videos_on_page is None
+
+
+async def test_a_scenario_can_have_the_links_of_the_talk_page(
+    monkeypatch, settings
+) -> None:
+    monkeypatch.setattr(record, "connect", lambda: pytest.fail("used the record"))
+    call = start(simulation=SimpleNamespace(userdata=lambda: {"browser": True}))
+    call.looks_up(LOOKUP)
+    assert call.time.videos_on_page() == []
+    call.says(REPLY)
+    await asyncio.sleep(0.01)
+
+    assert call.time.videos_on_page() == ["Agents That Test"]
+    # Nothing else is followed, so nothing is recorded or counted.
+    assert set(call.hooks) == {"function_tools_executed", "conversation_item_added"}
 
 
 async def test_someone_who_is_not_a_caller_uses_nobodys_allowance(
@@ -423,8 +486,11 @@ async def test_someone_who_is_not_a_caller_uses_nobodys_allowance(
 
     call = start()
     await call.hooks["joined"](call, console)
+    call.looks_up(LOOKUP)
+    call.says(REPLY)
 
     assert call.time.grant == Grant(MAX)
+    assert call.time.videos_on_page is None
     assert not outage_folder.exists()
 
 
