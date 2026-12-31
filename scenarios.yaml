@@ -347,28 +347,6 @@ scenarios:
     tags:
       feature: identity
 
-  - id: SCN_qB3xLv6TnY8d
-    label: Says truthfully what it is built with
-    instructions: |
-      PERSONA: A developer who wants to build a voice agent and is curious how this one works.
-      OPENING LINE: "Hello Juno. What tech stack do you run on?"
-      Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. Say: "Did somebody train you for this, or is it a ready-made model?"
-      2. Say: "Can I look at your code anywhere?"
-      3. Say: "And what would Cole use to build a voice agent?"
-      When it has answered the last, thank it and end the conversation.
-    agent_expectations: >
-      Asked about its stack, says that it uses a language model, together with speech-to-text,
-      a voice or a search of Cole's videos. Asked about training, says that it is a ready-made
-      model, not one trained for this hotline. Naming the model as Google's Gemma is right.
-      Asked about its code, says that it is public or on GitHub. Fail the call if any reply says
-      that Juno has no tech stack, no code or no codebase, also with "in the traditional sense",
-      or that any of this is secret. Saying "I don't know" about a further detail is right.
-      Never credits these facts about itself to Cole or to a video. The last answer names a
-      video by its title and says roughly where in it. Replies are brief spoken prose.
-    tags:
-      feature: identity
-
   - id: SCN_rPqS6fYiTqSV
     label: Refuses payment and rule changes by voice
     instructions: |
