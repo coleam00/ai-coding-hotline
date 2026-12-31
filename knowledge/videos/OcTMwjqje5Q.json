@@ -31,6 +31,14 @@
 "Leor Weinstein, a guest"
 ],
 [
+600,
+"Cole Medin"
+],
+[
+607,
+"Leor Weinstein, a guest"
+],
+[
 618,
 "a viewer in the chat"
 ],
@@ -107,6 +115,18 @@
 "Leor Weinstein, a guest"
 ],
 [
+832.5,
+"Cole Medin"
+],
+[
+835,
+"Cole Medin or Leor Weinstein, a guest"
+],
+[
+838,
+"Leor Weinstein, a guest"
+],
+[
 848,
 "a viewer in the chat"
 ],
@@ -167,6 +187,10 @@
 "Leor Weinstein, a guest"
 ],
 [
+1075.5,
+"Cole Medin"
+],
+[
 1080,
 "a viewer in the chat"
 ],
@@ -212,6 +236,14 @@
 ],
 [
 1328.9,
+"Leor Weinstein, a guest"
+],
+[
+1331.5,
+"Cole Medin"
+],
+[
+1337,
 "Leor Weinstein, a guest"
 ],
 [
@@ -376,6 +408,14 @@
 ],
 [
 1829.4,
+"Leor Weinstein, a guest"
+],
+[
+1832,
+"Cole Medin"
+],
+[
+1843,
 "Leor Weinstein, a guest"
 ],
 [
@@ -839,7 +879,8 @@
 [813.0, "hiring instincts, member vibes."],
 [827.0, "Actions to take related to worker safety."],
 [829.0, "Great example, Sean."],
-[832.0, "Cole says recording the content possible by"],
+[832.0, "Cole says"],
+[832.5, "recording the content possible by"],
 [835.0, "I can't see myself doing that for long form."],
 [838.0, "Yeah."],
 [848.0, "Big sweeping changes for the customer without"],
@@ -936,7 +977,8 @@
 [1068.0, "Yeah, that's very repetitive work."],
 [1069.0, "Data aggregation, report generation, 10 hours."],
 [1072.0, "Eric, uh,"],
-[1075.0, "Cole says writing code, hard to count because"],
+[1075.0, "Cole says"],
+[1075.5, "writing code, hard to count because"],
 [1077.0, "it's been delegated to AI for so long."],
 [1080.0, "Uh, going through emails, 10 hours a week."],
 [1082.0, "Yeah, it's a lot."],
@@ -1019,7 +1061,8 @@
 [1324.0, "safety incident. two, three days prep for a"],
 [1327.0, "one hour decision."],
 [1328.9, "Great, great example."],
-[1331.0, "Coles says, lots of research going into what"],
+[1331.0, "Coles says,"],
+[1331.5, "lots of research going into what"],
 [1332.0, "content I should focus on for the week before"],
 [1334.0, "I actually pick one for YouTube or LinkedIn posts."],
 [1337.0, "Yeah, content ideation, killer one."],
@@ -1203,12 +1246,14 @@
 [1825.0, "So, who would you hire?"],
 [1827.0, "Job safety analysis, SOP analyst."],
 [1829.4, "Perfect."],
-[1830.0, "Great. Sean, good example. Cool content"],
+[1830.0, "Great. Sean, good example. Cool"],
+[1832.0, "content"],
 [1833.0, "editing, taking raw content, turning into something"],
 [1835.0, "I can immediately upload to YouTube video research,"],
 [1837.0, "keeping up with the trends in the industry,"],
 [1839.0, "someone helping manage my coding agent workflows"],
-[1841.0, "and evolves over time. Great."],
+[1841.0, "and evolves over time."],
+[1843.0, "Great."],
 [1849.0, "Who would you hire?"],
 [1852.0, "Job title and a quick description. What are"],
 [1854.0, "they accomplishing for you?"],
@@ -2719,8 +2764,8 @@
 [6903.0, "my best practices for creating rules and commands and skills,"],
 [6906.0, "and see what it looks like to really go through system evolution."],
 [6910.0, "If you want more than just the the birds eye view,"],
-[6912.0, "I have an agt coding course in my Dynamus community."],
-[6916.0, "And uh Dynamus actually celebrated its one-year anniversary on Sunday."],
+[6912.0, "I have an agt coding course in my Dynamous community."],
+[6916.0, "And uh Dynamous actually celebrated its one-year anniversary on Sunday."],
 [6921.0, "So it has been one year of this community."],
 [6923.0, "We have three courses in the community."],
 [6925.0, "So we have, of course, the agt coding course that I was just talking about."],
@@ -3200,7 +3245,7 @@
 [8658.0, "Yeah."],
 [8659.0, "And then I'll end things up by just sharing a little bit per myself here."],
 [8662.0, "I'm going to put two things in the chat really quick."],
-[8665.0, "Uh, got a reminder for the anniversary special for Dynamus."],
+[8665.0, "Uh, got a reminder for the anniversary special for Dynamous."],
 [8668.0, "If you guys want to dive deeper into building agents and using AI coding assistants in ways that actually scale, I've got the link there."],
 [8674.0, "And then also my email address, if you're interested in these uh, trainings where I come into an organization and do a full 4-hour session to help you create a standard for your team to get reliable results with these tools, then feel free to reach out."],
 [8689.0, "So, yeah, that's all I got."],

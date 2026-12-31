@@ -75,6 +75,12 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("within .clowd skills", "within .claude/skills"),
         ("Clowd Code reads clowd.md", "Claude Code reads CLAUDE.md"),
         (".cloudsettings.json", ".claude/settings.json"),
+        ("the Dynamis community", "the Dynamous community"),
+        ("in Dymus", "in Dynamous"),
+        ("go to dynamis.ai", "go to Dynamous.ai"),
+        ("chat.dimest.ai", "chat.Dynamous.ai"),
+        ("the Dynamics community", "the Dynamous community"),
+        ("Dynamo\ncommunity", "Dynamous\ncommunity"),
     ],
 )
 def test_misheard_names_are_corrected(heard, right) -> None:
@@ -100,6 +106,12 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "our.cloud.google.com",
         "It runs there. Cloud hosting is next",
         ".github/workflows",
+        "team dynamics",
+        "a dynamic system prompt",
+        "a dynamo",
+        "a dime a dozen",
+        "DynaChat",
+        "Dinamo engine",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
@@ -419,6 +431,76 @@ def test_only_a_guest_named_in_full_is_given_a_place(
     assert hits[-1] == CLOSEST
 
 
+def many_videos(monkeypatch, best: dict, *others: tuple[str, float, str]) -> Videos:
+    """An index where meaning alone decides. The passages of `best` fill the results, and
+    each of `others` is a video's id, how far its best passage scores below them and its
+    date."""
+    items = [best]
+    vectors = [np.array([[1.0, 0]] * len(best["lines"]))]
+    for id_, below, published in others:
+        items.append(video(id_, "talk", "talk", published=published))
+        vectors.append(np.array([[1 - below, 0], [0.5, 0]]))
+    order = sorted(range(len(items)), key=lambda i: items[i]["published"])
+    monkeypatch.setattr(videos, "embed_query", lambda query: np.array([1, 0]))
+    return Videos([items[i] for i in order], [vectors[i] for i in order])
+
+
+NOW, LONG_AGO = "2026-01-01", "2024-01-01"
+# These two take the places that the best video's three passages leave.
+SHOWN = [("shown", 0.01, NOW), ("shown too", 0.02, NOW)]
+CLOSE_ONES = [(f"close {i}", 0.03 + i / 100, NOW) for i in range(4)]
+TOP = [("best", 0), ("best", 60), ("best", 120), ("shown", 0), ("shown too", 0)]
+MORE_OF_THE_BEST = [("best", 180), ("best", 240), ("best", 300), ("best", 360)]
+
+
+def test_a_video_that_fills_the_results_leaves_places_to_others(monkeypatch) -> None:
+    best = video("best", *["talk"] * 10)
+    others = [("old", 0.025, LONG_AGO), *SHOWN, *CLOSE_ONES, ("fifth", 0.08, NOW)]
+    found = many_videos(monkeypatch, best, *others)
+
+    assert places(found, "?") == [*TOP, *((id_, 0) for id_, *_ in CLOSE_ONES)]
+
+
+def test_the_best_video_keeps_the_places_that_others_leave(monkeypatch) -> None:
+    best = video("best", *["talk"] * 10)
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:3])
+
+    others = [(id_, 0) for id_, *_ in CLOSE_ONES[:3]]
+    assert places(found, "?") == [*TOP, MORE_OF_THE_BEST[0], *others]
+
+
+@pytest.mark.parametrize(
+    ("published", "last"),
+    [
+        (NOW, ("far", 0.1, NOW)),
+        (NOW, ("old", 0.05, LONG_AGO)),
+        # Juno says that an answer is about an older version when only old videos have it.
+        (LONG_AGO, CLOSE_ONES[-1]),
+    ],
+)
+def test_the_best_video_keeps_the_places_when_few_others_are_close(
+    monkeypatch, published, last
+) -> None:
+    best = video("best", *["talk"] * 10, published=published)
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES[:2], last)
+
+    assert places(found, "?") == [*TOP, *MORE_OF_THE_BEST]
+
+
+def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
+    monkeypatch,
+) -> None:
+    best = video("best", *["talk"] * 10)
+    # Its first two passages take places and "close 0" the fifth, so four others are close.
+    found = many_videos(monkeypatch, best, *SHOWN, *CLOSE_ONES, ("fifth", 0.08, NOW))
+    rows = range(*found._rows["best"])
+    found._vectors[rows[2:]] = [0.5, 0]
+
+    hits = places(found, "?")
+    assert hits[:2] == TOP[:2]
+    assert hits[5:] == [("best", 120), *MORE_OF_THE_BEST[:3]]
+
+
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
 @pytest.mark.parametrize("reader", ["Cole Medin", "Ada Park, a guest"])
 def test_marking_chat_messages_does_not_move_the_results(
@@ -469,6 +551,53 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
     # An ordinary search says which passages are from the newest video.
     for hit in found.search("archon other"):
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
+
+
+@pytest.mark.parametrize(
+    ("said", "query", "where", "for_codex"),
+    [
+        ("Codex works", "Can it use OpenAI models?", {"video_id": "new"}, True),
+        ("Codex works", "Can I run it with GPT?", {"video_id": "new"}, True),
+        ("Codex works", "Is GPT-6 supported?", {"video_id": "new"}, True),
+        ("Codex works", "Does it work with ChatGPT?", {"video_id": "new"}, True),
+        ("Codex works", "Can it use Open AI models?", {"latest": True}, True),
+        ("Codex works", "Which agents does it support?", {"video_id": "new"}, False),
+        # The video has the caller's own word, or nothing to offer for it.
+        ("OpenAI made Codex", "Can it use OpenAI?", {"video_id": "new"}, False),
+        ("Claude works", "Can it use OpenAI?", {"video_id": "new"}, False),
+        ("Codex works", "Can I use my ChatGPT plan?", {}, True),
+        # Among all the videos, some say OpenAI.
+        ("Codex works", "Can it use OpenAI models?", {}, False),
+    ],
+)
+def test_openai_is_looked_for_as_codex_where_a_video_never_says_openai(
+    monkeypatch, said, query, where, for_codex
+) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "other", published="2026-01-01"),
+        video("new", said, published="2026-01-02"),
+    )
+    searched = []
+    monkeypatch.setattr(
+        videos, "embed_query", lambda words: searched.append(words) or np.zeros(2)
+    )
+
+    found.search(query, **where)
+
+    assert searched == [f"Codex subscription: {query}" if for_codex else query]
+
+
+def test_a_question_about_openai_in_an_unknown_video_is_refused(monkeypatch) -> None:
+    with pytest.raises(ValueError, match="no video"):
+        index(monkeypatch, video("a", "Codex")).search("OpenAI", video_id="nope")
+
+
+def test_recent_passages_are_found_past_old_ones_that_fit_better(monkeypatch) -> None:
+    old = video("old", *["docker"] * 12, published="2025-01-01")
+    found = index(monkeypatch, old, video("new", "docker here", published="2026-06-01"))
+
+    assert {hit["video_id"] for hit in found.search_recent("docker")} == {"new"}
 
 
 def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
