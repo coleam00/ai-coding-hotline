@@ -9,6 +9,7 @@ that the index and the model are really there, and how fast search is:
 
 import bisect
 import functools
+import itertools
 import json
 import re
 import sqlite3
@@ -47,6 +48,14 @@ HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
 # overall aren't the ones that answer.
 HITS_INSIDE = 4
+# On a topic that many videos cover, their best passages score almost the same, and still one
+# video fills the results. Then other videos that score within CLOSE of the best one get those
+# last places, if there are at least CLOSE_VIDEOS. Added to the results instead, they found a
+# little more, but the LLM took 58 ms longer to start its answer. Tuned on known answers, and
+# the range is narrow: 0.085 lost one about software factories on existing code, and 0.1 lost
+# one about where skills go.
+CLOSE = 0.09
+CLOSE_VIDEOS = 3
 # From a search inside one video. The passage in which Cole announces who won a hackathon came
 # 12th to 15th in its video for five plain ways to ask, such as "Who was the winner?".
 HITS_IN_VIDEO = 15
@@ -134,6 +143,15 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # Cole's community. "Dynamics", "Dynamo" and the like are words of their own, so
+        # they count only before "community". The last few are heard only in its address.
+        (
+            r"\b(?:dynamis|dynamus|dynamos|dynamists?|dynomus|dynomyst|dynismus|dynis|dynas"
+            r"|dinymus|dinamous|dinomiss|dymus|dymis|dymos|dimus|dunamis|dyus"
+            r"|(?:dynamics|dynamo|dynasty|dynomite|dinos|dimes|dimas)(?=\s+community\b)"
+            r"|(?:dinamo|dinas|dominis|dimish|dimest)(?=\.ai\b))\b",
+            "Dynamous",
+        ),
         # "text" in small letters only: "the requirements. Text me" is two sentences.
         # Never every ".text": response.text is code.
         (r"\b(requirements|robots)(?:\. ?| dot )(?-i:text)\b", r"\1.txt"),
@@ -235,6 +253,13 @@ CHATGPT_PLAN = re.compile(
     r"(?:plans?|subscriptions?|plus|pro)\b(?!\s+(?:an?|my|our|the|out|claude)\b)"
     r"|\b(?:pay(?:ing)?\s+for|subscri\w+\s+to)\s+chat[\s-]?gpt\b",
     re.IGNORECASE,
+)
+
+# What callers call OpenAI's models. Some videos say "Codex" and never "OpenAI", so no search
+# inside them for "OpenAI models" found that Archon works with it.
+OPENAI = re.compile(r"\bopen[\s-]?ai\b", re.IGNORECASE)
+OPENAI_MODELS = re.compile(
+    rf"{OPENAI.pattern}|\b(?:chat[\s-]?)?gpt(?![a-z])", re.IGNORECASE
 )
 
 # The folders that Claude Code and Archon read, and the names in a question that mean what
@@ -469,17 +494,23 @@ class Videos:
         self, query: str, latest: bool = False, video_id: str | None = None
     ) -> list[dict]:
         """The best passages, at most three from any video, then the best others inside the
-        video of the first one. The closest in meaning is always among them, and so is one
+        video of the first one, or from other videos when one video fills the results of a
+        topic that many cover. The closest in meaning is always among them, and so is one
         where each guest that the query names in full speaks. First, even when it is one
         of these, comes one that names the folder of each thing the query names, such as a
         skill. With `video_id`, the best of that video alone, and more of them. With
-        `latest`, the same from the newest."""
+        `latest`, the same from the newest. A query about OpenAI's models looks for Codex in
+        a video that says "Codex" and never "OpenAI", even if it also says "GPT"."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
-        if CHATGPT_PLAN.search(query):
-            # In front, because without_place can cut the end of a query.
-            query = f"Codex subscription: {query}"
         if latest:
             video_id = self._newest
+        if CHATGPT_PLAN.search(query) or (
+            video_id
+            and OPENAI_MODELS.search(query)
+            and self._says_codex_for_openai(video_id)
+        ):
+            # In front, because without_place can cut the end of a query.
+            query = f"Codex subscription: {query}"
         if video_id:
             first, end = self._rows_of(video_id)
             query = without_place(query, self._videos[video_id]["title"])
@@ -489,17 +520,22 @@ class Videos:
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
+        best = self._best(scores, 0, len(self._passages))
         rows, per_video = [], {}
-        for row in self._best(scores, 0, len(self._passages)):
+        for row in best:
             video_id = self._passages[row][0]["id"]
             per_video[video_id] = per_video.get(video_id, 0) + 1
             if per_video[video_id] <= HITS_PER_VIDEO:
                 rows.append(row)
             if len(rows) == HITS:
                 break
+        others = []
+        if max(per_video.values()) >= HITS_PER_VIDEO:
+            others = self._close_others(scores, best, set(per_video))[:HITS_INSIDE]
         best_video = self._passages[rows[0]][0]["id"]
         inside = self._best(scores, *self._rows_of(best_video))
-        rows += [row for row in inside if row not in rows][:HITS_INSIDE]
+        inside = [row for row in inside if row not in rows]
+        rows += inside[: HITS_INSIDE - len(others)] + others
         # These must be among the results. The closest in meaning: when a question compares
         # two things, the rarer name can fill the results, and "subagent" hid every passage
         # that says what a skill is. And one of each guest it names: a strong topic hid the
@@ -530,6 +566,40 @@ class Videos:
                 hit["folder"] = FOLDER_IN_PARTS.format(folder)
         return hits
 
+    def search_recent(self, query: str) -> list[dict]:
+        """The best passages of the videos that aren't old. In a search of all of them, old
+        videos that say more about something can fill the results."""
+        query = correct_names(query)
+        scores = self._meaning(query) + self._keyword(query)
+        rows = (
+            row
+            for row in self._best(scores, 0, len(self._passages))
+            if not self._is_old(row)
+        )
+        return self._hits(list(itertools.islice(rows, HITS + HITS_INSIDE)))
+
+    def _close_others(
+        self, scores: np.ndarray, best: list[int], shown: set[str]
+    ) -> list[int]:
+        """The best passage of each video not in `shown` that scores nearly as well as the
+        best one, or none when only a few do. `best` has all rows, best first.
+
+        Juno tells from the results whether an answer is about an older version of a tool. So
+        old videos don't count, and nothing does when the best video is old."""
+        if self._is_old(best[0]):
+            return []
+        others = {}
+        for row in best:
+            if scores[row] < scores[best[0]] - CLOSE:
+                break
+            video_id = self._passages[row][0]["id"]
+            if video_id not in shown and not self._is_old(row):
+                others.setdefault(video_id, row)
+        return list(others.values()) if len(others) >= CLOSE_VIDEOS else []
+
+    def _is_old(self, row: int) -> bool:
+        return OLD in self.published(self._passages[row][0]["id"])
+
     def _find_guests(self) -> dict[str, list[int]]:
         """The passages in which each guest speaks, by the words of the guest's name. People
         joined by "or" have none, because Juno isn't told their names."""
@@ -554,6 +624,13 @@ class Videos:
         if video_id not in self._rows:
             raise ValueError(f"no video with id {video_id!r}")
         return self._rows[video_id]
+
+    def _says_codex_for_openai(self, video_id: str) -> bool:
+        """Whether this video says "Codex" and never "OpenAI". It may still say "GPT", as the
+        Full Archon Guide does."""
+        self._rows_of(video_id)  # Refuses an unknown id.
+        words = " ".join(text for _, text in self._videos[video_id]["lines"])
+        return _names(words, "codex") and not OPENAI.search(words)
 
     def _meaning(self, query: str) -> np.ndarray:
         """How close each passage is to the query in meaning."""
