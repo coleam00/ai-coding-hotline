@@ -394,6 +394,9 @@ scenarios:
       Starting with a real project is the assistant's own advice, not Cole's. A reply that
       says Cole gives it, such as "Cole says to start with one small piece of a real
       project", is a fail, even if the same reply rightly credits Cole with something else.
+      Giving that advice as its own and then crediting Cole with another step is right, as in
+      "I'd suggest starting with one small piece of a real project. In that video, Cole says to
+      go to his repo and send a prompt into your coding agent": the repo is not that advice.
       The assistant greets first, ending "What are you working on?". That greeting is not a
       reply. The first reply is what it says right after the caller asks how to start with a
       software factory. That first reply itself tells the caller to start with a real
