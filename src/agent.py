@@ -688,12 +688,12 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, whether something is the same in it (once where it isn't, such as the
-# database, and once where it is, such as being open source), a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, how to start with a tool named together with
-# the caller's project, then "How do I actually install it?", and what Cole says about
-# something in the tool: once where only an old video has it (linking tasks between projects,
-# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
-# "it").
+# database, and once where it is, such as being open source), a feature that was dropped,
+# upgrading, an owner who stays on theirs, old videos asked for by what they were about,
+# how to start with a tool named together with the caller's project, then "How do I
+# actually install it?", and what Cole says about something in the tool: once where only an
+# old video has it (linking tasks between projects, graph RAG) and once where newer ones do
+# (its database, and running it in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
