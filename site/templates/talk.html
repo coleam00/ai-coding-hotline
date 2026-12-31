@@ -9,6 +9,7 @@
   button:disabled { opacity: .5; cursor: default; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   #state { min-height: 3.1em; margin: 1.5rem 0; font-size: 1.25rem; }
+  #videos { overflow-wrap: anywhere; }
 </style>
 {% endblock %}
 {% block body %}
@@ -25,7 +26,7 @@
       <p class="notice">Calls are recorded and handled by an AI.</p>
     </div>
     <p id="state" aria-live="polite"><noscript>Talking here needs JavaScript. You can call the number below instead.</noscript></p>
-    {# The live region is always here, because one that appears along with its first words often isn't read out. #}
+    {# The live regions are always here, because one that appears along with its first words often isn't read out. #}
     <div aria-live="polite">
       <div id="time-left" hidden>
         <p>You have about <span id="minutes-left"></span> of free time left today. You can call again right away.</p>
@@ -34,6 +35,12 @@
       <p id="no-time-left" hidden>Your free time for today is used up. It comes back at midnight Eastern time. <a href="/pricing">Get more time</a></p>
     </div>
     <div id="audio"></div>
+    <div aria-live="polite">
+      <div id="named" hidden>
+        <p>Videos Juno named. Each link opens in a new tab.</p>
+        <ul id="videos"></ul>
+      </div>
+    </div>
     <p>Rather use a phone? Call <a href="{{ phone_link }}">{{ phone }}</a>.</p>
   </header>
 
@@ -51,11 +58,12 @@
   const FREE_SECONDS = {{ free_seconds_attribute|tojson }};
   const MAX_CALL_SECONDS = {{ offer.MAX_CALL_SECONDS }};
   const MIN_CALL_SECONDS = {{ offer.MIN_CALL_SECONDS }};
+  const SOURCES = {{ sources_attribute|tojson }};
   const ANSWER_SECONDS = 20;
   const CONNECTION_FAILED = `The call couldn't connect. Check your internet connection and try again, or call ${PHONE}.`;
 
-  const [talk, hangUp, mute, listen, state, audio, timeLeft, minutesLeft, noTimeLeft] =
-    ["talk", "hang-up", "mute", "listen", "state", "audio", "time-left", "minutes-left", "no-time-left"].map((id) => document.getElementById(id));
+  const [talk, hangUp, mute, listen, state, audio, timeLeft, minutesLeft, noTimeLeft, named, videos] =
+    ["talk", "hang-up", "mute", "listen", "state", "audio", "time-left", "minutes-left", "no-time-left", "named", "videos"].map((id) => document.getElementById(id));
 
   const LiveKit = window.LivekitClient;
   if (!LiveKit) {
@@ -67,6 +75,27 @@
   // Screen readers read every change aloud, so the same words aren't written twice.
   function show(message) {
     if (state.textContent !== message) state.textContent = message;
+  }
+
+  // Adds the sources that aren't listed yet. The agent's list only grows, and rebuilding this
+  // one would have a screen reader read every link again.
+  function showVideos(sources) {
+    for (const { title, url, clock } of sources.slice(videos.children.length)) {
+      const link = document.createElement("a");
+      link.textContent = `${title}, at ${clock}`;
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const opened = () => count("/talk/video-open");
+      link.addEventListener("click", opened);
+      link.addEventListener("auxclick", (event) => {
+        if (event.button === 1) opened();  // The middle button opens it too.
+      });
+      const item = document.createElement("li");
+      item.append(link);
+      videos.append(item);
+    }
+    named.hidden = !videos.children.length;
   }
 
   // The call in progress, or null. Whatever is still running for an earlier call sees that
@@ -141,6 +170,7 @@
         // The latest one counts: an access code takes the number back by emptying it.
         const freeSeconds = participant.attributes[FREE_SECONDS];
         current.freeSeconds = freeSeconds ? Number(freeSeconds) : null;
+        if (call === current) showVideos(JSON.parse(participant.attributes[SOURCES] ?? "[]"));
       }
       showState();
     };
@@ -227,6 +257,8 @@
   talk.addEventListener("click", () => {
     const current = (call = newCall());
     showFreeTime(null);
+    videos.replaceChildren();
+    named.hidden = true;
     talk.hidden = true;
     hangUp.hidden = false;
     hangUp.focus();

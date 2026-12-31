@@ -44,6 +44,11 @@ SAMPLE_RATE = 24000  # Of the recordings, which are mono and 16-bit.
 # the first word with it.
 LEAD_SECONDS = 0.4
 
+# Said before hanging up on a caller when no voice works.
+NO_VOICE_MESSAGE = (
+    "Sorry, I can't talk right now. Please call back in a few minutes. Goodbye."
+)
+
 
 def tts_for(model: str) -> inference.TTS:
     return inference.TTS(
@@ -97,7 +102,7 @@ async def speak(
             # plain APIError for it, as for an error its server reports, but without a body.
             nothing_to_say = type(error) is APIError and error.body is None
             if not started and not nothing_to_say:
-                speaker.session.userdata.end_now()
+                speaker.session.userdata.end_now(NO_VOICE_MESSAGE, "no voice works")
             raise
     finally:
         await utils.aio.cancel_and_wait(reading)

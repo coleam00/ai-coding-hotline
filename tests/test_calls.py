@@ -10,7 +10,7 @@ import pytest
 from livekit import rtc
 from livekit.agents import llm
 
-from hotline import FREE_SECONDS_ATTRIBUTE, calls, purchases, record
+from hotline import FREE_SECONDS_ATTRIBUTE, SOURCES_ATTRIBUTE, calls, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import BROWSER_ID_ATTRIBUTE, identify
 from hotline.calls import record_call
@@ -225,6 +225,79 @@ async def test_only_the_video_juno_named_is_stored_with_the_call(db, salt) -> No
         " from answer_sources, calls"
     ).fetchall()
     assert rows == [("abc", "Agents That Test", 725, True)]
+
+
+OTHER_REPLY = "In Another One, about 12 minutes in, he says why."
+FIRST = {
+    "title": "Agents That Test",
+    "url": "https://www.youtube.com/watch?v=abc&t=725s",
+    "clock": "12:05",
+}
+OTHER = {
+    "title": "Another One",
+    "url": "https://www.youtube.com/watch?v=xyz&t=725s",
+    "clock": "12:05",
+}
+
+
+async def test_a_browser_caller_is_sent_each_video_juno_names_once(
+    monkeypatch, settings
+) -> None:
+    # The links don't need the record.
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "secret-key")
+    monkeypatch.delenv("DATABASE_URL")
+    call = start()
+    await call.visitor_joins(BROWSER_ID)
+    call.looks_up(LOOKUP)
+
+    def lists() -> list[list[dict]]:
+        sent = [shown.get(SOURCES_ATTRIBUTE) for shown in call.shown]
+        return [json.loads(sources) for sources in sent if sources is not None]
+
+    sent = []
+    for reply in ("The videos don't cover that.", REPLY, REPLY, OTHER_REPLY):
+        call.says(reply)
+        await asyncio.sleep(0.01)
+        sent.append(len(lists()))
+
+    assert sent == [0, 1, 1, 2]
+    assert lists() == [[FIRST], [FIRST, OTHER]]
+
+
+async def test_a_phone_caller_is_sent_nothing(db, salt) -> None:
+    call = start()
+    await call.caller_joins()
+    call.looks_up(LOOKUP)
+    call.says(REPLY)
+    await call.ends()
+
+    assert db.execute("select count(*) from answer_sources").fetchone() == (1,)
+    assert call.shown == []
+
+
+@pytest.mark.parametrize("problem", ["RuntimeError", "TimeoutError"])
+async def test_a_video_that_cannot_be_sent_is_still_saved(
+    db, salt, monkeypatch, caplog, problem
+) -> None:
+    async def set_attributes(attributes: dict) -> None:
+        if problem == "RuntimeError":
+            raise RuntimeError(f"not connected: {attributes}")
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.05)
+    call = start()
+    call.set_attributes = set_attributes
+    await call.visitor_joins(BROWSER_ID)
+    call.looks_up(LOOKUP)
+    call.says(REPLY)
+    await asyncio.sleep(0.1)
+    await call.ends()
+
+    rows = db.execute("select video_id, start_seconds from answer_sources").fetchall()
+    assert rows == [("abc", 725)]
+    assert f"could not send {SOURCES_ATTRIBUTE} to the page: {problem}" in caplog.text
+    for private in ("not connected", "Agents That Test", "abc"):
+        assert private not in caplog.text
 
 
 async def test_a_later_video_that_came_with_an_older_one_is_stored(db, salt) -> None:
@@ -447,14 +520,6 @@ async def test_an_outage_sends_no_number(monkeypatch, salt) -> None:
 
     assert call.time.grant == Grant(MAX)
     assert call.shown == free_seconds("")
-
-
-async def test_a_phone_caller_is_sent_nothing(db, salt) -> None:
-    call = start()
-    await call.caller_joins()
-    await call.ends()
-
-    assert call.shown == []
 
 
 @pytest.mark.parametrize("problem", ["RuntimeError", "TimeoutError"])

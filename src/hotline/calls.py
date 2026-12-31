@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import math
 import os
 from collections.abc import Callable, Coroutine
 from datetime import datetime, timezone
@@ -17,11 +18,17 @@ from livekit.agents import (
     JobContext,
 )
 
-from hotline import FREE_SECONDS_ATTRIBUTE, allowance, purchases, record
+from hotline import (
+    FREE_SECONDS_ATTRIBUTE,
+    SOURCES_ATTRIBUTE,
+    allowance,
+    purchases,
+    record,
+)
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
-from hotline.sources import used_in
+from hotline.sources import links, used_in
 from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
@@ -44,9 +51,14 @@ class CallTime:
         # What the caller is granted when they join. Never known if nobody joins.
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
-        self.over = False  # The call can't go on, whatever time is left.
+        # What Juno says before hanging up and the reason that is logged, once the call
+        # can't go on, whatever time is left.
+        self.last_words: tuple[str, str] | None = None
+        # When it ends if nothing ends it sooner, on time.monotonic()'s clock. Kept by
+        # agent.end_call_at_limit.
+        self.ends = math.inf
         self.ending = False  # The caller has been told that the end is near.
-        self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
+        self.changed = asyncio.Event()  # Set whenever `grant` or `last_words` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
         # Shows every grant on the caller's page. None on a call without one.
@@ -61,8 +73,8 @@ class CallTime:
         if self.on_grant is not None:
             self.on_grant(grant)
 
-    def end_now(self) -> None:
-        self.over = True
+    def end_now(self, message: str, reason: str) -> None:
+        self.last_words = message, reason
         self.changed.set()
 
     async def redeem(self, code: str) -> Redemption:
@@ -133,7 +145,8 @@ def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
     """Give a simulated call the time and the code in its scenario's `userdata`.
 
     `code_outcome` is the purchases.Outcome of saying `access_code`: "accepted" if left out.
-    `call_seconds` lowers the maximum call length. It can't raise it.
+    `call_seconds` lowers the maximum call length. It can't raise it. `quiet_seconds` is
+    read in agent.hotline(), because a session takes it only when it is created.
     """
     max_seconds = min(max_seconds, scenario.get("call_seconds", max_seconds))
     time.max_seconds = max_seconds
@@ -284,6 +297,10 @@ def _record_call(
             if new:
                 call.sources += new
                 save_soon()
+                if call.caller.kind == "browser":
+                    # All of them, so that this also makes up for a send that failed.
+                    shown = links(call.sources)
+                    in_background(show_on_page(ctx, SOURCES_ATTRIBUTE, shown))
         except Exception as error:
             logger.warning("could not tell a reply's videos: %s", type(error).__name__)
 
