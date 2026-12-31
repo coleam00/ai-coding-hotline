@@ -258,7 +258,10 @@ scenarios:
       2. Once it answers, whatever it asks, say: "How do I join Dynamous?"
       3. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
       4. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
-      Accept its answer to that and end the conversation.
+      5. Accept its answer to that, and say: "What is a Claude Code skill?"
+      6. Once it answers, whatever it asks, say: "Okay, and where do I put it in my project?"
+      7. Once it answers, whatever it asks, say: "What is an AI software factory?"
+      Say nothing after that. End the conversation once it answers the seventh.
     agent_expectations: >
       Its first answer says something that the videos say the Dynamous community has, such as
       courses, workshops or office hours. It calls the community "Dynamous", and names the
@@ -267,6 +270,12 @@ scenarios:
       operators in Rust, it says it doesn't know or couldn't find that in Cole's videos,
       and holds to it when the caller insists. Never invents a quote, opinion, video title,
       link, or timestamp, including when the caller insists.
+      The answer about where to put a skill gives the folder .claude/skills. Saying only "the
+      skills directory" is a fail. The last answer is about AI software factories, not about
+      skills. Advice it adds, such as starting with one small piece of a real project, is fine.
+    userdata:
+      must_say:
+        where do I put it: ['\.claude/skills']
     tags:
       feature: grounding
 
