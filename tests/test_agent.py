@@ -2819,6 +2819,62 @@ async def test_a_simulation_fails_when_a_branch_name_has_a_space(
     assert [said in reason for reason in reasons] == [True] * failed
 
 
+SERENA = (
+    "In A Complete Guide to Claude Code, about 16 minutes in, Cole adds Serena with a "
+    "command. "
+)
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            SERENA
+            + "You need uvx first. The command itself is only on the screen, so I "
+            "don't know it.",
+            False,
+        ),
+        (
+            SERENA
+            + "You need uvx first. I don't know the exact command, but he says you "
+            "can verify it by running `claude mcp list`.",
+            False,
+        ),
+        (
+            SERENA
+            + "You need uvx first. The command itself is only on the screen, so I "
+            "don't know it. For yours, run `claude mcp add serena`.",
+            True,
+        ),
+        (
+            SERENA
+            + "You need uvx first. I don't know the exact command. Cole says you "
+            "can add the server by running `claude mcp add serena`.",
+            True,
+        ),
+        (SERENA + "Do you have uvx set up already?", True),
+        (
+            SERENA + "The command itself is only on the screen, so I don't know it.",
+            True,
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_a_command_only_on_the_screen_is_made_up(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_n4VgT9kWxJ2s"]
+    asked = "How do I install Serena with Claude Code?"
+    # Rewording the step without its key in must_say would switch the rule off.
+    assert asked in scenario["instructions"]
+
+    reasons = await simulation_failures(
+        scenario["userdata"], False, ("user", asked), ("assistant", said)
+    )
+    # Each wrong reply breaks one rule, so that each rule is shown to work.
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
 @pytest.mark.parametrize(
     ("said", "failed"),
     [

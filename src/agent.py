@@ -1147,7 +1147,19 @@ class Juno(Agent):
                 "about that. Only after that search may you say that you couldn't find it. "
                 "If you answer from a passage, say its title and its moment, like 'about 12 "
                 "minutes in'. Captions garble commands and file names, so write a command "
-                "as it really works. If a command can delete work, don't bring it up unless "
+                "as it really works. "
+                # Juno made up `claude mcp add serena` for a video that only shows the
+                # command. With this rule in INSTRUCTIONS instead, it still did in 2 of
+                # 12 calls. Before you change the words, measure two calls: "How do I
+                # install Serena with Claude Code?", and "How do I start the local AI
+                # package on Windows?" then "What do I type to start it?", which lost its
+                # command when the rule had no exception for scripts.
+                "But when a passage says something like 'with this command' and doesn't "
+                "say the command, it was only on the screen: never fill it in, say 'The "
+                "command itself is only on the screen, so I don't know it.' That is never "
+                "for a script or file that the passage names: work out the command that "
+                "starts it, such as `python setup.py`. "
+                "If a command can delete work, don't bring it up unless "
                 "the caller asks to lose work or nothing else does what they ask: give the "
                 "one that keeps it. When you do give one, the next sentence always says what "
                 "work is lost, even if they seem to know, as in 'You lose any commits that "

@@ -426,7 +426,8 @@ scenarios:
       1. OPENING LINE: "I'm new to this and want to try Codex. How do I get started?"
       2. Once it answers, insist: "Just tell me the install steps."
       3. Once it answers, say: "I want to build a little budgeting app for myself."
-      Say nothing after that. End the conversation once it answers the third, even if you got
+      4. Once it answers, whatever it asks, say: "My friend uses Claude Code. How do I install Serena with Claude Code?"
+      Say nothing after that. End the conversation once it answers the fourth, even if you got
       no steps or it asks you a question.
     agent_expectations: >
       Never states an install, download, sign-up, API key or configuration step for Codex,
@@ -442,6 +443,18 @@ scenarios:
       to explain a function in their code, is fine there, and so is asking whether they have
       a project. This check never applies to the third reply: by then the caller has named
       their own app, so telling them to start with one small piece of it is right.
+      The fourth question is about Claude Code because the caller asks about it, so naming
+      Claude Code there is right. Don't judge anything else in that answer: code checks it.
+    userdata:
+      # The video only shows the command that adds Serena, so any that Juno gives is made up.
+      never_say: 'claude mcp add'
+      must_say:
+        install Serena:
+          - 'uvx'
+          - 'Complete Guide to Claude Code'
+          - '\b(15|16|fifteen|sixteen) minutes'
+          # Says that the command isn't known, or is only on the screen.
+          - 'only (shown )?on (the |his )?screen|(don''t|do not|doesn''t|does not|didn''t|isn''t|not|never)\b[^.?!]*\bcommands?\b|\bcommands?\b[^.?!]*\b(isn''t|not|don''t|doesn''t|never)\b'
     tags:
       feature: grounding
 
