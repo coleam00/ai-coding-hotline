@@ -152,7 +152,7 @@ uv run src/videos.py           # check the index and model, and time the search
     Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
   - **Mark web pages too, in the same reading.** When Cole reads a web page aloud and it gives a view or makes a claim,
     mark the page's words as "a web page Cole reads aloud", never with the name of the page or tool. What he says about
-    it stays "Cole Medin", as in `C1dS-oFoyhk.json` from second 2549.5. Use exactly those words: search ignores only the
+    it stays "Cole Medin", as in `0PgB3EQ74OM.json` from second 5630. Use exactly those words: search ignores only the
     names in `READ_ALOUD`, in `src/videos.py`, and any other could move its results.
   - **When a guest reads messages aloud,** mark them the same way, and go back to the guest after each one. Where it isn't
     clear, name the guest first, as in "Leor Weinstein, a guest or a viewer in the chat". Answers that viewers send

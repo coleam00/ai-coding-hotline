@@ -790,6 +790,20 @@ def test_a_web_page_about_archon_is_told_from_what_cole_says_of_it(index) -> Non
     assert said_by("it totally hallucinated that", 2652) == [COLE]
 
 
+def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:
+    slogans = passage_at(index, "0PgB3EQ74OM", 5638)
+    assert who_says("Yes, this is true", slogans) == [PAGE]
+    assert who_says("They want you locked in", slogans) == [PAGE]
+    assert who_says("We did the work", slogans) == [PAGE]
+    assert who_says("I haven't used it myself before", slogans) == [COLE]
+    assert who_says("I appreciate the ideas", slogans) == [COLE]
+    assert who_says("I mean, fair enough", slogans) == [COLE]
+
+    after = passage_at(index, "0PgB3EQ74OM", 5654)
+    assert who_says("it's kind of like a harness", after) == [COLE]
+    assert who_says("opinionated harness", after) == [COLE]
+
+
 def test_a_chat_message_is_told_from_whoever_reads_it_beside_a_guest(index) -> None:
     # A guest reads the answers that viewers sent.
     coaching = passage_at(index, "OcTMwjqje5Q", 762)
