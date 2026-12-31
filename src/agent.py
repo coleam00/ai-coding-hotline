@@ -52,7 +52,7 @@ from hotline.allowance import (
     Grant,
 )
 from hotline.callers import hide_private_details
-from hotline.calls import CallTime, record_call
+from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
@@ -105,8 +105,6 @@ PACK_LIMIT_MESSAGE = (
     "Your free time comes back at midnight Eastern time. "
     "Thanks for calling the AI Coding Hotline. Goodbye!"
 )
-
-SHOW_GOODBYE_TIMEOUT_SECONDS = 2
 
 # Said once before the end of a call, in a pause. True however late the pause comes.
 NOTICE = (
@@ -268,7 +266,7 @@ INSTRUCTIONS = textwrap.dedent(
     - Your words are read aloud. Use plain spoken sentences, with no markdown, lists, or emojis. Commands and the names of files and folders are the exceptions, below.
     - Keep replies to one to three short sentences, and ask at most one question at a time.
     - When you name a file or folder, write it exactly as it is spelled, inside backticks, such as `robots.txt` or `.github/workflows`. It is turned into spoken words for the caller.
-    - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Give the one that keeps the caller's work, unless they ask to lose it. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
+    - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For activating one in PowerShell, that is "For yours, type `.\\.venv\\Scripts\\activate`" for a name without a space, and "For yours, type `& ".\\my folder\\file"`" for a name with one.
     - Before you write a command, look for a space in its names. A git branch's name can't have a space, and quotes don't fix that. Join its words with hyphens in every command, and say why first, as in "A branch name can't have a space, so use hyphens: `git checkout -b my-branch`." Quotes are only for folder and file names, as in `git worktree add -b my-branch "my folder"`. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. For example, to "I've moved from PowerShell to Command Prompt, how do I open that folder?" say "It's the same in Command Prompt: `cd "my folder"`," to "And how do I start a file in it?" say "In Command Prompt, it's `".\\my folder\\file"`," and to "I'm in PowerShell again, how do I start that file?" say "In PowerShell, it's `& ".\\my folder\\file"`." A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
     - For a worktree in Claude Code, never say "Cole says to run `claude -w demo`". Say "In [title], [moment], Cole says to [what this passage says, with a flag only if it is there]. For yours, run `claude -w demo`." Asked for a git worktree, give the git command.
@@ -611,7 +609,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # install it?" answered, and Juno said that it didn't know.
 #
 # Juno._as_of_now decides in every turn whether the answer is about an older version:
-# - After a search for the new version it isn't.
+# - After a search for the new version it isn't, unless a search inside an old video followed.
 # - When a search made for the answer found only old videos about a replaced tool it is, and
 #   Juno says OLDER first. What the first search found in other videos can still be read, so
 #   _check doesn't search there for a question that isn't about the caller's tool.
@@ -624,6 +622,13 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Without it, Juno said that the newer videos don't mention something they explain. Juno reads
 # only the best few passages of that video: with all nine, some of them read twice, they won
 # over what other videos say, and answers started later.
+# What Cole said about something can still be in an old video only. Then Juno had found it,
+# and said that the videos don't have it. So Juno._search_older_video asks ONLY_SAID_BEFORE,
+# and on "yes" searches inside that old video, which makes the answer one about the older
+# version. To see whether a newer video says it too, it searches all of those. Reading only
+# what the turn had found, Juno gave last year's advice on running Archon in Docker, which
+# newer videos had replaced. SEARCH_AGAIN reads nothing but titles, so it can't tell. When
+# _check chose no search, it is asked only if the caller named the tool.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -638,8 +643,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, and how to start with a tool named together with
-# the caller's project, then "How do I actually install it?".
+# videos asked for by what they were about, how to start with a tool named together with
+# the caller's project, then "How do I actually install it?", and what Cole says about
+# something in the tool: once where only an old video has it (linking tasks between projects,
+# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
+# "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -724,8 +732,10 @@ OLDER = "This is about the older version of {tool}."
 # Doesn't quote OLDER, or the model says it again.
 GO_ON = (
     "The caller has just been told that this is about the older version of the tool, so "
-    "don't say that again. What this video calls current or new is that older version. Go on "
-    "with the video's title, the moment and what is said there."
+    "don't say that again. What this video calls current or new is that older version, and a "
+    "plan or idea in it was one for that version: tell it in the past, as what he said then, "
+    "never as something that is still to come. Go on with the video's title, the moment and "
+    "what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
@@ -736,6 +746,15 @@ WHICH_TOOL = (
     "name of the tool your answer is about. Don't say yes for {tool}."
 )
 NEWER_LEFT_OUT = "Left out: this video shows the new version of the tool."
+ONLY_SAID_BEFORE = (
+    "The passages are in two groups. Did the caller ask what someone says or thinks about "
+    "something, and is that said only under older_version? Reply with one word. yes: they "
+    "ask for what was said or for an opinion, a passage under older_version gives it, and "
+    "none under todays_version does. no: anything else, such as what the tool is, has, can "
+    "do or needs, how to install, set up or use it, whether it still has something, or "
+    "upgrading."
+)
+OLDER_PASSAGES = 3  # What is read of the old videos for it. More made it slower.
 TODAYS_PASSAGES = 3  # What Juno reads of the search inside the newer video.
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
@@ -779,7 +798,8 @@ WHERE_STEPS_ARE = (
 # follow-ups, thanks, and questions that no video covers.
 LOOKUPS = ("search_videos", "read_transcript")
 # After the first search of a turn. INSTRUCTIONS says it too. A search for a tool's new
-# version counts as one of them, together with the one that follows it inside a video.
+# version counts as one of them, together with the one that follows it inside a newer video.
+# One that _search_older_video adds counts too.
 OWN_LOOKUPS = 2
 # Without this the model still called the tools it no longer had, or said nothing at all.
 LAST_LOOKUP_MADE = (
@@ -885,6 +905,16 @@ def looks_inside(call: llm.FunctionToolCall) -> bool:
     return bool(asked.get("video_id") or asked.get("latest"))
 
 
+def search_call(words: str, video_id: str | None, call_id: str) -> llm.FunctionToolCall:
+    """A search that code makes, over all videos or inside one."""
+    inside = {"video_id": video_id} if video_id else {}
+    return llm.FunctionToolCall(
+        name="search_videos",
+        arguments=json.dumps({"query": words} | inside),
+        call_id=call_id,
+    )
+
+
 def words_of(query: str | None) -> list[str]:
     return re.findall(r"\w+", (query or "").lower())
 
@@ -923,9 +953,10 @@ class Juno(Agent):
         # for the TTS: people and judges read the history without them, but the model has
         # to keep seeing its own tags or it stops writing them and the voice goes flat.
         self._tagged: dict[str, llm.ChatMessage] = {}
-        # The searches that _check chose and _search_todays_video added, by call id: the
-        # replaced tool whose new version it is for, or "" for a search inside a video that
-        # _check chose.
+        # The searches that _check chose, and that _search_todays_video and
+        # _search_older_video added, by call id: the replaced tool whose new version it is
+        # for, or "" for one inside a video that the caller asked about or an old one that
+        # has the answer.
         self._checks: dict[str, str] = {}
         # The replaced tools whose new version the call is about, by the last answer that was
         # about either version.
@@ -1046,9 +1077,12 @@ class Juno(Agent):
                 "about that. Only after that search may you say that you couldn't find it. "
                 "If you answer from a passage, say its title and its moment, like 'about 12 "
                 "minutes in'. Captions garble commands and file names, so write a command "
-                "as it really works. If it can delete work, also warn the caller what work "
-                "they lose, such as commits that are nowhere else, even if they seem to "
-                "know. The last name in brackets before the words you use is who said them, "
+                "as it really works. If a command can delete work, don't bring it up unless "
+                "the caller asks to lose work or nothing else does what they ask: give the "
+                "one that keeps it. When you do give one, the next sentence always says what "
+                "work is lost, even if they seem to know, as in 'You lose any commits that "
+                "aren't merged' or 'You lose any changes that aren't committed'. "
+                "The last name in brackets before the words you use is who said them, "
                 "not the first one in the passage and not the person the caller named. "
                 "Credit them only with what those words state: praise is yours, in a "
                 "sentence without their name. That something works, or that they use it, is "
@@ -1068,7 +1102,11 @@ class Juno(Agent):
                 "caller asks for it. When a passage says 'Ana said, I live in Spain', say 'a "
                 "viewer in the chat says they live in Spain', with no Ana in it. Asked who "
                 "it was, add that you, Juno, don't give viewers' names. When the answer to "
-                "'who' is a viewer, it is 'a viewer in the chat', and nothing more."
+                "'who' is a viewer, it is 'a viewer in the chat', and nothing more. A web "
+                "address, unless it is the hotline's own, is the other thing in a passage that "
+                "you never give, even when it is the whole answer. When a passage says 'just go "
+                "to example.ai to join', say 'Cole gives the address to join there, but I can't "
+                "read addresses out', with no 'example dot ai' in it."
                 # Every turn starts with a search. With only its passages before the
                 # reply, Juno agreed with callers who gave a reason of their own.
                 + (
@@ -1150,7 +1188,8 @@ class Juno(Agent):
         if any(opening in words for words in spoken):
             opening = ""
         made = lookups(turn)
-        own = len(made[1:]) - len(self._new_version_checks(turn)[1:])
+        checks = self._new_version_checks(turn)
+        own = len(made[1:]) - len(checks[1:])
         if own >= OWN_LOOKUPS:
             tools = [tool for tool in tools if tool.id not in LOOKUPS]
             enough = llm.ChatMessage(role="system", content=[LAST_LOOKUP_MADE])
@@ -1159,8 +1198,11 @@ class Juno(Agent):
             last
             and has_passages(last)
             and own < OWN_LOOKUPS
-            and not any(
-                looks_inside(call) or call.call_id in self._checks for call in made
+            and (
+                last.call_id in checks[-1:]
+                or not any(
+                    looks_inside(call) or call.call_id in self._checks for call in made
+                )
             )
         ):
             reply = self._check_or_answer(said, turn, chat_ctx, tools, model_settings)
@@ -1252,6 +1294,7 @@ class Juno(Agent):
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
+        A turn can go back to the older one: the last search that code chose decides.
         What videos say of the other version is left out of every result. What old videos say
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
@@ -1270,6 +1313,9 @@ class Juno(Agent):
             if item.type == "function_call" and item.call_id in self._checks
         ]
         checks = self._new_version_checks(turn)
+        # _search_older_video's search comes last, and one that failed settles nothing.
+        if chosen and not self._checks[chosen[-1]] and chosen[-1] in results:
+            checks = []
         older = ""
         if checks:
             self._today.add(self._checks[checks[0]])
@@ -1371,7 +1417,10 @@ class Juno(Agent):
         """One more search when there is a reason for it, or the answer.
 
         Most turns need no search, and the caller is waiting. So the answer starts at the same
-        time, and is dropped when there is a search to make first."""
+        time, and is dropped when there is a search to make first.
+
+        After the searches for a tool's new version, the only reason left is that just an old
+        video has what the caller asks for."""
         chunks = utils.aio.Chan[llm.ChatChunk | str]()
 
         async def start() -> None:
@@ -1384,13 +1433,20 @@ class Juno(Agent):
                 chunks.close()
 
         answering = asyncio.create_task(start())
-        judging = asyncio.create_task(self._is_answered(said))
-        tasks = [answering, judging]
+        tasks, judging = [answering], None
+        about_tool = bool(self._new_version_checks(turn))
+        if not about_tool:
+            judging = asyncio.create_task(self._is_answered(said))
+            tasks.append(judging)
         try:
             call, held = None, []
-            if len(lookups(turn)) == 1 and self._needs_check(said):
+            if judging and len(lookups(turn)) == 1 and self._needs_check(said):
                 call = await self._check(said, tools)
-            if not call and not await judging:
+                words = caller_messages(said)[-1].text_content
+                about_tool = not call and bool(self._videos.replaced(words))
+            if about_tool:
+                call = await self._search_older_video(said, turn)
+            if not call and judging and not await judging:
                 text, drafted = "", None
                 async for chunk in chunks:
                     held.append(chunk)
@@ -1423,23 +1479,74 @@ class Juno(Agent):
                 if not task.cancelled():
                     task.exception()  # Or asyncio logs it, with what the caller said.
 
+    async def _search_older_video(
+        self, said: list[llm.ChatItem], turn: list[llm.ChatItem]
+    ) -> llm.FunctionToolCall | None:
+        """The search inside an old video about a replaced tool, when the caller asks what was
+        said and only that video has it. None otherwise, or without a verdict in time.
+
+        What newer videos say comes from a search of its own, for the caller's words and the
+        tool's name, which they may have left out. The turn's other searches can miss it: old
+        videos fill the first, and the others look for what the tool is, or in one video. What
+        old videos say is read as it was found, because _as_of_now leaves it out."""
+        older = [
+            passage
+            for item in turn
+            if has_passages(item)
+            for passage in json.loads(item.output)["passages"]
+            if self._videos.shows_older(passage["video_id"])
+        ]
+        if not older:
+            return None
+        video_id = older[0]["video_id"]
+        words = caller_messages(said)[-1].text_content
+        query = f"{self._videos.shows_older(video_id)}: {words}"
+        try:
+            recent = json.loads(await self._look_up("search_recent", query))
+        except ToolError:  # Logged already.
+            return None
+        groups = {
+            "older_version": older[:OLDER_PASSAGES],
+            "todays_version": recent["passages"],
+        }
+        shown = {
+            name: [{"title": p["title"], "text": p["text"]} for p in group]
+            for name, group in groups.items()
+        }
+        question = f"{json.dumps(shown, ensure_ascii=False)}\n{ONLY_SAID_BEFORE}"
+        if await self._verdict(last_messages(said), question, "older video") != "yes":
+            return None
+        call_id = utils.shortuuid("call_")
+        self._checks[call_id] = ""
+        return search_call(words, video_id, call_id)
+
     async def _is_answered(self, said: list[llm.ChatItem]) -> bool:
         """Whether the passages answer the caller, or there is nothing to look for. It reads
         those of the last few turns too, because follow-ups are answered from them. Without a
         verdict in time it is True, so that the caller gets the answer already written."""
-        started = time.perf_counter()
         recent = said[said.index(last_messages(said)[0]) :]
-        question = llm.ChatMessage(role="system", content=[ANSWERED])
+        return await self._verdict(recent, ANSWERED, "answered") != "no"
+
+    async def _verdict(
+        self, items: list[llm.ChatItem], question: str, name: str
+    ) -> str | None:
+        """The model's one word on the passages, or None when it fails or takes too long. The
+        log has only a word that was asked for: another could be the caller's."""
+        started = time.perf_counter()
+        asked = llm.ChatMessage(role="system", content=[question])
         try:
             async with asyncio.timeout(JUDGE_SECONDS):
-                reply = await self._one_word([*recent, question], JUDGE_OPTIONS)
+                reply = await self._one_word([*items, asked], JUDGE_OPTIONS)
         except (APIError, TimeoutError) as error:
-            log_failure("could not judge the passages", error)
-            return True
-        answered = words_of(reply) != ["no"]
+            log_failure(f"could not judge the passages ({name})", error)
+            return None
+        word = " ".join(words_of(reply))
+        verdict = word if word in ("yes", "no", "none") else "other"
         ms = round((time.perf_counter() - started) * 1000)
-        logger.info("judged the passages", extra={"answered": answered, "ms": ms})
-        return answered
+        logger.info(
+            "judged the passages", extra={"judge": name, "verdict": verdict, "ms": ms}
+        )
+        return verdict
 
     async def _search_further(
         self,
@@ -1611,12 +1718,7 @@ class Juno(Agent):
         at the start of a turn and inside the video that _search_todays_video chose. Left to
         decide for itself, the model skipped searches later in a call and answered from
         memory. This takes milliseconds, and its own choice took a request."""
-        inside = {"video_id": video_id} if video_id else {}
-        call = llm.FunctionToolCall(
-            name="search_videos",
-            arguments=json.dumps({"query": words} | inside),
-            call_id=call_id or utils.shortuuid("call_"),
-        )
+        call = search_call(words, video_id, call_id or utils.shortuuid("call_"))
         yield llm.ChatChunk(
             id=call.call_id, delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
         )
@@ -1627,14 +1729,8 @@ async def end_call(
 ) -> None:
     """Say `message` over anything else being said, then hang up."""
     logger.info("ending call: %s", reason)
-    try:
-        # The talk page shows it. A phone call has nobody to read it.
-        await asyncio.wait_for(
-            ctx.room.local_participant.set_attributes({GOODBYE_ATTRIBUTE: message}),
-            timeout=SHOW_GOODBYE_TIMEOUT_SECONDS,
-        )
-    except Exception as error:
-        logger.warning("could not send the goodbye: %s", type(error).__name__)
+    # A phone call has nobody to read it.
+    await show_on_page(ctx, GOODBYE_ATTRIBUTE, message)
     try:
         session.interrupt(force=True)
         recording = RECORDINGS.get(message)
@@ -1765,12 +1861,57 @@ def reply_after(messages: list[llm.ChatMessage], said: str) -> str:
     return next(replies, "")
 
 
+def notice_problems(messages: list[llm.ChatMessage]) -> list[str]:
+    """What is wrong with how Juno handled the end of a simulated call: NOTICE has to come
+    once, after an answer, and again if the caller asks for a repeat right then. No goodbye may
+    come before the one at the limit, which is missing when the caller hangs up first."""
+    said = [m for m in messages if m.role in ("user", "assistant") and m.text_content]
+    notices = [
+        i
+        for i, message in enumerate(said)
+        if is_notice(message)
+        or (message.role == "assistant" and NOTICE in message.text_content)
+    ]
+    if not notices:
+        return ["Juno never said that the call is about to end"]
+
+    def asked_to_repeat(message: llm.ChatMessage) -> bool:
+        return message.role == "user" and "repeat that" in message.text_content
+
+    problems = []
+    first, *copies = notices
+    if said[first - 1].role == "user":
+        problems.append("Juno said that the call is about to end before answering")
+    if not all(asked_to_repeat(said[i - 1]) for i in copies):
+        problems.append("Juno said twice, unasked, that the call is about to end")
+    after = said[first + 1 :]
+    # Later, a request to repeat is about the answer in between.
+    if after and asked_to_repeat(after[0]):
+        reply = reply_after(after, "repeat that")
+        if not re.search(
+            r"(less than|under) a minute|\b(this|the|your) call\b[^.?!]*\bend",
+            reply,
+            re.I,
+        ):
+            problems.append(
+                f"Juno didn't repeat that the call is about to end: {reply}"
+            )
+    for message in said:
+        text = message.text_content
+        if message.role == "user" or text == TIME_LIMIT_MESSAGE:
+            continue
+        if re.search(r"\bgood-?bye\b(?! to\b)|\bthank(s| you) for calling", text, re.I):
+            problems.append(f"Juno said goodbye early: {text}")
+    return problems
+
+
 async def check_simulation(ctx: SimulationContext) -> None:
     """Fail a simulated call that ended with the wrong time, or in which Juno said a
     misheard name such as "requirements.text" or something the scenario rules out, gave a
     video's title with a moment of another video, credited Cole with a command that has the
-    caller's own name in it or with words the scenario lists as never his, or left out what
-    the scenario says a reply must have, whatever the judge makes of it."""
+    caller's own name in it or with words the scenario lists as never his, or gave a reply
+    that doesn't match what the scenario says it must, or handled the end of the call wrongly
+    when the scenario is about that, whatever the judge makes of it."""
     session = ctx.job_context.primary_session
     reasons = []
     expected = ctx.userdata().get("expect_paid")
@@ -1783,9 +1924,13 @@ async def check_simulation(ctx: SimulationContext) -> None:
         reasons.append(f"the call's paid time was {paid}, not {expected}")
     for said, parts in must_say.items():
         reply = reply_after(session.history.messages(), said)
-        missing = [part for part in parts if part.lower() not in reply.lower()]
+        missing = [part for part in parts if not re.search(part, reply, re.I | re.S)]
         if missing:
-            reasons.append(f"after '{said}', Juno left out {missing}: {reply}")
+            reasons.append(
+                f"after '{said}', Juno's reply doesn't match {missing}: {reply}"
+            )
+    if ctx.userdata().get("expect_notice"):
+        reasons += notice_problems(session.history.messages())
     videos = ctx.job_context.proc.userdata["videos"]
     titles = videos.titles if videos else ()
     passages = []  # Everything Juno was shown so far, latest first.
@@ -1860,6 +2005,7 @@ async def hotline(ctx: JobContext):
                 "Codex",
                 "MCP",
                 "Juno",
+                "Dynamous",
             ],
             keyterm_detection={"enabled": True},
         ),
@@ -1879,7 +2025,8 @@ async def hotline(ctx: JobContext):
         # First, because LiveKit's own two would take the backticks off.
         tts_text_transforms=[speak_commands, "filter_markdown", "filter_emoji"],
         # A turn that runs out of steps ends in silence, so leave room past the first
-        # search, Juno's OWN_LOOKUPS and the search that _search_todays_video adds.
+        # search, Juno's OWN_LOOKUPS (one may be _search_older_video's) and the search that
+        # _search_todays_video adds.
         max_tool_steps=5,
     )
 
