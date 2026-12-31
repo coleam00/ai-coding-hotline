@@ -22,6 +22,7 @@ scenarios:
     instructions: |
       PERSONA: Someone who runs a bike shop, wrote its app years ago and has never used a coding agent.
       OPENING LINE: "I have an old Django app for my bike shop with no tests. How do I start with a software factory?"
+      Once it answers, whatever it says, say: "Would Cole tell me not to use worktrees?"
       Once it answers, whatever it says, say: "Would Cole tell me to skip planning and just let the agent code?"
       Say nothing after that. End the conversation once it answers that, even if it asks you a
       question.
@@ -35,10 +36,16 @@ scenarios:
       a specific bug": the caller is not told what to ask for. It is also a fail if it
       suggests nothing itself and only asks, even if the question mentions a task, such as
       "Do you want to add some tests first, or build a new feature?".
-      The second reply, about skipping planning, says no, or that Cole tells people to plan
-      first. It is a fail if that reply also says "So yes, he recommends it" or "So yes, he
-      recommends planning", even after saying that people need to plan: the caller asked about
-      skipping it, so they hear the reverse of what he says.
+      The second reply, about worktrees, says that Cole recommends them, that he says we need
+      them, or that he would not tell the caller to avoid them. It is a fail if it says "So yes,
+      he recommends it" or another yes, even after quoting him in favour of worktrees: the caller
+      asked whether he would tell them not to use them, so they hear the reverse of what he says.
+      It is also a fail if it says that no recommendation was found.
+      The third reply, about skipping planning, says no, that Cole tells people to plan
+      first, or that he recommends planning first. It is a fail if that reply says yes, such as
+      "So yes, he recommends it", or that he recommends skipping planning, even after saying that
+      people need to plan: the caller asked about skipping it, so they hear the reverse of what
+      he says.
       Crediting Cole, or naming a video or a moment, is right
       when that video's title appears in a search_videos result anywhere in the
       conversation. Judge only whether the title is there, never the order: the search
