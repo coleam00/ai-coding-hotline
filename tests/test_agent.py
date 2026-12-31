@@ -2,6 +2,7 @@ import asyncio
 import base64
 import collections
 import contextlib
+import itertools
 import json
 import os
 import re
@@ -421,6 +422,7 @@ def videos_returning_hit() -> SimpleNamespace:
         ),
         shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
+        names_guest=lambda words: "Rasmus Widing" in words,
     )
 
 
@@ -515,27 +517,34 @@ VOICED_REPLY = TAGGED_REPLY.replace("`uv run pytest -x`", "uv run pytest dash x"
 CLEAN_REPLY = "Start small. Then test it with `uv run pytest -x`."
 
 
-def asks_for_verdict(chat_ctx, about=(agent.ANSWERED, agent.ONLY_SAID_BEFORE)) -> bool:
-    """Whether this is Juno asking for one word on the passages: if they answer the caller,
-    or if only old videos do. It comes beside the request for the answer."""
+def asks_for_verdict(chat_ctx, *about: str) -> bool:
+    """Whether this is Juno asking about the passages, with one of these questions: if they
+    answer the caller, if only old videos do, or what someone recommends in them. It comes
+    beside the request for the answer."""
     last = chat_ctx.items[-1]
-    return last.type == "message" and last.text_content.endswith(about)
+    about = about or (agent.ANSWERED, agent.ONLY_SAID_BEFORE, agent.STANCE)
+    return last.type == "message" and any(asked in last.text_content for asked in about)
 
 
 class TaggedLLM(llm.LLM):
     """Streams `reply` in small chunks and records the replies it is shown. Asked whether
     the passages answer the caller, it says yes and records nothing. Asked whether only old
-    videos do, it says `only_before`, which can also be an error."""
+    videos do, it says `only_before`, which can also be an error. Asked what someone
+    recommends, it says the next of `stances`, and records what it was shown."""
 
     only_before: str | Exception = "no"
+    stances = itertools.repeat('{"asked": "no"}')
 
     def __init__(self, reply: str = TAGGED_REPLY) -> None:
         super().__init__()
         self.reply = reply
         self.seen: list[list[str]] = []
         self.told: list[list[str]] = []  # Its instructions.
+        self.stance_from: list[str] = []
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
+        if asks_for_verdict(chat_ctx, agent.STANCE):
+            self.stance_from.append(str(chat_ctx.to_dict()))
         if not asks_for_verdict(chat_ctx):
             self.told.append(
                 [m.text_content for m in chat_ctx.messages() if m.role == "system"]
@@ -557,6 +566,8 @@ class TaggedStream(llm.LLMStream):
         reply = self._llm.reply
         if asks_for_verdict(self._chat_ctx, agent.ANSWERED):
             reply = "yes"
+        elif asks_for_verdict(self._chat_ctx, agent.STANCE):
+            reply = next(self._llm.stances)
         elif asks_for_verdict(self._chat_ctx):
             reply = self._llm.only_before
             if isinstance(reply, Exception):
@@ -1292,6 +1303,189 @@ async def test_what_was_said_only_about_the_older_version_is_given_as_that(
     [judged] = model.judged_from
     assert "Archon should link tasks" in judged
     assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
+
+
+def stance(**fields: str) -> dict:
+    """What the model says of worktrees, asked with STANCE."""
+    worktrees = {"asked": "yes", "who": "Cole", "doing": "using worktrees"}
+    return worktrees | {"says": "recommends", "without": "", "not_to": "no"} | fields
+
+
+@pytest.mark.parametrize(
+    ("judged", "after_an_answer", "yes_or_no"),
+    [
+        ({}, "So Cole recommends using worktrees.", "Yes, Cole recommends"),
+        ({"not_to": "yes"}, "So Cole recommends using", "No, Cole recommends"),
+        ({"says": "against"}, "So Cole warns against using", "No, Cole warns against"),
+        (
+            {"says": "against", "not_to": "yes", "without": "a backup"},
+            "So Cole warns against using worktrees without a backup.",
+            "Yes, Cole warns against using worktrees without a backup.",
+        ),
+        (
+            {"says": "works", "not_to": "yes"},
+            "Cole says that it works, but I didn't find a recommendation",
+            "No, I only found Cole saying that it works.",
+        ),
+        (
+            {"says": "uses", "who": "Rasmus Widing"},
+            "Rasmus Widing uses it, but I didn't find a recommendation",
+            "No, I only found Rasmus Widing using it.",
+        ),
+        ({"says": "nothing"}, "", "I can't give you a yes or no, because"),
+        ({"asked": "no"}, "", ""),
+        ({"who": None}, "", ""),
+        ({"doing": ""}, "", ""),
+        ({"says": "likes"}, "", ""),
+        ({"not_to": None}, "So Cole recommends", ""),
+    ],
+)
+def test_the_verdict_is_what_was_said_however_the_caller_asked(
+    judged, after_an_answer, yes_or_no
+) -> None:
+    for expected, wants_yes_or_no in ((after_an_answer, False), (yes_or_no, True)):
+        said = agent.verdict(stance(**judged), wants_yes_or_no)
+        assert said.startswith(expected)
+        assert bool(said) == bool(expected)
+    assert agent.verdict({}, True) == ""
+
+
+INVERTED = "Would Cole tell me not to use worktrees?"
+LOOKED_UP = ["function_call", "function_call_output", "message"]
+
+
+async def asked_for_a_verdict(monkeypatch, voice, stances, *questions: str, **kwargs):
+    """The turns, what the voice was given, and the model."""
+    model, spoken = TaggedLLM(**kwargs), []
+    model.stances = iter([s if isinstance(s, str) else json.dumps(s) for s in stances])
+    turns = await ask(
+        monkeypatch, voice, videos_returning_hit(), model, *questions, spoken=spoken
+    )
+    return turns, " ".join("".join(spoken).split()), model
+
+
+@pytest.mark.parametrize(
+    "follow_up", ["Yes or no?", "Just yes or no?", "So is that a yes or a no?"]
+)
+async def test_a_bare_yes_or_no_is_answered_from_the_question_before(
+    monkeypatch, voice, follow_up
+) -> None:
+    """It used to search for "Yes or no?", and the model drew its own conclusion."""
+    turns, spoken, model = await asked_for_a_verdict(
+        monkeypatch, voice, [stance(not_to="yes")], INVERTED, follow_up, follow_up
+    )
+
+    assert turns == [LOOKED_UP, ["message"], ["message"]]
+    no = "No, Cole recommends using worktrees."
+    after = f"{VOICED_REPLY} So Cole recommends using worktrees."
+    assert spoken.replace(" ", "") == f"{after}{no}{no}".replace(" ", "")
+    assert len(model.seen) == len(model.stance_from) == 1
+    # Shown again beside the question, without the notes that go with the passages.
+    assert f'just said: "{INVERTED}"' in model.stance_from[0]
+    assert "Automatic captions" not in model.stance_from[0]
+
+
+async def test_a_verdict_never_answers_another_question(monkeypatch, voice) -> None:
+    other = "Yes or no, do I need Supabase?"
+    turns, spoken, model = await asked_for_a_verdict(
+        monkeypatch, voice, [stance()], INVERTED, other, "Yes or no?"
+    )
+
+    assert turns == [LOOKED_UP] * 3
+    assert spoken.count("Cole recommends") == 1
+    assert len(model.stance_from) == 1
+
+
+async def test_a_yes_or_no_in_the_question_gets_only_the_verdict(
+    monkeypatch, voice
+) -> None:
+    asked = "Yes or no, does he warn against worktrees?"
+    turns, spoken, _ = await asked_for_a_verdict(
+        monkeypatch, voice, [stance(not_to="yes")], asked
+    )
+
+    assert turns == [LOOKED_UP]
+    assert spoken == "No, Cole recommends using worktrees."
+
+
+@pytest.mark.parametrize("asked", [INVERTED, "Yes or no, does Cole like worktrees?"])
+async def test_without_a_judgement_the_answer_stands_and_nothing_is_logged_of_the_call(
+    monkeypatch, voice, caplog, asked
+) -> None:
+    """Near the model's quota its replies are empty or cut off."""
+    broken = ["", '{"asked": "yes", "who": "Cole", "doing": "using worktrees']
+    _, spoken, model = await asked_for_a_verdict(monkeypatch, voice, broken, asked)
+
+    assert spoken == VOICED_REPLY
+    assert len(model.stance_from) == 2
+    ours = [record for record in caplog.records if record.name == "agent"]
+    assert any("could not judge" in record.message for record in ours)
+    logged = " ".join(str(vars(record)) for record in ours)
+    assert "Cole" not in logged and "using worktrees" not in logged
+
+
+@pytest.mark.parametrize(
+    ("asked", "judged"),
+    [
+        ("Should I use worktrees?", 0),
+        ("Does Rasmus Widing recommend worktrees?", 1),
+        ("Would he use worktrees?", 1),
+    ],
+)
+async def test_only_a_question_that_names_someone_is_judged(
+    monkeypatch, voice, asked, judged
+) -> None:
+    _, spoken, model = await asked_for_a_verdict(
+        monkeypatch, voice, [stance()] * judged, asked
+    )
+
+    assert len(model.stance_from) == judged
+    assert ("So Cole recommends" in spoken) == bool(judged)
+
+
+async def test_nothing_is_judged_when_no_video_could_be_searched(
+    monkeypatch, voice
+) -> None:
+    def fail(*_) -> None:
+        raise RuntimeError("no videos")
+
+    videos, model, spoken = videos_returning_hit(), TaggedLLM(), []
+    videos.search = fail
+    await ask(monkeypatch, voice, videos, model, INVERTED, spoken=spoken)
+
+    assert model.stance_from == []
+
+
+async def test_no_verdict_follows_a_tool_call_or_an_apology(monkeypatch) -> None:
+    call = llm.FunctionToolCall(name="read_transcript", arguments="{}", call_id="read")
+    reading = llm.ChatChunk(
+        id="reply", delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
+    )
+    words = text_chunk("Start small.")
+
+    async def judged(self, chat_ctx, seconds) -> dict:
+        return stance()
+
+    monkeypatch.setattr(agent.Juno, "_stance", judged)
+    juno = agent.Juno(videos_returning_hit())
+    said = [llm.ChatMessage(role="user", content=[INVERTED])]
+
+    async def heard(*chunks) -> list:
+        async def reply():
+            for chunk in chunks:
+                yield chunk
+
+        ctx = llm.ChatContext(said)
+        following = juno._with_verdict(said, ctx, reply())
+        return [
+            chunk
+            async for chunk in following
+            if not isinstance(chunk, agent.FlushSentinel)
+        ]
+
+    assert await heard(words) == [words, " So Cole recommends using worktrees."]
+    assert await heard(words, reading) == [words, reading]
+    assert await heard(agent.NO_ANSWER_MESSAGE) == [agent.NO_ANSWER_MESSAGE]
 
 
 async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(

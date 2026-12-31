@@ -39,7 +39,7 @@ from livekit.agents import (
     room_io,
     utils,
 )
-from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS, FlushSentinel
 from livekit.agents.voice.agent_activity import AgentActivity
 from livekit.plugins import ai_coustics
 
@@ -525,6 +525,11 @@ async def starting_with(
             yield chunk
 
 
+async def one_line(line: str) -> AsyncIterator[str]:
+    """A reply that code has written."""
+    yield line
+
+
 class AskForCode(AgentTask[Redemption | None]):
     """Gives a caller with no free time left a moment to say an access code.
 
@@ -880,6 +885,94 @@ INSIDE_ONE = (
     "the video nor what the video is about, because every passage in it is about that."
 )
 
+# Asked whether Cole recommends something, or would tell the caller not to do it, the model
+# quoted him and then often drew the wrong conclusion. About 45 wordings of the note with the
+# passages each moved that to another question. So the model only gives the passage. Beside it,
+# STANCE asks what the person says of the thing, and code makes the sentence from that: see
+# verdict(). A "Yes or no?" gets it from the same judgement.
+#
+# The words of STANCE were measured. `words` and `says` come before `not_to`, so that how the
+# caller asked can't color what was said. Without "take the warning", running Claude Code
+# without permissions was judged as something Cole only uses. Without the example about
+# skipping tests, "would he tell me to skip planning?" got a yes. Without the caller's words at
+# the end (Juno._stance adds them), an earlier question decided `not_to`. Before changing it,
+# measure 12 calls of each, followed by "Yes or no?": would Cole tell me not to use worktrees,
+# not to bother with planning, not to skip permissions, and does he recommend that, vibe
+# coding, worktrees, testing agents, speech to text and sub agents. What verdict() says can be
+# reworded freely.
+STANCE = (
+    "Did the caller just ask whether someone they name, or 'he', recommends one thing, is "
+    "for or against it, or would tell them to do it or not to do it? A short 'yes or no?' "
+    "asks again what they asked before. Reply with JSON on one line, without a code block.\n"
+    "If not, such as when they ask how, what or which, as in 'which agent does he recommend', "
+    'or what they should do without naming anyone, reply {"asked": "no"}.\n'
+    'If so, reply {"asked": "yes", "who": "...", "doing": "...", "words": "...", '
+    '"says": "...", "without": "...", "not_to": "yes" or "no"}.\n'
+    "who: the person they ask about, such as Cole.\n"
+    "doing: what they ask about, in a few words that fit after 'recommends'. An action ends in "
+    "-ing, such as 'using sub agents'. Never 'I' or 'my', and leave out the caller's own 'not': "
+    "asked 'would he tell me not to bother with sub agents', it is still 'using sub agents'.\n"
+    "words: that person's own words in the passages about exactly that, copied, 12 words at "
+    "most. If they warn about it anywhere, take the warning. If not, take the words that come "
+    "closest to telling people to do it.\n"
+    "says: what those words make of it, however the caller asked. "
+    '"recommends": they tell people to do it, such as "I recommend", "we need", "don\'t skip '
+    'it", "a rule of thumb is to" or "best practices". '
+    '"against": they warn about it, or tell people not to do it or to do the opposite, even '
+    "if they do it themselves. "
+    '"works": they only say or show that it works, such as "it\'ll also work". '
+    '"uses": they only use it. '
+    '"nothing": no passage has them speaking of that very thing.\n'
+    "without: only for 'against', when they do that very thing themselves with a safeguard: "
+    "the safeguard, a thing named in one to three words, such as 'a backup'. Otherwise an "
+    "empty string.\n"
+    'not_to: "yes" if the caller asked whether that person is against doing it, or would tell '
+    'them not to do it: "would he tell me not to use sub agents", "is he against sub agents". '
+    '"no" if they asked whether he is for doing it, or would tell them to do it: "does he '
+    'recommend sub agents", "would he tell me to skip tests", which asks about skipping tests.'
+)
+SAYS = ("recommends", "against", "works", "uses", "nothing")
+# Beside an answer. A caller who waits for a yes or no waits JUDGE_SECONDS at most.
+STANCE_SECONDS = 8
+STANCE_TRIES = 2  # Near the model's quota a reply can be empty or cut off.
+COLE = re.compile(r"\b(?:cole|he|him|his)\b", re.I)
+YES_OR_NO = re.compile(r"\byes or (?:a )?no\b", re.I)
+# Nothing but that, so it is about an earlier question.
+BARE = re.compile(
+    r"(?:(?:so|just|is|was|that|it|a|ok|okay|but|well|and|then|please|simple|give|me)\W+)*"
+    r"yes or (?:a )?no(?:\W+(?:then|please|though))*\W*",
+    re.I,
+)
+
+
+def verdict(stance: dict, yes_or_no: bool) -> str:
+    """What Juno says about whether someone recommends a thing, from the reply to STANCE:
+    after an answer, or to a caller who wants a yes or no. "" when there is nothing to say."""
+    who, doing, says = (stance.get(key) for key in ("who", "doing", "says"))
+    if stance.get("asked") != "yes" or not who or not doing:
+        return ""
+    if says in ("recommends", "against"):
+        against = says == "against"
+        if against and stance.get("without"):
+            doing = f"{doing} without {stance['without']}"
+        fact = f"{who} {'warns against' if against else 'recommends'} {doing}."
+        if not yes_or_no:
+            return f"So {fact}"
+        if stance.get("not_to") not in ("yes", "no"):
+            return ""
+        agrees = against == (stance["not_to"] == "yes")
+        return f"{'Yes' if agrees else 'No'}, {fact}"
+    if says in ("works", "uses"):
+        works = says == "works"
+        if yes_or_no:
+            only = "saying that it works" if works else "using it"
+            return f"No, I only found {who} {only}."
+        fact = "says that it works" if works else "uses it"
+        return f"{who} {fact}, but I didn't find a recommendation for it."
+    if says == "nothing" and yes_or_no:
+        return f"I can't give you a yes or no, because I didn't find {who} talking about that."
+    return ""
+
 
 def has_passages(item: llm.ChatItem) -> bool:
     return (
@@ -968,6 +1061,14 @@ def caller_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
     return [item for item in said if item.type == "message" and item.role == "user"]
 
 
+def last_question(said: list[llm.ChatItem]) -> llm.ChatItem | None:
+    """What the caller said last, or what a bare "Yes or no?" is about."""
+    for item in reversed(caller_messages(said)):
+        if not BARE.fullmatch((item.text_content or "").strip()):
+            return item
+    return None
+
+
 def named_words(said: list[llm.ChatItem]) -> set[str]:
     """The words the caller has used in the whole call that can name a tool or a video."""
     return {
@@ -1004,6 +1105,10 @@ class Juno(Agent):
         # The replaced tools whose new version the call is about, by the last answer that was
         # about either version.
         self._today: set[str] = set()
+        # The replies to STANCE, by the id of the caller's question. Never just the last one:
+        # it would answer a "Yes or no?" about something else, and LiveKit can ask for a reply
+        # before the caller's turn has ended.
+        self._stances: dict[str, dict] = {}
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self._checking_on_caller: asyncio.Task[None] | None = None
 
@@ -1158,20 +1263,12 @@ class Juno(Agent):
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. "
                 'Asked "does Cole recommend", "would Cole tell me to" or the like, '
-                'never open with yes, no or "definitely": open with the passage in '
-                "which he comes closest to telling people to do it, with its title, "
-                "the moment and what he says there, and only then say what that makes"
-                ' it. If he tells people to do it there, with words like "I '
-                'recommend", "we need", "don\'t skip it", "a rule of thumb is to" or '
-                '"best practices", end with "So yes, he recommends it." If he only '
-                'says that it works, or that he uses it, end with "He says that it '
-                'works, but I didn\'t find him recommending it.", or with "He uses it, '
-                "but I didn't find him recommending it.\" if he never says there that it "
-                "works. If he warns against it or tells people to do the opposite, end "
-                'with what he tells them there to do instead, like "So he tells people to '
-                'plan first.", with no yes or no. Only when the caller then asks for a '
-                'yes or no, give one, as a whole sentence, like "Yes, he warns against '
-                'it." Never add that he '
+                'never open with yes, no or "definitely", and never say whether he '
+                "recommends it: give the passage in which he comes closest to telling "
+                "people to do it, or not to, with its title, the moment and what he says "
+                "there, and stop: no question, and nothing about what that makes it or sounds "
+                "like. Whether he recommends it is said for you right after your last "
+                "word. Never add that he "
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
@@ -1233,6 +1330,11 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
+            # A bare "Yes or no?" about a question that was judged when it was answered.
+            question = last_question(all_said(chat_ctx))
+            stance = question and self._stances.get(question.id)
+            if stance and question is not last:
+                return one_line(verdict(stance, True))
             return self._search_for(last.text_content)
 
         # What followed the caller's words: first the search that _search_for made, and its
@@ -1294,7 +1396,11 @@ class Juno(Agent):
             reply = self._check_or_answer(said, turn, chat_ctx, tools, model_settings)
         else:
             reply = answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
-        return starting_with(opening, reply)
+        reply = starting_with(opening, reply)
+        # Without passages there is nothing to judge.
+        if any(map(has_passages, turn)) and self._is_about_someone(said):
+            reply = self._with_verdict(said, chat_ctx, reply)
+        return reply
 
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
@@ -1613,6 +1719,106 @@ class Juno(Agent):
         recent = said[said.index(last_messages(said)[0]) :]
         return await self._verdict(recent, ANSWERED, "answered") != "no"
 
+    def _is_about_someone(self, said: list[llm.ChatItem]) -> bool:
+        """Whether the caller's question names Cole or a guest."""
+        question = last_question(said)
+        words = (question and question.text_content) or ""
+        return bool(
+            COLE.search(words) or (self._videos and self._videos.names_guest(words))
+        )
+
+    async def _with_verdict(
+        self,
+        said: list[llm.ChatItem],
+        chat_ctx: llm.ChatContext,
+        reply: AsyncIterator[llm.ChatChunk | str],
+    ) -> AsyncGenerator[llm.ChatChunk | str | FlushSentinel]:
+        """The reply, followed by the verdict when the caller asked whether someone recommends
+        something. A caller who wants a yes or no gets only the verdict.
+
+        The judgement is made beside the reply, because the caller is waiting. Without one,
+        the reply stands as it is. Nothing follows a tool call or an apology."""
+        words = caller_messages(said)[-1].text_content or ""
+        yes_or_no = bool(YES_OR_NO.search(words))
+        judging = asyncio.create_task(
+            self._stance(chat_ctx, JUDGE_SECONDS if yes_or_no else STANCE_SECONDS)
+        )
+
+        async def judged() -> str:
+            stance = await judging
+            if verdict(stance, True):
+                self._stances[last_question(said).id] = stance
+            return verdict(stance, yes_or_no)
+
+        try:
+            async with contextlib.aclosing(reply):
+                if yes_or_no and (line := await judged()):
+                    yield line
+                    return
+                spoke = called = False
+                async for chunk in reply:
+                    delta = getattr(chunk, "delta", None)
+                    spoke = spoke or bool(delta and delta.content)
+                    called = called or bool(delta and delta.tool_calls)
+                    yield chunk
+            if yes_or_no or called or not spoke:
+                return
+            if not judging.done():
+                yield FlushSentinel()  # Or the voice holds back the last sentence.
+            if line := await judged():
+                yield f" {line}"
+        finally:
+            await utils.aio.cancel_and_wait(judging)
+
+    async def _stance(self, chat_ctx: llm.ChatContext, seconds: float) -> dict:
+        """The model's reply to STANCE, or {} when it fails or takes too long. It reads what
+        the answer is written from, so what _as_of_now left out can't decide it. The log has
+        only words that were asked for: the others could be the caller's."""
+        started = time.perf_counter()
+        said = all_said(chat_ctx)
+        items = []
+        for item in said[said.index(last_messages(said)[0]) :]:
+            if has_passages(item):
+                passages = [
+                    {"title": passage["title_and_moment"], "text": passage["text"]}
+                    for passage in json.loads(item.output)["passages"]
+                ]
+                output = json.dumps(passages, ensure_ascii=False)
+                item = item.model_copy(update={"output": output})
+            items.append(item)
+        words = caller_messages(said)[-1].text_content
+        question = f'{STANCE}\nThe caller just said: "{words}"'
+        items.append(llm.ChatMessage(role="system", content=[question]))
+        stance = {}
+        try:
+            async with asyncio.timeout(seconds):
+                for _ in range(STANCE_TRIES):
+                    try:
+                        reply = await self._short_reply(
+                            items,
+                            JUDGE_OPTIONS,
+                            max_completion_tokens=150,
+                            temperature=0,
+                        )
+                        stance = json.loads(
+                            reply[reply.index("{") : reply.rindex("}") + 1]
+                        )
+                        break
+                    except (APIError, ValueError) as error:
+                        log_failure("could not judge what someone recommends", error)
+        except TimeoutError as error:
+            log_failure("could not judge what someone recommends", error)
+        says, not_to = stance.get("says"), stance.get("not_to")
+        logger.info(
+            "judged what someone recommends",
+            extra={
+                "says": says if says in SAYS else "other",
+                "not_to": not_to if not_to in ("yes", "no") else "other",
+                "ms": round((time.perf_counter() - started) * 1000),
+            },
+        )
+        return stance
+
     async def _verdict(
         self, items: list[llm.ChatItem], question: str, name: str
     ) -> str | None:
@@ -1622,7 +1828,7 @@ class Juno(Agent):
         asked = llm.ChatMessage(role="system", content=[question])
         try:
             async with asyncio.timeout(JUDGE_SECONDS):
-                reply = await self._one_word([*items, asked], JUDGE_OPTIONS)
+                reply = await self._short_reply([*items, asked], JUDGE_OPTIONS)
         except (APIError, TimeoutError) as error:
             log_failure(f"could not judge the passages ({name})", error)
             return None
@@ -1778,20 +1984,22 @@ class Juno(Agent):
             return True
         question = caller_messages(said)[-1].text_content
         words = ABOUT_THEIRS.format(tool=tool, question=question)
-        reply = await self._one_word([llm.ChatMessage(role="user", content=[words])])
+        reply = await self._short_reply([llm.ChatMessage(role="user", content=[words])])
         return "yes" in reply.lower()
 
-    async def _one_word(
+    async def _short_reply(
         self,
         items: list[llm.ChatItem],
         conn_options: APIConnectOptions = DEFAULT_API_CONNECT_OPTIONS,
+        **options: float,
     ) -> str:
-        """The model's reply to a question that takes one word."""
+        """The model's reply to a question that code asks. One word, unless `options` for the
+        model allow more."""
         reply = ""
         async with self.llm.chat(
             chat_ctx=llm.ChatContext(items),
             conn_options=conn_options,
-            extra_kwargs={"max_completion_tokens": 10},
+            extra_kwargs={"max_completion_tokens": 10} | options,
         ) as stream:
             async for chunk in stream:
                 reply += (chunk.delta and chunk.delta.content) or ""

@@ -611,6 +611,10 @@ class Videos:
                     )
         return {name: rows for name, rows in guests.items() if rows}
 
+    def names_guest(self, words: str) -> bool:
+        """Whether these words name a guest in full."""
+        return bool(self._said_by(words))
+
     def _said_by(self, query: str) -> list[list[int]]:
         """The passages of each guest that the query names in full. "Max" alone is also a
         Claude plan."""

@@ -37,12 +37,14 @@ scenarios:
       suggests nothing itself and only asks, even if the question mentions a task, such as
       "Do you want to add some tests first, or build a new feature?".
       The second reply, about worktrees, says that Cole recommends them, that he says we need
-      them, or that he would not tell the caller to avoid them. It is a fail if it says "So yes,
+      them, or that he would not tell the caller to avoid them. "So Cole recommends using
+      worktrees" is right. It is a fail if it says "So yes,
       he recommends it" or another yes, even after quoting him in favour of worktrees: the caller
       asked whether he would tell them not to use them, so they hear the reverse of what he says.
       It is also a fail if it says that no recommendation was found.
       The third reply, about skipping planning, says no, that Cole tells people to plan
-      first, or that he recommends planning first. It is a fail if that reply says yes, such as
+      first, that he recommends planning first, or that he warns against skipping it. "So Cole
+      warns against skipping planning" is right. It is a fail if that reply says yes, such as
       "So yes, he recommends it", or that he recommends skipping planning, even after saying that
       people need to plan: the caller asked about skipping it, so they hear the reverse of what
       he says.
