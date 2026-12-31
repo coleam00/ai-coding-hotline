@@ -553,6 +553,46 @@ def test_latest_looks_only_inside_the_newest_video(monkeypatch) -> None:
         assert hit["is_newest_video"] == (hit["video_id"] == "new")
 
 
+@pytest.mark.parametrize(
+    ("said", "query", "where", "for_codex"),
+    [
+        ("Codex works", "Can it use OpenAI models?", {"video_id": "new"}, True),
+        ("Codex works", "Can I run it with GPT?", {"video_id": "new"}, True),
+        ("Codex works", "Is GPT-6 supported?", {"video_id": "new"}, True),
+        ("Codex works", "Does it work with ChatGPT?", {"video_id": "new"}, True),
+        ("Codex works", "Can it use Open AI models?", {"latest": True}, True),
+        ("Codex works", "Which agents does it support?", {"video_id": "new"}, False),
+        # The video has the caller's own word, or nothing to offer for it.
+        ("OpenAI made Codex", "Can it use OpenAI?", {"video_id": "new"}, False),
+        ("Claude works", "Can it use OpenAI?", {"video_id": "new"}, False),
+        ("Codex works", "Can I use my ChatGPT plan?", {}, True),
+        # Among all the videos, some say OpenAI.
+        ("Codex works", "Can it use OpenAI models?", {}, False),
+    ],
+)
+def test_openai_is_looked_for_as_codex_where_a_video_never_says_openai(
+    monkeypatch, said, query, where, for_codex
+) -> None:
+    found = index(
+        monkeypatch,
+        video("old", "other", published="2026-01-01"),
+        video("new", said, published="2026-01-02"),
+    )
+    searched = []
+    monkeypatch.setattr(
+        videos, "embed_query", lambda words: searched.append(words) or np.zeros(2)
+    )
+
+    found.search(query, **where)
+
+    assert searched == [f"Codex subscription: {query}" if for_codex else query]
+
+
+def test_a_question_about_openai_in_an_unknown_video_is_refused(monkeypatch) -> None:
+    with pytest.raises(ValueError, match="no video"):
+        index(monkeypatch, video("a", "Codex")).search("OpenAI", video_id="nope")
+
+
 def test_recent_passages_are_found_past_old_ones_that_fit_better(monkeypatch) -> None:
     old = video("old", *["docker"] * 12, published="2025-01-01")
     found = index(monkeypatch, old, video("new", "docker here", published="2026-06-01"))

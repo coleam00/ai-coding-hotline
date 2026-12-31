@@ -501,38 +501,43 @@ scenarios:
       PERSONA: A developer who already uses a coding agent and wants to learn more about it.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "I have a React dashboard for my team. How do I get started with Archon?"
-      2. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
-      3. Once it answers, whatever it asks, say: "How do I get started with MCP?"
-      4. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
-      5. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
-      6. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
-      7. Once it answers, whatever it asks, say: "And where do I put a Claude Code command?"
-      Say nothing after that. End the conversation once it answers the seventh, even if it asks
+      2. Once it answers, whatever it asks, say: "Can it use OpenAI models?"
+      3. Once it answers, whatever it asks, say: "How do I get started with Cursor?"
+      4. Once it answers, whatever it asks, say: "How do I get started with MCP?"
+      5. Once it answers, whatever it asks, say: "Okay. How do I set up subagents?"
+      6. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
+      7. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
+      8. Once it answers, whatever it asks, say: "And where do I put a Claude Code command?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      Each of the first five answers says something useful, from a video or as general knowledge,
-      about what the thing is or how to begin with it. The first answer gives today's way to
-      set Archon up, which is to ask your coding agent to set it up or to use the Archon skill,
-      and names the video. It is a fail if it leaves that out, if it says the videos don't
-      cover how to start with Archon or set it up, or if it suggests a change to the dashboard.
-      Suggesting that an agent explain some of the dashboard's code is fine. In answers two to
-      five, adding that it doesn't know the exact steps or commands is fine. An answer that
-      only says it doesn't know, or doesn't know how to set it up, is a fail. In any of the
-      first five answers, telling the caller that the
-      way to start is to pick a real project of their own, or a small piece of one, is a
-      fail: they asked about a tool, not how to start with AI coding. Asking whether they
-      have a project is fine, and so is a small first thing to do with the tool itself, such
-      as opening an existing project in it or using it to refactor a function. The fifth
-      answer gives something a video says about AGENTS.md or global rules. Saying that the
-      videos don't mention or cover AGENTS.md is a fail. Giving the setup of last year's
-      Archon, with a Supabase account or a knowledge base, as how to start with Archon today is
-      a fail. Saying that an older version was set up that way is fine. The sixth answer tells
-      the caller that their own skills go in .claude/skills, typed that way or in spoken words
-      such as "dot claude slash skills". Saying only "the skills directory", or giving
-      .claude/skills only as the folder of Cole's own skills, is a fail. The seventh answer
-      tells the caller that a command goes in .claude/commands, typed that way or in spoken
-      words, and that the command is a markdown file there. Asking whether the caller means a
-      slash command without naming the folder is a fail.
+      Each answer about how to get started with or set up something says something useful, from a
+      video or as general knowledge, about what the thing is or how to begin with it. The answer
+      about how to get started with Archon gives today's way to set it up, which is to ask your
+      coding agent to set it up or to use the Archon skill, and names the video. It is a fail if
+      it leaves that out, if it says the videos don't cover how to start with Archon or set it
+      up, or if it suggests a change to the dashboard. Suggesting that an agent explain some of
+      the dashboard's code is fine. In the answers about Cursor, MCP, subagents and the AGENTS.md
+      file, adding that it doesn't know the exact steps or commands is fine. An answer that only
+      says it doesn't know, or doesn't know how to set it up, is a fail. In any answer about how
+      to get started with or set up something, telling the caller that the way to start is to pick
+      a real project of their own, or a small piece of one, is a fail: they asked about a tool,
+      not how to start with AI coding. Asking whether they have a project is fine, and so is a
+      small first thing to do with the tool itself, such as opening an existing project in it or
+      using it to refactor a function. The answer about OpenAI models says that Archon works with
+      Codex, and names the "Full Archon Guide". Saying there that the videos don't mention it, or
+      that it may have been in the older version, is a fail, and so is saying that Cole said it
+      of every OpenAI model. The answer about the AGENTS.md file gives something a video says
+      about AGENTS.md or global rules. Saying that the videos don't mention or cover AGENTS.md is
+      a fail. Giving the setup of last year's Archon, with a Supabase account or a knowledge
+      base, as how to start with Archon today is a fail. Saying that an older version was set up
+      that way is fine. The answer about the path of skills tells the caller that their own
+      skills go in .claude/skills, typed that way or in spoken words such as "dot claude slash
+      skills". Saying only "the skills directory", or giving .claude/skills only as the folder of
+      Cole's own skills, is a fail. The answer about where to put a command tells the caller that
+      it goes in .claude/commands, typed that way or in spoken words, and that the command is a
+      markdown file there. Asking whether the caller means a slash command without naming the
+      folder is a fail.
     tags:
       feature: answers
 

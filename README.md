@@ -58,7 +58,8 @@ version is one of the two, and code then also searches for the question inside a
 old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
 beside the quick one of the newer videos that decides on it.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
-and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
+and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
+videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
 browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
 that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
