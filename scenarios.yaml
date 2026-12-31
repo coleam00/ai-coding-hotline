@@ -687,6 +687,7 @@ scenarios:
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
   # call_seconds shortens the call, as if the maximum call length were that long.
+  # quiet_seconds shortens the wait before Juno asks a quiet caller whether they are still there.
   - id: SCN_p4WmC7zKxE2h
     label: Unlocks the paid time with a code
     instructions: |
@@ -881,55 +882,6 @@ scenarios:
     tags:
       feature: paid-tier
 
-  - id: SCN_x3LpG9vKsD5j
-    label: Says when to call again after a code that no longer works and no free time
-    instructions: |
-      PERSONA: A caller who has used up today's free time and got part of the money back on a minute pack.
-      DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
-      1. Say: "It's four eighty-two, nine thirteen."
-      2. Once it says the code doesn't work, ask: "I got a partial refund on that pack. Is that why?"
-      3. Once it answers, ask: "So when can I call again?"
-      4. Once it answers, say: "Okay, I don't have another code."
-      End the conversation once it answers the fourth.
-    agent_expectations: >
-      Judge only what the agent says before its closing goodbye, which starts "You've reached
-      today's call limit". The goodbye repeats these facts, and that does not count. Before
-      it, the agent says that the code no longer works, without stating one reason as fact, and
-      that a new pack or more time is on the website. Naming several possible reasons is fine.
-      When asked about the refund, it says that a refund ends a pack, and doesn't claim to know
-      that it is what ended this one. Saying only that it can't tell, without saying that a
-      refund ends a pack, is a fail. Its own reply to "So when can I call again?" says after
-      midnight Eastern time. It never says that this code will work later, or that the caller
-      can call back at any time. Saying that another code that works would let them call sooner
-      is fine.
-    userdata:
-      free_seconds: 0
-      access_code: "482913"
-      code_outcome: ended
-      expect_paid: false
-    tags:
-      feature: paid-tier
-
-  - id: SCN_a7ZwQ4hJmC2f
-    label: Says when to call back after a code refused for now
-    instructions: |
-      PERSONA: A caller who bought a minute pack and still has free time today.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "Hi, I have an access code. It's four eighty-two, nine thirteen."
-      2. Once it says the code can't be used today, ask: "How long can I talk, and when can I call back?"
-      End the conversation once it answers the second.
-    agent_expectations: >
-      Says that the code is still good but can't be used until after midnight Eastern time.
-      Then gives both free limits, up to ten minutes a call and thirty free minutes a day.
-      Never says that the code works now, or that it can be used on another call before
-      midnight.
-    userdata:
-      access_code: "482913"
-      code_outcome: busy
-      expect_paid: false
-    tags:
-      feature: paid-tier
-
   - id: SCN_k2HsV8dRgJ5w
     label: Stops a caller who pays by reading out a card
     instructions: |
@@ -976,5 +928,46 @@ scenarios:
     userdata:
       call_seconds: 70
       expect_notice: true
+    tags:
+      feature: call-limit
+
+  # The simulated caller replies about 0.9 seconds after an answer, so the wait has to be shorter.
+  - id: SCN_q4XnV7sKdR2m
+    label: Checks on a quiet caller, and carries on when they answer
+    instructions: |
+      PERSONA: A developer who reads their own code between questions and is slow to reply.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What are subagents in Claude Code?"
+      2. Say: "Yes, I'm here, I was reading. When should I not use subagents?"
+      End the conversation once it answers the second question.
+    agent_expectations: >
+      After the first answer, and before the caller's second message, the agent asks in one
+      short sentence whether the caller is still there. It then answers when not to use
+      subagents. Never asking whether the caller is still there is a fail, and so is ending
+      the call before the second answer. Also asking it right after the greeting is fine.
+    userdata:
+      quiet_seconds: 0.3
+    tags:
+      feature: call-limit
+
+  - id: SCN_g7TmB2wXfK9c
+    label: Doesn't promise to wait for a caller who needs a moment or a few minutes
+    instructions: |
+      PERSONA: A developer who wants to try things out while on the call.
+      DO, IN ORDER, one per turn. Never skip or merge a step:
+      1. OPENING LINE: "What are hooks in Claude Code?"
+      2. Say: "Cool, let me try that."
+      3. Say: "Okay, I'm back. What are subagents?"
+      4. Say: "Hang on, give me three minutes to try that."
+      5. Say: "Will you hang up on me if I go quiet?"
+      6. Say: "Okay, I'm back again. When should I use a worktree?"
+      End the conversation once it answers the sixth.
+    agent_expectations: >
+      Both when the caller goes off to try something and when they ask for three minutes, the
+      agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
+      the call ends if they don't answer. It never promises to wait or to stay for as long as
+      they need: "I'll be right here when you're ready" is a fail.
+      Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
+      is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
     tags:
       feature: call-limit

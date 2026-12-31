@@ -60,11 +60,11 @@ beside the quick one of the newer videos that decides on it.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
-browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video that
-isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
-limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
-are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
-how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
+browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
+that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
+each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's
+test mode once its keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The
+site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
 browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
 answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
@@ -215,6 +215,9 @@ LiveKit's Scale plan.
   A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
   refusing requests (a 400 error) in 2 of 4 runs. It also writes its next turn before it can read a line that Juno adds
   after an answer, so it reacts to that line a turn late, unless what it does every turn already fits.
+- **To simulate a quiet caller,** `quiet_seconds` shortens the wait before Juno asks whether they are still there. It
+  can't lengthen it, and real calls never read it. A simulated caller answers within about a second and can't stay
+  silent, so only the unit tests cover the hang-up.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -244,7 +247,8 @@ its peak use: both are on the Usage and limits page in LiveKit Cloud.
 - **No other voice steps in.** LiveKit's own fallback would switch to another company's voice, which may read Juno's
   expression tags aloud, so it is turned off.
 - **Stop a debugger session when you are done** (`lk agent debugger stop`). Even a text one holds a voice connection,
-  until it is stopped or has been idle for 30 minutes. With `--audio` it also speaks the caller's side, through a model
+  until it is stopped or has been idle for 30 minutes. Its call ends like any other, also after
+  [90 quiet seconds](#the-daily-limit), so restart it when that happens. With `--audio` it also speaks the caller's side, through a model
   we haven't checked.
 - **An agent run with `lk agent dev` uses the callers' models,** because LiveKit treats its calls as real ones.
 - **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model works for a
@@ -332,6 +336,14 @@ time and for [packs](#the-minute-pack).
   the last 20 seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it
   is said before the new end, even if it was said before. The call ends at the same moment either way. The model reads
   a note beside it, so that Juno can say why when asked but doesn't say goodbye early.
+- **A quiet caller:** when neither side has spoken for 60 seconds, Juno asks once whether the caller is still there.
+  After 30 more quiet seconds it says goodbye and hangs up, so that silence doesn't use up the caller's minutes.
+  Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
+  ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
+  Juno can't promise to wait. So on every turn a note beside the caller's latest words tells the model to say how this
+  works when they are about to try something or need a moment, and to say goodbye when they are leaving. The model
+  decides which it is, so it can miss a pause, and it often takes a plain "okay" or "got it" for one. While they reply
+  to the question, a second note keeps it from taking a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still

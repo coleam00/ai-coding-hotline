@@ -30,6 +30,7 @@ from livekit.agents import (
     STTContextOptions,
     ToolError,
     TurnHandlingOptions,
+    UserStateChangedEvent,
     cli,
     function_tool,
     get_job_context,
@@ -57,7 +58,15 @@ from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
 from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
-from voice import CHECK_MODEL, MODEL, load_recording, play, speak, tts_for
+from voice import (
+    CHECK_MODEL,
+    MODEL,
+    NO_VOICE_MESSAGE,
+    load_recording,
+    play,
+    speak,
+    tts_for,
+)
 
 logger = logging.getLogger("agent")
 
@@ -69,10 +78,6 @@ hide_private_details()
 DISCLOSURE = "This call is recorded and handled by an AI."
 GREETING = "Hi, I'm Juno, and this is the AI Coding Hotline. What are you working on?"
 
-# Said before hanging up on a caller when no voice works.
-NO_VOICE_MESSAGE = (
-    "Sorry, I can't talk right now. Please call back in a few minutes. Goodbye."
-)
 # These two are played from a file, so they need no connection. Loaded here so that a
 # missing file stops the agent from starting, not a call.
 RECORDINGS = {text: load_recording(text) for text in (DISCLOSURE, NO_VOICE_MESSAGE)}
@@ -130,6 +135,41 @@ CALL_IS_ENDING = (
 NOTICE_WAS_LAST = (
     "It is the last thing you said. If they ask you to repeat that or say that they missed "
     "it, tell them again that the call ends in less than a minute, not your earlier answer."
+)
+
+# Neither side has spoken for this long when Juno asks whether the caller is still there.
+# Callers read and try things while they are on the line.
+QUIET_SECONDS = 60
+GONE_SECONDS = 30  # From the question on, before Juno hangs up.
+STILL_THERE = "Are you still there?"
+# What the model reads beside STILL_THERE while the caller replies to it. With the same rules
+# only in INSTRUCTIONS, it took a "yes" as the answer to an earlier question of its own, and
+# promised a caller who needed more time that it would wait.
+CALLER_WAS_QUIET = (
+    f"It was quiet for about {QUIET_SECONDS} seconds, so you asked whether the caller is "
+    'still there. A "yes" only means that they are, not that they agree to anything you '
+    'asked earlier: say only "Good. What would you like to know next?" If they ask why you '
+    "asked, say that it was quiet, and that you end a quiet call so that it doesn't use up "
+    "their minutes. If they need more time, never say that you'll be here or that they can "
+    f"take their time. Say \"Sure, go ahead. If it's quiet for about {QUIET_SECONDS} seconds "
+    "I'll usually check on you again, and if you don't answer, the call ends. Say anything "
+    'to keep it open." If they ask you to repeat something, they mean what you said before '
+    "you asked. Answer any other question as at any other time."
+)
+GONE_MESSAGE = (
+    "I haven't heard from you for a while, so I'll let you go. "
+    "Thanks for calling the AI Coding Hotline. Goodbye!"
+)
+# What the model reads between the caller's latest words and the first search, because only it
+# can tell that a caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the
+# wordings quoted there. As the last thing the model read, it also replaced some real answers.
+IF_THEY_PAUSE = (
+    "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
+    "read or try something, or are busy for a while, but will stay on the call? If they thank "
+    "you for the call or say goodbye, just say goodbye. Else don't promise to wait. Your whole "
+    f"reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on "
+    "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
+    "mention it."
 )
 
 
@@ -286,6 +326,8 @@ INSTRUCTIONS = textwrap.dedent(
       - If a code was refused for now, also say that it can't be used on another call either until the time redeem_code gave.
       - If a code was wrong, or no longer works, never say that code will work later. They can still check a wrong code and say it again.
       - A code works: they bought a pack, and its minutes come on top of their free ones. This call can last up to {MAX_CALL_SECONDS // 60} minutes, or less if their minutes run out first. They can call again straight away with the same code for as long as the pack has minutes left. Only if they ask what happens when their minutes or the pack run out: the code is finished then. Today's free minutes went first, so none are left, and they can call again after midnight Eastern time, or sooner with a new pack.
+    - A quiet call ends early. When nobody has spoken for about {QUIET_SECONDS} seconds, you usually ask whether the caller is still there. If they say nothing for about {GONE_SECONDS} more, you say goodbye and the call ends, so that silence doesn't use up their minutes. Anything they say starts the wait again.
+      - Asked whether you hang up on silence, open with yes, as in "Yes, but I usually check on you first." Asked that, how long they can be quiet, or why you asked if they are still there, give the same facts, such as "Because it was quiet, and I end a quiet call so that it doesn't use up your minutes." Otherwise don't bring this up.
     - More time is sold only on the website, {WEBSITE}, never on the call: {PACK_SECONDS // 60} more minutes for {PACK_PRICE_CENTS // 100} dollars, good for {PACK_DAYS} days. It is a test for now, so no real money is taken. Mention it only when a caller asks for more time or about paying, or after a code that was wrong or no longer works. If they ask to pay, say that it can't be bought on the call, only there.
     - Buying it gives a six digit access code. When a caller says one, use the redeem_code tool. Never say a code works, or tell anyone what a code is, on your own.
     - {CODE_RULE}
@@ -401,13 +443,13 @@ def last_said(chat_ctx: llm.ChatContext) -> llm.ChatItem | None:
     return said[-1] if said else None
 
 
-def is_notice(item: llm.ChatItem) -> bool:
-    """Whether this is NOTICE, or the part of it said before the caller cut in."""
+def is_line(item: llm.ChatItem, line: str) -> bool:
+    """Whether Juno said this line, or the part of it before the caller cut in."""
     return (
         item.type == "message"
         and item.role == "assistant"
         and bool(item.text_content)
-        and NOTICE.startswith(item.text_content)
+        and line.startswith(item.text_content)
     )
 
 
@@ -963,6 +1005,7 @@ class Juno(Agent):
         # about either version.
         self._today: set[str] = set()
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self._checking_on_caller: asyncio.Task[None] | None = None
 
     async def on_enter(self) -> None:
         call_time: CallTime = self.session.userdata
@@ -977,7 +1020,7 @@ class Juno(Agent):
             return
         grant = call_time.first.result()
         if grant.seconds:
-            self.session.say(GREETING)
+            self._open(GREETING)
             return
         # end_call cuts off whatever is being said, and the disclosure must be heard.
         # Bounded, because it never finishes for a browser that doesn't play audio.
@@ -991,7 +1034,7 @@ class Juno(Agent):
             except ToolError:  # The caller hung up.
                 return
             if result and result.outcome == "accepted":
-                self.session.say(
+                self._open(
                     "That code works, and your pack has "
                     f"{minutes(result.pack_seconds_left)} left. "
                     "What are you working on?"
@@ -1000,6 +1043,30 @@ class Juno(Agent):
             if result:
                 message = CODE_REFUSED_MESSAGES[result.outcome]
         await end_call(get_job_context(), self.session, message, reason)
+
+    def _open(self, words: str) -> None:
+        """Begin the conversation with these words. Only from then on does Juno check on a
+        caller who goes quiet."""
+        self.session.say(words)
+        self.session.on("user_state_changed", self._on_user_state)
+        self.session.on("conversation_item_added", self._on_item_added)
+
+    def _on_user_state(self, ev: UserStateChangedEvent) -> None:
+        if self._checking_on_caller:
+            self._checking_on_caller.cancel()
+            self._checking_on_caller = None
+        # LiveKit's word for both sides having been quiet for the session's
+        # user_away_timeout. Lookups don't count as quiet.
+        if ev.new_state == "away":
+            self._checking_on_caller = asyncio.create_task(
+                check_on_caller(self.session, self.session.userdata)
+            )
+
+    def _on_item_added(self, ev: ConversationItemAddedEvent) -> None:
+        # Speech ends "away" by itself. Text typed in the debugger or the console doesn't,
+        # and the caller would be let go right after answering.
+        if ev.item.type == "message" and ev.item.role == "user":
+            self.session.reset_away_timer()
 
     @function_tool(description=REDEEM_CODE)
     async def redeem_code(self, ctx: RunContext[CallTime], digits: str) -> str:
@@ -1012,6 +1079,8 @@ class Juno(Agent):
         # The session can't close until on_enter returns, and if nobody ever joined the
         # call there will be no grant.
         self._leaving.set_result(None)
+        if self._checking_on_caller:
+            self._checking_on_caller.cancel()
 
     @function_tool
     async def search_videos(
@@ -1186,13 +1255,17 @@ class Juno(Agent):
         for item in chat_ctx.items:
             if getattr(item, "call_id", None) in over:
                 continue
-            if is_notice(item):
+            if is_line(item, NOTICE):
                 if not self.session.userdata.ending:
                     continue  # A code has added time since.
                 note = CALL_IS_ENDING
                 if item in spoken_before[-1:]:
                     note += f" {NOTICE_WAS_LAST}"
                 items.append(llm.ChatMessage(role="system", content=[note]))
+            if is_line(item, STILL_THERE) and item in spoken_before[-1:]:
+                items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
+            if item in turn[:1]:  # What came right after the caller's words.
+                items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn)
@@ -1785,14 +1858,15 @@ async def wait_for_pause(session: AgentSession) -> None:
 
 
 async def give_notice(
-    session: AgentSession, call_time: CallTime, ends: float, before: float
+    session: AgentSession, call_time: CallTime, before: float
 ) -> None:
     """Say NOTICE in the first pause from `before` seconds before the call ends. Skipped
     when no pause comes in time. Never raises."""
-    await asyncio.sleep(ends - before - time.monotonic())
+    await asyncio.sleep(call_time.ends - before - time.monotonic())
     try:
         await asyncio.wait_for(
-            wait_for_pause(session), ends - NOTICE_LATEST_SECONDS - time.monotonic()
+            wait_for_pause(session),
+            call_time.ends - NOTICE_LATEST_SECONDS - time.monotonic(),
         )
         session.say(NOTICE)
         call_time.ending = True
@@ -1804,11 +1878,27 @@ async def give_notice(
         )
 
 
+async def check_on_caller(session: AgentSession, call_time: CallTime) -> None:
+    """Ask a caller who has gone quiet whether they are still there, and end the call if
+    they stay quiet. Cancelled when they say anything."""
+    # NOTICE would come before the goodbye, so it is said instead of the question.
+    if call_time.ends - time.monotonic() < NOTICE_SECONDS + GONE_SECONDS:
+        return
+    try:
+        session.say(STILL_THERE)
+    except Exception as error:
+        logger.warning("could not ask a quiet caller: %s", type(error).__name__)
+    # Not counted from the end of the question, which a broken browser never reports.
+    await asyncio.sleep(GONE_SECONDS)
+    call_time.end_now(GONE_MESSAGE, "the caller went quiet")
+
+
 async def end_call_at_limit(
     ctx: JobContext, session: AgentSession, call_time: CallTime
 ) -> None:
-    """End the call when its time or the maximum call length runs out, or at once when no
-    voice works. The caller hears NOTICE beforehand, once for each end the call is given.
+    """End the call when its time or the maximum call length runs out, or at once after
+    `call_time.end_now`. The caller hears NOTICE beforehand, once for each end the call is
+    given.
 
     Follows the grant, which an access code can raise during the call.
     """
@@ -1820,14 +1910,15 @@ async def end_call_at_limit(
     try:
         while True:
             call_time.changed.clear()
-            if call_time.over:
-                last_words = NO_VOICE_MESSAGE, "no voice works"
+            if call_time.last_words:
+                last_words = call_time.last_words
                 break
             grant = call_time.grant
             if grant and not grant.seconds:
                 # Juno ends a refused call. The maximum is kept here in case that fails.
                 grant = None
             seconds = min(grant.seconds, max_seconds) if grant else max_seconds
+            call_time.ends = started + seconds
             if grant and seconds != notice_for:
                 if notice:
                     notice.cancel()
@@ -1837,11 +1928,11 @@ async def end_call_at_limit(
                     # Never in the first half of the call.
                     before = min(NOTICE_SECONDS, seconds / 2)
                     notice = asyncio.create_task(
-                        give_notice(session, call_time, started + seconds, before)
+                        give_notice(session, call_time, before)
                     )
             try:
                 await asyncio.wait_for(
-                    call_time.changed.wait(), started + seconds - time.monotonic()
+                    call_time.changed.wait(), call_time.ends - time.monotonic()
                 )
             except asyncio.TimeoutError:
                 last_words = goodbye(grant, max_seconds)
@@ -1882,7 +1973,7 @@ def notice_problems(messages: list[llm.ChatMessage]) -> list[str]:
     notices = [
         i
         for i, message in enumerate(said)
-        if is_notice(message)
+        if is_line(message, NOTICE)
         or (message.role == "assistant" and NOTICE in message.text_content)
     ]
     if not notices:
@@ -2006,6 +2097,8 @@ async def hotline(ctx: JobContext):
     # The room's id, not its name: a phone call's room can be named after the caller.
     ctx.log_context_fields = {"room_id": ctx.job.room.sid}
 
+    simulation = ctx.simulation_context()
+    scenario = simulation.userdata() if simulation else {}
     session = AgentSession(
         stt=inference.STT(model="assemblyai/assemblyai-stt-3-7-realtime-agent"),
         # Bias speech recognition toward names callers will say.
@@ -2023,9 +2116,7 @@ async def hotline(ctx: JobContext):
             keyterm_detection={"enabled": True},
         ),
         # The debugger and the console run a fake job.
-        tts=tts_for(
-            CHECK_MODEL if ctx.is_fake_job() or ctx.simulation_context() else MODEL
-        ),
+        tts=tts_for(CHECK_MODEL if ctx.is_fake_job() or simulation else MODEL),
         # speak() moves on to the backup voice instead of trying the same one again.
         conn_options=SessionConnectOptions(
             tts_conn_options=APIConnectOptions(max_retry=0)
@@ -2041,6 +2132,10 @@ async def hotline(ctx: JobContext):
         # search, Juno's OWN_LOOKUPS (one may be _search_older_video's) and the search that
         # _search_todays_video adds.
         max_tool_steps=5,
+        # A scenario can only shorten it.
+        user_away_timeout=min(
+            QUIET_SECONDS, scenario.get("quiet_seconds", QUIET_SECONDS)
+        ),
     )
 
     call_time = record_call(ctx, session, MAX_CALL_SECONDS)
