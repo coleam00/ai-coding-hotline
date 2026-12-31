@@ -1,5 +1,7 @@
+import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 import agent
@@ -31,3 +33,19 @@ def test_smoke_set_is_three_core_scenarios_with_the_disclosure() -> None:
     assert smoke_by_id == {i: core_by_id.get(i) for i in smoke_by_id}
     greeting = smoke_by_id["SCN_NVrKUvmut7zd"]
     assert agent.DISCLOSURE in greeting["agent_expectations"]
+
+
+@pytest.mark.parametrize("name", ["scenarios.yaml", "scenarios-regression.yaml"])
+def test_what_a_reply_must_match_is_a_pattern_and_the_caller_says_its_key(name) -> None:
+    rules = [
+        (scenario["instructions"], said, parts)
+        for scenario in load(name)["scenarios"]
+        for said, parts in scenario.get("userdata", {}).get("must_say", {}).items()
+    ]
+
+    assert rules
+    for instructions, said, parts in rules:
+        assert said in instructions  # A mistyped one would fail every call.
+        assert isinstance(parts, list)
+        for part in parts:
+            re.compile(part)
