@@ -677,10 +677,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
-# An old passage left out when a turn was answered stays out of that turn's result for the
-# whole call. Once an answer is about the older version, the notes of the earlier search for
-# the new one are gone. Back in, last year's passages then stood under "What database is
-# behind it?", and asked about the older version, Juno said that today's uses the same one.
+# An answer about the older version reads the old passages that earlier turns found beside its
+# own, and no longer under those turns' questions. There, last year's passages stood under
+# "What database is behind it?", because the notes of that turn's search for the new version
+# are gone by then, and Juno said that today's uses the same database. Left out altogether,
+# Juno said that the videos don't name one, whenever its own search had missed it.
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -786,17 +787,21 @@ GO_ON = (
 # Goes after GO_ON once Juno has said something about the new version, which that answer can't
 # read otherwise. Asked whether the older one is the same, Juno mostly said yes and then named
 # something else. A sentence in GO_ON alone didn't change that, and neither did labelling the
-# old passages instead of leaving them out, or moving them into this turn's result. Quoting
-# every earlier answer buried the one that mattered. An example of a yes, such as "both do",
-# was used where it was wrong. "Begin with no when this video names anything else" put a "no"
-# before answers to plain questions.
+# old passages of earlier turns instead of taking them out. Quoting every earlier answer
+# buried the one that mattered. An example of a yes, such as "both do", was used where it was
+# wrong. "Begin with no when this video names anything else" put a "no" before answers to
+# plain questions. Naming both only somewhere in the answer let a "yeah" through three times
+# as often as naming both first. Telling it to compare the names, or quoting the answer last,
+# brought "yes, it's the same" back. Without the last words, "Which database did the older
+# version use?" sometimes got "it's always been Supabase".
 SAID_OF_TODAYS = (
     'What you said earlier was about today\'s version: "{said}" If they ask whether '
-    "something is the same in both, begin with 'No, it was different' and name both, such "
-    "as what the older one used and what today's uses. Never begin with yes or 'it's the "
-    "same' unless this video names the very same thing as you did: one that is built on the "
-    "other is not the same. If what you said has nothing on it, say that you don't know "
-    "whether it changed. If they don't compare the two, leave today's out."
+    "something is the same in both, begin with 'No, it was different', and right after it, "
+    "before any title, name both: what the older one used and what today's uses. Never begin "
+    "with yes or 'it's the same' unless this video names the very same thing as you did: one "
+    "that is built on the other is not the same. If what you said has nothing on it, say "
+    "that you don't know whether it changed. If they don't compare the two, leave today's "
+    "out, and never say 'also', 'still', 'always' or 'the same'."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
@@ -935,6 +940,14 @@ def title_beside_moment(passage: dict) -> dict:
     return shown
 
 
+def leave_out(passage: dict, why: str) -> None:
+    """Put `why` in place of what a passage says. A later video's words about the tool go
+    too, or they would be read instead."""
+    passage["text"] = why
+    if passage.pop("taken_back_later", None):
+        del passage["warning"]
+
+
 def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
     """What to tell the model about passages of a video whose title becomes another one's
     when words are added or left out. The other video doesn't have to be among them: Juno
@@ -1024,9 +1037,6 @@ class Juno(Agent):
         # The replaced tools whose new version the call is about, by the last answer that was
         # about either version.
         self._today: set[str] = set()
-        # The old passages left out of each search result when its turn was answered, by call
-        # id: the video_id and start_seconds of each.
-        self._left_out: dict[str, set[tuple[str, float]]] = {}
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self._checking_on_caller: asyncio.Task[None] | None = None
 
@@ -1409,13 +1419,13 @@ class Juno(Agent):
         the older one when it comes from old videos about the tool. Then Juno says so first.
         A turn can go back to the older one: the last search that code chose decides.
         What videos say of the other version is left out of every result. What old videos say
-        stays left out in later turns, until an answer is about the older version, and of the
-        results of turns already answered for good. A video that the caller asks about can
-        always be read in what this turn found. In a turn that settles neither, the answer has
-        to say which tool it is about if the turn's own search found such a video.
+        stays left out in later turns, until an answer is about the older version. A video
+        that the caller asks about can always be read. In a turn that settles neither, the
+        answer has to say which tool it is about if the turn's own search found such a video.
 
-        An answer about the older version also gets what Juno said of the new one in `before`,
-        the call up to the caller's last words, in case the caller compares the two.
+        An answer about the older version reads what earlier turns found on it beside its own
+        passages. It also gets what Juno said of the new one in `before`, the call up to the
+        caller's last words, in case the caller compares the two.
 
         Apart from versions, a result that says where linked install steps are gets a note to
         pass that on, in later turns too: a search for "And on Windows?" doesn't find it."""
@@ -1433,6 +1443,7 @@ class Juno(Agent):
         # _search_older_video's search comes last, and one that failed settles nothing.
         if chosen and not self._checks[chosen[-1]] and chosen[-1] in results:
             checks = []
+        this_turn = {item.call_id for item in turn if has_passages(item)}
         older = ""
         if checks:
             self._today.add(self._checks[checks[0]])
@@ -1465,6 +1476,8 @@ class Juno(Agent):
                 }
                 if len(shown) == 1 and (older := shown.pop()):
                     self._today.discard(older)
+                    earlier = [results[id_] for id_ in results if id_ not in this_turn]
+                    result["passages"] += self._taken_out(earlier, older, found)
                     result["note"] += f" {GO_ON}"
                     if words := self._said_of_todays(before, older):
                         result["note"] += f" {SAID_OF_TODAYS.format(said=words)}"
@@ -1478,30 +1491,18 @@ class Juno(Agent):
         # What this turn found, when nothing has settled which tool the turn is about.
         unsettled = set()
         if not chosen and not older:
-            unsettled = {item.call_id for item in turn if has_passages(item)}
+            unsettled = this_turn
         named = named_words(items)
-        # Decided again each time the model is asked in a turn, and the last time counts.
-        this_turn = {item.call_id: set() for item in turn if has_passages(item)}
-        self._left_out |= this_turn
         for call_id, result in results.items():
             left_out = set()
             for passage in result["passages"]:
-                place = (passage["video_id"], passage["start_seconds"])
                 is_old = OLD in self._videos.published(passage["video_id"])
                 gone = self._today if is_old else {older}
-                found = set()
-                if passage["video_id"] not in asked_about and any(gone):
-                    words = f"{passage['title']} {passage['text']}"
-                    found = gone.intersection(self._videos.replaced(words))
-                if not found and place not in self._left_out.get(call_id, ()):
+                if passage["video_id"] in asked_about or not any(gone):
                     continue
-                left_out |= found
-                if is_old and call_id in this_turn:
-                    this_turn[call_id].add(place)
-                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
-                # A later video's words about the tool, which would be read instead.
-                if passage.pop("taken_back_later", None):
-                    del passage["warning"]
+                if found := gone.intersection(self._replaced_in(passage)):
+                    left_out |= found
+                    leave_out(passage, LEFT_OUT if is_old else NEWER_LEFT_OUT)
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
@@ -1532,6 +1533,32 @@ class Juno(Agent):
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
+
+    def _replaced_in(self, passage: dict) -> list[str]:
+        """The replaced tools that a passage or its video's title names."""
+        return self._videos.replaced(f"{passage['title']} {passage['text']}")
+
+    def _taken_out(
+        self, earlier: list[dict], tool: str, found: list[dict]
+    ) -> list[dict]:
+        """What old videos say of a replaced tool, taken out of the results of earlier turns.
+        Leaves away what is in `found`, the results of this turn, and what comes twice."""
+        had = {
+            (passage["video_id"], passage["start_seconds"])
+            for result in found
+            for passage in result["passages"]
+        }
+        taken = []
+        for passage in (p for result in earlier for p in result["passages"]):
+            is_old = OLD in self._videos.published(passage["video_id"])
+            if not is_old or tool not in self._replaced_in(passage):
+                continue
+            place = (passage["video_id"], passage["start_seconds"])
+            if place not in had:
+                had.add(place)
+                taken.append(dict(passage))
+            leave_out(passage, LEFT_OUT)
+        return taken
 
     def _said_of_todays(self, before: list[llm.ChatItem], tool: str) -> str:
         """Juno's last answer from a turn that looked up the tool's new version, or "". Not

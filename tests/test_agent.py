@@ -1174,9 +1174,6 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     await ask(monkeypatch, voice, videos, model, *questions, spoken=spoken)
 
     shown = model.answered_from[-1]
-    if not is_left_out:  # The first turn's result stays as it was answered from.
-        first, *_, shown = results_in(shown)
-        assert agent.LEFT_OUT in first
     assert (agent.LEFT_OUT in shown) == is_left_out
     assert ("Archon in 2025" in shown) != is_left_out
     # The question may be about Archon only when its own search found that passage.
@@ -1206,7 +1203,8 @@ async def test_an_answer_about_the_older_version_can_be_compared_with_todays(
 ) -> None:
     """Asked whether the older Archon uses the same database, Juno said yes and then named
     another one. Last year's passages stood under the question about today's database, and
-    only Juno's own answer said what that is."""
+    only Juno's own answer said what that is. With those passages gone, Juno didn't find
+    the older one's database when its last search missed it."""
     questions = [f"Do agents test {n}?" for n in range(len(searches))]
     videos = videos_returning_hit()
     model = ChoosingLLM(*searches)
@@ -1216,8 +1214,10 @@ async def test_an_answer_about_the_older_version_can_be_compared_with_todays(
             model.reply = f"Answer {questions.index(query)}."
         if video_id:
             ids = [video_id]
+        elif query == questions[0]:
+            ids = ["old", "old Archon", "abc"]
         else:
-            ids = ["old", "old Archon", "abc"] if query in questions else ["abc"]
+            ids = ["old Archon", "abc"] if query in questions else ["abc"]
         says = {"old": "Archon in 2025", "old Archon": "Archon had ports"}
         return [HIT | {"video_id": id_, "text": says.get(id_, "Today")} for id_ in ids]
 
@@ -1228,12 +1228,15 @@ async def test_an_answer_about_the_older_version_can_be_compared_with_todays(
     assert spoken[-1].startswith(IS_OLDER)
     first, *_, inside = results_in(model.answered_from[-1])
     assert "Archon had ports" in inside
+    # Only the first question's search finds this. A later answer reads it beside its own.
+    assert ("Archon in 2025" in inside) == (len(searches) > 1)
+    assert ("Archon in 2025" in first) == (len(searches) == 1)
     start, end = agent.SAID_OF_TODAYS.split("{said}")
     assert (start[:40] in inside) == (quoted is not None)
     if quoted is not None:
         assert f'"Answer {quoted}."{end[1:40]}' in inside
         assert agent.LEFT_OUT in first
-        assert "Archon in 2025" not in first
+        assert "Today" in first
 
 
 async def test_a_line_that_code_says_is_not_what_juno_said_of_todays_tool() -> None:
