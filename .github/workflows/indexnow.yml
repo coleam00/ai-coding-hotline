@@ -1,5 +1,6 @@
-# Tells search engines about the site's pages that a deploy added or changed. README.md, "Telling search engines",
-# says what is submitted and how to read a run.
+# Tells search engines about the site's pages that are new or different since the last submission. README.md,
+# "Telling search engines", says what is submitted and how to read a run.
+# No `concurrency` group: two runs at once can at most submit a page twice, but a group cancels waiting runs.
 name: IndexNow
 
 on:
@@ -10,7 +11,8 @@ on:
 
 permissions:
   contents: read
-  statuses: read
+  # To record on the commit that its pages were submitted. A status written with this token starts no workflow.
+  statuses: write
 
 jobs:
   submit:
@@ -28,51 +30,27 @@ jobs:
         ref: ${{ github.event.sha || github.sha }}
         fetch-depth: 0
 
-    # Not simply the parent commit: if its deploy failed or was skipped, its changes are only live now.
-    - name: Find the version that was live before
-      id: before
-      if: github.event_name == 'status'
-      env:
-        SHA: ${{ github.event.sha }}
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        if ! git merge-base --is-ancestor "$SHA" origin/main; then
-          echo "$SHA is not on main, so this is not a production deploy. Nothing was submitted."
-          echo "skip=true" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-        for commit in $(git rev-list --first-parent --skip=1 --max-count=20 "$SHA"); do
-          deployed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/status" \
-            --jq 'any(.statuses[]; .context == "Vercel" and .state == "success")')
-          if [ "$deployed" = true ]; then
-            git worktree add --detach "$RUNNER_TEMP/before" "$commit"
-            exit 0
-          fi
-        done
-        echo "None of the 20 commits before $SHA was deployed, so there is nothing to compare it with."
-        echo "To submit every page, run: gh workflow run indexnow.yml"
-        exit 1
-
     - name: Install uv
-      if: steps.before.outputs.skip != 'true'
       uses: astral-sh/setup-uv@v1
       with:
         version: "latest"
 
     - name: Set up Python
-      if: steps.before.outputs.skip != 'true'
       uses: actions/setup-python@v4
       with:
         python-version: "3.12"
 
     - name: Install dependencies
-      if: steps.before.outputs.skip != 'true'
       run: UV_GIT_LFS=1 uv sync --dev
 
-    - name: Submit the pages that changed
-      if: github.event_name == 'status' && steps.before.outputs.skip != 'true'
-      run: uv run python site/indexnow.py --before "$RUNNER_TEMP/before" --send
+    - name: Submit the pages that are new or different
+      if: github.event_name == 'status'
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: uv run python site/indexnow.py --send
 
     - name: Submit every page
       if: github.event_name == 'workflow_dispatch'
-      run: uv run python site/indexnow.py --send
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: uv run python site/indexnow.py --send --every-page
