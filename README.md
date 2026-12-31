@@ -538,6 +538,12 @@ only its microphone, and change nothing else. LiveKit's key and secret stay on t
   changes every day. The first start of the next day deletes them.
 - **When the record can't be used,** browser calls don't start, because nothing could count them. The page gives
   the phone number instead.
+- **After a call that Juno answered,** the page says about how many free minutes are left today, or that they are used
+  up, and links to `/pricing`. The agent sends the free seconds the caller had when the call began, worked out in
+  `allowance.py`, and the page takes off the call's length and rounds down. It says nothing about free time when the
+  number isn't known: with an older agent, when the record fails during the call, after an access code was used, or when
+  the caller hung up before the number arrived. After a lost connection it can be too high until the server has saved
+  that call's end.
 - **`talk_page_starts`** counts starts in production, after the microphone and the limits allow them. A start can
   still fail to connect, so it isn't the same as a call.
 

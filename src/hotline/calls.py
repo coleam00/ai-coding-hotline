@@ -18,7 +18,13 @@ from livekit.agents import (
     JobContext,
 )
 
-from hotline import SOURCES_ATTRIBUTE, allowance, purchases, record
+from hotline import (
+    FREE_SECONDS_ATTRIBUTE,
+    SOURCES_ATTRIBUTE,
+    allowance,
+    purchases,
+    record,
+)
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
@@ -55,6 +61,8 @@ class CallTime:
         self.changed = asyncio.Event()  # Set whenever `grant` or `last_words` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
+        # Shows every grant on the caller's page. None on a call without one.
+        self.on_grant: Callable[[Grant], None] | None = None
         self._checking = asyncio.Lock()
 
     def set(self, grant: Grant) -> None:
@@ -62,6 +70,8 @@ class CallTime:
         if not self.first.done():
             self.first.set_result(grant)
         self.changed.set()
+        if self.on_grant is not None:
+            self.on_grant(grant)
 
     def end_now(self, message: str, reason: str) -> None:
         self.last_words = message, reason
@@ -204,6 +214,10 @@ def _record_call(
     def save_soon() -> None:
         in_background(save())
 
+    def show_free_time(grant: Grant) -> None:
+        left = "" if grant.free_left is None else str(grant.free_left)
+        in_background(show_on_page(ctx, FREE_SECONDS_ATTRIBUTE, left))
+
     def save_first_audio() -> None:
         if call is None or first_audio_at is None:
             return
@@ -243,6 +257,8 @@ def _record_call(
             started_at = participant.joined_at or datetime.now(timezone.utc)
             call = record.Call(caller, started_at)
             save_first_audio()
+            if caller.kind == "browser":
+                time.on_grant = show_free_time
             granted = await check_allowance()
             if not missing:
                 time.check_code = lambda code: purchases.redeem(
