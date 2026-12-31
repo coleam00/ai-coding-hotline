@@ -1157,27 +1157,20 @@ class Juno(Agent):
                 "Credit them only with what those words state: praise is yours, in a "
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. "
-                'Asked "does Cole recommend", "would Cole tell me to" or the like, '
-                'never open with yes, no or "definitely": open with the passage in '
-                "which he comes closest to telling people to do it, with its title, "
-                "the moment and what he says there, and only then say what that makes "
-                'it. If he only says that it works, or that he uses it, and never that "we '
-                'need" it, end with "He says that it works, but I didn\'t find him '
-                'recommending it.", or with "He uses it, but I didn\'t find him recommending '
-                'it." if he never says there that it works. If he tells people there to do it '
-                'or not to do it, with words like "I recommend", "we need", "don\'t skip it", '
-                '"a rule of thumb is to" or "best practices", end with what he recommends, by '
-                'name, like "So he recommends planning first.", with no yes or no. Only '
-                "when the caller then asks for a yes or no, go by your last answer, not "
-                "by the new passages, and give a whole sentence that starts with it. If "
-                "you didn't say there that he recommends it, only that it works, that he "
-                "uses it or that he isn't against it, the answer is always \"No, I only "
-                'found him saying that it works.", or "No, I only found him using it.", '
-                "however they asked. That it works is never a yes. Otherwise it is yes "
-                'only if he says what they first asked, like "Yes, he does warn against '
-                'that." If you said there that he recommends a thing, and their question '
-                "before was whether he is against it, or would tell them to skip it or not "
-                'to do it, it is no, like "No, he recommends" and that thing. Never add that he '
+                'Asked "does Cole recommend", "would Cole tell me to" or the like, never '
+                'open with yes, no or "definitely": open with the passage where he comes '
+                "closest to telling people to do it (title, moment, words), then say what "
+                "that makes it. If he only says that it works or that he uses it, never "
+                '"we need" it, end with "He says that it works, but I didn\'t find him '
+                'recommending it." or "He uses it, but ...". If he says "I recommend", "we '
+                'need", "don\'t skip it", "a rule of thumb is to" or "best practices", for '
+                'or against, end with what he recommends, like "So he recommends planning '
+                'first.", no yes or no. If then asked for a yes or no, go by your last '
+                "answer, not the new passages, and give a whole sentence that starts with "
+                'it. Without a recommendation there, it is always "No, I only found him '
+                'saying that it works." If their question before was whether he is against '
+                'what he recommends, or would say not to do it, it is no: "No, he '
+                'recommends" and that. Never add that he '
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
