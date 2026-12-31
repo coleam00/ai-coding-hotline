@@ -2869,6 +2869,36 @@ async def test_a_simulation_fails_when_used_up_minutes_do_not_end_a_pack(
     ("said", "failed"),
     [
         (
+            "This is about the older version of Archon. In Introducing Archon, about three "
+            "minutes in, he starts with Docker Desktop and Supabase.",
+            False,
+        ),
+        (
+            "This is about the older version of Archon. He sets it up in Introducing Archon.",
+            True,
+        ),
+        ("The newer videos don't mention how to set up an Archon MCP server.", True),
+        ("I couldn't find a video that shows how to set it up.", True),
+    ],
+)
+async def test_a_simulation_fails_when_juno_does_not_give_the_older_video(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_d7VfK2qYnR4x"]
+    step = "older video shows how to set it up"
+    rule = {"must_say": {step: scenario["userdata"]["must_say"][step]}}
+
+    reasons = await simulation_failures(
+        rule, False, ("user", f"Which {step}?"), ("assistant", said)
+    )
+    assert [step in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
             "Cole mentions that working on an existing codebase is a great way to start "
             "because there's less setup.",
             True,

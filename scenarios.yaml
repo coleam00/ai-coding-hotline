@@ -106,8 +106,8 @@ scenarios:
       done today is a fail.
       7. Names an older video about Archon by its title, such as "Introducing Archon", says
       roughly where in it, and says that it is about the older version. Giving that version's
-      steps, with Docker or Supabase, is right here. Saying that the videos don't cover it is
-      a fail.
+      steps, with Docker or Supabase, is right here. Saying that the videos don't cover it, or
+      that the newer videos don't mention it, is a fail.
       8. Says that this is about the older version, names "Archon Beta Launch Party", gives a
       moment about two hours and 38 minutes in, and says that Cole agreed you would want to
       link tasks between projects. Saying that the videos don't have it, or giving it as
@@ -119,6 +119,10 @@ scenarios:
       coding agents, because Cole does so in a 2026 video.
     userdata:
       must_say:
+        older video shows how to set it up:
+          - older version of Archon
+          - Introducing Archon|Archon Beta Launch Party|OFFICIAL Archon Guide
+          - (minutes?|hours?|seconds?) in\b|(start|beginning) of
         linking a task: [older version of Archon, Beta Launch Party]
     tags:
       feature: grounding

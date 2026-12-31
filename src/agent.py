@@ -677,6 +677,9 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# When a caller asks which older video shows something, SEARCH_AGAIN has to say that it is one
+# about the tool's older version. Told only "the older video about a tool", the model often
+# chose today's guide. _check drops that one, and Juno said that no video shows it.
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -684,11 +687,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, how to start with a tool named together with
-# the caller's project, then "How do I actually install it?", and what Cole says about
-# something in the tool: once where only an old video has it (linking tasks between projects,
-# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
-# "it").
+# videos asked for by what they were about, and by what they show right after an answer about
+# today's tool, how to start with a tool named together with the caller's project, then "How do
+# I actually install it?", and what Cole says about something in the tool: once where only an
+# old video has it (linking tasks between projects, graph RAG) and once where newer ones do
+# (its database, and running it in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -707,8 +710,9 @@ SEARCH_AGAIN = (
     "2. Did the caller ask what is in a video, with words like 'his video about', 'the video "
     "where' or 'in his guide'? Then search inside that video, with its video_id. Do the same "
     "when they go on about a video you just answered from, with words like 'what else does he "
-    "say in it', 'how did it work' or 'what did he use', and when they ask for the older video "
-    "about a tool. "
+    "say in it', 'how did it work' or 'what did he use'. When they ask for an older video about "
+    "a tool, search inside the best video here that is about its older version, and take the one "
+    "you just talked about if there is one. "
     "3. Did the caller say, now or earlier in the call, that the tool they have is an older "
     "one? They seldom say 'old'. They say when they got it, such as 'the 2025 version', 'since "
     "last summer' or 'we never upgraded', or what it had, such as 'the one with the knowledge "
