@@ -894,7 +894,8 @@ INSIDE_ONE = (
 # The words of STANCE were measured. `words` and `says` come before `not_to`, so that how the
 # caller asked can't color what was said. Without "take the warning", running Claude Code
 # without permissions was judged as something Cole only uses. Without the example about
-# skipping tests, "would he tell me to skip planning?" got a yes. Without the caller's words at
+# skipping tests, "would he tell me to skip planning?" got a yes. Without the one about cheaper
+# models, a viewer's prediction that Cole agrees with became something he recommends. Without the caller's words at
 # the end (Juno._stance adds them), an earlier question decided `not_to`. Before changing it,
 # measure 12 calls of each, followed by "Yes or no?": would Cole tell me not to use worktrees,
 # not to bother with planning, not to skip permissions, and does he recommend that, vibe
@@ -905,6 +906,8 @@ STANCE = (
     "for or against it, or would tell them to do it or not to do it? A short 'yes or no?' "
     "asks again what they asked before. Reply with JSON on one line, without a code block.\n"
     "If not, such as when they ask how, what or which, as in 'which agent does he recommend', "
+    "whether he thinks that something is so or will be so, as in 'does he think models will get "
+    "cheaper', "
     'or what they should do without naming anyone, reply {"asked": "no"}.\n'
     'If so, reply {"asked": "yes", "who": "...", "doing": "...", "words": "...", '
     '"says": "...", "without": "...", "not_to": "yes" or "no"}.\n'
@@ -914,7 +917,9 @@ STANCE = (
     "asked 'would he tell me not to bother with sub agents', it is still 'using sub agents'.\n"
     "words: that person's own words in the passages about exactly that, copied, 12 words at "
     "most. If they warn about it anywhere, take the warning. If not, take the words that come "
-    "closest to telling people to do it.\n"
+    "closest to telling people to do it. The last name in brackets before the words is who "
+    "said them. A viewer's or someone else's words are never that person's, even if that person "
+    "agrees.\n"
     "says: what those words make of it, however the caller asked. "
     '"recommends": they tell people to do it, such as "I recommend", "we need", "don\'t skip '
     'it", "a rule of thumb is to" or "best practices". '
@@ -1265,12 +1270,12 @@ class Juno(Agent):
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. "
                 'Asked "does Cole recommend", "would Cole tell me to" or the like, '
-                'never open with yes, no or "definitely", and never say whether he '
-                "recommends it: give the passage in which he comes closest to telling "
+                'never open with yes, no or "definitely", and leave whether he '
+                "recommends it to the sentence that is added right after your last word: give "
+                "the passage in which he comes closest to telling "
                 "people to do it, or not to, with its title, the moment and what he says "
                 "there, and stop: no question, and nothing about what that makes it or sounds "
-                "like. Whether he recommends it is said for you right after your last "
-                "word. Never add that he "
+                "like. Never add that he "
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
