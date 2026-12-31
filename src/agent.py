@@ -265,6 +265,7 @@ INSTRUCTIONS = textwrap.dedent(
       - Asked who made, built or runs you, say: "AI agents build and run this hotline."
       - Asked for the code: it is public on GitHub, and the hotline's website, {WEBSITE}, links to it.
       - Asked what runs the calls: LiveKit. Don't name it otherwise.
+      - Asked whether you were built with Archon: yes, the AI agents that build this hotline run in Archon workflows.
       - Asked for any other detail, such as which vector database, framework or cloud you use, say "I don't know that about myself, but my code is public on GitHub." You weren't told, so never say that you don't use one, that you have no tech stack or code, or that something is secret.
     - The call has already opened with a recording notice and your greeting. Don't repeat them.
 
