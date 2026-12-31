@@ -41,6 +41,9 @@ it and roughly where. Asked about a tool that newer videos say was replaced, suc
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
 is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
 upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
+Asked what Cole said about something that only a video about the older version covers, Juno gives it from that video
+and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
+request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
@@ -51,14 +54,18 @@ built from a single search that finds both old and other videos may be about the
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
-version is one of the two, and code then also searches for the question inside a newer video about it, so an answer
-can take four searches in all. Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
-and says itself that the two go together. When the videos still don't cover it, Juno says so and doesn't guess. Juno
-can't send links, but tells callers who ask that the site lists videos from recent answers. `knowledge/coverage.json`
-lists any video that isn't indexed, and why. Calls end after 10 minutes, and each caller has a [daily
-limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's test mode once its keys
-are set. The agent records its calls once the [call record](#the-call-record) is set up. [The site](#the-site) says
-how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
+version is one of the two, and code then also searches for the question inside a newer video about it. When only an
+old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
+beside the quick one of the newer videos that decides on it.
+Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
+and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
+videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
+can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
+browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
+that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
+each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's
+test mode once its keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The
+site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
 browser](#calls-in-the-browser) once it is set up for them, sells the pack, and shows [the videos behind recent
 answers](#recent-videos), a scoreboard, a changelog and [the ledger](#the-ledger).
 
@@ -157,11 +164,11 @@ uv run src/videos.py           # check the index and model, and time the search
   - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.
   - Marks never change what a search finds. A split can move a result slightly, when it falls in the 45 or so words
     that a result adds from the next passage. If it does, mark the whole line with "or" instead.
-- Transcripts often mishear names, such as "cloud code" for Claude Code or `requirements.text` for `requirements.txt`.
-  Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a video is saved, and in what a caller asks. So is
-  Claude Code's `.claude` folder, often heard as `.cloud`. After you add to the list, the next refresh corrects the
-  videos already saved. A simulated call fails when Juno says a listed spelling, whatever the judge writes. List only
-  spellings that mean nothing else in these videos.
+- Transcripts often mishear names, such as "cloud code" for Claude Code, "Dynamis" for Dynamous (Cole's community) or
+  `requirements.text` for `requirements.txt`. Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a
+  video is saved, and in what a caller asks. So is Claude Code's `.claude` folder, often heard as `.cloud`. After you
+  add to the list, the next refresh corrects the videos already saved. A simulated call fails when Juno says a listed
+  spelling, whatever the judge writes. List only spellings that mean nothing else in these videos.
 - A refresh lists new videos that look like they have a guest. It goes by phrases such as "thanks for having me", so
   it can miss one: also check any title that names a person.
 - It is safe to stop and run again: finished videos are kept, and failed ones are tried again. Run it from a
@@ -197,7 +204,7 @@ LiveKit's Scale plan.
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.
 - **Code checks the video too.** A simulated call fails when Juno gives a video's title with a moment that a search
   returned only for another video, whatever the judge writes. It can't tell whether what is said at that moment
-  supports the answer.
+  supports the answer. It skips a moment in a video that Juno mentions without the title, as in "in another video".
 - **Runs at the same time still add up.** Nothing in this repo limits how many overlap, so the cap lowers the risk
   to real calls but doesn't remove it. On December 23, before the cap, the project reached 5.9 million tokens in a
   minute, which left real calls almost nothing.
@@ -207,7 +214,11 @@ LiveKit's Scale plan.
 - **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
   can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
   A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
-  refusing requests (a 400 error) in 2 of 4 runs.
+  refusing requests (a 400 error) in 2 of 4 runs. It also writes its next turn before it can read a line that Juno adds
+  after an answer, so it reacts to that line a turn late, unless what it does every turn already fits.
+- **To simulate a quiet caller,** `quiet_seconds` shortens the wait before Juno asks whether they are still there. It
+  can't lengthen it, and real calls never read it. A simulated caller answers within about a second and can't stay
+  silent, so only the unit tests cover the hang-up.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
@@ -237,7 +248,8 @@ its peak use: both are on the Usage and limits page in LiveKit Cloud.
 - **No other voice steps in.** LiveKit's own fallback would switch to another company's voice, which may read Juno's
   expression tags aloud, so it is turned off.
 - **Stop a debugger session when you are done** (`lk agent debugger stop`). Even a text one holds a voice connection,
-  until it is stopped or has been idle for 30 minutes. With `--audio` it also speaks the caller's side, through a model
+  until it is stopped or has been idle for 30 minutes. Its call ends like any other, also after
+  [90 quiet seconds](#the-daily-limit), so restart it when that happens. With `--audio` it also speaks the caller's side, through a model
   we haven't checked.
 - **An agent run with `lk agent dev` uses the callers' models,** because LiveKit treats its calls as real ones.
 - **The disclosure is a recording,** so it needs no connection and nothing can refuse it. If neither model works for a
@@ -325,6 +337,14 @@ time and for [packs](#the-minute-pack).
   the last 20 seconds, or the call was granted less than 70 seconds, it isn't said. When an access code adds time, it
   is said before the new end, even if it was said before. The call ends at the same moment either way. The model reads
   a note beside it, so that Juno can say why when asked but doesn't say goodbye early.
+- **A quiet caller:** when neither side has spoken for 60 seconds, Juno asks once whether the caller is still there.
+  After 30 more quiet seconds it says goodbye and hangs up, so that silence doesn't use up the caller's minutes.
+  Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
+  ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
+  Juno can't promise to wait. So on every turn a note beside the caller's latest words tells the model to say how this
+  works when they are about to try something or need a moment, and to say goodbye when they are leaving. The model
+  decides which it is, so it can miss a pause, and it often takes a plain "okay" or "got it" for one. While they reply
+  to the question, a second note keeps it from taking a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
@@ -410,11 +430,12 @@ uv run --env-file .env.local flask --app site/app.py run
 - **What is counted:** each of these adds a row to `funnel_events`. Opening the home page adds a `visit`, opening
   `/talk` a `talk_page_view`, and opening `/pricing` a `paywall_view`. Opening any [answer page](#answer-pages) adds an
   `answer_page_view`, which doesn't say which page it was. Starting a call on `/talk` adds a
-  [`talk_page_start`](#calls-in-the-browser), and a completed test purchase a `checkout`. Previews and local runs add
-  none. A row holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
+  [`talk_page_start`](#calls-in-the-browser), opening a link to a video Juno named there a `talk_video_open`, which
+  doesn't say which video, and a completed test purchase a `checkout`. Previews and local runs add none. A row
+  holds its kind and the time. A `visit` and a `talk_page_view` also hold one word for
   [where the visitor came from](#where-visitors-come-from), and no row holds anything else about the visitor.
-- **Our own checks:** a browser that says it is automated adds no visit or view. That doesn't catch everything:
-  [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
+- **Our own checks:** a browser that says it is automated adds no visit, view or `talk_video_open`. That doesn't catch
+  everything: [`schema.sql`](src/hotline/schema.sql) says what the numbers can still include.
 - **Before reporting on visits, look at the last check of the live site.** Report a zero as "no visitors" only if it
   says `success`. If it failed, the counts are too low by an unknown amount. An empty conclusion means it is still
   running. Skipped runs are Vercel's other messages, so this leaves them out:
@@ -426,7 +447,7 @@ uv run --env-file .env.local flask --app site/app.py run
 - **What that check does:** `uv run python -m hotline.check_site` asks the live site, at `/counting`, to save one view of
   each kind and undo it. Then it opens the home, talk, pricing and one answer page in Chrome, and checks that each tries
   to send its one view. Those are stopped in the browser, so the check adds nothing to the numbers. GitHub runs it after
-  every production deploy and every six hours. It doesn't cover `talk_page_start` or `checkout`.
+  every production deploy and every six hours. It doesn't cover `talk_page_start`, `talk_video_open` or `checkout`.
 - **`GITHUB_TOKEN`** (optional, a Vercel environment variable) raises GitHub's limit of 60 requests an hour. It
   needs no permissions, because the repo is public. It stays on the server.
 - **Link previews:** a shared link to the site shows the page's own title and description, and
@@ -471,13 +492,17 @@ as Bing. Google doesn't take part. **A submission doesn't guarantee that a page 
   visitors or callers. `/ledger` and `/videos` are left out because they change all the time, and IndexNow asks sites not
   to resubmit unchanged pages. `/bought` is never submitted.
 - **When:** after each production deploy, `.github/workflows/indexnow.yml` renders these pages from the new version and
-  from the one that was live before, and submits only those that are new or different. The home page's scoreboard,
-  changelog and time don't count as a change. A change to the shared layout or style changes every page.
-- **To see what would be submitted,** without submitting anything: `uv run python site/indexnow.py`.
-- **To submit every page by hand:** `gh workflow run indexnow.yml`. Only do this for the first submission, or when an
-  automatic one was missed.
+  from the last version whose pages were all submitted, and submits those that are new or different. If none of `main`'s
+  last 100 commits is such a version, or it can't be rendered any more, every page is submitted. The home page's
+  scoreboard, changelog and time don't count as a change. A change to the shared layout or style changes every page.
+- **Where that version is kept:** as an `IndexNow` status on its commit, which the workflow adds after an answer of 200 or
+  202, or when no page changed. A failed submission adds none, so the next deploy submits those pages again.
+- **To list these pages,** without submitting anything: `uv run python site/indexnow.py`.
+- **To submit every page by hand,** changed or not: `gh workflow run indexnow.yml`. It is only needed if a search engine
+  seems to have lost them, and fails if `main`'s newest commit isn't live yet.
 - **How to read a run:** 200 means the pages were submitted. 202 means they were received and the key is still being
-  checked. Anything else fails the run, which shows in GitHub Actions and can be rerun there. The site isn't affected.
+  checked. Anything else fails the run, which shows in GitHub Actions. It can be rerun there, but the next deploy also
+  tries again. The site isn't affected.
 - **The key** is `INDEXNOW_KEY` in `site/app.py`. The site serves it as a text file, which shows that it is our site. It
   isn't a secret.
 
@@ -491,7 +516,8 @@ opens it there.
   moment adds nothing, and neither do other search results. When it isn't clear which video was meant, nothing is
   listed, so not every video Juno names is here.
 - **What it never shows:** when a video was used, or which ones came from one call. That could point to a caller,
-  so the list is in order of title.
+  so the list is in order of title. A caller in the browser sees their own call's videos [on the talk
+  page](#calls-in-the-browser).
 - **When it updates:** within about a minute, once the call's row is saved. It stays empty until the agent is
   deployed with the [call record](#the-call-record) set up. Simulations and local runs add nothing.
 
@@ -502,6 +528,9 @@ On `/talk` a visitor presses Talk and reaches the same agent as the phone number
 `/talk/start`, which answers with a token. The token lasts a minute and lets the browser join one new room, send
 only its microphone, and change nothing else. LiveKit's key and secret stay on the server.
 
+- **The videos Juno names** appear on the page as links that open at the moment, once the reply has been played.
+  They stay until the page is closed or a new call starts. The agent sends them to that call's page only, by the same
+  rule as [recent videos](#recent-videos), and the site doesn't store or serve them.
 - **Who the caller is:** a random UUID kept in the browser. Clearing the browser's storage makes a new caller, so
   starts are limited too.
 - **Start limits:** 10 a day from one network and 100 a day from everyone, both in
@@ -510,6 +539,12 @@ only its microphone, and change nothing else. LiveKit's key and secret stay on t
   changes every day. The first start of the next day deletes them.
 - **When the record can't be used,** browser calls don't start, because nothing could count them. The page gives
   the phone number instead.
+- **After a call that Juno answered,** the page says about how many free minutes are left today, or that they are used
+  up, and links to `/pricing`. The agent sends the free seconds the caller had when the call began, worked out in
+  `allowance.py`, and the page takes off the call's length and rounds down. It says nothing about free time when the
+  number isn't known: with an older agent, when the record fails during the call, after an access code was used, or when
+  the caller hung up before the number arrived. After a lost connection it can be too high until the server has saved
+  that call's end.
 - **`talk_page_starts`** counts starts in production, after the microphone and the limits allow them. A start can
   still fail to connect, so it isn't the same as a call.
 
@@ -519,7 +554,7 @@ To turn it on, in this order. Until the first two are done, the page says calls 
 2. Add the three LiveKit settings to Vercel, for Production only, so that previews can't start real calls:
    `vercel env add LIVEKIT_URL production`, then the same for `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
 3. Deploy the site, and the agent with `lk agent deploy`. An older agent still takes the calls, but the page can't
-   show why it ended one.
+   show why it ended one or link to the videos Juno names.
 4. Call from `/talk`, and check that `talk_page_starts` and `browser_callers` in `hotline.metrics` go up by one.
 
 To try it locally, never run an agent under the name `ai-coding-hotline`, because it could be sent real callers.

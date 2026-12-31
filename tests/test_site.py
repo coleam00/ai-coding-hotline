@@ -180,6 +180,7 @@ VIEWS = pytest.mark.parametrize(
         ("/visit", "visit"),
         ("/answers/view", "answer_page_view"),
         ("/talk/view", "talk_page_view"),
+        ("/talk/video-open", "talk_video_open"),
     ],
 )
 
@@ -195,7 +196,7 @@ def test_a_view_is_recorded_without_personal_data(
     assert response.status_code == 204
     assert "Set-Cookie" not in response.headers
     rows = db.execute("select kind, session_id, came_from from funnel_events")
-    word = None if kind == "answer_page_view" else "unknown"
+    word = "unknown" if kind in ("visit", "talk_page_view") else None
     assert rows.fetchall() == [(kind, None, word)]
 
 
