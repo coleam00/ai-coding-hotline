@@ -187,7 +187,7 @@
 [556.0, "need these three values for Langfuse. And the way you get these,"],
 [559.0, "once you have Langfuse up and running, either hosted locally like I"],
 [563.0, "have right now, or just in their managed version in the cloud,"],
-[566.0, "you create a project, like I created Dynamus here, and then"],
+[566.0, "you create a project, like I created Dynamous here, and then"],
 [569.0, "you go to settings in the bottom left, API keys, and then"],
 [572.0, "you create a new API key. And this will give you your"],
 [575.0, "secret key, public key, and host. So, those are the three"],
