@@ -213,7 +213,8 @@ LiveKit's Scale plan.
 - **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
   can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
   A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
-  refusing requests (a 400 error) in 2 of 4 runs.
+  refusing requests (a 400 error) in 2 of 4 runs. It also writes its next turn before it can read a line that Juno adds
+  after an answer, so it reacts to that line a turn late, unless what it does every turn already fits.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
 - **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
