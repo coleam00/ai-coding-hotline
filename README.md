@@ -44,6 +44,8 @@ upgrade from it, Juno goes by the newer videos, also for a caller who has the ol
 Asked what Cole said about something that only a video about the older version covers, Juno gives it from that video
 and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
 request to the model reads what both say, so it can be wrong.
+Asked whether something is the same in the older version, Juno compares it with its last answer in the call about
+today's. If that answer says nothing about it, Juno says that it doesn't know.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno

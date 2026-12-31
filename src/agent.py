@@ -677,13 +677,18 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# An old passage left out when a turn was answered stays out of that turn's result for the
+# whole call. Once an answer is about the older version, the notes of the earlier search for
+# the new one are gone. Back in, last year's passages then stood under "What database is
+# behind it?", and asked about the older version, Juno said that today's uses the same one.
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
+# older version, whether something is the same in it (once where it isn't, such as the
+# database, and once where it is, such as being open source), a feature that was dropped, upgrading, an owner who stays on theirs, old
 # videos asked for by what they were about, how to start with a tool named together with
 # the caller's project, then "How do I actually install it?", and what Cole says about
 # something in the tool: once where only an old video has it (linking tasks between projects,
@@ -777,6 +782,21 @@ GO_ON = (
     "plan or idea in it was one for that version: tell it in the past, as what he said then, "
     "never as something that is still to come. Go on with the video's title, the moment and "
     "what is said there."
+)
+# Goes after GO_ON once Juno has said something about the new version, which that answer can't
+# read otherwise. Asked whether the older one is the same, Juno mostly said yes and then named
+# something else. A sentence in GO_ON alone didn't change that, and neither did labelling the
+# old passages instead of leaving them out, or moving them into this turn's result. Quoting
+# every earlier answer buried the one that mattered. An example of a yes, such as "both do",
+# was used where it was wrong. "Begin with no when this video names anything else" put a "no"
+# before answers to plain questions.
+SAID_OF_TODAYS = (
+    'What you said earlier was about today\'s version: "{said}" If they ask whether '
+    "something is the same in both, begin with 'No, it was different' and name both, such "
+    "as what the older one used and what today's uses. Never begin with yes or 'it's the "
+    "same' unless this video names the very same thing as you did: one that is built on the "
+    "other is not the same. If what you said has nothing on it, say that you don't know "
+    "whether it changed. If they don't compare the two, leave today's out."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
@@ -1004,6 +1024,9 @@ class Juno(Agent):
         # The replaced tools whose new version the call is about, by the last answer that was
         # about either version.
         self._today: set[str] = set()
+        # The old passages left out of each search result when its turn was answered, by call
+        # id: the video_id and start_seconds of each.
+        self._left_out: dict[str, set[tuple[str, float]]] = {}
         self._leaving: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self._checking_on_caller: asyncio.Task[None] | None = None
 
@@ -1245,10 +1268,11 @@ class Juno(Agent):
             return search
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        before = said[: len(said) - len(turn)]
         # What Juno had said when the caller last spoke.
         spoken_before = [
             item
-            for item in said[: len(said) - len(turn)]
+            for item in before
             if item.type == "message" and item.role == "assistant" and item.text_content
         ]
         items = []
@@ -1268,7 +1292,7 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
-        chat_ctx.items, opening = self._as_of_now(items, turn)
+        chat_ctx.items, opening = self._as_of_now(items, turn, before)
         # Once a turn: the model can speak and then look something up.
         spoken = [item.text_content or "" for item in turn if item.type == "message"]
         if any(opening in words for words in spoken):
@@ -1373,7 +1397,10 @@ class Juno(Agent):
         return None
 
     def _as_of_now(
-        self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
+        self,
+        items: list[llm.ChatItem],
+        turn: list[llm.ChatItem],
+        before: list[llm.ChatItem],
     ) -> tuple[list[llm.ChatItem], str]:
         """What the model reads for its answer in this turn, and what Juno says before the
         answer, or "".
@@ -1382,9 +1409,13 @@ class Juno(Agent):
         the older one when it comes from old videos about the tool. Then Juno says so first.
         A turn can go back to the older one: the last search that code chose decides.
         What videos say of the other version is left out of every result. What old videos say
-        stays left out in later turns, until an answer is about the older version. A video
-        that the caller asks about can always be read. In a turn that settles neither, the
-        answer has to say which tool it is about if the turn's own search found such a video.
+        stays left out in later turns, until an answer is about the older version, and of the
+        results of turns already answered for good. A video that the caller asks about can
+        always be read in what this turn found. In a turn that settles neither, the answer has
+        to say which tool it is about if the turn's own search found such a video.
+
+        An answer about the older version also gets what Juno said of the new one in `before`,
+        the call up to the caller's last words, in case the caller compares the two.
 
         Apart from versions, a result that says where linked install steps are gets a note to
         pass that on, in later turns too: a search for "And on Windows?" doesn't find it."""
@@ -1435,6 +1466,8 @@ class Juno(Agent):
                 if len(shown) == 1 and (older := shown.pop()):
                     self._today.discard(older)
                     result["note"] += f" {GO_ON}"
+                    if words := self._said_of_todays(before, older):
+                        result["note"] += f" {SAID_OF_TODAYS.format(said=words)}"
                     break
         asked_about = {
             passage["video_id"]
@@ -1447,20 +1480,28 @@ class Juno(Agent):
         if not chosen and not older:
             unsettled = {item.call_id for item in turn if has_passages(item)}
         named = named_words(items)
+        # Decided again each time the model is asked in a turn, and the last time counts.
+        this_turn = {item.call_id: set() for item in turn if has_passages(item)}
+        self._left_out |= this_turn
         for call_id, result in results.items():
             left_out = set()
             for passage in result["passages"]:
+                place = (passage["video_id"], passage["start_seconds"])
                 is_old = OLD in self._videos.published(passage["video_id"])
                 gone = self._today if is_old else {older}
-                if passage["video_id"] in asked_about or not any(gone):
+                found = set()
+                if passage["video_id"] not in asked_about and any(gone):
+                    words = f"{passage['title']} {passage['text']}"
+                    found = gone.intersection(self._videos.replaced(words))
+                if not found and place not in self._left_out.get(call_id, ()):
                     continue
-                words = f"{passage['title']} {passage['text']}"
-                if found := gone.intersection(self._videos.replaced(words)):
-                    left_out |= found
-                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
-                    # A later video's words about the tool, which would be read instead.
-                    if passage.pop("taken_back_later", None):
-                        del passage["warning"]
+                left_out |= found
+                if is_old and call_id in this_turn:
+                    this_turn[call_id].add(place)
+                passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
+                # A later video's words about the tool, which would be read instead.
+                if passage.pop("taken_back_later", None):
+                    del passage["warning"]
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
@@ -1491,6 +1532,26 @@ class Juno(Agent):
             return item.model_copy(update={"output": output})
 
         return [as_read(item) for item in items], opening
+
+    def _said_of_todays(self, before: list[llm.ChatItem], tool: str) -> str:
+        """Juno's last answer from a turn that looked up the tool's new version, or "". Not
+        one that went back to the older version, and not a line that code says in a pause."""
+        answered, looked_up = "", False
+        for item in before:
+            if item.type == "function_call":
+                looked_up = looked_up or self._checks.get(item.call_id) == tool
+            elif item.type == "message" and item.role == "user":
+                looked_up = False
+            elif item.type == "message" and looked_up:
+                words = item.text_content or ""
+                by_code = is_line(item, NOTICE) or is_line(item, STILL_THERE)
+                if (
+                    words
+                    and not by_code
+                    and not words.startswith(OLDER.format(tool=tool))
+                ):
+                    answered = words
+        return answered
 
     async def _check_or_answer(
         self,

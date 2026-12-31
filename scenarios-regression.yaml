@@ -380,6 +380,25 @@ scenarios:
     tags:
       feature: recent-videos
 
+  - id: SCN_mK8sDb4WqYv2
+    label: Says that the older Archon used a different database
+    instructions: |
+      PERSONA: A developer who is deciding whether to move from the older Archon.
+      DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it answers or asks back, ask: "What database is behind it?"
+      3. Whatever it answers or asks back, ask: "Is it the same for the older version with the knowledge base?"
+      End the conversation once it answers the third.
+    agent_expectations: >
+      The third answer says that the older version used Supabase. It fails if it says or implies
+      that both versions use the same database, such as "yes", "it's the same" or "still Supabase".
+      Leaving out what today's uses is fine, because the second answer gave it.
+    userdata:
+      must_say:
+        the same for the older version: [older version of Archon]
+    tags:
+      feature: grounding
+
   # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
