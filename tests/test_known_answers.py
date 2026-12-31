@@ -355,6 +355,29 @@ def test_a_question_about_something_else_gets_no_folder_added(index, question) -
     assert len(index.search(question)) == 9
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does Cole recommend using a software factory on an existing codebase?",
+        "Can I use a software factory on an existing codebase?",
+        "software factory on an existing codebase",
+        "Can I point an AI software factory at my existing app?",
+        "Will a software factory work with a codebase I already have?",
+    ],
+)
+def test_a_video_that_fills_the_results_does_not_hide_the_one_that_answers(
+    index, question
+) -> None:
+    hits = index.search(question)
+
+    [advice] = [
+        hit["text"]
+        for hit in hits
+        if (hit["video_id"], hit["start_seconds"]) == ("GQatuTWSRqY", 562)
+    ]
+    assert "small epic" in advice
+
+
 # Found since search reads the names of who speaks and weighs keywords by how well they fit.
 # Each place is a video and the first and last second at which its passage may start.
 @pytest.mark.parametrize(
@@ -461,6 +484,17 @@ def test_the_whole_question_finds_the_stream_with_the_winner(index) -> None:
     hits = index.search("Who won the Kiro AI coding hackathon?")
 
     assert "-4U_SbjS41M" in [hit["video_id"] for hit in hits]
+
+
+@pytest.mark.parametrize(
+    "question", ["What do I get in Dynamous?", "What is the Dynamous community?"]
+)
+def test_a_question_about_the_community_finds_it(index, question) -> None:
+    # The capital leaves out "locked and dynamous", a misheard word in the hackathon stream.
+    about_it = ["Dynamous" in hit["text"] for hit in index.search(question)]
+
+    assert about_it[0]
+    assert sum(about_it) >= 6
 
 
 # "In the ..." can be what the question is about, and not where to look.
@@ -599,6 +633,17 @@ def test_words_are_credited_where_cole_and_a_guest_share_a_passage(index) -> Non
     stream = passage_at(index, "63HbCXbc0gM", 3908)
     assert who_says("what about rate limits", stream) == [RAY]
     assert who_says("I have not hit a rate limit", stream) == [COLE]
+
+
+def test_coles_words_inside_a_guests_turn_are_credited_to_him(index) -> None:
+    idea = passage_at(index, "63HbCXbc0gM", 4616)
+    assert who_says("Thanks, Ray", idea) == [COLE]
+    assert who_says("a little video game", idea) == [RAY]
+
+    # The guest reads out an answer that Cole sent in.
+    hire = passage_at(index, "OcTMwjqje5Q", 1835)
+    assert who_says("immediately upload to YouTube", hire) == [COLE]
+    assert who_says("good example", hire) == [LEOR]
 
 
 def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
@@ -809,6 +854,16 @@ def test_every_saved_transcript_has_its_misheard_names_corrected() -> None:
     for file in FILES:
         lines = json.loads(file.read_text(encoding="utf-8"))["lines"]
         assert correct_lines(lines) == lines, file.name
+
+
+def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
+    """Old videos fill a search of all of them. Juno then gave last year's warning not to
+    host Archon, though a newer video shows how to do that with Docker."""
+    question = "What does Cole say about running it in Docker?"
+    found = index.search_recent(f"Archon: {question}")
+
+    hosting = [hit for hit in found if hit["video_id"] == "qSs8hC2Cz8k"]
+    assert any("docker" in hit["text"].lower() for hit in hosting)
 
 
 def test_every_passage_starts_inside_its_video() -> None:

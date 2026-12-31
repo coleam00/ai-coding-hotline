@@ -56,6 +56,9 @@ class Grant:
     seconds: int
     withheld: bool = False
     paid: bool = False
+    # The caller's free seconds today when this call began. None when that isn't known, or
+    # when the call also has time from a pack.
+    free_left: int | None = None
 
 
 def daily_allowance(caller: Caller) -> int:
@@ -76,7 +79,7 @@ def day_start(at: datetime) -> datetime:
 def grant(caller: Caller, used_seconds: float, max_seconds: int) -> Grant:
     left = daily_allowance(caller) - used_seconds
     seconds = int(min(max_seconds, left)) if left >= MIN_CALL_SECONDS else 0
-    return Grant(seconds, caller.kind == "withheld")
+    return Grant(seconds, caller.kind == "withheld", free_left=max(0, int(left)))
 
 
 def with_pack(free: Grant, pack_seconds: float, max_seconds: int) -> Grant:
