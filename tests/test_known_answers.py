@@ -641,6 +641,17 @@ def test_words_are_credited_where_cole_and_a_guest_share_a_passage(index) -> Non
     assert who_says("I have not hit a rate limit", stream) == [COLE]
 
 
+def test_coles_words_inside_a_guests_turn_are_credited_to_him(index) -> None:
+    idea = passage_at(index, "63HbCXbc0gM", 4616)
+    assert who_says("Thanks, Ray", idea) == [COLE]
+    assert who_says("a little video game", idea) == [RAY]
+
+    # The guest reads out an answer that Cole sent in.
+    hire = passage_at(index, "OcTMwjqje5Q", 1835)
+    assert who_says("immediately upload to YouTube", hire) == [COLE]
+    assert who_says("good example", hire) == [LEOR]
+
+
 def test_words_are_credited_where_a_guest_starts_in_the_run_on(index) -> None:
     question = (
         "In the ACP video, who imagines an interface where you select your agents, "
