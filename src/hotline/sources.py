@@ -13,6 +13,8 @@ from dataclasses import dataclass
 _ONES = """zero one two three four five six seven eight nine ten eleven twelve thirteen
     fourteen fifteen sixteen seventeen eighteen nineteen""".split()  # noqa: SIM905
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
+# A video mentioned without its title, in the words of `_words`: "in a live Q&A".
+_UNNAMED = re.compile(r"\bin (?:a|another) (?:\w+ ){0,3}?(?:video|stream|q and a)\b")
 
 
 @dataclass(frozen=True)
@@ -110,19 +112,27 @@ def _said_moments(
     """Each moment of the passages that a reply gives, with the titles it can belong to.
 
     A moment belongs to the title said last before it, or else to the first one after it.
+    When a video without its title was mentioned last, as in "in another video", the moment
+    is that one's, and no title gets it.
     The whole moment has to match, "about" included, or "12 minutes in" would be found
     inside "1 hour and 12 minutes in".
     """
     said = _words(reply)
     heard = [word for word, _ in said]
     named = _named_titles({passage["title"] for passage in passages}, said, others)
+    text = " ".join(heard)
+    for mention in _UNNAMED.finditer(text):
+        place = text.count(" ", 0, mention.start())
+        named[place, place] = []
     for moment in dict.fromkeys(passage["moment"] for passage in passages):
         phrase = [word for word, _ in _words(moment)]
         for place in range(len(heard)):
             if not named or heard[place : place + len(phrase)] != phrase:
                 continue
-            before = [span for span in named if span[0] < place]
-            yield moment, named[max(before) if before else min(named)]
+            # The "in" of "5 minutes in another video" belongs to both.
+            before = [span for span in named if span[0] < place + len(phrase)]
+            if titles := named[max(before) if before else min(named)]:
+                yield moment, titles
 
 
 def _named_titles(

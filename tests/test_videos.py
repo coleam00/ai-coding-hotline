@@ -75,6 +75,12 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("within .clowd skills", "within .claude/skills"),
         ("Clowd Code reads clowd.md", "Claude Code reads CLAUDE.md"),
         (".cloudsettings.json", ".claude/settings.json"),
+        ("the Dynamis community", "the Dynamous community"),
+        ("in Dymus", "in Dynamous"),
+        ("go to dynamis.ai", "go to Dynamous.ai"),
+        ("chat.dimest.ai", "chat.Dynamous.ai"),
+        ("the Dynamics community", "the Dynamous community"),
+        ("Dynamo\ncommunity", "Dynamous\ncommunity"),
     ],
 )
 def test_misheard_names_are_corrected(heard, right) -> None:
@@ -100,6 +106,12 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "our.cloud.google.com",
         "It runs there. Cloud hosting is next",
         ".github/workflows",
+        "team dynamics",
+        "a dynamic system prompt",
+        "a dynamo",
+        "a dime a dozen",
+        "DynaChat",
+        "Dinamo engine",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
