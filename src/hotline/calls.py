@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import datetime, timezone
 
 from livekit import rtc
@@ -17,11 +17,11 @@ from livekit.agents import (
     JobContext,
 )
 
-from hotline import allowance, purchases, record
+from hotline import SOURCES_ATTRIBUTE, allowance, purchases, record
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
-from hotline.sources import used_in
+from hotline.sources import links, used_in
 from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
@@ -29,6 +29,7 @@ logger = logging.getLogger("hotline")
 CHECK_TIMEOUT_SECONDS = 3  # About as long as the disclosure takes to say.
 SAVE_TIMEOUT_SECONDS = 5  # The SDK gives the whole shutdown 10 seconds.
 REDEEM_TIMEOUT_SECONDS = 5  # The caller is waiting in silence.
+SHOW_TIMEOUT_SECONDS = 2  # The goodbye waits for this before it is said.
 
 # Juno's tools that return passages of the videos.
 VIDEO_TOOLS = ("search_videos", "read_transcript")
@@ -38,11 +39,13 @@ class CallTime:
     """How long this call may last, and whether it must end now. The only thing that says
     so while it runs."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_seconds: float) -> None:
+        self.max_seconds = max_seconds  # The longest it may last, whatever is granted.
         # What the caller is granted when they join. Never known if nobody joins.
         self.first: asyncio.Future[Grant] = asyncio.get_running_loop().create_future()
         self.grant: Grant | None = None  # What holds now.
         self.over = False  # The call can't go on, whatever time is left.
+        self.ending = False  # The caller has been told that the end is near.
         self.changed = asyncio.Event()  # Set whenever `grant` or `over` is.
         # Checks an access code, in a thread. None on a call that can't take one.
         self.check_code: Callable[[str], Redemption] | None = None
@@ -85,6 +88,20 @@ class CallTime:
             return self.grant
 
 
+async def show_on_page(ctx: JobContext, attribute: str, value: str) -> None:
+    """Give the caller's talk page something to show. A failure is only logged."""
+    try:
+        await asyncio.wait_for(
+            ctx.room.local_participant.set_attributes({attribute: value}),
+            SHOW_TIMEOUT_SECONDS,
+        )
+    except Exception as error:
+        # Only the class name: the message could repeat the value.
+        logger.warning(
+            "could not send %s to the page: %s", attribute, type(error).__name__
+        )
+
+
 def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> CallTime:
     """Record this call in the background. Call it before the session starts.
 
@@ -99,7 +116,7 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
     starting the agent, and leaves out the ringing before the room and the network on the
     way to the caller's ear.
     """
-    time = CallTime()
+    time = CallTime(max_seconds)
     try:
         _record_call(ctx, session, max_seconds, time)
     except Exception as error:
@@ -112,7 +129,10 @@ def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
     """Give a simulated call the time and the code in its scenario's `userdata`.
 
     `code_outcome` is the purchases.Outcome of saying `access_code`: "accepted" if left out.
+    `call_seconds` lowers the maximum call length. It can't raise it.
     """
+    max_seconds = min(max_seconds, scenario.get("call_seconds", max_seconds))
+    time.max_seconds = max_seconds
     free = Grant(scenario.get("free_seconds", max_seconds))
     outcome = scenario.get("code_outcome", "accepted")
 
@@ -153,7 +173,7 @@ def _record_call(
 
     call: record.Call | None = None
     first_audio_at: float | None = None
-    saves: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
+    running: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
     # Everything Juno was shown, latest first: a follow-up can be answered from an earlier
     # search.
     passages: list[dict] = []
@@ -169,10 +189,13 @@ def _record_call(
             # Only the class name: see record.connect.
             logger.warning("could not record the call: %s", type(error).__name__)
 
+    def in_background(work: Coroutine) -> None:
+        task = asyncio.create_task(work)
+        running.add(task)
+        task.add_done_callback(running.discard)
+
     def save_soon() -> None:
-        task = asyncio.create_task(save())
-        saves.add(task)
-        task.add_done_callback(saves.discard)
+        in_background(save())
 
     def save_first_audio() -> None:
         if call is None or first_audio_at is None:
@@ -232,7 +255,11 @@ def _record_call(
         try:
             for output in event.function_call_outputs:
                 if output.name in VIDEO_TOOLS and not output.is_error:
-                    passages[:0] = json.loads(output.output)["passages"]
+                    found = json.loads(output.output)["passages"]
+                    later = [
+                        p["taken_back_later"] for p in found if "taken_back_later" in p
+                    ]
+                    passages[:0] = found + later
         except Exception as error:
             logger.warning("could not read a video lookup: %s", type(error).__name__)
 
@@ -247,6 +274,10 @@ def _record_call(
             if new:
                 call.sources += new
                 save_soon()
+                if call.caller.kind == "browser":
+                    # All of them, so that this also makes up for a send that failed.
+                    shown = links(call.sources)
+                    in_background(show_on_page(ctx, SOURCES_ATTRIBUTE, shown))
         except Exception as error:
             logger.warning("could not tell a reply's videos: %s", type(error).__name__)
 

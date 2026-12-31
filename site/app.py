@@ -5,8 +5,11 @@ import logging
 import os
 import re
 import sys
+import threading
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache, partial
 from pathlib import Path
 
 import psycopg
@@ -20,6 +23,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from hotline import (  # noqa: E402
     AGENT_NAME,
     GOODBYE_ATTRIBUTE,
+    SITE,
+    SOURCES_ATTRIBUTE,
     allowance,
     changes,
     checkout,
@@ -29,6 +34,7 @@ from hotline import (  # noqa: E402
 from hotline.answers import ANSWERS  # noqa: E402
 from hotline.callers import BROWSER_ID_ATTRIBUTE, hide_network  # noqa: E402
 from hotline.sources import Source  # noqa: E402
+from hotline.views import UNKNOWN, VIEWS, View  # noqa: E402
 
 logger = logging.getLogger("site")
 
@@ -43,11 +49,15 @@ SPEND_OLD_AFTER = timedelta(hours=3)
 
 PHONE = "+1 (240) 212-7076"
 
-# The site's one public address. Not the request's, which can be a preview's.
-SITE = "https://ai-coding-hotline.vercel.app"
 # The pages search engines are told about, besides the answers. Never /bought, because
 # its address leads to a code.
 PUBLIC_PAGES = ("index", "talk", "videos", "pricing", "ledger")
+# Those whose content changes all the time. site/indexnow.py leaves them out, because
+# IndexNow asks sites to submit a page only when it changes.
+LIVE_PAGES = ("videos", "ledger")
+# Shows search engines that what site/indexnow.py submits comes from this site. Public by
+# design: the site serves it to anyone.
+INDEXNOW_KEY = "8cf317d8e700417af4c3fe9c825b7acd"
 
 # The word for a visitor whose link had no label, by the host they came from. The page's
 # script tests these in the browser, so each must be a valid JavaScript pattern too. The
@@ -107,6 +117,9 @@ app.jinja_env.globals.update(
     offer=allowance,
     site=SITE,
     referrers=REFERRERS,
+    # Where a page sends its view, by kind.
+    views={view.kind: view.address for view in VIEWS},
+    unknown=UNKNOWN,
 )
 
 
@@ -207,14 +220,58 @@ def record_event(kind: str, came_from: str | None = None) -> None:
 
 def sent_word() -> str:
     """Return the word a page's script sent for where its visitor came from, unchecked."""
-    return request.get_data(as_text=True) or "unknown"
+    return request.get_data(as_text=True) or UNKNOWN
 
 
-@app.post("/visit")
-def visit():
-    """Count a visit. Only the word for where it came from is read or kept."""
-    record_event("visit", sent_word())
+def count_view(view: View):
+    """Count a page view. At most the word for where it came from is read or kept."""
+    record_event(view.kind, sent_word() if view.keeps_word else None)
     return "", 204
+
+
+for _view in VIEWS:
+    app.add_url_rule(
+        _view.address, _view.kind, partial(count_view, _view), methods=["POST"]
+    )
+
+
+@lru_cache(maxsize=1)
+def views_can_be_saved(minute: int) -> bool:
+    """Whether every kind of view could be saved in this minute. None of them is kept.
+
+    The answer, good or bad, is remembered for the minute, so that calling /counting
+    often can't tie up the database's connections.
+    """
+    if not counts():
+        logger.warning("views can't be saved: this isn't the production site")
+        return False
+    try:
+        record.try_events([(v.kind, UNKNOWN if v.keeps_word else None) for v in VIEWS])
+    except psycopg.Error as error:
+        logger.warning("views can't be saved (%s)", type(error).__name__)
+        return False
+    return True
+
+
+# Or requests that arrive together would each try the database.
+counting_lock = threading.Lock()
+
+
+@app.get("/counting")
+def counting():
+    """Tell hotline.check_site whether this site can save a view.
+
+    A view that can't be saved is only logged, so nothing else shows it from outside.
+    Anyone can call this, so it reads nothing from the request and gives no reason.
+    """
+    with counting_lock:
+        saved = views_can_be_saved(int(time.time() // 60))
+    if not saved:
+        return "failed", 503, {"Cache-Control": "no-store"}
+    return "ok", {
+        "Cache-Control": "no-cache",
+        "Vercel-CDN-Cache-Control": "s-maxage=60",
+    }
 
 
 @app.get("/answers/<slug>")
@@ -224,17 +281,16 @@ def answer(slug: str):
     return render_template("answer.html", answer=ANSWERS[slug]), FIXED_PAGE_CACHING
 
 
-@app.post("/answers/view")
-def answer_page_view():
-    record_event("answer_page_view")
-    return "", 204
+def public_paths(leave_out: tuple[str, ...] = ()) -> list[str]:
+    """Return the path of every page search engines are told about."""
+    paths = [url_for(page) for page in PUBLIC_PAGES if page not in leave_out]
+    return paths + [url_for("answer", slug=slug) for slug in ANSWERS]
 
 
 @app.get("/sitemap.xml")
 def sitemap():
-    paths = [url_for(page) for page in PUBLIC_PAGES]
-    paths += [url_for("answer", slug=slug) for slug in ANSWERS]
-    page = render_template("sitemap.xml", addresses=[SITE + path for path in paths])
+    addresses = [SITE + path for path in public_paths()]
+    page = render_template("sitemap.xml", addresses=addresses)
     return page, {"Content-Type": "application/xml"}
 
 
@@ -244,15 +300,25 @@ def robots():
     return text, {"Content-Type": "text/plain"}
 
 
+@app.get(f"/{INDEXNOW_KEY}.txt")
+def indexnow_key():
+    return INDEXNOW_KEY, {"Content-Type": "text/plain"}
+
+
 @app.get("/talk")
 def talk():
-    page = render_template("talk.html", goodbye_attribute=GOODBYE_ATTRIBUTE)
+    page = render_template(
+        "talk.html",
+        goodbye_attribute=GOODBYE_ATTRIBUTE,
+        sources_attribute=SOURCES_ATTRIBUTE,
+    )
     return page, FIXED_PAGE_CACHING
 
 
-@app.post("/talk/view")
-def talk_page_view():
-    record_event("talk_page_view", sent_word())
+@app.post("/talk/video-open")
+def talk_video_open():
+    """Count an opened link to a video. The page never sends which video it was."""
+    record_event("talk_video_open")
     return "", 204
 
 
@@ -314,12 +380,6 @@ def call_token(browser_id: uuid.UUID, key: str, secret: str) -> str:
         )
         .to_jwt()
     )
-
-
-@app.post("/paywall-view")
-def paywall_view():
-    record_event("paywall_view")
-    return "", 204
 
 
 def pricing_page(failed: bool = False) -> str:

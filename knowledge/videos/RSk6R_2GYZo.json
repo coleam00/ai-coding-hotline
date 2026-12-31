@@ -5,6 +5,157 @@
 "published": "2026-05-10",
 "duration": 7616,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+486.0,
+"a viewer in the chat"
+],
+[
+493.4,
+"Cole Medin"
+],
+[
+1764.0,
+"a viewer in the chat"
+],
+[
+1769.0,
+"Cole Medin"
+],
+[
+2128.0,
+"a viewer in the chat"
+],
+[
+2130.2,
+"Cole Medin"
+],
+[
+2151.0,
+"a viewer in the chat"
+],
+[
+2158.0,
+"Cole Medin"
+],
+[
+2587.0,
+"a viewer in the chat"
+],
+[
+2595.0,
+"Cole Medin"
+],
+[
+2618.7,
+"a viewer in the chat"
+],
+[
+2625.0,
+"Cole Medin"
+],
+[
+3350.0,
+"a viewer in the chat"
+],
+[
+3359.0,
+"Cole Medin"
+],
+[
+4046.0,
+"a viewer in the chat"
+],
+[
+4055.0,
+"Cole Medin"
+],
+[
+4118.0,
+"a viewer in the chat"
+],
+[
+4125.1,
+"Cole Medin"
+],
+[
+4366.0,
+"a viewer in the chat"
+],
+[
+4374.0,
+"Cole Medin"
+],
+[
+4494.5,
+"a viewer in the chat"
+],
+[
+4502.0,
+"Cole Medin"
+],
+[
+5002.0,
+"a viewer in the chat"
+],
+[
+5004,
+"Cole Medin"
+],
+[
+5370.0,
+"a viewer in the chat"
+],
+[
+5376.7,
+"Cole Medin"
+],
+[
+5719.0,
+"a viewer in the chat"
+],
+[
+5729.0,
+"Cole Medin"
+],
+[
+5899.0,
+"a viewer in the chat"
+],
+[
+5902.0,
+"Cole Medin"
+],
+[
+5918.1,
+"a viewer in the chat"
+],
+[
+5928.0,
+"Cole Medin"
+],
+[
+6504.0,
+"a viewer in the chat"
+],
+[
+6515.0,
+"Cole Medin"
+],
+[
+6674.0,
+"a viewer in the chat"
+],
+[
+6681.0,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "welcome everyone to the live stream where I show you"],
 [3.0, "my up-to-date AI coding workflow and how Archon"],
@@ -176,7 +327,8 @@
 [486.0, "Just honestly want to thank you for giving us Archon."],
 [488.0, "Literally, don't ship any PR without my customer or"],
 [491.0, "my custom PR reviews for, uh, from the built-in"],
-[493.0, "ones. Very cool. And yes, you're very, very welcome."],
+[493.0, "ones."],
+[493.4, "Very cool. And yes, you're very, very welcome."],
 [497.0, "And I love that you built your own poll request"],
 [499.0, "review workflows because that really is the the goal"],
 [503.0, "of Archon is to allow you to build your own"],
@@ -287,7 +439,7 @@
 [821.0, "So, I'm going to pop back over to my Claude code here."],
 [826.0, "And, uh, I'm actually working within my second brain right now."],
 [830.0, "So, this is another thing that I've been doing a lot recently."],
-[833.0, "And, uh, actually just yesterday in the Dynamis community,"],
+[833.0, "And, uh, actually just yesterday in the Dynamous community,"],
 [838.0, "I did a workshop showing exactly how I use Archon with my second"],
 [842.0, "brain."],
 [843.0, "And so, uh, this is the diagram here."],
@@ -788,8 +940,8 @@
 [2094.0, "brain with Archon to work on each one"],
 [2096.0, "of your projects."],
 [2098.0, "And again, I I covered this in a"],
-[2101.0, "full workshop yesterday in the Dynamos community."],
-[2103.0, "If I don't know if you're in Dynamos"],
+[2101.0, "full workshop yesterday in the Dynamous community."],
+[2103.0, "If I don't know if you're in Dynamous"],
 [2104.0, "or if you're interested in joining, but"],
 [2105.0, "uh a lot of value that I gave"],
 [2107.0, "there showing you quite deeply like how the"],
@@ -800,7 +952,8 @@
 [2121.0, "requests for each one of them."],
 [2125.0, "Right."],
 [2128.0, "You can have multiple LLM wikis for different"],
-[2130.0, "purposes. Uh yes, you can. I actually do"],
+[2130.0, "purposes."],
+[2130.2, "Uh yes, you can. I actually do"],
 [2132.0, "myself. So, this this whole like repository LLM"],
 [2136.0, "Wiki is one, and then I also have"],
 [2137.0, "like my entities where I'm like building up"],
@@ -940,7 +1093,8 @@
 [2606.0, "Like Claude Code, it's definitely not, you know, universally the best coding agent anymore."],
 [2612.0, "It gets it's a very close race, especially between Claude and and Codex."],
 [2615.0, "But I still am using Claude primarily."],
-[2618.0, "Um, and then how do you measure 10x again?"],
+[2618.0, "Um, and then"],
+[2618.7, "how do you measure 10x again?"],
 [2620.0, "Shouldn't everything be done by now, given how fast everything is these days?"],
 [2625.0, "Yeah, so uh obviously, I don't have like some hard and fast benchmark for measuring like, okay, I'm 12 times as fast as I was a year ago, or 22 times as fast."],
 [2636.0, "Like, right?"],
@@ -993,7 +1147,7 @@
 [2871.0, "You go through and you you create the markdown plan document with your coding agent and then you iterate on that and then you send it into the coding agent for implementation."],
 [2879.0, "There's like a separate command that I had for implementation, but we can take this entire process and we can package it up as a single piv loop workflow."],
 [2889.0, "And I don't have the full full full piv loop in an Archon workflow yet."],
-[2894.0, "That's actually something I'm going to be building in a Dynamos workshop in the next couple of weeks here."],
+[2894.0, "That's actually something I'm going to be building in a Dynamous workshop in the next couple of weeks here."],
 [2899.0, "But I do have a simplified version of it, which also just for the sake of speed here for our live stream, it's good that it's a simple version um because I want to go through this pretty quickly with you guys, but I have this Archon piv loop workflow."],
 [2913.0, "This is one of the defaults that ships, so you could use this yourself right now if you want, or adapt it to your own harness like I was talking about earlier."],
 [2922.0, "We're going to use this to build out something pretty new here in the Archon code base."],
@@ -1210,7 +1364,8 @@
 [4100.0, "My recommendation would just be like specifically to ask it to ask you a lot of questions."],
 [4106.0, "so that you guys can get on the same page with that uh with like what features you want to take from BMAT. Or if you really want to try to copy the whole thing, which might take a while, but you could."],
 [4118.0, "What Archon does is basically keep the agent more grounded with targeted context."],
-[4122.0, "It can confuse on specific context that is not relevant. Exactly. Yeah, like one of the best parts of having a full workflow where we are stringing together different coding agent sessions is we can make each session very, very focused. And that's powerful for coding agents because they get overwhelmed"],
+[4122.0, "It can confuse on specific context that is not relevant."],
+[4125.1, "Exactly. Yeah, like one of the best parts of having a full workflow where we are stringing together different coding agent sessions is we can make each session very, very focused. And that's powerful for coding agents because they get overwhelmed"],
 [4138.0, "with context just like people do if you try to have it do too many things in the same conversation."],
 [4147.0, "Uh, what about having Archon run as a standalone without the use of a CLI? Why have the models run within Archon to power it?"],
 [4154.0, "So,"],
@@ -1291,7 +1446,8 @@
 [4480.0, "with Archon or take inspiration from, it's just load the Archon skill, load in that repo"],
 [4485.0, "or whatever and tell it how it can combine or build an Archon workflow around that open-source"],
 [4490.0, "project."],
-[4494.0, "All right, follow-up within Archon Settings UI, you have an LLM provider list dropdown and"],
+[4494.0, "All right,"],
+[4494.5, "follow-up within Archon Settings UI, you have an LLM provider list dropdown and"],
 [4498.0, "a dropdown for the models they provide."],
 [4502.0, "Yeah, so that that's more experimental."],
 [4505.0, "That we're we're something we're working on right now."],
@@ -1412,7 +1568,8 @@
 [4992.0, "say, give me a status update. I just want to see where we're"],
 [4994.0, "at right now with the workflows that we're invoking for the more like"],
 [4998.0, "Brownfield development here."],
-[5002.0, "A lot of loops. Exactly. Yeah, you know, loops are pretty important. I mean"],
+[5002.0, "A lot of loops."],
+[5004, "Exactly. Yeah, you know, loops are pretty important. I mean"],
 [5009.0, "maybe you don't realize it when you're working with Claude Code, but you're"],
 [5012.0, "doing loops all the time. Iterative feedback, having it like kind of loop"],
 [5016.0, "over its own work. You you generally never want to accept the first"],
@@ -1498,7 +1655,8 @@
 [5359.0, "one over the other. Um, but yeah, this looks like really really cool."],
 [5368.0, "Right."],
 [5370.0, "I'm looking at uh digging into more harnesses. I'm curious if I should"],
-[5373.0, "start with Archon or Pydantic or something else. So, uh my recommendation would"],
+[5373.0, "start with Archon or Pydantic or something else."],
+[5376.7, "So, uh my recommendation would"],
 [5379.0, "be to start with Archon if you're looking at building harnesses specifically for"],
 [5384.0, "AI coding. Now, like I said earlier, Archon you can theoretically build really"],
 [5390.0, "any agentic workflow as an Archon workflow. Uh but I would say that"],
@@ -1563,7 +1721,7 @@
 [5751.0, "The Archon skill by itself should be enough, but yeah, you definitely have to be specific for what you're looking for."],
 [5757.0, "And then I don't have a specific guide to building workflows in Archon yet."],
 [5762.0, "I'm planning on doing some more content on that soon."],
-[5765.0, "What I do have though is a workshop in the Dynamus community."],
+[5765.0, "What I do have though is a workshop in the Dynamous community."],
 [5769.0, "So, I did a workshop a couple weeks ago on building Archon workflows and and like my best practices for that."],
 [5774.0, "Um, definitely some content will bubble into YouTube around that stuff as well soon, too."],
 [5780.0, "All right."],
@@ -1590,24 +1748,24 @@
 [5911.0, "That's what this is."],
 [5912.0, "Um, but if you have more ideas, I'm definitely open to it."],
 [5918.0, "All right."],
-[5918.0, "Uh, is there any task related tutorials anywhere besides your normal YouTube videos or live?"],
+[5918.1, "Uh, is there any task related tutorials anywhere besides your normal YouTube videos or live?"],
 [5923.0, "If not, would be super helpful."],
 [5924.0, "I'm getting stuck trying to go through all your vids to find exact steps."],
-[5928.0, "Um, so yeah, I mean, Dynamus community, it definitely has more content where I go deeper on these things."],
-[5933.0, "Another thing that I I have available, if you guys want to check it out is, um, chat.dynamus.ai."],
+[5928.0, "Um, so yeah, I mean, Dynamous community, it definitely has more content where I go deeper on these things."],
+[5933.0, "Another thing that I I have available, if you guys want to check it out is, um, chat.Dynamous.ai."],
 [5939.0, "So, there is a kind of like AI tutor that I've been working on."],
 [5943.0, "It's a little slow because it it does like really comprehensive searching, but this is an agent that I have available for you guys where, um, if you are uh, just a subscriber of my YouTube channel or like sorry, let me rephrase that."],
 [5958.0, "Um, by default, it will search all of my YouTube videos, so it has indexed all of my YouTube videos."],
 [5964.0, "You can ask it questions if because I know sometimes it can be hard to navigate around a lot of YouTube videos."],
-[5970.0, "And then, if you're in the Dynamus community, this agent has the ability to search through all YouTube videos, all workshop and course content as well."],
+[5970.0, "And then, if you're in the Dynamous community, this agent has the ability to search through all YouTube videos, all workshop and course content as well."],
 [5979.0, "And it also like cites its sources and can tell you like exactly where to go."],
-[5985.0, "So, like, for example, I asked it like what workshop does Cole cover hierarchical reg, and it points me to the exact workshop in the Dynamus community where I do that."],
+[5985.0, "So, like, for example, I asked it like what workshop does Cole cover hierarchical reg, and it points me to the exact workshop in the Dynamous community where I do that."],
 [5994.0, "I take a look at that."],
 [5995.0, "Boom."],
 [5996.0, "hierarchical reg for large knowledge bases."],
 [5999.0, "So, it can it can"],
 [6000.0, "give you quick answers and also point to the videos or if you're in"],
-[6002.0, "Dynamus, the Dynamus workshops, or course videos that cover that specific"],
+[6002.0, "Dynamous, the Dynamous workshops, or course videos that cover that specific"],
 [6007.0, "thing."],
 [6009.0, "So, like for example, I asked like a really high-level question here. What rag strategies"],
 [6011.0, "does Claude cover in his content? And we got re-ranking, agentic"],
@@ -1621,9 +1779,9 @@
 [6041.0, "but as far as like, you know, what you actually care about or what I'd recommend, I I've covered"],
 [6045.0, "it."],
 [6046.0, "So, anyway, this is a resource for you to check out."],
-[6050.0, "It's just uh chat.dynamus.ai for you to"],
+[6050.0, "It's just uh chat.Dynamous.ai for you to"],
 [6053.0, "make an account."],
-[6054.0, "It's just if you're not in the Dynamus community, it'll only search over my YouTube content,"],
+[6054.0, "It's just if you're not in the Dynamous community, it'll only search over my YouTube content,"],
 [6058.0, "obviously."],
 [6061.0, "All right."],
 [6066.0, "Did I drop uh Kimmy or Mini Max? Uh no, I'm still using it for the Dark"],
@@ -1660,7 +1818,7 @@
 [6166.0, "So it's just an entirely different model."],
 [6168.0, "Uh, I think those are the main things."],
 [6170.0, "I mean, there's probably quite a bit more, but I usually don't focus on Enterprise,"],
-[6174.0, "because that's just not what I teach for mostly like my YouTube and Dynamus stuff."],
+[6174.0, "because that's just not what I teach for mostly like my YouTube and Dynamous stuff."],
 [6181.0, "Well, there's also like a lot of things for security and compliance."],
 [6185.0, "Like one thing for, um, so I've I've done some corporate I do uh actually a good amount"],
 [6190.0, "of corporate trainings for Agentic engineering and just generally like using Claude and Claude"],
@@ -1989,18 +2147,18 @@
 [7465.0, "So, uh, yeah, I think I think that's a good place to end the live stream here. It's been a solid, well, a little bit over two-hour stream."],
 [7472.0, "I know there are a couple of questions that are still in the chat here."],
 [7476.0, "I try to get through pretty much everything."],
-[7479.0, "But uh yeah, I'm I'm going to go ahead and end the stream. For any questions I didn't get to, feel free to, you know, put a comment on a YouTube video, you know, join the Dynamis community because I've got um I'm I'm in the Dynamis community every single day."],
+[7479.0, "But uh yeah, I'm I'm going to go ahead and end the stream. For any questions I didn't get to, feel free to, you know, put a comment on a YouTube video, you know, join the Dynamous community because I've got um I'm I'm in the Dynamous community every single day."],
 [7493.0, "And so always answering questions. We got daily events, a weekly workshop that I do."],
-[7498.0, "And we have three courses in the Dynamis community now."],
+[7498.0, "And we have three courses in the Dynamous community now."],
 [7501.0, "We have the AI Agent Mastery course, Agentic Coding course, and now the new Second Brain boot camp. So four hours for you to build your own AI second brain."],
 [7511.0, "I personally use mine literally to save 20 hours a week. I'm not exaggerating. Like I've done the math before."],
 [7517.0, "And the other thing I just want to call us out really quick uh before I end the stream here is that I have uh anniversary special. This is the last day for the anniversary special."],
-[7528.0, "A discount here because last week we celebrated the one-year anniversary of Dynamis."],
+[7528.0, "A discount here because last week we celebrated the one-year anniversary of Dynamous."],
 [7533.0, "It still feels unreal that I get to say that. We've been running this community for uh over a year now, growing it nicely for a year."],
 [7540.0, "So, yeah, this is the place to be. If you want to uh learn more about using Archon, level up your agentic engineering."],
 [7547.0, "And yeah, there's just you know, there's over 1400 people in the community now."],
 [7551.0, "All sharing uh a lot of stuff around building second brains and AI coding and all the events that I got going on."],
-[7557.0, "So, hope to see you in Dynamis."],
+[7557.0, "So, hope to see you in Dynamous."],
 [7559.0, "Otherwise, I appreciate you guys being a part of this live stream here, building out with Archon both Brownfield and sort of Greenfield development."],
 [7567.0, "I hope it was useful just to see like how I use my second brain with Archon and how I'm using different workflows to handle issues and basically like just going through the concept of like issue in, pull request out, showing what that looks like also with the pip loop for more human in the loop."],
 [7582.0, "So, yeah, really I'm using Archon as my daily driver."],
