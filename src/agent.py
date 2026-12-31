@@ -687,12 +687,13 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, a feature that was dropped, upgrading, an owner's documents (asked about
-# directly, and after upgrading), an owner who stays on theirs, a question about something
-# else after upgrading, old videos asked for by what they were about, how to start with a
-# tool named together with the caller's project, then "How do I actually install it?", and
-# what Cole says about something in the tool: once where only an old video has it (linking
-# tasks between projects, graph RAG) and once where newer ones do (its database, and
-# running it in Docker, also as "it").
+# directly, and after upgrading), an owner who stays on theirs, also one who asks how to
+# connect it to another tool, a question about something else after upgrading, old videos
+# asked for by what they were about, how to start with a tool named together with the
+# caller's project, then "How do I actually install it?", and what Cole says about
+# something in the tool: once where only an old video has it (linking tasks between
+# projects, graph RAG) and once where newer ones do (its database, and running it in
+# Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -757,7 +758,8 @@ MOVING = (
     "What is the last of these about? Reply with one word. "
     "move: going from the old one to today's, or what becomes of the things they have in "
     "the old one when they do. "
-    "stay: using, setting up or fixing the old one that they have."
+    "stay: using, setting up, fixing or connecting the old one that they have, also when they "
+    "ask how it works with another tool."
 )
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
