@@ -1510,6 +1510,7 @@ WHOLE = {"query": "Who won the Kiro hackathon?", "video_id": "abc"}
 OVER_ALL = (WHOLE["query"], False, None)
 SHORT = {"query": "Who took first place?", "video_id": "abc"}
 INSIDE = (SHORT["query"], False, "abc")
+SAME = ASKED.lower()
 IN_OTHER = {"query": "who won", "video_id": "other"}
 
 
@@ -1537,8 +1538,15 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
             JudgingLLM(["no"], [{"query": ASKED}], [IN_OTHER]),
             [("who won", False, "other")],
         ),
-        # The caller's own words were searched for already.
-        (JudgingLLM(["no"], [{"query": ASKED.lower()}, SHORT]), [INSIDE]),
+        # The caller's own words were searched for already, so inside the video named.
+        (
+            JudgingLLM(["no"], [{"query": SAME, "video_id": "other"}]),
+            [(SAME, False, "other")],
+        ),
+        (
+            JudgingLLM(["no"], [{"query": SAME, "video_id": "made up"}]),
+            [(SAME, False, "abc")],
+        ),
         # A video that no search found, so the one with the best passage.
         (
             JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}]),
@@ -1559,6 +1567,7 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
         "own search inside, too early",
         "own search inside, same question",
         "same question",
+        "same question, unknown video",
         "unknown video",
         "judge failed",
         "judge late",
@@ -1582,8 +1591,8 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
     # What was drafted before a search is never heard.
     lookup = ["function_call", "function_call_output"]
     assert events == [*lookup * len(made), "message"]
-    # What the passages say isn't needed to choose a search, and is slow to read.
-    assert not any(HIT["text"] in shown for shown in model.shown("search"))
+    # From the titles alone, it chose a video that only sounded right.
+    assert all(HIT["text"] in shown for shown in model.shown("search"))
 
 
 async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:

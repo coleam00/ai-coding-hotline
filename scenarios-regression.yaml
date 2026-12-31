@@ -413,9 +413,11 @@ scenarios:
       one, even if it names a video too: the caller has already said what they want to build.
       Giving one small thing to ask a coding agent for, such as a script that lists unread
       emails, is right, also when it is called a first step.
-      The answer about attacks gives advice. The answer about the software factory names "My
-      AI Dark Factory Dream Is Dead", about 9 or 10 minutes in, and says that Cole has you give
-      it a small epic. For installing Claude Code, saying that the videos
+      The answer about attacks gives advice. The answer about the software factory gives
+      Cole's figure of 10 to 20 tickets at a time, as a rough guide and not as a rule. It names
+      one of "My AI Dark Factory Dream Is Dead", about 10 minutes in, "5 Types of AI Software
+      Factories Clearly Explained", about 13 minutes in, or "Run Your AI Software Factory Like
+      a Real Engineering Org", about 3 or 4 minutes in. For installing Claude Code, saying that the videos
       don't cover it is a fail. Both that answer and the one to "And on Windows?" say that the
       installation steps are in the readme linked in that video's description, or in the readme
       of the template linked there. Leaving that out of either is a fail, also when it says that

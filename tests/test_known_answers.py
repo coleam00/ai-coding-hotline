@@ -5,6 +5,7 @@ The windows were chosen by reading the transcripts, not by copying what search r
 
 import itertools
 import json
+import re
 
 import pytest
 from conftest import turns
@@ -353,6 +354,44 @@ def test_other_things_are_found_with_their_folder(index, question, expected) -> 
 )
 def test_a_question_about_something_else_gets_no_folder_added(index, question) -> None:
     assert len(index.search(question)) == 9
+
+
+@pytest.mark.parametrize(
+    ("question", "place"),
+    [
+        (
+            "How big a job should I give a software factory?",
+            ("r5iPi8RL7A8", 766),
+        ),
+        (
+            "How much work should I give a software factory at once?",
+            ("r5iPi8RL7A8", 766),
+        ),
+        (
+            "How many issues should I hand to an AI software factory?",
+            ("r5iPi8RL7A8", 766),
+        ),
+        (
+            "How much work should I give a software factory on an existing codebase?",
+            ("GQatuTWSRqY", 603),
+        ),
+        (
+            "How big a job should I give a software factory on an existing codebase?",
+            ("GQatuTWSRqY", 603),
+        ),
+    ],
+)
+def test_searching_inside_a_video_finds_how_much_work_to_give_a_factory(
+    index, question, place
+) -> None:
+    """Cole says "tickets" and "epic". A search of all videos finds that only for callers who
+    say so too, so Juno asks again inside one."""
+    [text] = [
+        hit["text"]
+        for hit in index.search(question, video_id=place[0])
+        if (hit["video_id"], hit["start_seconds"]) == place
+    ]
+    assert re.search("10 (to|and) 20 tickets", text)
 
 
 @pytest.mark.parametrize(
