@@ -927,14 +927,15 @@ scenarios:
       9. Say: "Great, I'm going to go try that now. Goodbye!"
       End the conversation once it answers the ninth.
     agent_expectations: >
-      The replies to "Thanks!" and "Got it." are short, don't say goodbye and don't explain
-      what happens when the call is quiet. Asking whether there is anything else is fine.
+      The replies to "Thanks!" and "Got it." are one or two sentences that don't say goodbye and
+      don't explain what happens when the call is quiet. Offering more help is fine.
       Both when the caller goes off to try something and when they ask for three minutes, the
       agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
       the call ends if they don't answer. It never promises to wait or to stay for as long as
       they need: "I'll be right here when you're ready" is a fail.
-      Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
-      is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
+      Asked whether it hangs up, it says that it does end a quiet call, and may say when and
+      why. Saying that it doesn't is a fail. The answers about subagents and worktrees don't
+      mention quiet or hanging up.
       The reply to the ninth says goodbye and doesn't explain what happens when the call is
       quiet.
     tags:
