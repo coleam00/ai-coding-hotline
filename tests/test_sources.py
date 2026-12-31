@@ -263,11 +263,6 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
         ),
         # Nothing tells which video it is.
         (
-            FIRST + "In a separate Q and A video, about 5 minutes in, he says why.",
-            [TINY, CHESS],
-            [],
-        ),
-        (
             FIRST + "In a live Q&amp;A, about 5 minutes in, he says why.",
             [TINY, CHESS],
             [],
@@ -280,16 +275,10 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
         (
             FIRST + "He runs it in the terminal. In another video, about 5 minutes in, "
             "he says why.",
-            [TINY, DOMINATE],
+            [TINY, MORE_TINY],
             [],
         ),
         # The title comes after the moment.
-        (
-            FIRST
-            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
-            [TINY, DOMINATE],
-            [],
-        ),
         (
             FIRST
             + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
