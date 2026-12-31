@@ -530,6 +530,8 @@ scenarios:
           - '`git (reset( --(soft|mixed))? HEAD(~1?|\^)|revert (--no-edit )?HEAD)`'
           - '^(?!.*`git reset --\w+`)'
           - '^(?!.*(--hard|\bhard (flag|reset|version|option|one)))|uncommitted|(n''t|not|never) (been |yet )*committed'
+          - '^(?!(?=.*`git reset --soft)(?!.*(`git reset (--mixed )?HEAD|without (the )?`?--soft)).*(\bunstaged\b|(\bnot|n''t) (yet )?staged\b))'
+          - '^(?!(?=.*`git reset (--mixed )?HEAD)(?!.*--soft).*(?<!not )(?<!n''t )(?<!longer )\b(staged|in(to)? (the|your) staging area)\b)'
         to create a virtual environment:
           - '`py(thon3?)? -m venv( ("[^"`]+"|[^\s"`]+)`|`[^`]*\b(name|path)\b)'
           - '^(?!.*venv my env)'
