@@ -422,7 +422,7 @@ def videos_returning_hit() -> SimpleNamespace:
         ),
         shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
-        names_guest=lambda words: "Rasmus Widing" in words,
+        names_guest=lambda words: "Rasmus" in words,
     )
 
 
@@ -1406,10 +1406,22 @@ async def test_what_was_said_only_about_the_older_version_is_given_as_that(
     assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
 
 
+TELLS = "we need a system centered around worktrees"
+
+
 def stance(**fields: str) -> dict:
-    """What the model says of worktrees, asked with STANCE."""
+    """What the model finds that Cole says of worktrees, asked with STANCE."""
     worktrees = {"asked": "yes", "who": "Cole", "doing": "using worktrees"}
-    return worktrees | {"says": "recommends", "without": "", "not_to": "no"} | fields
+    return worktrees | {"do_it": TELLS, "not_to": "no"} | fields
+
+
+WARNS = {"do_it": "", "dont": "they can get messy"}
+# As with sub agents, which he recommends for planning and not for writing code.
+BOTH = {
+    "dont": "not for small fixes",
+    "only": "for big changes, but not for small fixes",
+}
+SMALL = BOTH | {"doing": "using worktrees for small fixes", "use": "small fixes"}
 
 
 @pytest.mark.parametrize(
@@ -1417,27 +1429,43 @@ def stance(**fields: str) -> dict:
     [
         ({}, "So Cole recommends using worktrees.", "Yes, Cole recommends"),
         ({"not_to": "yes"}, "So Cole recommends using", "No, Cole recommends"),
-        ({"says": "against"}, "So Cole warns against using", "No, Cole warns against"),
+        (WARNS, "So Cole warns against using", "No, Cole warns against"),
         (
-            {"says": "against", "not_to": "yes", "without": "a backup"},
+            WARNS | {"not_to": "yes", "without": "a backup"},
             "So Cole warns against using worktrees without a backup.",
             "Yes, Cole warns against using worktrees without a backup.",
         ),
         (
-            {"says": "works", "not_to": "yes"},
+            BOTH,
+            "So Cole recommends using worktrees for big changes, but not for small fixes.",
+            "Yes, Cole recommends using worktrees for big changes, but not",
+        ),
+        (
+            SMALL | {"for_use": "no"},
+            "So Cole warns against using worktrees for small fixes.",
+            "No, Cole warns against using worktrees for small fixes.",
+        ),
+        (
+            SMALL | {"for_use": "yes"},
+            "So Cole recommends using worktrees for small fixes.",
+            "Yes, Cole recommends using worktrees for small fixes.",
+        ),
+        # What he says of other uses is no advice on the one they ask about.
+        (SMALL | {"for_use": "unsaid"}, "", "I can't give you a yes or no, because"),
+        (
+            {"do_it": "", "works": "it'll also work", "uses": "I use it"},
             "Cole says that it works, but I didn't find a recommendation",
             "No, I only found Cole saying that it works.",
         ),
         (
-            {"says": "uses", "who": "Rasmus Widing"},
+            {"do_it": "", "uses": "I use it", "who": "Rasmus Widing"},
             "Rasmus Widing uses it, but I didn't find a recommendation",
             "No, I only found Rasmus Widing using it.",
         ),
-        ({"says": "nothing"}, "", "I can't give you a yes or no, because"),
+        ({"do_it": ""}, "", "I can't give you a yes or no, because"),
         ({"asked": "no"}, "", ""),
         ({"who": None}, "", ""),
         ({"doing": ""}, "", ""),
-        ({"says": "likes"}, "", ""),
         ({"not_to": None}, "So Cole recommends", ""),
     ],
 )
@@ -1466,7 +1494,14 @@ async def asked_for_a_verdict(monkeypatch, voice, stances, *questions: str, **kw
 
 
 @pytest.mark.parametrize(
-    "follow_up", ["Yes or no?", "Just yes or no?", "So is that a yes or a no?"]
+    "follow_up",
+    [
+        "Yes or no?",
+        "Just yes or no?",
+        "So is that a yes or a no?",
+        "So that's a no?",
+        "Is that a yes, then?",
+    ],
 )
 async def test_a_bare_yes_or_no_is_answered_from_the_question_before(
     monkeypatch, voice, follow_up
@@ -1482,7 +1517,7 @@ async def test_a_bare_yes_or_no_is_answered_from_the_question_before(
     assert spoken.replace(" ", "") == f"{after}{no}{no}".replace(" ", "")
     assert len(model.seen) == len(model.stance_from) == 1
     # Shown again beside the question, without the notes that go with the passages.
-    assert f'just said: "{INVERTED}"' in model.stance_from[0]
+    assert f'question: "{INVERTED}"' in model.stance_from[0]
     assert "Automatic captions" not in model.stance_from[0]
 
 
@@ -1499,15 +1534,21 @@ async def test_the_model_never_reads_a_verdict_as_its_own_words(
     assert model.seen == [[], [TAGGED_REPLY]]
 
 
-async def test_a_verdict_never_answers_another_question(monkeypatch, voice) -> None:
-    other = "Yes or no, do I need Supabase?"
+@pytest.mark.parametrize("other", ["Yes or no, do I need Supabase?", "Does he use it?"])
+async def test_a_verdict_never_answers_another_question(
+    monkeypatch, voice, other
+) -> None:
+    """After "Does he use Cursor?", a "Yes or no?" got the verdict on an earlier topic."""
     turns, spoken, model = await asked_for_a_verdict(
-        monkeypatch, voice, [stance()], INVERTED, other, "Yes or no?"
+        monkeypatch, voice, [stance(), {"asked": "no"}], INVERTED, other, "Yes or no?"
     )
 
     assert turns == [LOOKED_UP] * 3
     assert spoken.count("Cole recommends") == 1
-    assert len(model.stance_from) == 1
+    # What had no verdict isn't judged again. The model answers, free to say yes or no.
+    assert len(model.stance_from) == 2
+    told = [any(agent.LEAVE_VERDICT in note for note in notes) for notes in model.told]
+    assert told == [True, True, False]
 
 
 async def test_a_yes_or_no_in_the_question_gets_only_the_verdict(
@@ -1541,20 +1582,32 @@ async def test_without_a_judgement_the_answer_stands_and_nothing_is_logged_of_th
 @pytest.mark.parametrize(
     ("asked", "judged"),
     [
-        ("Should I use worktrees?", 0),
-        ("Does Rasmus Widing recommend worktrees?", 1),
-        ("Would he use worktrees?", 1),
+        (["Should I use worktrees?"], 0),
+        (["Does Rasmus recommend worktrees?"], 1),
+        (["Would he use worktrees?"], 1),
+        (["Does Cole use agents?", "And what about worktrees?"], 2),
     ],
 )
-async def test_only_a_question_that_names_someone_is_judged(
+async def test_the_model_leaves_the_verdict_out_just_when_code_says_it(
     monkeypatch, voice, asked, judged
 ) -> None:
-    _, spoken, model = await asked_for_a_verdict(
-        monkeypatch, voice, [stance()] * judged, asked
-    )
+    stances = [*[{"asked": "no"}] * (judged - 1), stance()]
+    _, spoken, model = await asked_for_a_verdict(monkeypatch, voice, stances, *asked)
 
     assert len(model.stance_from) == judged
     assert ("So Cole recommends" in spoken) == bool(judged)
+    told = [any(agent.LEAVE_VERDICT in note for note in notes) for notes in model.told]
+    assert told == [bool(judged)] * len(asked)
+
+
+@pytest.mark.parametrize("who", ["my boss", "he", None])
+async def test_only_cole_and_his_guests_get_a_verdict(monkeypatch, voice, who) -> None:
+    asked = "My boss says he wants us to stop using worktrees. Is he right?"
+    _, spoken, _ = await asked_for_a_verdict(
+        monkeypatch, voice, [stance(who=who)], asked
+    )
+
+    assert spoken == VOICED_REPLY
 
 
 async def test_nothing_is_judged_when_no_video_could_be_searched(
@@ -1577,7 +1630,7 @@ async def test_no_verdict_follows_a_tool_call_or_an_apology(monkeypatch) -> None
     )
     words = text_chunk("Start small.")
 
-    async def judged(self, chat_ctx, seconds) -> dict:
+    async def judged(self, chat_ctx, question, seconds) -> dict:
         return stance()
 
     monkeypatch.setattr(agent.Juno, "_stance", judged)

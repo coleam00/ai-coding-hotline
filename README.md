@@ -60,8 +60,8 @@ old video has the answer, the search inside that one is the second. So an answer
 beside the quick one of the newer videos that decides on it.
 Asked whether Cole or a guest recommends something, or would tell the caller not to do it, Juno gives the passage, and
 code adds the verdict, such as "So Cole recommends using worktrees." It also answers a "Yes or no?" after that. Code
-goes by a small request to the model, which reads what the videos say of it, so it can be wrong. Without a reply in
-time, the answer has no verdict.
+goes by the person's own words, which a small request to the model picks from what was found, so it can be wrong.
+Without a reply in time, the answer has no verdict.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
 videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
@@ -207,8 +207,8 @@ LiveKit's Scale plan.
   1,400 more tokens a request, or about 15% more per run.
   Juno now also asks the model whether what was found answers the caller, and what to search for next. In one call of
   seven questions, on December 25, 2026, that took 13 small requests beside the 8 for answers, and 45% as many tokens
-  as those. We haven't measured a whole run since. A question that names Cole, a guest or "he" now takes one more, which
-  reads the same passages as the answer.
+  as those. We haven't measured a whole run since. A question that names Cole, a guest or "he", or comes within two
+  turns of one that does, now takes one more, which reads the same passages as the answer.
 - **The factory's check runs 5 at once,** set in `.archon/validate.py`. The same run then took a little over two
   minutes, and Juno answered 45 times in the busiest one instead of 81. We estimate that as about 7% of the token
   limit. Six such runs reach LiveKit's limit of 30 simulations at once across the project.

@@ -905,81 +905,119 @@ INSIDE_ONE = (
 # Asked whether Cole recommends something, or would tell the caller not to do it, the model
 # quoted him and then often drew the wrong conclusion. About 45 wordings of the note with the
 # passages each moved that to another question. So the model only gives the passage. Beside it,
-# STANCE asks what the person says of the thing, and code makes the sentence from that: see
-# verdict(). A "Yes or no?" gets it from the same judgement.
+# STANCE asks for the person's own words on the thing, sorted by kind, and code draws the
+# conclusion: see what_they_say() and verdict(). A "Yes or no?" gets it from the same words.
 #
-# The words of STANCE were measured. `words` and `says` come before `not_to`, so that how the
-# caller asked can't color what was said. Without "take the warning", running Claude Code
-# without permissions was judged as something Cole only uses. Without the example about
-# skipping tests, "would he tell me to skip planning?" got a yes. Without the one about cheaper
-# models, a viewer's prediction that Cole agrees with became something he recommends. Without the caller's words at
-# the end (Juno._stance adds them), an earlier question decided `not_to`. Before changing it,
-# measure 12 calls of each, followed by "Yes or no?": would Cole tell me not to use worktrees,
-# not to bother with planning, not to skip permissions, and does he recommend that, vibe
-# coding, worktrees, testing agents, speech to text and sub agents. Measure the scenario that
-# ends with a software factory on an existing app too, also when you change what the note with
-# the passages says of this: told only that a sentence would follow, Juno opened with "he's
+# The words of STANCE were measured. Asked what the words amount to, the model took "it'll also
+# work" for advice, and a warning about sub agents for writing code for one about sub agents.
+# With nowhere to put "it'll also work", it went under do_it. The quotes come before `not_to`,
+# so that how the caller asked can't color them. Without the example about skipping tests,
+# "would he tell me to skip planning?" got a yes, and without the one about cheaper models, a
+# viewer's prediction that Cole agrees with became something he recommends. `without` is a
+# word of code's: in a field of its own words, "in a sandbox" turned a warning around.
+#
+# Before changing it, measure 12 calls of each, followed by "Yes or no?": would Cole tell me
+# not to use worktrees, not to bother with planning, not to skip permissions; does he recommend
+# that, vibe coding, worktrees, testing agents, speech to text, sub agents, using sub agents
+# (also after "Yes or no,"), sub agents for coding, a software factory on an old codebase; is
+# he against that last one. Then the scenario that ends with a software factory on an existing
+# app, a viewer's view, and follow-ups: "And what about sub agents?", "So that's a no?", and
+# "Yes or no?" after a question that isn't about a recommendation. Measure these too when you
+# change LEAVE_VERDICT: told only that a sentence would follow, Juno opened with "he's
 # definitely open to it", or closed with a verdict of its own. What verdict() says can be
 # reworded freely.
 STANCE = (
-    "Did the caller just ask whether someone they name, or 'he', recommends one thing, is "
-    "for or against it, or would tell them to do it or not to do it? A short 'yes or no?' "
-    "asks again what they asked before. Reply with JSON on one line, without a code block.\n"
+    "Is the caller's question whether someone recommends one thing, is for or against it, or "
+    "would tell them to do it or not to do it? A short one, such as 'and sub agents?' after "
+    "such a question, asks the same of something else. Reply with JSON on one line, without a "
+    "code block.\n"
     "If not, such as when they ask how, what or which, as in 'which agent does he recommend', "
-    "whether he thinks that something is so or will be so, as in 'does he think models will get "
-    "cheaper', "
-    'or what they should do without naming anyone, reply {"asked": "no"}.\n'
-    'If so, reply {"asked": "yes", "who": "...", "doing": "...", "words": "...", '
-    '"says": "...", "without": "...", "not_to": "yes" or "no"}.\n'
-    "who: the person they ask about, such as Cole.\n"
+    "whether he uses or has made something, whether he thinks that something is so or will be "
+    "so, as in 'does he think models will get cheaper', or what they should do without asking "
+    'what anyone says of it, reply {"asked": "no"}.\n'
+    'If so, reply {"asked": "yes", "who": "...", "doing": "...", "uses": "...", "works": "...", '
+    '"do_it": "...", "dont": "...", "use": "...", "for_use": "...", "only": "...", '
+    '"without": "...", "not_to": "yes" or "no"}.\n'
+    "who: the full name of the person they ask about, such as Cole Medin.\n"
     "doing: what they ask about, in a few words that fit after 'recommends'. An action ends in "
-    "-ing, such as 'using sub agents'. Never 'I' or 'my', and leave out the caller's own 'not': "
-    "asked 'would he tell me not to bother with sub agents', it is still 'using sub agents'.\n"
-    "words: that person's own words in the passages about exactly that, copied, 12 words at "
-    "most. If they warn about it anywhere, take the warning. If not, take the words that come "
-    "closest to telling people to do it. The last name in brackets before the words is who "
-    "said them. A viewer's or someone else's words are never that person's, even if that person "
-    "agrees.\n"
-    "says: what those words make of it, however the caller asked. "
-    '"recommends": they tell people to do it, such as "I recommend", "we need", "don\'t skip '
-    'it", "a rule of thumb is to" or "best practices". '
-    '"against": they warn about it, or tell people not to do it or to do the opposite, even '
-    "if they do it themselves. "
-    '"works": they only say or show that it works, such as "it\'ll also work". '
-    '"uses": they only use it. '
-    '"nothing": no passage has them speaking of that very thing.\n'
-    "without: only for 'against', when they do that very thing themselves with a safeguard: "
-    "the safeguard, a thing named in one to three words, such as 'a backup'. Otherwise an "
-    "empty string.\n"
+    "-ing, such as 'writing tests'. Keep what it is for if they said so: 'writing tests for a "
+    "small script'. Never 'I' or 'my', and leave out the caller's own 'not': asked 'would he "
+    "tell me not to bother with tests', it is still 'writing tests'.\n"
+    "uses, works, do_it and dont: that person's own words in the passages about that very "
+    "thing, copied, 12 words at most each, or empty if there are none. Words about something "
+    "near it don't count: asked about tests for an old website, words about planning a website, "
+    "or about tests for a phone app, are not about that. The last name in brackets before the "
+    "words is who said them. A viewer's or someone else's words are never that person's, even "
+    "if that person agrees.\n"
+    "uses: they say that they use it or do it.\n"
+    "works: they say that it works, is possible, or is good or easy, such as 'it'll also "
+    "work'.\n"
+    'do_it: they tell people to do it, or some of it, such as "I recommend", "we need", '
+    '"don\'t skip it", "a rule of thumb is to" or "best practices". Never words that belong in '
+    "uses or works, or that say what need someone has.\n"
+    "dont: they warn about it, or some of it, or tell people not to do it or to do the "
+    "opposite, even if they do it themselves.\n"
+    "use: the one use of it that the caller asks about, such as 'small scripts' in 'does he "
+    "recommend tests for small scripts'. Empty if they ask about it in general.\n"
+    'for_use: "no" if dont is about that use, as in \'not for small scripts\', "yes" if do_it '
+    'is about it, "unsaid" if they are only about other uses, and empty without a use.\n'
+    "only: for do_it without a use, what they limit it to, in two to eight words that go right "
+    "after doing, such as 'for big apps, but not for small scripts'. Otherwise empty.\n"
+    "without: for dont, when they do that very thing themselves with a safeguard: the "
+    "safeguard, a thing named in one to three words, such as 'a backup'. Otherwise empty.\n"
     'not_to: "yes" if the caller asked whether that person is against doing it, or would tell '
-    'them not to do it: "would he tell me not to use sub agents", "is he against sub agents". '
+    'them not to do it: "would he tell me not to write tests", "is he against tests". '
     '"no" if they asked whether he is for doing it, or would tell them to do it: "does he '
-    'recommend sub agents", "would he tell me to skip tests", which asks about skipping tests.'
+    'recommend tests", "would he tell me to skip tests", which asks about skipping tests.'
 )
-SAYS = ("recommends", "against", "works", "uses", "nothing")
+# Goes with the caller's words when STANCE is asked about them, and only then: whatever code
+# doesn't judge, the model answers by itself.
+LEAVE_VERDICT = (
+    "If the caller asks whether someone recommends something, or would tell them to do it or "
+    'not to, never open with yes, no or "definitely", and never say whether they recommend '
+    "it: give the passage in which that person comes closest to telling people to do it, or not "
+    "to, with its title, the moment and what they say there, and stop: no question, and nothing "
+    "about what that makes it or sounds like. Whether they recommend it is said for you right "
+    "after your last word. Never mention this note."
+)
 # Beside an answer. A caller who waits for a yes or no waits JUDGE_SECONDS at most.
 STANCE_SECONDS = 8
 STANCE_TRIES = 2  # Near the model's quota a reply can be empty or cut off.
 COLE = re.compile(r"\b(?:cole|he|him|his)\b", re.I)
 YES_OR_NO = re.compile(r"\byes or (?:a )?no\b", re.I)
-# Nothing but that, so it is about an earlier question.
-BARE = re.compile(
+# Nothing but that, or "So that's a no?", so it is about an earlier question.
+ASKS_AGAIN = re.compile(
     r"(?:(?:so|just|is|was|that|it|a|ok|okay|but|well|and|then|please|simple|give|me)\W+)*"
-    r"yes or (?:a )?no(?:\W+(?:then|please|though))*\W*",
+    r"(?:yes or (?:a )?no|(?:that|it)(?:\W?s| is| was)? (?:then )?a (?:yes|no))"
+    r"(?:\W+(?:then|please|though|right))*\W*",
     re.I,
 )
+
+
+def what_they_say(stance: dict) -> str:
+    """What the quotes in the reply to STANCE amount to. Asked for that too, the model took
+    "it'll also work" for advice, and a warning about one use for one about everything."""
+    for_use = stance.get("for_use") if stance.get("use") else "yes"
+    if stance.get("do_it") and for_use == "yes":
+        return "recommends"
+    if stance.get("dont") and (for_use == "no" or not stance.get("do_it")):
+        return "against"
+    return next((kind for kind in ("works", "uses") if stance.get(kind)), "nothing")
 
 
 def verdict(stance: dict, yes_or_no: bool) -> str:
     """What Juno says about whether someone recommends a thing, from the reply to STANCE:
     after an answer, or to a caller who wants a yes or no. "" when there is nothing to say."""
-    who, doing, says = (stance.get(key) for key in ("who", "doing", "says"))
+    who, doing = stance.get("who"), stance.get("doing")
     if stance.get("asked") != "yes" or not who or not doing:
         return ""
+    says = what_they_say(stance)
     if says in ("recommends", "against"):
         against = says == "against"
         if against and stance.get("without"):
             doing = f"{doing} without {stance['without']}"
+        elif not against and not stance.get("use") and stance.get("only"):
+            doing = f"{doing} {stance['only']}"
         fact = f"{who} {'warns against' if against else 'recommends'} {doing}."
         if not yes_or_no:
             return f"So {fact}"
@@ -995,7 +1033,10 @@ def verdict(stance: dict, yes_or_no: bool) -> str:
         fact = "says that it works" if works else "uses it"
         return f"{who} {fact}, but I didn't find a recommendation for it."
     if says == "nothing" and yes_or_no:
-        return f"I can't give you a yes or no, because I didn't find {who} talking about that."
+        return (
+            f"I can't give you a yes or no, because I didn't find {who} recommending that or "
+            "warning against it."
+        )
     return ""
 
 
@@ -1087,9 +1128,9 @@ def caller_messages(said: list[llm.ChatItem]) -> list[llm.ChatItem]:
 
 
 def last_question(said: list[llm.ChatItem]) -> llm.ChatItem | None:
-    """What the caller said last, or what a bare "Yes or no?" is about."""
+    """What the caller said last, or what an ASKS_AGAIN is about."""
     for item in reversed(caller_messages(said)):
-        if not BARE.fullmatch((item.text_content or "").strip()):
+        if not ASKS_AGAIN.fullmatch((item.text_content or "").strip()):
             return item
     return None
 
@@ -1289,13 +1330,7 @@ class Juno(Agent):
                 "Credit them only with what those words state: praise is yours, in a "
                 "sentence without their name. That something works, or that they use it, is "
                 "no recommendation and no support: report it as just that. "
-                'Asked "does Cole recommend", "would Cole tell me to" or the like, '
-                'never open with yes, no or "definitely", and never say whether he '
-                "recommends it: give the passage in which he comes closest to telling "
-                "people to do it, or not to, with its title, the moment and what he says "
-                "there, and stop: no question, and nothing about what that makes it or sounds "
-                "like. Whether he recommends it is said for you right after your last "
-                "word. Never add that he "
+                "Never add that Cole "
                 "supports, suggests or likes it. The same goes for a guest. If the "
                 "caller asked about one person and the words are someone else's, say first "
                 "that you couldn't find that person saying it. Cole's name is also on "
@@ -1357,11 +1392,11 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
-            # A bare "Yes or no?" about a question that was judged when it was answered.
+            # "Yes or no?" about a question that was judged when it was answered.
             question = last_question(all_said(chat_ctx))
             stance = question and self._stances.get(question.id)
-            if stance and question is not last:
-                return one_line(verdict(stance, True))
+            if question is not last and (line := verdict(stance or {}, True)):
+                return one_line(line)
             return self._search_for(last.text_content)
 
         # What followed the caller's words: first the search that _search_for made, and its
@@ -1381,6 +1416,7 @@ class Juno(Agent):
             for item in before
             if item.type == "message" and item.role == "assistant" and item.text_content
         ]
+        judged = self._is_judged(said, turn)
         items = []
         for item in chat_ctx.items:
             if getattr(item, "call_id", None) in over:
@@ -1396,6 +1432,9 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[CALLER_WAS_QUIET]))
             if item in turn[:1]:  # What came right after the caller's words.
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
+                if judged:
+                    note = llm.ChatMessage(role="system", content=[LEAVE_VERDICT])
+                    items.append(note)
             items.append(self._without_verdict(self._tagged.get(item.id, item)))
         chat_ctx = chat_ctx.copy()
         chat_ctx.items, opening = self._as_of_now(items, turn, before)
@@ -1425,8 +1464,7 @@ class Juno(Agent):
         else:
             reply = answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
         reply = starting_with(opening, reply)
-        # Without passages there is nothing to judge.
-        if any(map(has_passages, turn)) and self._is_about_someone(said):
+        if judged:
             reply = self._with_verdict(said, chat_ctx, reply)
         return reply
 
@@ -1775,10 +1813,23 @@ class Juno(Agent):
         recent = said[said.index(last_messages(said)[0]) :]
         return await self._verdict(recent, ANSWERED, "answered") != "no"
 
-    def _is_about_someone(self, said: list[llm.ChatItem]) -> bool:
-        """Whether the caller's question names Cole or a guest."""
+    def _is_judged(self, said: list[llm.ChatItem], turn: list[llm.ChatItem]) -> bool:
+        """Whether code says the verdict in this turn, if there is one. This alone decides it:
+        the model leaves the verdict out in the same turns.
+
+        "And sub agents?" can ask what Cole says, so a name in the turns before counts too, and
+        STANCE reads what is asked. Without passages there is nothing to judge, and a question
+        that had no verdict has none when the caller asks for a yes or no."""
         question = last_question(said)
-        words = (question and question.text_content) or ""
+        asked_again = question not in caller_messages(said)[-1:]
+        if not question or not any(map(has_passages, turn)):
+            return False
+        if asked_again and question.id in self._stances:
+            return False
+        lately = caller_messages(said[said.index(last_messages(said)[0]) :])
+        return any(self._names_someone(item.text_content or "") for item in lately)
+
+    def _names_someone(self, words: str) -> bool:
         return bool(
             COLE.search(words) or (self._videos and self._videos.names_guest(words))
         )
@@ -1794,16 +1845,17 @@ class Juno(Agent):
 
         The judgement is made beside the reply, because the caller is waiting. Without one,
         the reply stands as it is. Nothing follows a tool call or an apology."""
-        words = caller_messages(said)[-1].text_content or ""
-        yes_or_no = bool(YES_OR_NO.search(words))
-        judging = asyncio.create_task(
-            self._stance(chat_ctx, JUDGE_SECONDS if yes_or_no else STANCE_SECONDS)
+        question, last = last_question(said), caller_messages(said)[-1]
+        yes_or_no = question is not last or bool(
+            YES_OR_NO.search(last.text_content or "")
         )
+        seconds = JUDGE_SECONDS if yes_or_no else STANCE_SECONDS
+        judging = asyncio.create_task(self._stance(chat_ctx, question, seconds))
 
         async def judged() -> str:
             stance = await judging
-            if verdict(stance, True):
-                self._stances[last_question(said).id] = stance
+            if stance:
+                self._stances[question.id] = stance
             return verdict(stance, yes_or_no)
 
         try:
@@ -1838,7 +1890,9 @@ class Juno(Agent):
                     return item.model_copy(update={"content": [words]})
         return item
 
-    async def _stance(self, chat_ctx: llm.ChatContext, seconds: float) -> dict:
+    async def _stance(
+        self, chat_ctx: llm.ChatContext, question: llm.ChatItem, seconds: float
+    ) -> dict:
         """The model's reply to STANCE, or {} when it fails or takes too long. It reads what
         the answer is written from, so what _as_of_now left out can't decide it. The log has
         only words that were asked for: the others could be the caller's."""
@@ -1854,9 +1908,8 @@ class Juno(Agent):
                 output = json.dumps(passages, ensure_ascii=False)
                 item = item.model_copy(update={"output": output})
             items.append(item)
-        words = caller_messages(said)[-1].text_content
-        question = f'{STANCE}\nThe caller just said: "{words}"'
-        items.append(llm.ChatMessage(role="system", content=[question]))
+        asked = f'{STANCE}\nThe caller\'s question: "{question.text_content}"'
+        items.append(llm.ChatMessage(role="system", content=[asked]))
         stance = {}
         try:
             async with asyncio.timeout(seconds):
@@ -1865,7 +1918,7 @@ class Juno(Agent):
                         reply = await self._short_reply(
                             items,
                             JUDGE_OPTIONS,
-                            max_completion_tokens=150,
+                            max_completion_tokens=250,
                             temperature=0,
                         )
                         stance = json.loads(
@@ -1876,11 +1929,17 @@ class Juno(Agent):
                         log_failure("could not judge what someone recommends", error)
         except TimeoutError as error:
             log_failure("could not judge what someone recommends", error)
-        says, not_to = stance.get("says"), stance.get("not_to")
+        # A caller's boss can be meant too, and what the caller says of them isn't ours to say.
+        who = str(stance.get("who"))
+        if "cole" in who.lower():
+            stance["who"] = "Cole"
+        elif stance and not (self._videos and self._videos.names_guest(who)):
+            stance = {"asked": "no"}
+        not_to = stance.get("not_to")
         logger.info(
             "judged what someone recommends",
             extra={
-                "says": says if says in SAYS else "other",
+                "says": what_they_say(stance),
                 "not_to": not_to if not_to in ("yes", "no") else "other",
                 "ms": round((time.perf_counter() - started) * 1000),
             },
