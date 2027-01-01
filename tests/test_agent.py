@@ -447,21 +447,31 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
     )
     juno = agent.Juno(videos_returning_hit())
 
-    async def reminded() -> list[bool]:
-        results = [
-            await juno.search_videos("tests"),
-            await juno.read_transcript("abc", 725),
+    async def reminded() -> bool:
+        found = [
+            llm.FunctionCallOutput(
+                name=name, call_id=name, output=output, is_error=False
+            )
+            for name, output in (
+                ("search_videos", await juno.search_videos("tests")),
+                ("read_transcript", await juno.read_transcript("abc", 725)),
+            )
         ]
-        return [json.loads(r)["note"].endswith(agent.WHY_WRONG) for r in results]
+        shown, _ = juno._as_of_now(found, found)
+        *earlier, latest = [
+            agent.WHY_WRONG in json.loads(item.output)["note"] for item in shown
+        ]
+        assert earlier == [False]
+        return latest
 
-    assert await reminded() == [False, False]
+    assert not await reminded()
     for ended_or_accepted in ("482913", "482914"):
         assert agent.WHY_WRONG in await juno.redeem_code(call, "331902")
-        assert await reminded() == [True, True]
+        assert await reminded()
         await juno.redeem_code(call, "33190")  # Too short, so nothing was checked.
-        assert await reminded() == [True, True]
+        assert await reminded()
         await juno.redeem_code(call, ended_or_accepted)
-        assert await reminded() == [False, False]
+        assert not await reminded()
 
 
 async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
@@ -727,11 +737,17 @@ class CheckStream(llm.LLMStream):
 
 
 async def ask(
-    monkeypatch, voice, videos, model, *questions: str, spoken: list[str] | None = None
+    monkeypatch,
+    voice,
+    videos,
+    model,
+    *questions: str,
+    spoken: list[str] | None = None,
+    history: list[llm.ChatItem] | None = None,
 ) -> list[list[str]]:
     """Ask Juno each question in one call. Returns what happened in each turn, without
-    messages that hold only a tag for the voice, and adds what the voice is given to
-    `spoken`."""
+    messages that hold only a tag for the voice. Adds what the voice is given to `spoken`,
+    and the call as it is stored to `history`."""
 
     class QuietJuno(SilentJuno):
         async def on_enter(self) -> None:
@@ -757,7 +773,36 @@ async def ask(
                     if event.type != "message" or event.item.text_content.strip()
                 ]
             )
+        if history is not None:
+            history.extend(session.history.items)
     return turns
+
+
+async def test_the_rules_for_passages_are_read_once_and_never_stored(
+    monkeypatch, voice
+) -> None:
+    """Stored in every result, they made long calls too long for LiveKit's judge."""
+    videos = videos_returning_hit()
+
+    def search(query, latest, video_id) -> list[dict]:
+        if "down" in query:
+            raise RuntimeError("no videos")
+        return [HIT]
+
+    videos.search = search
+    model, history = CheckingLLM(f"{agent.NEW_VERSION} Archon"), []
+    asked = ["Any first tip?", "Do agents run in Archon?", "Is it down?"]
+    turns = await ask(monkeypatch, voice, videos, model, *asked, history=history)
+
+    assert [turn.count("function_call") for turn in turns] == [1, 3, 1]
+    rules = agent.PASSAGES_NOTE[:60]
+    for shown in model.answered_from:
+        assert shown.count(rules) == 1
+        assert shown.index(rules) > shown.rindex(HIT["text"])
+    *found, failed = [i for i in history if i.type == "function_call_output"]
+    assert failed.is_error  # So the last answer had the rules beside an earlier result.
+    for result in found:
+        assert json.loads(result.output) == {"passages": [HIT], "note": ""}
 
 
 @pytest.mark.parametrize(
