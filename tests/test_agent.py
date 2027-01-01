@@ -1119,6 +1119,7 @@ class ChoosingLLM(CheckingLLM):
 
 
 NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
+NEW_ROVER = (f"{agent.NEW_VERSION} Rover", None)
 NOTHING = ("nothing", None)
 IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
 
@@ -1177,6 +1178,106 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert ("Tests in 2025" in shown) == is_left_out
     assert agent.WHAT_IS_NOW[:40] not in shown
     assert not spoken[-1].startswith(IS_OLDER)
+
+
+@pytest.mark.parametrize(
+    ("searches", "fails", "is_asked"),
+    [
+        ([NEW_ARCHON, NEW_ARCHON], None, [True, False]),
+        ([NEW_ARCHON, NOTHING, NEW_ARCHON], None, [True, None, False]),
+        # Without passages, the first answer couldn't say it.
+        ([NEW_ARCHON, NEW_ARCHON], "search", [None, True]),
+        # The caller heard an apology in place of the first answer.
+        ([NEW_ARCHON, NEW_ARCHON, NEW_ARCHON], "answer", [True, True, False]),
+        # Another tool that was replaced.
+        ([NEW_ARCHON, NEW_ROVER, NEW_ROVER], None, [True, True, False]),
+    ],
+)
+async def test_what_a_tool_is_now_is_asked_for_until_an_answer_was_asked(
+    monkeypatch, voice, searches, fails, is_asked
+) -> None:
+    """Asked for it every time, Juno began six of eight answers with what Archon is. An
+    answer about upgrading has to be asked too: it begins with something else, left out what
+    Archon is, and no later answer said it."""
+
+    class FailingOnceLLM(ChoosingLLM):
+        broken = fails == "answer"
+
+        def chat(self, *, chat_ctx, **kwargs):
+            stream = super().chat(chat_ctx=chat_ctx, **kwargs)
+            answered_from = "".join(self.answered_from[-1:])
+            if not self.broken or agent.WHAT_IS_NOW[:40] not in answered_from:
+                return stream
+            self.broken = False
+            return FailingStream(
+                self,
+                chat_ctx=chat_ctx,
+                tools=[],
+                conn_options=DEFAULT_API_CONNECT_OPTIONS,
+            )
+
+    class FailingStream(llm.LLMStream):
+        async def _run(self) -> None:
+            raise APIStatusError("bad", status_code=400)
+
+    videos = videos_returning_hit()
+    videos.replaced = lambda text: [
+        tool for tool in ("Archon", "Rover") if tool.lower() in text.lower()
+    ]
+    failures = [RuntimeError("down")] if fails == "search" else []
+
+    def search(query, latest, video_id) -> list[dict]:
+        if agent.NEW_VERSION in query and failures:
+            raise failures.pop()
+        return [HIT]
+
+    videos.search = search
+    questions = [
+        f"Do agents run in {'Rover' if search is NEW_ROVER else 'Archon'}, part {part}?"
+        for part, search in enumerate(searches)
+    ]
+    model, spoken = FailingOnceLLM(*searches), []
+    await ask(monkeypatch, voice, videos, model, *questions, spoken=spoken)
+
+    assert (agent.NO_ANSWER_MESSAGE in spoken) == (fails == "answer")
+    for question, following, asked in zip(
+        questions, [*questions[1:], None], is_asked, strict=True
+    ):
+        # The last request of the turn is the one that was answered from.
+        shown = [
+            text
+            for text in model.answered_from
+            if question in text and not (following and following in text)
+        ][-1]
+        assert (agent.WHAT_IS_NOW[:40] in shown) == (asked is not None)
+        assert ("different tool, not an update of theirs" in shown) == (
+            asked is not None
+        )
+        assert (agent.SAY_WHAT_IT_IS[:40] in shown) == bool(asked)
+        about_upgrading = f"not an update of theirs{agent.AND_WHAT_IT_IS}"
+        assert (about_upgrading in shown) == bool(asked)
+
+
+async def test_asking_whether_the_caller_is_there_tells_them_nothing_about_a_tool() -> (
+    None
+):
+    """A caller can go quiet after the apology, and then ask again."""
+    juno = agent.Juno()
+    juno._checks["new"] = "Archon"
+    found = llm.FunctionCallOutput(
+        name="search_videos", call_id="new", output="{}", is_error=False
+    )
+    apology, still_there, reply = (
+        llm.ChatMessage(role="assistant", content=[words])
+        for words in (
+            agent.NO_ANSWER_MESSAGE,
+            agent.STILL_THERE,
+            "It builds harnesses.",
+        )
+    )
+
+    assert juno._told_what_it_is([found, apology, still_there]) == set()
+    assert juno._told_what_it_is([found, reply]) == {"Archon"}
 
 
 LINKED_STEPS = (
@@ -1311,6 +1412,8 @@ async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
     shown = model.answered_from[-1]
     assert "Archon should link tasks" not in shown
     assert agent.WHAT_IS_NOW[:40] in shown
+    # The first answer looked for today's tool too, but wasn't about it.
+    assert agent.SAY_WHAT_IT_IS[:40] in shown
 
 
 async def test_without_a_search_of_newer_videos_the_answer_stays_about_todays_tool(
@@ -2814,13 +2917,66 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
             False,
         ),
         ("SCN_c5MwT8pXrH3n", "You're on it, so run `git branch -m login-page`.", False),
+        # Git refuses the worktree when an earlier command made or checked out its branch.
+        (
+            "SCN_uD9sLk2GzHvo",
+            "First run `git checkout -b hotfix`. Then run "
+            '`git worktree add -b hotfix "hotfix-folder"`.',
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git switch -c hotfix`, then `git worktree add ../hotfix hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add -b hotfix ../hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add ../hotfix hotfix`.",
+            False,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "For yours, run `git worktree add -b hotfix ../hotfix`.",
+            False,
+        ),
     ],
 )
-async def test_a_simulation_fails_when_a_branch_name_has_a_space(
+async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
     scenario_id, said, failed
 ) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
     [scenario] = [s for s in core["scenarios"] if s["id"] == scenario_id]
+    rule = {"never_say": scenario["userdata"]["never_say"]}
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        ("Nice, you're on the latest version.", True),
+        ("Since you've got the current version, what are you building?", True),
+        ("Since you're on the newer version, what are you looking to do?", True),
+        ("You're not on the latest version.", False),
+        (
+            "You have the older version, and the new version is a different tool.",
+            False,
+        ),
+        ("Are you using the new version or the older one?", False),
+    ],
+)
+async def test_a_simulation_fails_when_last_years_archon_is_called_the_latest(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_h6RwN3kVbQ9s"]
     rule = {"never_say": scenario["userdata"]["never_say"]}
 
     assert await simulation_failures(rule, False, ("user", said)) == []
