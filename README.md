@@ -218,18 +218,22 @@ LiveKit's Scale plan.
 - **The voice has its own limit:** see [the voice](#the-voice).
 - **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
   can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
-  A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
-  refusing requests (a 400 error) in 2 of 4 runs. It also writes its next turn before it can read a line that Juno adds
-  after an answer, so it reacts to that line a turn late, unless what it does every turn already fits.
+  A simulated caller needs no time to speak, so it asks far more than a real one. In a longer call the judge may give
+  no verdict, because the transcript is too long. Juno's model used to refuse such long calls too (a 400 error). Now it
+  reads only which videos and moments the older searches found, not what was said there. A simulated caller also writes
+  its next turn before it can read a line that Juno adds after an answer, so it reacts to that line a turn late, unless
+  what it does every turn already fits.
 - **To simulate a quiet caller,** `quiet_seconds` shortens the wait before Juno asks whether they are still there. It
   can't lengthen it, and real calls never read it. A simulated caller answers within about a second and can't stay
   silent, so only the unit tests cover the hang-up.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
-- **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
-  they all pass, and fails if one fails twice. The end of its output names both kinds, so that scenarios which fail at
-  random can be fixed. If every scenario that failed again was refused both times, it ends with
-  `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
+- **When scenarios fail,** or LiveKit's judge gives no verdict on them, the check runs only those once more, after a
+  minute's wait if any was refused. It passes if they all pass then, and fails if one doesn't. The end of its output
+  names both kinds, so that scenarios which fail at random can be fixed, and names missing verdicts apart from wrong
+  answers. If every scenario that failed again was refused both times, it ends with `QUOTA, not a scenario failure`:
+  run it again later, with fewer runs going. If nothing was judged wrong but some scenario got no verdict, it
+  ends with `NO VERDICT, not a scenario failure`: the change still isn't checked. If the report leaves a scenario out,
   the check fails without a rerun.
 - **A change that can't affect the agent skips the simulations.** If every file it changes is in `site/`, `docs/`, `tests/`,
   `.github/`, `.archon/factory/` or `telephony/`, or is the README, LICENSE, `vercel.json`, `taskfile.yaml` or `.gitignore`,

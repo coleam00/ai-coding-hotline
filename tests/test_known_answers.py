@@ -8,8 +8,9 @@ import json
 
 import pytest
 from conftest import turns
+from livekit.agents import llm
 
-from agent import NEW_VERSION_SEARCH
+from agent import FOUND_LONG_AGO, NEW_VERSION_SEARCH, Juno
 from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
@@ -56,6 +57,7 @@ def index() -> Videos:
             1320,
             1550,
         ),
+        ("Is GPT 5.5 as good as Claude?", "Xh1z23uBZo0", 7254, 7285),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:
@@ -684,6 +686,21 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    # The passage starts in the middle of the message.
+    codex = passage_at(index, "Xh1z23uBZo0", 7254)
+    assert who_says("goes further than the Claude 200", codex) == [VIEWER]
+    assert who_says("I believe it", codex) == [COLE]
+
+    # The message goes on after his reply.
+    nodes = passage_at(index, "4azVjKhqDzw", 5603)
+    assert who_says("define the model for each node", nodes) == [VIEWER]
+    assert who_says("I love it, too", nodes) == [COLE]
+    assert who_says("very token efficient", nodes) == [VIEWER]
+
+    anthropic = passage_at(index, "lK9o5Wu2upU", 3696)
+    assert who_says("just a terrible company", anthropic) == [VIEWER]
+    assert who_says("take it that far", anthropic) == [COLE]
+
     vercel = passage_at(index, "5rfIq9WAXj8", 4415)
     assert who_says("Hello from Chennai", vercel) == [VIEWER]
     assert who_says("That's cool", vercel) == [COLE]
@@ -890,3 +907,27 @@ def test_the_report_matches_the_files() -> None:
     assert sum(report["sources"].values()) == len(FILES)
     assert not missing & {file.stem for file in FILES}
     assert all(video["reason"] for video in report["missing"])
+
+
+async def test_a_very_long_call_fits_in_what_the_model_accepts(index) -> None:
+    """The model refuses a request over 95,000 tokens. In calls of 30 questions, everything
+    but the results took about 24,000, and a token was about 4.3 characters. So the results
+    may have 70,000 tokens, counted here at 4 characters each. A call of 12 searches is short
+    enough to be read in full."""
+    juno = Juno(index)
+    found = [
+        llm.FunctionCallOutput(
+            name="search_videos",
+            call_id=title,
+            output=await juno.search_videos(title),
+            is_error=False,
+        )
+        for title in index.titles[:40]
+    ]
+
+    def read(results: list[llm.FunctionCallOutput]) -> list[str]:
+        shown, _ = juno._as_of_now(results, results[-1:], results[:-1])
+        return [item.output for item in shown]
+
+    assert sum(map(len, read(found))) < 70_000 * 4
+    assert not any(FOUND_LONG_AGO in output for output in read(found[:12]))

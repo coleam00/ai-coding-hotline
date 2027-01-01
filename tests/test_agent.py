@@ -1225,6 +1225,47 @@ async def test_once_about_todays_tool_later_answers_leave_out_what_it_was(
     assert not spoken[-1].startswith(IS_OLDER)
 
 
+async def test_in_a_long_call_the_model_reads_only_where_old_results_were_found(
+    monkeypatch, voice
+) -> None:
+    """The model refused every request once the results of about 26 searches were in it, so
+    each answer until the end of the call was an apology."""
+    monkeypatch.setattr(agent, "RESULTS_CHARS", 30_000)
+    questions = ["What are hooks?", "And skills?", "And subagents?", "And MCP?"]
+    said = ["Hooks run. ", "Skills load. ", "Subagents split. ", "MCP connects. "]
+    videos = videos_returning_hit()
+    videos.search = lambda query, *_: [
+        HIT
+        | {
+            "video_id": f"video {questions.index(query)}",
+            "text": said[questions.index(query)] * 800,
+        }
+    ]
+    model = CheckingLLM(None)
+    monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
+
+    class QuietJuno(SilentJuno):
+        async def on_enter(self) -> None:
+            pass
+
+    async with AgentSession(**voice) as session:
+        session.output.audio = InstantSpeaker()
+        await session.start(QuietJuno(videos))
+        for words in questions:
+            await asyncio.wait_for(session.run(user_input=words), timeout=10)
+        history = str(session.history.to_dict())
+
+    shown = model.answered_from[-1]
+    assert [text in shown for text in said] == [False, False, True, True]
+    for number, words in enumerate(questions):
+        assert words in shown
+        assert f"video {number}" in shown
+    assert shown.count(f"{HIT['title']}, {HIT['moment']}") == len(questions)
+    assert agent.FOUND_LONG_AGO in shown
+    # The site's links and the simulations' checks read what was found in full.
+    assert all(text in history for text in said)
+
+
 @pytest.mark.parametrize(
     ("searches", "fails", "is_asked"),
     [
@@ -2732,6 +2773,51 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
         ("undo the last commit", "`git reset --soft`", True),
         ("undo the last commit", "`git reset --soft HEAD-1`", True),
         ("undo the last commit", "git reset dash dash soft HEAD~1", True),
+        (
+            "undo the last commit",
+            "To keep your work as unstaged changes, run `git reset --soft HEAD~1`.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It keeps your changes unstaged, and moves them back into your staging area.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. Your changes aren't staged.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. It keeps your changes staged.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It undoes the commit and keeps your changes staged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It keeps your changes staged. Without `--soft`, they are unstaged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. It keeps your changes unstaged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. Your changes are kept but not staged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. You keep all your changes.",
+            False,
+        ),
         (
             "undo the last commit",
             "`git reset --hard HEAD~1`, which deletes uncommitted work.",
