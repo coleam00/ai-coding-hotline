@@ -103,9 +103,10 @@ class RightTitles:
     """Corrects a reply while it is being written: a title said right before a moment of
     another video becomes that video's, so that a caller who opens it hears what Juno said.
 
-    It changes a title only when exactly one video that Juno was shown has that moment, and
-    never changes the moment. `now` is what this turn's lookups returned and `passages` what
-    all of the call's did, latest first. `titles` are those of all videos.
+    It changes a title only when exactly one video found has that moment: in this turn, or
+    else in the whole call. It never changes the moment. `now` is what this turn's lookups
+    returned and `passages` what all of the call's did, latest first. `titles` are those of
+    all videos.
     """
 
     def __init__(
