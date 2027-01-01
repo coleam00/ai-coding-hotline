@@ -138,8 +138,8 @@ uv run src/videos.py           # check the index and model, and time the search
   finds them for you. A refresh keeps the marks.
   - **When nothing in the marked words still holds,** put `""` for what does, as in `P-0fm8ljl0I.json`. Juno then reads
     the later words in place of them. Mark only the lines that state the old view, so that the rest can still be used.
-  - **When Cole said something else in between,** a seventh value can hold it, as one short sentence with its date. Juno
-    is told to add it after the later words.
+  - **When an earlier remark is still worth telling,** a seventh value can hold it, as one short sentence with its date:
+    the remark left out, or one made between the two videos. Juno is told to add it after the later words.
   - **When Cole compares Codex with Claude Code again,** change every mark about `how Codex compares with Claude Code`,
     and add one where the last comparison was made. A test fails if they don't all name the same video.
 - When someone other than Cole speaks in a video, even in a clip he plays, add `speakers` to its file by hand: a

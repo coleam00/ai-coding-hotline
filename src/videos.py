@@ -116,8 +116,8 @@ NEWER_WARNING = (
     "If the caller asks about any part of that, answer with what taken_back_later says, "
     "with its title and moment."
 )
-# After it, when he said something else in between. Asked to "add briefly" what that was,
-# the LLM mostly left it out.
+# After it, when an earlier remark is still worth telling. Asked to "add briefly" what that
+# was, the LLM mostly left it out.
 EARLIER = " After that, say in one short clause that {0}."
 
 # How `speakers` names what is read aloud: a viewer's chat message, or a web page.
@@ -779,7 +779,8 @@ class Videos:
         The older video has `taken_back` in its file, written by hand: from and until which
         second it is said, what it is about, something there that still holds, and the later
         video and second. When nothing there still holds, that is empty, and the words are left
-        out of the passage. A seventh value is optional: what Cole said in between."""
+        out of the passage. A seventh value is optional: an earlier remark to add, with its
+        date."""
         for since, until, about, holds, video_id, at, *earlier in video.get(
             "taken_back", ()
         ):

@@ -866,7 +866,7 @@ def test_codex_is_compared_with_claude_code_by_the_newest_video(index) -> None:
 @pytest.mark.parametrize(
     ("video_id", "second", "gone", "kept"),
     [
-        ("srx9iwnjK2M", 3018, ["not quite as stable"], "Codex as well"),
+        ("srx9iwnjK2M", 6361, ["Claude code is better"], "a second subscription"),
         (
             "qyB52HIiou8",
             6777,
@@ -892,6 +892,21 @@ def test_older_remarks_on_codex_and_claude_code_give_way_to_the_newest(
         and hit.get("taken_back_later", {}).get("video_id") == "IsWEWB-Ownk"
         for hit in hits
     )
+
+
+def test_how_stable_codex_is_in_archon_goes_by_what_cole_said_last(index) -> None:
+    """In May 2026 he said that everything except Codex crashes once in a while. April's
+    remark is told with its date, or Juno said that he doesn't speak of it."""
+    [hit] = [
+        hit
+        for hit in index.search("Is Codex stable in Archon?")
+        if (hit["video_id"], hit["start_seconds"]) == ("srx9iwnjK2M", 3000)
+    ]
+    assert "not quite as stable" not in hit["text"]
+    assert "You can use Codex as well" in hit["text"]
+    assert hit["taken_back_later"]["video_id"] == "C1dS-oFoyhk"
+    assert "everything except Codex" in hit["taken_back_later"]["text"]
+    assert "in April 2026 he said Codex was not quite as stable" in hit["warning"]
 
 
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:
