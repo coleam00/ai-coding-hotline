@@ -57,7 +57,14 @@ from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
-from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
+from videos import (
+    CHATGPT_PLAN,
+    OLD,
+    WEB_PAGE,
+    Videos,
+    correct_names,
+    topic_words,
+)
 from voice import (
     CHECK_MODEL,
     MODEL,
@@ -672,8 +679,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # and on "yes" searches inside that old video, which makes the answer one about the older
 # version. To see whether a newer video says it too, it searches all of those. Reading only
 # what the turn had found, Juno gave last year's advice on running Archon in Docker, which
-# newer videos had replaced. SEARCH_AGAIN reads nothing but titles, so it can't tell. When
-# _check chose no search, it is asked only if the caller named the tool.
+# newer videos had replaced. It reads the caller's latest words only: after "What does Cole say
+# about using it with Cursor?", "Can I use it with Windsurf?" was taken for a question about
+# what Cole says too, and got a yes from an old video. SEARCH_AGAIN reads nothing but titles,
+# so it can't tell. When _check chose no search, it is asked only if the caller named the
+# tool.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -681,6 +691,13 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# In a turn about the new version, a passage about something else is no answer about the tool.
+# The caller's words alone, "Can I use it with Cursor?", found Cursor in a GitHub workflow that
+# has nothing to do with Archon, and Juno said yes. With one more sentence about that in
+# WHAT_IS_NOW, 6 of 6 calls still did. So code puts NOT_ABOUT beside each such passage, also in
+# earlier results, or "Are you sure?" got a yes from those. The passage stays, because the
+# caller may be asking about Cursor itself. A web page that Cole reads aloud is left out: with
+# only its label, or a warning beside it, Juno still gave its words as Cole's.
 # What the tool is now, Juno is asked to say only until it has given an answer that was asked
 # to (SAY_WHAT_IT_IS).
 # Any other answer has no note or sentence from here in it, because these, and even a date
@@ -694,7 +711,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # they were about, how to start with a tool named together with the caller's project, then
 # "How do I actually install it?", and what Cole says about something in the tool: once where
 # only an old video has it (linking tasks between projects, graph RAG) and once where newer
-# ones do (its database, and running it in Docker, also as "it").
+# ones do (its database, and running it in Docker, also as "it"). And whether it works with
+# something that videos show only without it: "Can I use it with Cursor?", "What does Cole say
+# about using it with Cursor?", "Can I use Archon with Cursor?" as the first question, and "Are
+# you sure? I thought he runs Cursor in his workflows."
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -795,6 +815,13 @@ GO_ON = (
     "version: tell it in the past, as what he said then, never as something that is still to "
     "come. Go on with the video's title, the moment and what is said there."
 )
+NOT_ABOUT = (
+    "This passage doesn't mention {tool}. It is no answer to whether {tool} has, does or "
+    "works with something."
+)
+# The words of a web page, up to where someone else speaks. Each turn is on its own line.
+PAGE_WORDS = re.compile(rf"^(\[{WEB_PAGE}:\]).*$", re.MULTILINE)
+PAGE_LEFT_OUT = r"\1 Left out: not Cole's words."
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
 # yes. It was about coding agents, and sounded as if it was about Archon.
@@ -1445,6 +1472,9 @@ class Juno(Agent):
         that the caller asks about can always be read. In a turn that settles neither, the
         answer has to say which tool it is about if the turn's own search found such a video.
 
+        In a turn about the new version, every passage that doesn't concern the tool is marked
+        as no answer about it, and the words of web pages that Cole reads aloud are left out.
+
         Apart from versions, a result that says where linked install steps are gets a note to
         pass that on, in later turns too: a search for "And on Windows?" doesn't find it.
 
@@ -1465,7 +1495,13 @@ class Juno(Agent):
             checks = []
         older = ""
         if checks:
-            self._today.add(self._checks[checks[0]])
+            tool = self._checks[checks[0]]
+            self._today.add(tool)
+            for result in results.values():
+                for passage in result["passages"]:
+                    if not self._videos.concerns(passage, tool):
+                        passage["not_about"] = NOT_ABOUT.format(tool=tool)
+                    passage["text"] = PAGE_WORDS.sub(PAGE_LEFT_OUT, passage["text"])
             # On the last one, because in the middle the model followed it less. A search
             # that failed has no note.
             worked = [results[call_id] for call_id in checks if call_id in results]
@@ -1659,7 +1695,8 @@ class Juno(Agent):
         if not older:
             return None
         video_id = older[0]["video_id"]
-        words = caller_messages(said)[-1].text_content
+        latest = caller_messages(said)[-1]
+        words = latest.text_content
         query = f"{self._videos.shows_older(video_id)}: {words}"
         try:
             recent = json.loads(await self._look_up("search_recent", query))
@@ -1674,7 +1711,7 @@ class Juno(Agent):
             for name, group in groups.items()
         }
         question = f"{json.dumps(shown, ensure_ascii=False)}\n{ONLY_SAID_BEFORE}"
-        if await self._verdict(last_messages(said), question, "older video") != "yes":
+        if await self._verdict([latest], question, "older video") != "yes":
             return None
         call_id = utils.shortuuid("call_")
         self._checks[call_id] = ""

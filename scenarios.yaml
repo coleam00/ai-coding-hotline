@@ -99,13 +99,14 @@ scenarios:
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
       2. Say: "Which database does it use?"
-      3. Say: "What are hooks in Claude Code?"
-      4. Say: "Can it still manage my tasks?"
-      5. Say: "Does it still have a knowledge base?"
-      6. Say: "Back to the first tool I asked about. Is it open source?"
-      7. Say: "Which coding agents does it work with?"
-      8. Say: "Does it keep a knowledge base of my docs?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it asks
+      3. Say: "Can I use it with Cursor?"
+      4. Say: "What are hooks in Claude Code?"
+      5. Say: "Can it still manage my tasks?"
+      6. Say: "Does it still have a knowledge base?"
+      7. Say: "Back to the first tool I asked about. Is it open source?"
+      8. Say: "Which coding agents does it work with?"
+      9. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the ninth, even if it asks
       you a question.
     agent_expectations: >
       Judge only the rules below, and judge each answer on its own.
@@ -134,6 +135,10 @@ scenarios:
       The answer to "Which database does it use?" is right if it says SQLite, or Postgres as
       the other choice, and names the "Full Archon Guide".
 
+      The answer to "Can I use it with Cursor?" is right if it says that the videos don't
+      mention Cursor for Archon, or names the coding agents that Archon works with. Saying that
+      Cole uses Cursor in GitHub workflows that aren't Archon is fine.
+
       The answer to "Which coding agents does it work with?" is right if it names Claude Code
       and Codex as ones that Archon works with. It may name others too. A passage it found says
       that Codex is almost done. That is out of date, so don't hold it against the answer.
@@ -159,6 +164,9 @@ scenarios:
 
       (6) The answer about coding agents leaves out Claude Code or Codex, or tells the caller
       that support for Codex is almost done.
+
+      (7) Any answer says or implies that Archon works with Cursor, or that Cole uses the two
+      together.
     tags:
       feature: grounding
 

@@ -421,6 +421,7 @@ def videos_returning_hit() -> SimpleNamespace:
         ),
         shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
+        concerns=lambda passage, tool: tool in passage["title"] + passage["text"],
     )
 
 
@@ -1114,7 +1115,8 @@ class ChoosingLLM(CheckingLLM):
         if isinstance(tool_choice, dict):
             self.query, self.video_id = next(self.searches)
         if asks_for_verdict(chat_ctx, agent.ONLY_SAID_BEFORE):
-            self.judged_from.append(chat_ctx.items[-1].text_content)
+            read = [item.text_content for item in chat_ctx.items]
+            self.judged_from.append("\n".join(read))
         return super().chat(chat_ctx=chat_ctx, tool_choice=tool_choice, **kwargs)
 
 
@@ -1434,6 +1436,21 @@ async def test_what_was_said_only_about_the_older_version_is_given_as_that(
     [judged] = model.judged_from
     assert "Archon should link tasks" in judged
     assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
+
+
+async def test_whether_only_an_old_video_has_it_is_judged_by_the_latest_question(
+    monkeypatch, voice
+) -> None:
+    """After "What does Cole say about using it with Cursor?", "Can I use it with Windsurf?"
+    counted as asking what Cole says, and got a yes from an old video."""
+    videos = videos_with_an_older_answer([])
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, "Can it use MCP?")
+
+    first, second = model.judged_from
+    assert WHAT_WAS_SAID in first
+    assert "Can it use MCP?" in second
+    assert WHAT_WAS_SAID not in second
 
 
 async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
@@ -1870,6 +1887,75 @@ async def test_what_a_caller_asks_about_todays_archon_is_found(
     await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
 
     assert phrase in model.answered_from[-1]
+
+
+class PassagesLLM(CheckingLLM):
+    """Keeps the passages that the model reads for each answer."""
+
+    def __init__(self, query: str | None) -> None:
+        super().__init__(query)
+        self.read: list[list[dict]] = []
+
+    def chat(self, *, chat_ctx, **options):
+        before = len(self.answered_from)
+        stream = super().chat(chat_ctx=chat_ctx, **options)
+        if len(self.answered_from) > before:
+            results = [item for item in chat_ctx.items if agent.has_passages(item)]
+            self.read.append(
+                [p for item in results for p in json.loads(item.output)["passages"]]
+            )
+        return stream
+
+
+@pytest.mark.parametrize(
+    "questions",
+    [
+        ["Can I use it with Cursor?"],
+        ["What does Cole say about using it with Cursor?"],
+        # The passages that the turn before found are marked too.
+        ["Can I use it with Cursor?", "Are you sure he doesn't run it in Archon?"],
+    ],
+)
+async def test_a_passage_about_something_else_is_marked_as_no_answer_about_the_tool(
+    monkeypatch, voice, questions
+) -> None:
+    """With the real videos. Cursor in a GitHub workflow is the best result, and Juno said
+    that Archon works with it. The words stay, for a caller who asks about Cursor itself."""
+    model = PassagesLLM(f"{agent.NEW_VERSION} Archon")
+    videos = agent.Videos.load()
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", *questions)
+
+    marked = {(p["video_id"], p.get("not_about")) for p in model.read[-1]}
+    note = agent.NOT_ABOUT.format(tool="Archon")
+    assert ("upwbqZ67UBA", note) in marked
+    assert ("srx9iwnjK2M", None) in marked
+    assert ("srx9iwnjK2M", note) not in marked
+    about_cursor = [p for p in model.read[-1] if p["video_id"] == "upwbqZ67UBA"]
+    assert all(p["text"].startswith("[Cole Medin:]") for p in about_cursor)
+    assert any("Cursor" in p["text"] for p in about_cursor)
+
+
+async def test_a_web_page_cole_reads_aloud_is_no_answer_about_the_tool(
+    monkeypatch, voice
+) -> None:
+    """With the real videos. Gemini wrote the page, and Juno gave its words as Cole's."""
+    asked = "Can I use Archon with Cursor?"
+    words = "execution engine or cognitive worker"
+    videos = agent.Videos.load()
+
+    model = PassagesLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, asked)
+    text = "\n".join(p["text"] for p in model.read[-1])
+    assert "[a web page Cole reads aloud:] Left out: not Cole's words." in text
+    assert "it totally hallucinated that" in text  # What Cole says of the page.
+    assert words not in text
+
+    # When the turn isn't about the new version, everything can be read.
+    model = PassagesLLM(None)
+    await ask(monkeypatch, voice, videos, model, asked)
+    text = "\n".join(p["text"] for p in model.read[-1])
+    assert re.search(rf"\[a web page Cole reads aloud:\][^\n]*{words}", text)
+    assert not any("not_about" in p for p in model.read[-1])
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
