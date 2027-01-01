@@ -910,7 +910,8 @@ INSIDE_ONE = (
 #
 # The words of STANCE were measured. Asked what the words amount to, the model took "it'll also
 # work" for advice, and a warning about sub agents for writing code for one about sub agents.
-# With nowhere to put "it'll also work", it went under do_it. `question` and `not_to` come
+# With nowhere to put "it'll also work", it went under do_it, and so did what big companies
+# need, asked about an old codebase, before there was `near`. `question` and `not_to` come
 # first, right after the question that Juno._stance puts last. Decided after the quotes,
 # `not_to` followed an inverted question from earlier in the call in up to 9 of 10 calls, and
 # telling the model not to do that made it worse. Without the example about skipping tests,
@@ -939,7 +940,7 @@ STANCE = (
     "so, as in 'does he think models will get cheaper', or what they should do without asking "
     'what anyone says of it, reply {"asked": "no"}.\n'
     'If so, reply {"asked": "yes", "question": "...", "not_to": "yes" or "no", "who": "...", '
-    '"doing": "...", "uses": "...", "works": "...", "do_it": "...", "dont": "...", "use": "...", '
+    '"doing": "...", "near": "...", "uses": "...", "works": "...", "do_it": "...", "dont": "...", "use": "...", '
     '"for_use": "...", "only": "...", "without": "..."}.\n'
     "question: the caller's question, copied.\n"
     'not_to: "yes" if it asks whether that person is against something, or would tell them not '
@@ -957,6 +958,9 @@ STANCE = (
     "or about tests for a phone app, are not about that. The last name in brackets before the "
     "words is who said them. A viewer's or someone else's words are never that person's, even "
     "if that person agrees.\n"
+    "near: their words that come close but are about something else, or about what others need "
+    "or do, such as 'the biggest need for shops is a better website'. What is here goes in "
+    "none of the next four.\n"
     "uses: they say that they use it or do it.\n"
     "works: they say that it works, is possible, or is good or easy, such as 'it'll also "
     "work'.\n"
@@ -1933,7 +1937,7 @@ class Juno(Agent):
                         reply = await self._short_reply(
                             items,
                             JUDGE_OPTIONS,
-                            max_completion_tokens=250,
+                            max_completion_tokens=300,
                             temperature=0,
                         )
                         stance = json.loads(
