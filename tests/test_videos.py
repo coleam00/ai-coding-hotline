@@ -503,20 +503,29 @@ def test_the_best_video_keeps_the_places_when_no_video_fills_the_results(
 
 @pytest.mark.parametrize("after", [[], [[900, "Ada Park, a guest"]]])
 @pytest.mark.parametrize("reader", ["Cole Medin", "Ada Park, a guest"])
-def test_marking_chat_messages_does_not_move_the_results(
+def test_marking_what_is_read_aloud_does_not_move_the_results(
     monkeypatch, reader, after
 ) -> None:
     def results(speakers: list) -> list[tuple[str, int]]:
         stream = video("a", *FILLER, "message", *FILLER) | {"speakers": speakers}
-        found = index(monkeypatch, stream, video("b", "chat"), video("c", "viewer"))
+        others = [video("b", "chat"), video("c", "viewer"), video("d", "web page")]
+        found = index(monkeypatch, stream, *others)
         # Unclear marks reach the LLM as "someone in the video", and would match "someone".
         # "Ada" matches a guest's turn, also where it is all viewers' messages.
-        hits = found.search("Did Ada, someone or a viewer in the chat say it?")
+        hits = found.search(
+            "Did Ada, someone, a viewer in the chat or a web page say it?"
+        )
         return [(hit["video_id"], hit["start_seconds"]) for hit in hits]
 
     turn = [[0, "Cole Medin"], [540, reader]]
     chat = "a viewer in the chat"
-    marks = [*turn, [600, chat], [660, f"{reader} or {chat}"], [720, reader]]
+    marks = [
+        *turn,
+        [600, chat],
+        [660, f"{reader} or {chat}"],
+        [720, "a web page Cole reads aloud"],
+        [780, reader],
+    ]
     assert results(marks + after) == results(turn + after)
 
 
