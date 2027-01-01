@@ -178,7 +178,7 @@
 [602.0, "Next, I'll load the environment variables and fetch our model that we're going to be using,"],
 [606.0, "and then I'll use that to create either a chat open AI object or a chat anthropic"],
 [611.0, "object based on the model."],
-[612.0, "So we can use claude or GBT in this case."],
+[612.0, "So we can use claude or GPT in this case."],
 [614.0, "And then I'll bind the tools so we have all that available to the LLM to do things in a sauna"],
 [619.0, "for us."],
 [620.0, "So with that, we can begin our lang graph implementation, starting with the state of the graph."],

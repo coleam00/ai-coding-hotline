@@ -56,6 +56,7 @@ def index() -> Videos:
             1320,
             1550,
         ),
+        ("Is GPT 5.5 as good as Claude?", "Xh1z23uBZo0", 7254, 7285),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:
@@ -96,6 +97,24 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
 
     assert [index.shows_older(id_) for id_ in about] == ["Archon"] * len(about)
     assert not any(index.shows_older(id_) for id_ in [*mention, newer])
+
+
+@pytest.mark.parametrize(
+    ("video_id", "second", "concerns"),
+    [
+        # A video about Archon, in a passage that doesn't name it.
+        ("qMnClynCAmM", 1192, True),
+        # A video about GitHub that names Archon once.
+        ("upwbqZ67UBA", 460, True),
+        ("upwbqZ67UBA", 834, False),
+    ],
+)
+def test_a_passage_concerns_a_tool_if_it_or_its_video_is_about_it(
+    index, video_id, second, concerns
+) -> None:
+    """Missed, Juno is told that what Cole says about Archon is no answer about it."""
+    passage = passage_at(index, video_id, second)
+    assert index.concerns(passage, "Archon") == concerns
 
 
 @pytest.mark.parametrize(
@@ -684,6 +703,21 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    # The passage starts in the middle of the message.
+    codex = passage_at(index, "Xh1z23uBZo0", 7254)
+    assert who_says("goes further than the Claude 200", codex) == [VIEWER]
+    assert who_says("I believe it", codex) == [COLE]
+
+    # The message goes on after his reply.
+    nodes = passage_at(index, "4azVjKhqDzw", 5603)
+    assert who_says("define the model for each node", nodes) == [VIEWER]
+    assert who_says("I love it, too", nodes) == [COLE]
+    assert who_says("very token efficient", nodes) == [VIEWER]
+
+    anthropic = passage_at(index, "lK9o5Wu2upU", 3696)
+    assert who_says("just a terrible company", anthropic) == [VIEWER]
+    assert who_says("take it that far", anthropic) == [COLE]
+
     vercel = passage_at(index, "5rfIq9WAXj8", 4415)
     assert who_says("Hello from Chennai", vercel) == [VIEWER]
     assert who_says("That's cool", vercel) == [COLE]
@@ -750,6 +784,23 @@ def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> 
     bolt = passage_at(index, "_YzTntvUWN4", 1160)
     assert who_says("You're missing a source of income", bolt) == [VIEWER]
     assert who_says("I want my channel to continue", bolt) == [COLE]
+
+
+def test_a_web_page_about_archon_is_told_from_what_cole_says_of_it(index) -> None:
+    def said_by(phrase: str, second: int) -> list[str]:
+        return who_says(phrase, passage_at(index, "C1dS-oFoyhk", second))
+
+    assert said_by("rigid portable harness", 2555) == [PAGE]
+    assert said_by("how I would personally explain it", 2560) == [COLE]
+    assert said_by("the Docker for AI", 2572) == [PAGE]
+    assert said_by("maybe not the best explanation", 2576) == [COLE]
+    assert said_by("self-healing loops", 2605) == [PAGE]
+    assert said_by("in the last live stream", 2612) == [COLE]
+    assert said_by("alternative to Claude or cursor", 2628) == [PAGE]
+    assert said_by("just like I said earlier", 2633) == [COLE]
+    assert said_by("execution engine or cognitive worker", 2634) == [PAGE]
+    assert said_by("any model provider supported", 2650) == [PAGE]
+    assert said_by("it totally hallucinated that", 2652) == [COLE]
 
 
 def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:

@@ -5,7 +5,8 @@ inside such a folder puts LiveKit's native library past the 260-character path l
 (2026-12-21, PR #12). The virtualenv therefore lives at a short path outside the tree, one per checkout folder
 so checks running side by side never share one: C:/sv/<hash> on Windows, the default .venv elsewhere.
 
-Scenarios that fail are run once more, alone: only one that fails twice fails the check.
+A scenario that fails, or that LiveKit's judge gives no verdict on, is run once more, alone. The check fails if it
+doesn't pass then. A missing verdict is reported as that, not as a wrong answer.
 A run whose agent did not register with LiveKit in time is run once more too.
 A change that only touches the site, docs, tests, CI or factory policy skips the simulations.
 Simulations share the model's quota with real callers. README.md, "Simulations", has the numbers.
@@ -99,6 +100,7 @@ class Result(NamedTuple):
     passed: set[str]
     failed: set[str]
     refused: set[str]  # those of the failed that the model quota refused (a 429)
+    unjudged: set[str]  # those of the failed that LiveKit's judge gave no verdict on
     unregistered: bool  # the agent did not register in time, so no scenario ran
 
     def explains_failure(self, labels: set[str]) -> bool:
@@ -152,6 +154,12 @@ def simulate_once(scenarios: Path) -> Result:
         if re.search(r"^Error: .*status_code=429", body, re.M)
         or any(room in body for room in refused_rooms)
     }
+    # lk marks these as failed too. What is said in a call is indented, so it can't match.
+    unjudged = {
+        label
+        for label, body in failed.items()
+        if re.search(r"^Error: judge produced no verdict", body, re.M)
+    }
     unregistered = (
         lk.returncode != 0
         and not labels
@@ -161,7 +169,7 @@ def simulate_once(scenarios: Path) -> Result:
             )
         )
     )
-    return Result(lk.returncode, passed, set(failed), refused, unregistered)
+    return Result(lk.returncode, passed, set(failed), refused, unjudged, unregistered)
 
 
 # 2026-12-28 (Cole: spend less on simulations): a change whose files are ALL in these places cannot change how
@@ -246,9 +254,11 @@ def main() -> int:
         print(f"validate: FAILED. {reason} (exit {first.code}).", flush=True)
         return first.code
 
-    print("validate: these scenarios failed. Rerunning only them, once:")
+    print(
+        "validate: these scenarios failed or had no verdict. Rerunning only them, once:"
+    )
     for label in sorted(first.failed):
-        print(f"  {label}")
+        print(f"  {label}{' (no verdict)' if label in first.unjudged else ''}")
     if first.refused:
         print(
             f"validate: the model quota refused some (429), so waiting {QUOTA_WAIT_SECONDS} seconds first.",
@@ -266,10 +276,11 @@ def main() -> int:
 
     # The verdict stays on the last line: whoever reads a failure often sees only the end of it.
     if second.code == 0:
-        print(
-            f"validate: all checks passed. Failed once, then passed on a rerun: {names(first.failed)}",
-            flush=True,
+        passed = grouped(
+            ("Failed once, then passed on a rerun", first.failed - first.unjudged),
+            ("No verdict once, then passed on a rerun", first.unjudged),
         )
+        print(f"validate: all checks passed. {passed}", flush=True)
         return 0
     if not second.explains_failure(first.failed):
         print(
@@ -278,20 +289,47 @@ def main() -> int:
         )
         return second.code
     if second.passed:
-        print(f"validate: failed once, then passed on a rerun: {names(second.passed)}")
+        passed = grouped(
+            ("failed once, then passed on a rerun", second.passed - first.unjudged),
+            ("no verdict once, then passed on a rerun", second.passed & first.unjudged),
+        )
+        print(f"validate: {passed}")
+    # Never judged wrong: each time the model refused it or the judge gave no verdict.
+    undecided = (first.refused | first.unjudged) & (second.refused | second.unjudged)
+    wrong = second.failed - undecided
+    wrong_once = wrong & (first.unjudged | second.unjudged)
     if second.failed <= first.refused & second.refused:
         print(
             "validate: QUOTA, not a scenario failure. The model refused every failed scenario (429), twice. "
             "Nothing is known to be wrong with the change: run validate again later, with fewer runs going.",
             flush=True,
         )
+    elif not wrong:
+        print(
+            "validate: NO VERDICT, not a scenario failure. Twice, nothing judged these scenarios: LiveKit's judge "
+            "gave no verdict, or the model refused (429). No answer was judged wrong, but the change is not checked "
+            f"either: {names(second.failed)}",
+            flush=True,
+        )
     else:
-        print(f"validate: FAILED. Failed twice: {names(second.failed)}", flush=True)
+        failures = grouped(
+            ("Failed twice", wrong - wrong_once),
+            ("Failed once, no verdict the other time", wrong_once),
+            (
+                "Not judged either time (no verdict, or refused with a 429)",
+                undecided,
+            ),
+        )
+        print(f"validate: FAILED. {failures}", flush=True)
     return second.code
 
 
 def names(labels: set[str]) -> str:
     return "; ".join(sorted(labels))
+
+
+def grouped(*groups: tuple[str, set[str]]) -> str:
+    return ". ".join(f"{what}: {names(labels)}" for what, labels in groups if labels)
 
 
 if __name__ == "__main__":
