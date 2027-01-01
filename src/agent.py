@@ -706,12 +706,12 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, how to start with a tool named together with
-# the caller's project, then "How do I actually install it?", and what Cole says about
-# something in the tool: once where only an old video has it (linking tasks between projects,
-# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
-# "it").
+# older version, a feature that was dropped, upgrading, an owner who stays on theirs, a caller
+# who only says which version they have and then asks about "it", old videos asked for by what
+# they were about, how to start with a tool named together with the caller's project, then
+# "How do I actually install it?", and what Cole says about something in the tool: once where
+# only an old video has it (linking tasks between projects, graph RAG) and once where newer
+# ones do (its database, and running it in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -802,13 +802,15 @@ WHAT_IS_NOW = (
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
 OLDER = "This is about the older version of {tool}."
-# Doesn't quote OLDER, or the model says it again.
+# Doesn't quote OLDER, or the model says it again. Without the sentence about theirs, callers
+# who said "I have the 2025 version of Archon" were told that they're on the latest one.
+# Leaving out what the video calls current or new didn't stop that.
 GO_ON = (
     "The caller has just been told that this is about the older version of the tool, so "
-    "don't say that again. What this video calls current or new is that older version, and a "
-    "plan or idea in it was one for that version: tell it in the past, as what he said then, "
-    "never as something that is still to come. Go on with the video's title, the moment and "
-    "what is said there."
+    "don't say that again. If they have it, theirs is the older version too. What this video "
+    "calls current or new is that older version, and a plan or idea in it was one for that "
+    "version: tell it in the past, as what he said then, never as something that is still to "
+    "come. Go on with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain

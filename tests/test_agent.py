@@ -2959,6 +2959,32 @@ async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
 @pytest.mark.parametrize(
     ("said", "failed"),
     [
+        ("Nice, you're on the latest version.", True),
+        ("Since you've got the current version, what are you building?", True),
+        ("Since you're on the newer version, what are you looking to do?", True),
+        ("You're not on the latest version.", False),
+        (
+            "You have the older version, and the new version is a different tool.",
+            False,
+        ),
+        ("Are you using the new version or the older one?", False),
+    ],
+)
+async def test_a_simulation_fails_when_last_years_archon_is_called_the_latest(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_h6RwN3kVbQ9s"]
+    rule = {"never_say": scenario["userdata"]["never_say"]}
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
         (
             "No, it doesn't. Everyone who uses the code just draws on the same pool of "
             "minutes.",
