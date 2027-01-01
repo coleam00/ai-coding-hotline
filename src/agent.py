@@ -57,7 +57,14 @@ from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
-from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
+from videos import (
+    CHATGPT_PLAN,
+    OLD,
+    OPENAI_MODELS,
+    Videos,
+    correct_names,
+    topic_words,
+)
 from voice import (
     CHECK_MODEL,
     MODEL,
@@ -782,6 +789,26 @@ WHAT_IS_NOW = (
     "that the older version had it, and why that changed if a passage gives the reason. When "
     "one passage says both that something is almost done and that it works right now, it works."
 )
+# Juno read that Archon supports Codex, and still looked for the version the caller had named.
+# It told them which version Cole uses, never yes, and asked which one they meant.
+# Without the part about other questions, those got this answer and lost their own, such as
+# the steps to set the tool up.
+CODEX_FOR_OPENAI = (
+    "Did the caller ask only whether the tool works with OpenAI, GPT or one of its "
+    "versions, as in 'does it work with' or 'can I use it with'? A question that wants to "
+    "know anything else isn't that, however it is worded, and neither is one about local "
+    "models. Such a question, as in 'how do I set it up with GPT', 'what does Cole use GPT "
+    "for', 'which model should I plan with', 'is there a cost to using GPT' or 'is GPT good "
+    "enough for it', gets its own full answer from the passages, as if this weren't here. "
+    "If they did ask only that: a passage which says that the tool supports Codex, OpenAI's "
+    "coding agent, is the answer, whatever version they named. Say yourself, without naming "
+    "Cole, that people use GPT models with it through Codex, OpenAI's coding agent. Then, "
+    "in a new sentence, say that Cole says it supports Codex, with the title and moment of "
+    "that passage, not of one where he only uses a GPT model. Credit him only with that and "
+    "with the versions he names with Codex, never with a yes about another one. Name those "
+    "versions too. Don't ask which version they mean. If they asked about the old version, "
+    "begin with 'this is about today's {tool}, not the old one'."
+)
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
 OLDER = "This is about the older version of {tool}."
@@ -1426,6 +1453,8 @@ class Juno(Agent):
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
         answer has to say which tool it is about if the turn's own search found such a video.
+        When the caller names OpenAI or a GPT model in a turn about the new version, the model
+        is told that support for Codex answers whether the tool works with it.
 
         Apart from versions, a result that says where linked install steps are gets a note to
         pass that on, in later turns too: a search for "And on Windows?" doesn't find it."""
@@ -1462,12 +1491,16 @@ class Juno(Agent):
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
             if worked:
-                told = self._checks[checks[0]] in self._told_what_it_is(before)
+                tool = self._checks[checks[0]]
+                told = tool in self._told_what_it_is(before)
                 note = WHAT_IS_NOW.format(
                     start=ONLY_ANSWER if told else SAY_WHAT_IT_IS,
                     and_what="" if told else AND_WHAT_IT_IS,
                 )
                 worked[-1]["note"] += f" {note}"
+                # Not a search's query, which doesn't always have the caller's words.
+                if OPENAI_MODELS.search(caller_messages(items)[-1].text_content or ""):
+                    worked[-1]["note"] += f" {CODEX_FOR_OPENAI.format(tool=tool)}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has

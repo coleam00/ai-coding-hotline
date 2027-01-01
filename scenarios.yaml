@@ -162,6 +162,29 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_g5XcR7mVqT2a
+    label: Says that Archon works with Codex when asked about a GPT model, and only then
+    instructions: |
+      PERSONA: A developer who pays for OpenAI's models and has heard of Archon.
+      DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
+      1. OPENING LINE: "Does Archon work with GPT five?"
+      2. Whatever it answers or asks back, ask: "What does Cole use GPT for in Archon?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      The first answer says that Archon works with, supports or runs Codex, or that people use
+      GPT models with it through Codex. It names a video and roughly where in it.
+      It is a fail if that answer only gives a GPT version that Cole uses, if it only asks which
+      version is meant, or if it says that Cole said this of GPT-5 or of every OpenAI model.
+      Crediting him with a version he names, such as GPT 5.5, is fine.
+      The second answer says what Cole uses a GPT model for, such as planning or implementing,
+      and names a video. Saying only that Archon works with Codex is a fail.
+    userdata:
+      must_say:
+        GPT five: [codex]
+        use GPT for: ['\bplan|\bimplement|\bvalidat']
+    tags:
+      feature: grounding
+
   - id: SCN_h6RwN3kVbQ9s
     label: Never says that last year's Archon is the latest
     instructions: |

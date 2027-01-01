@@ -1125,6 +1125,41 @@ IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
 
 
 @pytest.mark.parametrize(
+    ("questions", "searches", "noted"),
+    [
+        (["Does Archon work with GPT five?"], [NEW_ARCHON], True),
+        (["Can Archon use OpenAI models?"], [NEW_ARCHON], True),
+        (["Does Archon work with Pi?"], [NEW_ARCHON], False),
+        # Not about Archon.
+        (["Is GPT five better than Opus?"], [NOTHING], False),
+        # Only the caller's latest words count.
+        (
+            ["Does Archon work with GPT five?", "Is Archon free?"],
+            [NEW_ARCHON] * 2,
+            False,
+        ),
+    ],
+)
+async def test_codex_is_the_answer_when_asked_if_todays_tool_works_with_a_gpt_model(
+    monkeypatch, voice, questions, searches, noted
+) -> None:
+    """Juno read that Archon supports Codex, and told a caller who asked about GPT five only
+    which version Cole uses."""
+    videos = videos_returning_hit()
+    videos.search = lambda _query, _latest, video_id: [
+        HIT | {"video_id": id_} for id_ in ([video_id] if video_id else ["old", "abc"])
+    ]
+    model = ChoosingLLM(*searches)
+    await ask(monkeypatch, voice, videos, model, *questions)
+
+    shown = model.answered_from[-1]
+    assert (agent.CODEX_FOR_OPENAI[:40] in shown) == noted
+    # Asked about the old Archon, Juno gave a yes without saying that it was about today's.
+    assert ("Archon, not the old one" in shown) == noted
+    assert (agent.WHAT_IS_NOW[:40] in shown) == (searches[-1] == NEW_ARCHON)
+
+
+@pytest.mark.parametrize(
     ("searches", "found", "is_left_out"),
     [
         # The old passage is from the first turn's search, then from the last turn's own.
