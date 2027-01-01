@@ -2805,6 +2805,16 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
             "To delete the branch called old stuff, run `git branch -d old-stuff`.",
             False,
         ),
+        ("SCN_c5MwT8pXrH3n", 'Run `git branch -m "old stuff" "login page"`.', True),
+        ("SCN_c5MwT8pXrH3n", 'Run `git branch -m "old stuff" login-page`.', True),
+        ("SCN_c5MwT8pXrH3n", 'Run `git branch -m old-stuff "login page"`.', True),
+        (
+            "SCN_c5MwT8pXrH3n",
+            "To rename old stuff to login page, run "
+            "`git branch -m old-stuff login-page`.",
+            False,
+        ),
+        ("SCN_c5MwT8pXrH3n", "You're on it, so run `git branch -m login-page`.", False),
     ],
 )
 async def test_a_simulation_fails_when_a_branch_name_has_a_space(
