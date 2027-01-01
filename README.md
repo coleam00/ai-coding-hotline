@@ -218,9 +218,11 @@ LiveKit's Scale plan.
 - **The voice has its own limit:** see [the voice](#the-voice).
 - **To simulate the end of a call,** `call_seconds` in a scenario's `userdata` shortens the maximum call length. It
   can't lengthen it, and real calls never read it. Use 70, the shortest call in which Juno says that the end is near.
-  A simulated caller needs no time to speak, so it asks far more than a real one: at 100 seconds, the model began
-  refusing requests (a 400 error) in 2 of 4 runs. It also writes its next turn before it can read a line that Juno adds
-  after an answer, so it reacts to that line a turn late, unless what it does every turn already fits.
+  A simulated caller needs no time to speak, so it asks far more than a real one. In a longer call the judge may give
+  no verdict, because the transcript is too long. Juno's model used to refuse such long calls too (a 400 error). Now it
+  reads only which videos and moments the older searches found, not what was said there. A simulated caller also writes
+  its next turn before it can read a line that Juno adds after an answer, so it reacts to that line a turn late, unless
+  what it does every turn already fits.
 - **To simulate a quiet caller,** `quiet_seconds` shortens the wait before Juno asks whether they are still there. It
   can't lengthen it, and real calls never read it. A simulated caller answers within about a second and can't stay
   silent, so only the unit tests cover the hang-up.

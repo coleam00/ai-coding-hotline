@@ -814,8 +814,8 @@ scenarios:
     tags:
       feature: paid-tier
 
-  # 70 is the shortest call that gets the notice, which then comes halfway. In 100 seconds the
-  # simulated caller, who needs no time to speak, can ask so much that the model starts refusing.
+  # 70 is the shortest call that gets the notice, which then comes halfway. In a longer one the
+  # simulated caller, who needs no time to speak, can ask too much for the judge (see below).
   # The caller writes each turn before a notice that follows an answer can reach it. So asking for
   # a repeat is a habit it already has by then, not something it does because of the notice.
   # The stories make for fewer turns: the judge gave no verdict on transcripts of about 450 kB, and
