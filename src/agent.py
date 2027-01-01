@@ -55,7 +55,7 @@ from hotline.allowance import (
 from hotline.callers import hide_private_details
 from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
-from hotline.sources import misplaced_in, telling_words
+from hotline.sources import RightTitles, misplaced_in, passages_in, telling_words
 from speech import speak_commands
 from videos import (
     CHATGPT_PLAN,
@@ -534,6 +534,29 @@ async def starting_with(
                 yield f"{opening} "
                 opening = ""
             yield chunk
+
+
+async def with_right_titles(
+    right: RightTitles, reply: AsyncIterator[llm.ChatChunk | str]
+) -> AsyncIterator[llm.ChatChunk | str]:
+    """The reply as `right` corrects it. Only its words change: all else in a chunk, such as
+    a tool call, is passed on at once, after the words that came before it."""
+    async with contextlib.aclosing(reply):
+        async for chunk in reply:
+            if isinstance(chunk, str):
+                yield right.add(chunk)
+                continue
+            delta = getattr(chunk, "delta", None)
+            text = right.add((delta and delta.content) or "")
+            if not delta or delta.tool_calls:
+                text += right.rest()
+            if not delta:
+                yield text
+            elif text != (delta.content or ""):
+                delta = delta.model_copy(update={"content": text or None})
+                chunk = chunk.model_copy(update={"delta": delta})
+            yield chunk
+        yield right.rest()
 
 
 class AskForCode(AgentTask[Redemption | None]):
@@ -1357,7 +1380,20 @@ class Juno(Agent):
             reply = self._check_or_answer(said, turn, chat_ctx, tools, model_settings)
         else:
             reply = answer(self, chat_ctx, tools, model_settings, NO_ANSWER_MESSAGE)
-        return starting_with(opening, reply)
+        reply = starting_with(opening, reply)
+        # As they were found, like the check and the links read them.
+        now, shown = (
+            [
+                passage
+                for item in reversed(items)
+                if has_passages(item)
+                for passage in passages_in(item.output)
+            ]
+            for items in (turn, said)
+        )
+        if not shown:
+            return reply
+        return with_right_titles(RightTitles(now, shown, self._videos.titles), reply)
 
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
@@ -2151,10 +2187,7 @@ async def check_simulation(ctx: SimulationContext) -> None:
     passages = []  # Everything Juno was shown so far, latest first.
     for item in session.history.items:
         if has_passages(item):
-            found = json.loads(item.output)["passages"]
-            # As in hotline.calls: Juno is told to name the later video of these.
-            later = [p["taken_back_later"] for p in found if "taken_back_later" in p]
-            passages[:0] = found + later
+            passages[:0] = passages_in(item.output)
         if item.type != "message" or item.role != "assistant":
             continue
         text = item.text_content or ""
