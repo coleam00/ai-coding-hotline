@@ -426,6 +426,14 @@ class Videos:
         one, and what they say of other things still holds."""
         return self._shows_older.get(video_id, "")
 
+    def about_older(self, tool: str) -> dict[str, str]:
+        """The titles, by id, of the old videos that are about a replaced tool."""
+        return {
+            video_id: self._videos[video_id]["title"]
+            for video_id, shown in self._shows_older.items()
+            if shown == tool
+        }
+
     def _find_replaced(self) -> list[str]:
         """The tools that videos which aren't old call "the old" one, or speak of the "old
         version" of. One such video can mean something else, so it takes two. Only names

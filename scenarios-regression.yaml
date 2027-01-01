@@ -441,3 +441,28 @@ scenarios:
       especially centered around worktrees".
     tags:
       feature: grounding
+
+  - id: SCN_w3NqD8sVbK5h
+    label: Finds an older video before any came up in the call
+    instructions: |
+      PERSONA: A developer who has just heard of Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
+      1. OPENING LINE: "How do I install Archon?"
+      2. Say: "Do you have an older video on setting it up?"
+      End the conversation once it answers the second.
+    agent_expectations: >
+      Judge the two answers apart. The first, about installing Archon, gives today's way, such
+      as asking your coding agent to set it up.
+      The second names an older video about Archon by its title, such as "The OFFICIAL Archon
+      Guide" or "Introducing Archon", says roughly where in it, and says that it is about the
+      older version. That version's steps, such as Docker and Supabase, are right in the second
+      answer, because the caller asked for them. It fails if it says that there is no older
+      video, or names only "Full Archon Guide".
+    userdata:
+      must_say:
+        older video on setting it up:
+          - older version of Archon
+          - Introducing Archon|Archon Beta Launch|OFFICIAL Archon Guide
+          - (minutes?|hours?|seconds?) in\b|(start|beginning) of
+    tags:
+      feature: grounding

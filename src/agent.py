@@ -683,9 +683,12 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
 # What the tool is now, Juno is asked to say only until it has given an answer that was asked
 # to (SAY_WHAT_IT_IS).
-# When a caller asks which older video shows something, SEARCH_AGAIN has to say that it is one
-# about the tool's older version. Told only "the older video about a tool", the model often
-# chose today's guide. _check drops that one, and Juno said that no video shows it.
+# When a caller asks which older video shows something, SEARCH_AGAIN says first that it is one
+# about the tool's older version. Told only "the older video about a tool", at the end of 2,
+# the model often chose today's guide, which _check drops, or the new version. Juno then said
+# that no video shows it. Early in a call the searches may have found no such video, so _check
+# adds those about the tools named lately to what the model chooses from. Without "with a word
+# such as 'video'", it took one for "Does it still have a knowledge base?".
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -714,12 +717,13 @@ SEARCH_AGAIN = (
     "1. Did they not ask about a tool or a video at all? They say thanks or give an access "
     "code, or ask about you or this call: 'can you text me the link', 'where do I find it "
     "later', 'how long can I talk'. Then the query is 'nothing'. "
-    "2. Did the caller ask what is in a video, with words like 'his video about', 'the video "
-    "where' or 'in his guide'? Then search inside that video, with its video_id. Do the same "
+    "2. Did the caller ask for an older video about a tool, with a word such as 'video' or "
+    "'guide', also right after an answer about today's? Then search inside the best video here "
+    "that is about its older version, with its video_id. Or did they ask what is in a video, "
+    "with words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
+    "that video, with its video_id. Do the same "
     "when they go on about a video you just answered from, with words like 'what else does he "
-    "say in it', 'how did it work' or 'what did he use'. When they ask for an older video about "
-    "a tool, search inside the best video here that is about its older version, and take the one "
-    "you just talked about if there is one. "
+    "say in it', 'how did it work' or 'what did he use'. "
     "3. Did the caller say, now or earlier in the call, that the tool they have is an older "
     "one? They seldom say 'old'. They say when they got it, such as 'the 2025 version', 'since "
     "last summer' or 'we never upgraded', or what it had, such as 'the one with the knowledge "
@@ -1350,14 +1354,19 @@ class Juno(Agent):
 
     def _found(self, results: list) -> list[dict]:
         """The videos that searches found, without what they say."""
-        videos = {
-            passage["video_id"]: passage["title"]
-            for result in results
-            if has_passages(result)
-            for passage in json.loads(result.output)["passages"]
-        }
-        found = []
-        for video_id, title in videos.items():
+        return self._described(
+            {
+                passage["video_id"]: passage["title"]
+                for result in results
+                if has_passages(result)
+                for passage in json.loads(result.output)["passages"]
+            }
+        )
+
+    def _described(self, titles: dict[str, str]) -> list[dict]:
+        """What the model reads of these videos, by id, to choose one."""
+        described = []
+        for video_id, title in titles.items():
             video = {
                 "video_id": video_id,
                 "title": title,
@@ -1365,8 +1374,8 @@ class Juno(Agent):
             }
             if tool := self._videos.shows_older(video_id):
                 video["about"] = f"the older version of {tool}"
-            found.append(video)
-        return found
+            described.append(video)
+        return described
 
     def _new_version_checks(self, turn: list[llm.ChatItem]) -> list[str]:
         """The call ids of a turn's searches about the new version of a replaced tool."""
@@ -1777,15 +1786,24 @@ class Juno(Agent):
         nothing needs checking, or the tool is still the one that old videos show.
 
         "What else does he say in it?" finds other videos than the one it is about, so it
-        also reads the titles of those found in the last few turns."""
+        also reads the titles of those found in the last few turns, and of all that show the
+        older version of a tool named in them."""
         call, result = said[-2:]
+        lately = said[said.index(last_messages(said)[0]) : -2]
         now = self._found([result])
-        earlier = self._found(said[said.index(last_messages(said)[0]) : -2])
+        earlier = [video for video in self._found(lately) if video not in now]
+        older = self._described(
+            {
+                video_id: title
+                for item in caller_messages(lately)
+                for tool in self._videos.replaced(item.text_content or "")
+                for video_id, title in self._videos.about_older(tool).items()
+            }
+        )
         videos = {
             "found_now": now,
-            "found_earlier_in_the_call": [
-                video for video in earlier if video not in now
-            ],
+            "found_earlier_in_the_call": earlier,
+            "older_videos": [v for v in older if v not in now + earlier],
         }
         found = result.model_copy(update={"output": json.dumps(videos)})
         chosen, asked = await self._choose_search(
@@ -1810,7 +1828,7 @@ class Juno(Agent):
         tool = next(iter(self._videos.replaced(name)), "")
         # A recent video is left to the search that _check_or_answer makes when the passages
         # don't answer, which words its query better.
-        old = {v["video_id"] for v in now + earlier if OLD in v["published"]}
+        old = {v["video_id"] for v in now + earlier + older if OLD in v["published"]}
         if not tool and video_id not in old:
             return None
         if tool:

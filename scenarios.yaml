@@ -121,7 +121,7 @@ scenarios:
       must_say:
         older video shows how to set it up:
           - older version of Archon
-          - Introducing Archon|Archon Beta Launch Party|OFFICIAL Archon Guide
+          - Introducing Archon|Archon Beta Launch|OFFICIAL Archon Guide
           - (minutes?|hours?|seconds?) in\b|(start|beginning) of
         linking a task: [older version of Archon, Beta Launch Party]
     tags:
