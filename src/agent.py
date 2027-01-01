@@ -693,13 +693,14 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
 # older version, a feature that was dropped, upgrading, an owner's documents (asked about
-# directly, and after upgrading), an owner who stays on theirs, also one who asks how to
-# connect it to another tool, a question about something else after upgrading, a caller who
-# only says which version they have and then asks about "it", old videos asked for by what
-# they were about, how to start with a tool named together with the caller's project, then
-# "How do I actually install it?", and what Cole says about something in the tool: once
-# where only an old video has it (linking tasks between projects, graph RAG) and once where
-# newer ones do (its database, and running it in Docker, also as "it").
+# directly, after upgrading, and in the rewordings listed at ABOUT_OLDER), an owner who
+# stays on theirs, also one who asks how to connect it to another tool, a question about
+# something else after upgrading, a caller who only says which version they have and then
+# asks about "it", old videos asked for by what they were about, how to start with a tool
+# named together with the caller's project, then "How do I actually install it?", and what
+# Cole says about something in the tool: once where only an old video has it (linking tasks
+# between projects, graph RAG) and once where newer ones do (its database, and running it
+# in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -783,12 +784,14 @@ WHAT_IS_NOW = (
     "different tool, not an update of theirs{and_what}. Then say that the newer videos "
     "don't show how to move over, unless one of these passages does, and give today's steps "
     "to install it. "
-    "Did the caller say that they have the older version, and do they now ask about things they "
-    "put in it, such as documents or a knowledge base they built? Only then, first say that "
-    "today's is a different tool{and_what}, and that the newer videos don't show how to move "
-    "those over, even if you said so before. Then give the reason why the tool changed, and "
-    "stop there. Don't suggest loading them into today's, and leave out what people can "
-    "connect to it: that brings nothing over. "
+    "Did the caller say that they have the older version, and do they now ask what becomes of "
+    "the things they put in it, such as documents, data or a knowledge base they built: "
+    "whether those come along, can be connected or are lost? Only then, first say that today's "
+    "is a different tool{and_what}, and that the newer videos don't show how to move those "
+    "over, even if you said so before. Then give the reason why the tool changed, and stop "
+    "there. Don't suggest loading them into today's, and leave out what people can connect to "
+    "it: that brings nothing over. Whether today's has something, such as a knowledge base, is "
+    "another question. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
     "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
