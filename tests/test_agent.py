@@ -424,24 +424,37 @@ def videos_returning_hit() -> SimpleNamespace:
     )
 
 
+def tool_call() -> SimpleNamespace:
+    """What a tool is given beside its arguments."""
+    return SimpleNamespace(
+        userdata=granted(), function_call=SimpleNamespace(call_id="call")
+    )
+
+
 async def test_tools_return_the_video_and_the_moment() -> None:
     juno = agent.Juno(videos_returning_hit())
 
-    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 725)):
+    for call in (
+        juno.search_videos(tool_call(), "tests"),
+        juno.read_transcript("abc", 725),
+    ):
         assert json.loads(await call)["passages"] == [HIT]
 
 
 async def test_tools_say_so_when_the_videos_are_unavailable() -> None:
     juno = agent.Juno()
 
-    for call in (juno.search_videos("tests"), juno.read_transcript("abc", 0)):
+    for call in (
+        juno.search_videos(tool_call(), "tests"),
+        juno.read_transcript("abc", 0),
+    ):
         with pytest.raises(ToolError, match="can't look that up"):
             await call
 
 
 async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
     outcomes = {"331902": "wrong", "482913": "ended", "482914": "accepted"}
-    call = SimpleNamespace(userdata=granted())
+    call = tool_call()
     call.userdata.check_code = lambda code: Redemption(
         outcomes[code], Grant(600), pack_seconds_left=600
     )
@@ -449,7 +462,7 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
 
     async def reminded() -> list[bool]:
         results = [
-            await juno.search_videos("tests"),
+            await juno.search_videos(call, "tests"),
             await juno.read_transcript("abc", 725),
         ]
         return [json.loads(r)["note"].endswith(agent.WHY_WRONG) for r in results]
@@ -468,7 +481,8 @@ async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
     juno = agent.Juno(SimpleNamespace(search=lambda *_: []))
 
     async def told(query: str) -> bool:
-        return agent.CODEX_PLAN in json.loads(await juno.search_videos(query))["note"]
+        found = await juno.search_videos(tool_call(), query)
+        return agent.CODEX_PLAN in json.loads(found)["note"]
 
     assert await told("Can I use my ChatGPT plan with it?")
     assert not await told("Would my Claude Pro plan cover it?")
@@ -832,6 +846,7 @@ async def test_an_old_passage_makes_juno_check_before_answering(
         return inside if video_id else passages
 
     videos.search = search
+    videos.search_recent = lambda query: []
     model = CheckingLLM(query)
     asked = ["Can agents test themselves?", "Do they need my help too?"]
     turns = await ask(monkeypatch, voice, videos, model, *asked)
@@ -1726,6 +1741,71 @@ async def test_what_a_caller_asks_about_todays_archon_is_found(
     await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
 
     assert phrase in model.answered_from[-1]
+
+
+@pytest.mark.parametrize(
+    "question",
+    # Each of these has the passage among the best few at a different place.
+    ["Can I run it in Docker?", "What does Cole say about running it in Docker?"],
+)
+async def test_what_only_another_newer_video_says_about_todays_archon_is_found(
+    monkeypatch, voice, question
+) -> None:
+    """With the real videos. The newer video that is searched for the caller's words has
+    nothing on Docker, so Juno said that the newer videos don't mention it."""
+    videos = agent.Videos.load()
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, "What is Archon?", question)
+
+    assert "going down the Docker deployment route" in model.answered_from[-1]
+
+
+@pytest.mark.parametrize("newer_fails", [False, True])
+async def test_the_answer_reads_the_best_of_one_newer_video_and_of_all(
+    monkeypatch, voice, newer_fails
+) -> None:
+    def hits(video_id: str, *seconds: int) -> list[dict]:
+        return [
+            HIT | {"video_id": video_id, "start_seconds": s, "text": f"{video_id} {s}"}
+            for s in seconds
+        ]
+
+    def search(query, latest, video_id) -> list[dict]:
+        if video_id:
+            return hits(video_id, 1, 2, 3, 4)
+        return hits("abc", 9) if agent.NEW_VERSION in query else hits("first", 9)
+
+    def search_recent(query) -> list[dict]:
+        asked.append(query)
+        if newer_fails:
+            raise RuntimeError("no videos")
+        return hits("abc", 2) + hits("newer", 1, 2, 3)
+
+    asked, question = [], "Does it run agents?"
+    videos = videos_returning_hit()
+    videos.search, videos.search_recent = search, search_recent
+    model = ChoosingLLM(NEW_ARCHON)
+    await ask(monkeypatch, voice, videos, model, f"Archon. {question}")
+
+    shown = re.findall(r"(?:abc|newer) \d", model.answered_from[-1])
+    newer = [] if newer_fails else ["newer 1", "newer 2"]
+    assert shown == ["abc 9", "abc 1", "abc 2", "abc 3", *newer]
+    assert asked == [f"Archon: Archon. {question}"]
+
+
+@pytest.mark.parametrize("video_id", [None, "abc", "old Archon"])
+async def test_other_searches_add_nothing_from_all_newer_videos(
+    monkeypatch, video_id
+) -> None:
+    """One that the model chose, or one that code made inside an old video."""
+    videos = videos_returning_hit()
+    videos.search_recent = lambda query: pytest.fail("searched all newer videos")
+    juno, call = agent.Juno(videos), tool_call()
+    if video_id == "old Archon":
+        juno._checks[call.function_call.call_id] = ""
+
+    found = await juno.search_videos(call, "tests", video_id=video_id)
+    assert json.loads(found)["passages"] == [HIT]
 
 
 async def test_every_turn_starts_with_a_search_for_what_the_caller_said(

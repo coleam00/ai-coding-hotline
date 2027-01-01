@@ -662,7 +662,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # tool is now. So Juno._search_todays_video looks for that next, inside the newer video found.
 # Without it, Juno said that the newer videos don't mention something they explain. Juno reads
 # only the best few passages of that video: with all nine, some of them read twice, they won
-# over what other videos say, and answers started later.
+# over what other videos say, and answers started later. That video doesn't have everything
+# either. It says nothing about Docker, and Juno said that the newer videos don't mention it,
+# though another one recommends it for a server. So search_videos adds the best few passages of
+# all newer videos, searched with the tool's name in front.
 # What Cole said about something can still be in an old video only. Then Juno had found it,
 # and said that the videos don't have it. So Juno._search_older_video asks ONLY_SAID_BEFORE,
 # and on "yes" searches inside that old video, which makes the answer one about the older
@@ -796,7 +799,8 @@ ONLY_SAID_BEFORE = (
     "upgrading."
 )
 OLDER_PASSAGES = 3  # What is read of the old videos for it. More made it slower.
-TODAYS_PASSAGES = 3  # What Juno reads of the search inside the newer video.
+# What Juno reads of the search inside the newer video, and again of the one of all of them.
+TODAYS_PASSAGES = 3
 CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 
 # Juno said that it didn't know the command to install Claude Code, and left out that the
@@ -1084,7 +1088,11 @@ class Juno(Agent):
 
     @function_tool
     async def search_videos(
-        self, query: str, latest: bool = False, video_id: str | None = None
+        self,
+        ctx: RunContext[CallTime],
+        query: str,
+        latest: bool = False,
+        video_id: str | None = None,
     ) -> str:
         """Search the captions of Cole Medin's public YouTube videos and live streams.
 
@@ -1100,7 +1108,11 @@ class Juno(Agent):
                 Use it to find a point in a video the caller named. Leave it out when none
                 of the videos that came back fits.
         """
-        return await self._look_up("search", query, latest, video_id)
+        found = await self._look_up("search", query, latest, video_id)
+        tool = self._checks.get(ctx.function_call.call_id)
+        if tool and video_id:  # The search that _search_todays_video made.
+            return await self._with_newer_videos(found, tool, query)
+        return found
 
     @function_tool
     async def read_transcript(self, video_id: str, start_seconds: float) -> str:
@@ -1113,6 +1125,32 @@ class Juno(Agent):
             start_seconds: The start_seconds of that same search result.
         """
         return await self._look_up("read", video_id, start_seconds)
+
+    async def _with_newer_videos(self, found: str, tool: str, words: str) -> str:
+        """The result of a search inside one newer video about a replaced tool, cut to its best
+        passages, with the best ones of all newer videos after them.
+
+        They are in the tool's result, and not only in what the model reads, because that is
+        where the call record and the links on the site look for the video Juno names."""
+        result = json.loads(found)
+        inside = result["passages"][:TODAYS_PASSAGES]
+        had = {(passage["video_id"], passage["start_seconds"]) for passage in inside}
+        newer = await self._newer_videos_on(tool, words) or []
+        result["passages"] = inside + [
+            passage
+            for passage in newer[:TODAYS_PASSAGES]
+            if (passage["video_id"], passage["start_seconds"]) not in had
+        ]
+        return json.dumps(result, ensure_ascii=False)
+
+    async def _newer_videos_on(self, tool: str, words: str) -> list[dict] | None:
+        """What all newer videos say about the caller's words for a replaced tool, or None if
+        the search failed. The tool is named, because the caller may have said "it"."""
+        try:
+            found = await self._look_up("search_recent", f"{tool}: {words}")
+        except ToolError:  # Logged already.
+            return None
+        return json.loads(found)["passages"]
 
     async def _look_up(self, how: str, *args) -> str:
         """Runs one of the `Videos` methods and gives the LLM its passages."""
@@ -1358,6 +1396,7 @@ class Juno(Agent):
     ) -> AsyncIterator[llm.ChatChunk] | None:
         """The search that follows the one for a tool's new version: for what the caller
         said, inside the best newer video which that one found. None at any other time.
+        search_videos adds what the other newer videos say about it.
 
         It comes after that search and not beside it, because LiveKit adds the results of two
         calls made at once in either order, and the order changes the answers."""
@@ -1408,7 +1447,7 @@ class Juno(Agent):
             # On the last one, because in the middle the model followed it less. A search
             # that failed has no note.
             worked = [results[call_id] for call_id in checks if call_id in results]
-            if len(worked) > 1:  # The last is the search inside the newer video.
+            if len(worked) > 1:  # The last is the one _search_todays_video made.
                 had = [
                     (passage["video_id"], passage["start_seconds"])
                     for item in turn
@@ -1417,7 +1456,7 @@ class Juno(Agent):
                 ]
                 worked[-1]["passages"] = [
                     passage
-                    for passage in worked[-1]["passages"][:TODAYS_PASSAGES]
+                    for passage in worked[-1]["passages"]
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
             if worked:
@@ -1571,10 +1610,10 @@ class Juno(Agent):
         """The search inside an old video about a replaced tool, when the caller asks what was
         said and only that video has it. None otherwise, or without a verdict in time.
 
-        What newer videos say comes from a search of its own, for the caller's words and the
-        tool's name, which they may have left out. The turn's other searches can miss it: old
-        videos fill the first, and the others look for what the tool is, or in one video. What
-        old videos say is read as it was found, because _as_of_now leaves it out."""
+        What newer videos say comes from _newer_videos_on. The turn's other searches can miss
+        it: the answer reads only the best few of those passages, and none when the caller
+        named the tool and nothing looked for its new version. What old videos say is read as
+        it was found, because _as_of_now leaves it out."""
         older = [
             passage
             for item in turn
@@ -1586,14 +1625,12 @@ class Juno(Agent):
             return None
         video_id = older[0]["video_id"]
         words = caller_messages(said)[-1].text_content
-        query = f"{self._videos.shows_older(video_id)}: {words}"
-        try:
-            recent = json.loads(await self._look_up("search_recent", query))
-        except ToolError:  # Logged already.
+        newer = await self._newer_videos_on(self._videos.shows_older(video_id), words)
+        if newer is None:
             return None
         groups = {
             "older_version": older[:OLDER_PASSAGES],
-            "todays_version": recent["passages"],
+            "todays_version": newer,
         }
         shown = {
             name: [{"title": p["title"], "text": p["text"]} for p in group]
