@@ -61,7 +61,11 @@ question inside a newer video about it. When only an old video has the answer, t
 second. So an answer can take four searches in all, beside the quick one of the newer videos that decides on it.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
-videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
+videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess.
+Sometimes the model gives a moment of one video right after the title of another. Code then puts in the right title
+before it is said, when only one other video that Juno found has that moment. It goes by what the latest searches found,
+so very rarely it changes a title that was right. It leaves the title alone when two videos have the moment, or when the
+title and the moment aren't side by side, and it never changes a moment. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
 browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
 that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and

@@ -19,6 +19,7 @@ from livekit.agents import (
     APIConnectOptions,
     APIStatusError,
     ConversationItemAddedEvent,
+    FlushSentinel,
     SessionConnectOptions,
     ToolError,
     inference,
@@ -37,6 +38,7 @@ from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
 from hotline.purchases import Redemption
+from hotline.sources import RightTitles
 from videos import OLD, Videos
 from voice import load_recording, play
 
@@ -401,11 +403,13 @@ HIT = {
 TINY = HIT | {
     "video_id": "tiny",
     "title": "11 Tiny Coding Agent Fixes",
+    "start_seconds": 157,
     "moment": "about 3 minutes in",
 }
 MORE_TINY = HIT | {
     "video_id": "more",
     "title": "11 More Tiny Coding Agent Fixes",
+    "start_seconds": 271,
     "moment": "about 5 minutes in",
 }
 
@@ -1020,7 +1024,10 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     gave its own older answer as today's."""
     videos = videos_returning_hit()
     later = collections.defaultdict(dict)
-    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
+    later["abc"] = {
+        "taken_back_later": HIT | {"text": "Not since June."},
+        "warning": "Old.",
+    }
     videos.search = lambda _query, _latest, video_id: [
         HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
@@ -1551,6 +1558,61 @@ async def test_nothing_goes_before_a_tool_call_or_an_apology() -> None:
     assert await heard(blank, reading) == [blank, reading]
     assert await heard(agent.NO_ANSWER_MESSAGE) == [agent.NO_ANSWER_MESSAGE]
     assert await heard(first, second) == [f"{IS_OLDER} ", first, second]
+
+
+async def test_a_title_that_does_not_fit_its_moment_is_corrected_before_it_is_said(
+    monkeypatch, voice, caplog
+) -> None:
+    """In what the voice says and in the history, which the links are made from."""
+    tag = '<expr type="expression" label="calm"/>'
+    wrong = f"{tag}In 11 Tiny Coding Agent Fixes, about 5 minutes in, Cole says so."
+    right = wrong.replace("11 Tiny", "11 More Tiny")
+    model = TaggedLLM(wrong)
+    videos = videos_returning_hit()
+    videos.search = lambda *_: [TINY, MORE_TINY]
+    spoken = []
+    with caplog.at_level("INFO"):
+        await ask(monkeypatch, voice, videos, model, "Any tips?", "Why?", spoken=spoken)
+
+    assert [text.strip() for text in spoken] == [right] * 2
+    # What the model reads of its first answer, once it gives the second.
+    assert model.seen[-1] == [right]
+    [logged, _] = [r for r in caplog.records if "corrected" in r.getMessage()]
+    assert (logged.wrong, logged.right) == ([TINY["title"]], MORE_TINY["title"])
+    assert "Cole says" not in str(logged.__dict__)
+
+
+async def test_correcting_titles_holds_back_only_words() -> None:
+    call = llm.FunctionToolCall(name="read_transcript", arguments="{}", call_id="read")
+    reading = llm.ChatChunk(
+        id="reply", delta=llm.ChoiceDelta(role="assistant", tool_calls=[call])
+    )
+    usage = llm.ChatChunk(
+        id="reply",
+        usage=llm.CompletionUsage(completion_tokens=1, prompt_tokens=1, total_tokens=2),
+    )
+    flush = FlushSentinel()
+    chunks = [text_chunk("In 11 Tiny "), reading, text_chunk("Coding "), flush, usage]
+
+    async def reply():
+        for chunk in chunks:
+            yield chunk
+
+    right = RightTitles([TINY], [TINY], [])
+    heard = [chunk async for chunk in agent.with_right_titles(right, reply())]
+
+    text, done = "", []
+    for chunk in heard:
+        if isinstance(chunk, str):
+            text += chunk
+        elif isinstance(chunk, llm.ChatChunk) and chunk.delta:
+            text += chunk.delta.content or ""
+            if chunk.delta.tool_calls:
+                done.append((text, chunk.delta.tool_calls))
+        else:
+            done.append((text, chunk))
+    before, whole = "In 11 Tiny ", "In 11 Tiny Coding "
+    assert done == [(before, [call]), (whole, flush), (whole, usage)]
 
 
 @pytest.mark.parametrize("speaks_first", [False, True])

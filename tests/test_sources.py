@@ -1,6 +1,6 @@
 import pytest
 
-from hotline.sources import misplaced_in, telling_words, used_in
+from hotline.sources import RightTitles, misplaced_in, telling_words, used_in
 from videos import spoken_moment
 
 
@@ -331,3 +331,159 @@ def test_the_word_that_keeps_a_title_from_being_another_videos(
     told = telling_words((other["title"], longer["title"]))
 
     assert told == ([(longer["title"], word, other["title"])] if word else [])
+
+
+def corrected(reply: str, now: list, earlier: list = (), titles=(), size=None) -> str:
+    """The reply as the caller hears it, when the model writes `size` letters at a time."""
+    right = RightTitles(now, [*now, *earlier], titles)
+    size = size or len(reply)
+    parts = [right.add(reply[i : i + size]) for i in range(0, len(reply), size)]
+    return "".join(parts) + right.rest()
+
+
+GUIDE = "Full Archon Guide - Build AI Coding Harnesses That Actually Ship (LIVE)"
+OFFICIAL = "The OFFICIAL Archon Guide - 10x Your AI Coding Workflow"
+NEXT = ROADMAP["title"]
+GUIDE_START = passage(GUIDE, 5)
+GUIDE_1 = passage(GUIDE, 58)
+GUIDE_52 = passage(GUIDE, 52 * 60)
+GUIDE_59 = passage(GUIDE, 58 * 60 + 59)
+GUIDE_74 = passage(GUIDE, 74 * 60)
+OFFICIAL_3 = passage(OFFICIAL, 180)
+NEXT_1 = passage(NEXT, 46)
+NEXT_2 = passage(NEXT, 96)
+AN_HOUR = passage("My NEW Remote Agentic Coding System", 3600)
+ALSO_2 = passage("Shipping the First Real Application Live", 121)
+MORE_TINY_2 = MORE_TINY | {"start_seconds": 120, "moment": spoken_moment(120)}
+
+
+@pytest.mark.parametrize("size", [None, 1, 4, 7])
+@pytest.mark.parametrize(
+    ("reply", "now", "earlier", "heard"),
+    [
+        # Nearly the same titles, and a tag for the voice that touches one.
+        (
+            'Nice! <expr type="expression" label="calm"/>11 Tiny Coding Agent Fixes With A '
+            "Stupid Amount Of Payoff, about five minutes in, has one.",
+            [TINY, MORE_TINY],
+            [],
+            f'Nice! <expr type="expression" label="calm"/>{MORE_TINY["title"]}, about five '
+            "minutes in, has one.",
+        ),
+        # The title was never found, only the one that goes on from it.
+        (
+            "In Turn ANY Website into LLM Knowledge in Seconds, about 7 minutes in, he does.",
+            [EVOLVED],
+            [],
+            f"In {EVOLVED['title']}, about 7 minutes in, he does.",
+        ),
+        # A shortened title. Only this turn has the moment from one video.
+        (
+            "In the Full Archon Guide, about two minutes in, he shows it.",
+            [GUIDE_74, NEXT_2],
+            [ALSO_2, MORE_TINY_2],
+            f"In the {NEXT}, about two minutes in, he shows it.",
+        ),
+        # Only the last part of a title.
+        (
+            "In the Live Roadmap Session, about 52 minutes in, he clones it.",
+            [NEXT_2, GUIDE_52],
+            [],
+            f"In the {GUIDE}, about 52 minutes in, he clones it.",
+        ),
+        # The moment comes from an earlier turn, and its number is in two words.
+        (
+            "In the OFFICIAL Archon Guide, about fifty two minutes in, he clones it.",
+            [OFFICIAL_3],
+            [GUIDE_52],
+            f"In {GUIDE}, about fifty two minutes in, he clones it.",
+        ),
+        # An earlier turn found something else at that moment of the video that was named.
+        (
+            f"In {GUIDE}, about 1 minute in, he says what it is.",
+            [GUIDE_START, NEXT_1],
+            [GUIDE_1],
+            f"In {NEXT}, about 1 minute in, he says what it is.",
+        ),
+        # The next moment was about the title that is gone, until another video is meant.
+        (
+            f"In {GUIDE}, about 2 minutes in, he does. He also shows, about 1 hour and 14 "
+            "minutes in, a page. And about 1 hour and 14 minutes in, more.",
+            [GUIDE_74, NEXT_2],
+            [],
+            f"In {NEXT}, about 2 minutes in, he does. He also shows, in {GUIDE}, about 1 "
+            "hour and 14 minutes in, a page. And about 1 hour and 14 minutes in, more.",
+        ),
+        (
+            "In the Full Archon Guide, about 2 minutes in, he does. In another video, about "
+            "1 hour and 14 minutes in, he doesn't.",
+            [GUIDE_74, NEXT_2],
+            [],
+            f"In the {NEXT}, about 2 minutes in, he does. In another video, about "
+            "1 hour and 14 minutes in, he doesn't.",
+        ),
+    ],
+)
+def test_a_title_said_with_another_videos_moment_is_corrected(
+    size, reply, now, earlier, heard
+) -> None:
+    assert corrected(reply, now, earlier, [WEBSITE["title"]], size) == heard
+
+
+@pytest.mark.parametrize("size", [None, 1, 7])
+@pytest.mark.parametrize(
+    ("reply", "now", "earlier"),
+    [
+        ("In 11 Tiny Coding Agent Fixes, about 3 minutes in.", [TINY, MORE_TINY], []),
+        (
+            "In the Full Archon Guide, about 52 minutes in, he does, and in the Live "
+            "Roadmap Session, about 2 minutes in, he says why.",
+            [GUIDE_52, NEXT_2],
+            [],
+        ),
+        # Said again in a later turn, which found another video with the same moment.
+        (
+            "In the Full Archon Guide, about 2 minutes in.",
+            [ALSO_2],
+            [passage(GUIDE, 120)],
+        ),
+        # Two videos have the moment.
+        (
+            "In the Full Archon Guide, about 2 minutes in.",
+            [NEXT_2, ALSO_2],
+            [GUIDE_52],
+        ),
+        # A rounded moment of the right video.
+        (
+            "In the Full Archon Guide, about 1 hour in, he does.",
+            [GUIDE_59, AN_HOUR],
+            [],
+        ),
+        # The title and the moment aren't side by side.
+        (
+            "The Full Archon Guide covers it. In another video, about 2 minutes in, too.",
+            [GUIDE_52, NEXT_2],
+            [],
+        ),
+        (
+            "In the Full Archon Guide he runs it right at the start of every conversation.",
+            [GUIDE_52, START],
+            [],
+        ),
+        # No lookup found that moment, and a reply can end anywhere.
+        ("In the Full Archon Guide, about 9 minutes in, he does.", [NEXT_2], []),
+        ("It's in 11 Tiny Coding Agent", [TINY, MORE_TINY], []),
+        ("It's about fifty", [GUIDE_52], []),
+    ],
+)
+def test_any_other_title_is_left_as_it_was_said(size, reply, now, earlier) -> None:
+    assert corrected(reply, now, earlier, size=size) == reply
+
+
+def test_words_that_cannot_become_a_title_or_a_moment_are_not_held_back() -> None:
+    right = RightTitles([TINY], [TINY], [MORE_TINY["title"]])
+
+    assert right.add("Oh, nice! You could start ") == "Oh, nice! You could "
+    assert right.add("with 11 Tiny Coding ") == "start with "
+    assert right.add("agents, as ") == "11 Tiny Coding agents, "
+    assert right.rest() == "as "

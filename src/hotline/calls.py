@@ -1,7 +1,6 @@
 """Records each real call and decides how long it may last, without getting in its way."""
 
 import asyncio
-import json
 import logging
 import math
 import os
@@ -28,7 +27,7 @@ from hotline import (
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
-from hotline.sources import links, used_in
+from hotline.sources import links, passages_in, used_in
 from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
@@ -278,11 +277,7 @@ def _record_call(
         try:
             for output in event.function_call_outputs:
                 if output.name in VIDEO_TOOLS and not output.is_error:
-                    found = json.loads(output.output)["passages"]
-                    later = [
-                        p["taken_back_later"] for p in found if "taken_back_later" in p
-                    ]
-                    passages[:0] = found + later
+                    passages[:0] = passages_in(output.output)
         except Exception as error:
             logger.warning("could not read a video lookup: %s", type(error).__name__)
 
