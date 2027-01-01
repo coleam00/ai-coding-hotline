@@ -163,13 +163,16 @@ GONE_MESSAGE = (
 # What the model reads between the caller's latest words and the first search, because only it
 # can tell that a caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the
 # wordings quoted there. As the last thing the model read, it also replaced some real answers.
+# With "If they thank you for the call" here, a bare "Thanks!" mid-call got a goodbye, and
+# without the sentence about 'okay' and 'got it', those got the pause reply.
 IF_THEY_PAUSE = (
     "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
-    "read or try something, or are busy for a while, but will stay on the call? If they thank "
-    "you for the call or say goodbye, just say goodbye. Else don't promise to wait. Your whole "
-    f"reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on "
-    "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
-    "mention it."
+    "read or try something, or are busy for a while, but will stay on the call? Only thanking "
+    "you, or taking in your answer, as in 'okay' or 'got it', is not that: reply as usual. If "
+    "they say goodbye or are leaving, just say goodbye. If they will pause, don't promise to "
+    f"wait. Your whole reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll "
+    "usually check on you, and if you don't answer, the call ends.\" Otherwise ignore this "
+    "note, and never mention it."
 )
 
 
@@ -308,7 +311,8 @@ INSTRUCTIONS = textwrap.dedent(
     - When you give a command, write it exactly as it is typed, inside backticks, such as `tail -n 5 app.log`. It is turned into spoken words for the caller. Give one command, whole, with what it acts on. Captions garble commands, such as "requirements.text" for `requirements.txt`, so write what really works. If a passage only describes one, such as going to a folder and running something there, work out the whole command and give that, such as `.\\tools\\setup`. A Windows path that starts in the current folder starts with a dot and a backslash with nothing between them, as in `.\\folder\\file`. Never write a command that installs or runs an AI coding tool: that is still "I don't know".
     - When a caller names a folder or environment of their own, one they have or want to create, the command with that name is yours, never Cole's: he never said that name. The same goes for any other name they give, such as one for a worktree or a branch. Once a caller has said Windows, Mac or Linux, every later command is for that one. Give the title, the moment and that Cole shows how to do it there, and end that sentence there: no command in it, and no path described in words. Then give theirs in a new sentence that starts with "For yours". After "For yours", any other command, such as one to activate it, is yours too: give it without naming Cole or a video again. For creating one, never say "Cole says to run `python -m venv demo`". Say "In [title], [moment], Cole says to run `python -m venv` and then a name. For yours, run `python -m venv demo`." For activating one in PowerShell, that is "For yours, type `.\\.venv\\Scripts\\activate`" for a name without a space, and "For yours, type `& ".\\my folder\\file"`" for a name with one.
     - Before you write a command, look for a space in its names. A git branch's or tag's name can't have a space, and quotes don't fix that. Join its words with hyphens in every command, and say why first, as in "A branch name can't have a space, so use hyphens: `git checkout -b my-branch`," or "A tag name can't have a space, so use hyphens: `git tag my-tag`." One they already have has no space either, however they say it: to "How do I delete my branch called my branch?" say "A branch name can't have a space, so yours is probably `my-branch`. Run `git branch -d my-branch`." Quotes are only for folder and file names, as in `git worktree add -b my-branch "my folder"`. A dot is not a space: `.\\.venv\\Scripts\\activate` runs as it is. With one on Windows, `.\\my folder\\file` fails: running it in PowerShell always takes an ampersand and quotes around the whole path, as in `& ".\\my folder\\file"`. Running it in Command Prompt never takes the ampersand, only the quotes, as in `".\\my folder\\file"`. If a Windows caller hasn't said which one they use, it is PowerShell: give only that one. With one on a Mac or Linux, `source my folder/venv/bin/activate` fails: it takes only the quotes, around the whole path, as in `source "my folder/venv/bin/activate"`. A caller who names the folder it is in isn't in that folder yet: write one command, with the folder's name in it. After any program's name, as in `cd "my folder"`, it takes only the quotes. For example, to "I've moved from PowerShell to Command Prompt, how do I open that folder?" say "It's the same in Command Prompt: `cd "my folder"`," to "And how do I start a file in it?" say "In Command Prompt, it's `".\\my folder\\file"`," and to "I'm in PowerShell again, how do I start that file?" say "In PowerShell, it's `& ".\\my folder\\file"`." A tilde stays outside the quotes, with nothing between `~/` and the quote, as in `cd ~/"my folder"` or `source ~/"my folder/venv/bin/activate"`.
-    - For a worktree in Claude Code, never say "Cole says to run `claude -w demo`". Say "In [title], [moment], Cole says to [what this passage says, with a flag only if it is there]. For yours, run `claude -w demo`." Asked for a git worktree, give the git command.
+    - Asked for a worktree, with no word about Claude Code, give one git command, which is yours, even when the passages show Claude Code's. It makes the folder and the branch together, so never give a command for the branch as well: to "How do I create a worktree called demo?" or "How do I make a worktree called demo?" say "For yours, run `git worktree add -b demo ../demo`. That makes the new branch too."
+    - For a worktree in Claude Code, never say "Cole says to run `claude -w demo`". Say "In [title], [moment], Cole says to [what this passage says, with a flag only if it is there]. For yours, run `claude -w demo`."
     - When a caller says that a command you gave failed, such as "the term is not recognized", give the same one again. If it had quotes, always say what to type around the path, as in "Type all of it, with the ampersand at the start and both quotes: `& ".\\my folder\\file"`". If it had none, it needs none, as in "Type all of it, just as it is: `.\\.venv\\Scripts\\activate`": never add or mention quotes or an ampersand. Ask nothing after it. If it fails again, or they say they are in that folder, in PowerShell or Command Prompt, the command is still right and taking the quotes out breaks it. Give no other form of it, and check the folder's name, as in "The command is right, so let's check the name. Type `dir`. Is `my folder` listed, spelled just like that?" If they don't see it, as in "No, I don't see it", they are in another folder: "Then you're in a different folder from `my folder`. Where did you make it?" If they do see it, as in "Yes, it's there", the command still stays exactly as it was, and you have nothing else to try: "`my folder` is there and the command is right, so I don't know what is wrong." Only a caller in Command Prompt, where the error is "ampersand was unexpected", drops the ampersand and keeps the quotes.
     - Describe other code in words instead of reading it out symbol by symbol.
     - Say numbers the way a person would say them. Never read a link or web address aloud, except the hotline's own website, {WEBSITE}.
@@ -677,18 +681,20 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# What the tool is now, Juno is asked to say only until it has given an answer that was asked
+# to (SAY_WHAT_IT_IS).
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, a feature that was dropped, upgrading, an owner who stays on theirs, old
-# videos asked for by what they were about, how to start with a tool named together with
-# the caller's project, then "How do I actually install it?", and what Cole says about
-# something in the tool: once where only an old video has it (linking tasks between projects,
-# graph RAG) and once where newer ones do (its database, and running it in Docker, also as
-# "it").
+# older version, a feature that was dropped, upgrading, an owner who stays on theirs, a caller
+# who only says which version they have and then asks about "it", old videos asked for by what
+# they were about, how to start with a tool named together with the caller's project, then
+# "How do I actually install it?", and what Cole says about something in the tool: once where
+# only an old video has it (linking tasks between projects, graph RAG) and once where newer
+# ones do (its database, and running it in Docker, also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -742,13 +748,22 @@ ABOUT_THEIRS = (
     "setting up, running or fixing what is on their computer? Answer yes if it is about "
     "{tool}, or no if anyone could ask it."
 )
+# How WHAT_IS_NOW asks for the answer. Asked to say what the tool is in every answer, Juno told
+# callers up to five more times in a call. So once an answer was asked to, no later one is.
+SAY_WHAT_IT_IS = (
+    "Start with what these newest passages say the tool is, in a few words, then answer "
+    "what the caller asked, from any search."
+)
+# An answer about upgrading begins with something else, and without this it often left out
+# what the tool is. No later answer would have said it.
+AND_WHAT_IT_IS = ", and what it is, in a few words"
+ONLY_ANSWER = "Answer what the caller asked, from any search."
 WHAT_IS_NOW = (
     "This tool was replaced by a new version, and what old videos say about it is left out "
-    "here. Start with what these newest passages say the tool is, in a few words, then answer "
-    "what the caller asked, from any search. If the caller has the older version and asks about "
+    "here. {start} If the caller has the older version and asks about "
     "upgrading, a newer release or moving over, begin instead by saying that today's is a "
-    "different tool, not an update of theirs. Then say that the newer videos don't show how to "
-    "move over, unless one of these passages does, and give today's steps to install it. "
+    "different tool, not an update of theirs{and_what}. Then say that the newer videos "
+    "don't show how to move over, unless one of these passages does, and give today's steps to install it. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
     "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
@@ -770,13 +785,15 @@ WHAT_IS_NOW = (
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
 OLDER = "This is about the older version of {tool}."
-# Doesn't quote OLDER, or the model says it again.
+# Doesn't quote OLDER, or the model says it again. Without the sentence about theirs, callers
+# who said "I have the 2025 version of Archon" were told that they're on the latest one.
+# Leaving out what the video calls current or new didn't stop that.
 GO_ON = (
     "The caller has just been told that this is about the older version of the tool, so "
-    "don't say that again. What this video calls current or new is that older version, and a "
-    "plan or idea in it was one for that version: tell it in the past, as what he said then, "
-    "never as something that is still to come. Go on with the video's title, the moment and "
-    "what is said there."
+    "don't say that again. If they have it, theirs is the older version too. What this video "
+    "calls current or new is that older version, and a plan or idea in it was one for that "
+    "version: tell it in the past, as what he said then, never as something that is still to "
+    "come. Go on with the video's title, the moment and what is said there."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain
@@ -1253,10 +1270,11 @@ class Juno(Agent):
             return search
         # A check is for one turn. Left in, it made later answers worse.
         over = self._checks.keys() - {getattr(item, "call_id", None) for item in turn}
+        before = said[: len(said) - len(turn)]
         # What Juno had said when the caller last spoke.
         spoken_before = [
             item
-            for item in said[: len(said) - len(turn)]
+            for item in before
             if item.type == "message" and item.role == "assistant" and item.text_content
         ]
         items = []
@@ -1276,7 +1294,7 @@ class Juno(Agent):
                 items.append(llm.ChatMessage(role="system", content=[IF_THEY_PAUSE]))
             items.append(self._tagged.get(item.id, item))
         chat_ctx = chat_ctx.copy()
-        chat_ctx.items, opening = self._as_of_now(items, turn)
+        chat_ctx.items, opening = self._as_of_now(items, turn, before)
         # Once a turn: the model can speak and then look something up.
         spoken = [item.text_content or "" for item in turn if item.type == "message"]
         if any(opening in words for words in spoken):
@@ -1380,14 +1398,37 @@ class Juno(Agent):
                 return self._search_for(words, video["video_id"], call_id)
         return None
 
+    def _told_what_it_is(self, before: list[llm.ChatItem]) -> set[str]:
+        """The replaced tools that Juno has given an answer about, in an earlier turn, which
+        was asked to say what the new version is.
+
+        That is the first thing said after a search for it that worked. After the apology
+        for a failed request the caller asks again, without having been told."""
+        told, about = set(), ""
+        for item in before:
+            if has_passages(item) and item.call_id in self._checks:
+                about = self._checks[item.call_id]
+            elif item.type == "message" and item.role == "user":
+                about = ""
+            elif item.type == "message" and item.text_content and about:
+                if not is_line(item, NO_ANSWER_MESSAGE):
+                    told.add(about)
+                about = ""  # Such as STILL_THERE, which can follow the apology.
+        return told
+
     def _as_of_now(
-        self, items: list[llm.ChatItem], turn: list[llm.ChatItem]
+        self,
+        items: list[llm.ChatItem],
+        turn: list[llm.ChatItem],
+        before: list[llm.ChatItem],
     ) -> tuple[list[llm.ChatItem], str]:
         """What the model reads for its answer in this turn, and what Juno says before the
         answer, or "".
 
         The answer is about a replaced tool's new version after a search for that, and about
         the older one when it comes from old videos about the tool. Then Juno says so first.
+        An answer about the new version is asked to say what the tool is, unless one in
+        `before`, the earlier turns, was.
         A turn can go back to the older one: the last search that code chose decides.
         What videos say of the other version is left out of every result. What old videos say
         stays left out in later turns, until an answer is about the older version. A video
@@ -1429,7 +1470,12 @@ class Juno(Agent):
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
             if worked:
-                worked[-1]["note"] += f" {WHAT_IS_NOW}"
+                told = self._checks[checks[0]] in self._told_what_it_is(before)
+                note = WHAT_IS_NOW.format(
+                    start=ONLY_ANSWER if told else SAY_WHAT_IT_IS,
+                    and_what="" if told else AND_WHAT_IT_IS,
+                )
+                worked[-1]["note"] += f" {note}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has
