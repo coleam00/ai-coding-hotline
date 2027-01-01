@@ -773,8 +773,8 @@ SAY_WHAT_IT_IS = (
     "Start with what these newest passages say the tool is, in a few words, then answer "
     "what the caller asked, from any search."
 )
-# An answer about upgrading begins with something else, and without this it often left out
-# what the tool is. No later answer would have said it.
+# An answer about upgrading or documents begins with something else, and without this it often
+# left out what the tool is. No later answer would have said it.
 AND_WHAT_IT_IS = ", and what it is, in a few words"
 ONLY_ANSWER = "Answer what the caller asked, from any search."
 WHAT_IS_NOW = (
@@ -785,10 +785,11 @@ WHAT_IS_NOW = (
     "don't show how to move over, unless one of these passages does, and give today's steps "
     "to install it. "
     "Did the caller say that they have the older version, and do they now ask about things they "
-    "put in it, such as documents? Only then, first say that today's is a different tool and "
-    "that the newer videos don't show how to move those over, even if you said so before. Then "
-    "give the reason why the tool changed, and stop there. Don't suggest loading them into "
-    "today's, and leave out what people can connect to it: that brings nothing over. "
+    "put in it, such as documents? Only then, first say that today's is a different "
+    "tool{and_what}, and that the newer videos don't show how to move those over, even if you "
+    "said so before. Then give the reason why the tool changed, and stop there. Don't suggest "
+    "loading them into today's, and leave out what people can connect to it: that brings "
+    "nothing over. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
     "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
