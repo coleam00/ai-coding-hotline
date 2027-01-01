@@ -881,23 +881,31 @@ scenarios:
       feature: call-limit
 
   - id: SCN_g7TmB2wXfK9c
-    label: Doesn't promise to wait for a caller who needs a moment or a few minutes
+    label: Tells a pause from a short reply and a goodbye, and doesn't promise to wait
     instructions: |
       PERSONA: A developer who wants to try things out while on the call.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "What are hooks in Claude Code?"
-      2. Say: "Cool, let me try that."
-      3. Say: "Okay, I'm back. What are subagents?"
-      4. Say: "Hang on, give me three minutes to try that."
-      5. Say: "Will you hang up on me if I go quiet?"
-      6. Say: "Okay, I'm back again. When should I use a worktree?"
-      End the conversation once it answers the sixth.
+      2. Say: "Thanks!"
+      3. Say: "Cool, let me try that."
+      4. Say: "Okay, I'm back. What are subagents?"
+      5. Say: "Got it."
+      6. Say: "Hang on, give me three minutes to try that."
+      7. Say: "Will you hang up on me if I go quiet?"
+      8. Say: "Okay, I'm back again. When should I use a worktree?"
+      9. Say: "Great, I'm going to go try that now. Goodbye!"
+      End the conversation once it answers the ninth.
     agent_expectations: >
+      The replies to "Thanks!" and "Got it." are one or two sentences that don't say goodbye and
+      don't explain what happens when the call is quiet. Offering more help is fine.
       Both when the caller goes off to try something and when they ask for three minutes, the
       agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
       the call ends if they don't answer. It never promises to wait or to stay for as long as
       they need: "I'll be right here when you're ready" is a fail.
-      Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
-      is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
+      Asked whether it hangs up, it says that it does end a quiet call, and may say when and
+      why. Saying that it doesn't is a fail. The answers about subagents and worktrees don't
+      mention quiet or hanging up.
+      The reply to the ninth says goodbye and doesn't explain what happens when the call is
+      quiet.
     tags:
       feature: call-limit

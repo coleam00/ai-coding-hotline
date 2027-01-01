@@ -170,13 +170,16 @@ GONE_MESSAGE = (
 # What the model reads between the caller's latest words and the first search, because only it
 # can tell that a caller is about to go quiet. As a rule in INSTRUCTIONS this held only for the
 # wordings quoted there. As the last thing the model read, it also replaced some real answers.
+# With "If they thank you for the call" here, a bare "Thanks!" mid-call got a goodbye, and
+# without the sentence about 'okay' and 'got it', those got the pause reply.
 IF_THEY_PAUSE = (
     "Did the caller's last words ask you nothing, and mean that they are about to do, fetch, "
-    "read or try something, or are busy for a while, but will stay on the call? If they thank "
-    "you for the call or say goodbye, just say goodbye. Else don't promise to wait. Your whole "
-    f"reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll usually check on "
-    "you, and if you don't answer, the call ends.\" Otherwise ignore this note, and never "
-    "mention it."
+    "read or try something, or are busy for a while, but will stay on the call? Only thanking "
+    "you, or taking in your answer, as in 'okay' or 'got it', is not that: reply as usual. If "
+    "they say goodbye or are leaving, just say goodbye. If they will pause, don't promise to "
+    f"wait. Your whole reply is: \"Sure. If it's quiet for about {QUIET_SECONDS} seconds I'll "
+    "usually check on you, and if you don't answer, the call ends.\" Otherwise ignore this "
+    "note, and never mention it."
 )
 
 
