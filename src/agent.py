@@ -919,8 +919,7 @@ INSIDE_ONE = (
 # viewer's prediction that Cole agrees with became something he recommends. `without` is a
 # word of code's: in a field of its own words, "in a sandbox" turned a warning around. "Don't
 # skimp on testing" can land in dont. Told that such words belong in do_it, the model turned
-# "would he tell me to skip planning?" into a yes, so code says nothing when both are there
-# and it isn't clear for what.
+# "would he tell me to skip planning?" into a yes, so what_they_say() sorts that out.
 #
 # Before changing it, measure 12 calls of each, followed by "Yes or no?": would Cole tell me
 # not to use worktrees, not to bother with planning, not to skip permissions; does he recommend
@@ -1004,9 +1003,15 @@ ASKS_AGAIN = re.compile(
 )
 
 
+LEAVING_OUT = re.compile(r"\b(?:skip|skimp|forget|neglect)", re.I)
+
+
 def what_they_say(stance: dict) -> str:
     """What the quotes in the reply to STANCE amount to."""
     tells, warns = bool(stance.get("do_it")), bool(stance.get("dont"))
+    if tells and LEAVING_OUT.search(str(stance.get("dont"))):
+        # "Don't skimp on testing" is advice to test, unless they asked about skipping it.
+        warns = bool(LEAVING_OUT.search(str(stance.get("question"))))
     if stance.get("use"):  # Only what is about the use that the caller asks for counts.
         warns = warns and (stance.get("for_use") == "no" or not tells)
         tells = tells and stance.get("for_use") == "yes"

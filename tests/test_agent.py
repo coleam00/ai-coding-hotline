@@ -1440,6 +1440,10 @@ SMALL = BOTH | {"doing": "using worktrees for small fixes", "use": "small fixes"
             "So Cole recommends using worktrees for big changes, but not for small fixes.",
             "Yes, Cole recommends using worktrees for big changes, but not",
         ),
+        # Words against leaving it out are advice to do it, but not when the caller asks
+        # about leaving it out.
+        ({"dont": "don't skimp on it"}, "So Cole recommends using", "Yes, Cole rec"),
+        ({"dont": "don't skip it", "question": "Would he tell me to skip it?"}, "", ""),
         # He says both, and not when which one holds.
         (
             BOTH | {"only": ""},
