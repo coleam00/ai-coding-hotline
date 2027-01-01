@@ -250,7 +250,7 @@ CODE_RULE = (
 )
 # site/templates/bought.html is that page. Its address holds the purchase, so it opens again
 # from the browser's history. The last sentence is a quote because Juno, only told that a code
-# can't be recovered, still sent a caller to an email or a support team that doesn't exist.
+# can't be recovered, still sent a caller to an email that doesn't exist.
 CODE_PLACE_RULE = (
     "An access code is shown in only one place: the page of the website that opened after "
     "they paid. It is never emailed or texted. When a caller who bought one asks where it "
