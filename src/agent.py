@@ -686,9 +686,10 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # When a caller asks which older video shows something, SEARCH_AGAIN says first that it is one
 # about the tool's older version. Told only "the older video about a tool", at the end of 2,
 # the model often chose today's guide, which _check drops, or the new version. Juno then said
-# that no video shows it. Early in a call the searches may have found no such video, so _check
-# adds those about the tools named lately to what the model chooses from. Without "with a word
-# such as 'video'", it took one for "Does it still have a knowledge base?".
+# that no video shows it. The searches may have found no such video lately, so _check adds
+# those about every tool named in the call to what the model chooses from. Without "with a
+# word such as 'video'", it took one for "Does it still have a knowledge base?", and without
+# "the one published last", often one about a much older Archon.
 # Any other answer has no note or sentence from here in it, because these, and even a date
 # beside each passage, made answers worse that have nothing to do with old videos.
 #
@@ -698,10 +699,12 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # older version, a feature that was dropped, upgrading, an owner who stays on theirs, a caller
 # who only says which version they have and then asks about "it", old videos asked for by what
 # they were about, and by what they show right after an answer about today's tool, also when
-# no old video came up before, how to start with a tool named together with the caller's
-# project, then "How do I actually install it?", and what Cole says about something in the
-# tool: once where only an old video has it (linking tasks between projects, graph RAG) and
-# once where newer ones do (its database, and running it in Docker, also as "it").
+# no old video came up before, and after two or more questions that only say "it", an older
+# video about something else (subagents) at both points, how to start with a tool named
+# together with the caller's project, then "How do I actually install it?", and what Cole says
+# about something in the tool: once where only an old video has it (linking tasks between
+# projects, graph RAG) and once where newer ones do (its database, and running it in Docker,
+# also as "it").
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -719,9 +722,9 @@ SEARCH_AGAIN = (
     "later', 'how long can I talk'. Then the query is 'nothing'. "
     "2. Did the caller ask for an older video about a tool, with a word such as 'video' or "
     "'guide', also right after an answer about today's? Then search inside the best video here "
-    "that is about its older version, with its video_id. Or did they ask what is in a video, "
-    "with words like 'his video about', 'the video where' or 'in his guide'? Then search inside "
-    "that video, with its video_id. Do the same "
+    "that is about its older version, with its video_id. If several fit, take the one published "
+    "last. Or did they ask what is in a video, with words like 'his video about', 'the video "
+    "where' or 'in his guide'? Then search inside that video, with its video_id. Do the same "
     "when they go on about a video you just answered from, with words like 'what else does he "
     "say in it', 'how did it work' or 'what did he use'. "
     "3. Did the caller say, now or earlier in the call, that the tool they have is an older "
@@ -1786,8 +1789,8 @@ class Juno(Agent):
         nothing needs checking, or the tool is still the one that old videos show.
 
         "What else does he say in it?" finds other videos than the one it is about, so it
-        also reads the titles of those found in the last few turns, and of all that show the
-        older version of a tool named in them."""
+        also reads the titles of those found in the last few turns. So that an older one can
+        be asked for at any time, it reads those of a tool named anywhere in the call too."""
         call, result = said[-2:]
         lately = said[said.index(last_messages(said)[0]) : -2]
         now = self._found([result])
@@ -1795,7 +1798,7 @@ class Juno(Agent):
         older = self._described(
             {
                 video_id: title
-                for item in caller_messages(lately)
+                for item in caller_messages(said)
                 for tool in self._videos.replaced(item.text_content or "")
                 for video_id, title in self._videos.about_older(tool).items()
             }

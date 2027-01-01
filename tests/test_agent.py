@@ -999,19 +999,21 @@ async def test_the_check_after_a_follow_up_can_go_into_the_video_just_discussed(
 IS_OLDER = agent.OLDER.format(tool="Archon")
 
 
+@pytest.mark.parametrize("between", [[], ["Is it free?", "Is it hard to run?"]])
 async def test_the_check_can_choose_an_older_video_that_no_search_found(
-    monkeypatch, voice
+    monkeypatch, voice, between
 ) -> None:
-    """Asked for one early in a call, Juno said that there is none: the searches had found
-    only newer videos, and the model chooses from a list."""
+    """Asked for one, Juno said that there is none: the searches had found no video about the
+    older tool, and the model chooses from a list. The caller may have named the tool long
+    before."""
     videos = videos_returning_hit()
     videos.search = lambda _query, _latest, video_id: [
-        HIT | {"video_id": video_id or "abc"}
+        HIT | {"video_id": video_id or "old", "title": "How to install anything"}
     ]
     model = CheckingLLM("how to install Archon", video_id="old Archon")
     spoken = []
-    first, then = "How do I install Archon?", "Is there an older video on that?"
-    await ask(monkeypatch, voice, videos, model, first, then, spoken=spoken)
+    asked = ["How do I install Archon?", *between, "Is there an older video on that?"]
+    await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
 
     assert "Archon, a year ago" in model.checked_from[-1]
     assert spoken[-1].startswith(IS_OLDER)
