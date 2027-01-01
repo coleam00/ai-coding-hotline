@@ -104,8 +104,8 @@ TAKEN_BACK_WARNING = (
     "the caller asks about that, answer with it."
 )
 
-# How `speakers` names a viewer whose chat message is read aloud in a live stream.
-CHAT = "a viewer in the chat"
+# How `speakers` names what is read aloud: a viewer's chat message, or a web page.
+READ_ALOUD = frozenset({"a viewer in the chat", "a web page Cole reads aloud"})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -316,12 +316,12 @@ def without_place(query: str, title: str) -> str:
 
 
 def who_search_knows(video: dict) -> Sequence:
-    """Whose words search takes each turn for. A chat message counts as whoever's turn it
-    was read in, Cole's or a guest's, and so does what may be either. Else marking messages
-    moved the results, and "chat" found the marks."""
+    """Whose words search takes each turn for. A chat message or a web page counts as
+    whoever's turn it was read in, Cole's or a guest's, and so does what may be either. Else
+    marking them moved the results, and "chat" found the marks."""
     speaker, turns = "Cole Medin", []
     for second, who in video.get("speakers", COLE_ALONE):
-        names = [name for name in who.split(" or ") if name != CHAT]
+        names = [name for name in who.split(" or ") if name not in READ_ALOUD]
         speaker = " or ".join(names) or speaker
         turns.append((second, speaker))
     return turns
