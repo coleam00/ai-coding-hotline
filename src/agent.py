@@ -646,7 +646,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # for the new version of a tool that was replaced. What happened to a feature, whether to
 # upgrade, and what becomes of the things a caller has in the older one count as questions
 # about the new version, even from a caller who has the older one, because the newer videos
-# tell what changed. SEARCH_AGAIN misses some of these, so MOVING asks once more before a
+# tell what changed. SEARCH_AGAIN misses some of these, so ABOUT_OLDER asks once more before a
 # search inside a video about the caller's older tool.
 #
 # It also asks when the caller named a replaced tool in this turn or the two before,
@@ -741,31 +741,30 @@ SEARCH_AGAIN = (
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
     "with AI coding itself? Then the query is 'nothing'."
 )
-# Asked on its own, without the rest of the call. As a part of SEARCH_AGAIN, in every wording
-# tried, many questions that had nothing to do with the caller's tool still went into a video
-# about it, such as "How do I keep my API costs down?". The call before it misled it too.
-ABOUT_THEIRS = (
-    "Someone runs a tool called {tool} on their computer. On a call about AI coding they say: "
-    '"{question}"\n'
-    "Is that about coding agents or AI coding in general, so that anyone who works with coding "
-    "agents could ask it with no {tool} at all? Or can it only be answered by knowing {tool} "
-    'itself, because it names {tool}, points at it with a word such as "it", or is about '
-    "setting up, running or fixing what is on their computer? Answer yes if it is about "
-    "{tool}, or no if anyone could ask it."
-)
-# Asked on its own too. "What about the documents we already put in it?" reads like a question
-# about the old tool, and only what the caller said before shows that it is about moving. As
-# another case in SEARCH_AGAIN, it broke the answer on whether to upgrade. SEARCH_AGAIN still
-# names upgrading and moving: without those words that answer started half a second later, and
-# an owner's own questions were more often looked for in a video without the answer.
-MOVING = (
+# Asked on its own, with only what the caller said lately. As a part of SEARCH_AGAIN, in every
+# wording tried, many questions that had nothing to do with the caller's tool still went into a
+# video about it, such as "How do I keep my API costs down?", and naming the documents there
+# broke the answer on whether to upgrade. SEARCH_AGAIN still names upgrading and moving: without
+# those words that answer started half a second later, and an owner's own questions were more
+# often looked for in a video without the answer.
+#
+# It is one question, because two disagreed. Asked whether "And do our documents come with us if
+# we switch?" is about the tool at all, from those words alone, the model said no, and callers
+# were told to load their documents again. Before changing the words, screen them on rewordings
+# such as that one, "Can we connect our old knowledge base to the new one?", "So would we lose
+# the knowledge base we built?" and "Do we have to start from zero with our data?", and on
+# questions that only sound like them, such as "Do I lose my context when I start a new
+# session?" and "How do I switch from Cursor to Claude Code?".
+ABOUT_OLDER = (
     "Someone has an old version of {tool}. Today's {tool} is a different tool. On a call "
     "about AI coding they said, in this order:\n{said}\n"
     "What is the last of these about? Reply with one word. "
     "move: going from the old one to today's, or what becomes of the things they have in "
-    "the old one when they do. "
+    "the old one, such as documents, when they do. "
     "stay: using, setting up, fixing or connecting the old one that they have, also when they "
-    "ask how it works with another tool."
+    "ask how it works with another tool. "
+    "other: coding agents, AI coding or another tool, so that anyone who works with coding "
+    "agents could ask it with no {tool} at all."
 )
 # How WHAT_IS_NOW asks for the answer. Asked to say what the tool is in every answer, Juno told
 # callers up to five more times in a call. So once an answer was asked to, no later one is.
@@ -785,11 +784,11 @@ WHAT_IS_NOW = (
     "don't show how to move over, unless one of these passages does, and give today's steps "
     "to install it. "
     "Did the caller say that they have the older version, and do they now ask about things they "
-    "put in it, such as documents? Only then, first say that today's is a different "
-    "tool{and_what}, and that the newer videos don't show how to move those over, even if you "
-    "said so before. Then give the reason why the tool changed, and stop there. Don't suggest "
-    "loading them into today's, and leave out what people can connect to it: that brings "
-    "nothing over. "
+    "put in it, such as documents or a knowledge base they built? Only then, first say that "
+    "today's is a different tool{and_what}, and that the newer videos don't show how to move "
+    "those over, even if you said so before. Then give the reason why the tool changed, and "
+    "stop there. Don't suggest loading them into today's, and leave out what people can "
+    "connect to it: that brings nothing over. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
     "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
@@ -1831,15 +1830,12 @@ class Juno(Agent):
                 if best:
                     older, video_id = named, best
             asked = {"query": query, "video_id": video_id}
-        moving = False
+        about = ""
         try:
             if older:
-                about_theirs, moving = await asyncio.gather(
-                    self._is_about_theirs(older, said), self._is_moving(older, said)
-                )
-                # This comes first: after a question about upgrading, MOVING also gets
-                # "move" for one about something else.
-                if not about_theirs:
+                about = await self._what_about_older(older, said)
+                # The videos about the tool have no place in the answer.
+                if about == "other":
                     return None
         except APIError as error:
             logger.warning("could not check: %s", type(error).__name__)
@@ -1852,7 +1848,9 @@ class Juno(Agent):
         # from the passages, the model withheld the steps to install one, or gave old steps
         # for one that was replaced.
         name = query.lower().partition(NEW_VERSION)[2]
-        tool = older if moving else next(iter(self._videos.replaced(name)), "")
+        tool = next(iter(self._videos.replaced(name)), "")
+        if about == "move":
+            tool = older
         # A recent video is left to the search that _check_or_answer makes when the passages
         # don't answer, which words its query better.
         old = {v["video_id"] for v in now + earlier if OLD in v["published"]}
@@ -1864,22 +1862,16 @@ class Juno(Agent):
         self._checks[chosen.call_id] = tool
         return chosen.model_copy(update={"arguments": json.dumps(asked)})
 
-    async def _is_about_theirs(self, tool: str, said: list[llm.ChatItem]) -> bool:
-        """Whether a caller who has the older version of a tool asks about that. If not, the
-        videos about it have no place in the answer."""
-        question = caller_messages(said)[-1].text_content
-        words = ABOUT_THEIRS.format(tool=tool, question=question)
-        reply = await self._one_word([llm.ChatMessage(role="user", content=[words])])
-        return "yes" in reply.lower()
-
-    async def _is_moving(self, tool: str, said: list[llm.ChatItem]) -> bool:
-        """Whether a caller who has the older version of a tool asks about going to today's,
-        or about what becomes of the things they have in theirs. The newer videos tell that."""
+    async def _what_about_older(self, tool: str, said: list[llm.ChatItem]) -> str:
+        """What a caller who has the older version of a tool asks about: "move" for going to
+        today's, or what becomes of the things they have in theirs, which the newer videos
+        tell. "stay" for theirs, and "other" when it isn't about the tool."""
         lately = caller_messages(last_messages(said))
         lines = "\n".join(f'- "{message.text_content}"' for message in lately)
-        words = MOVING.format(tool=tool, said=lines)
+        words = ABOUT_OLDER.format(tool=tool, said=lines)
         reply = await self._one_word([llm.ChatMessage(role="user", content=[words])])
-        return "move" in reply.lower()
+        word = " ".join(words_of(reply))
+        return word if word in ("move", "stay") else "other"
 
     async def _one_word(
         self,

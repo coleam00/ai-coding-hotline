@@ -665,19 +665,17 @@ def text_chunk(text: str) -> llm.ChatChunk:
 class CheckingLLM(TaggedLLM):
     """Searches for `query` when it has to search, inside `video_id` if there is one, and
     else answers. Without a query it gets stuck when it has to search, and calls nothing.
-    Asked whether a question is about the caller's tool, it says `theirs`, and asked whether
-    it is about moving to today's, `moving`."""
+    Asked what a question has to do with the caller's older tool, it says `about`."""
 
     def __init__(
         self,
         query: str | None,
         video_id: str | None = None,
-        theirs: str = "Yes.",
-        moving: str = "stay",
+        about: str = "stay",
     ) -> None:
         super().__init__()
-        self.about_older = {agent.ABOUT_THEIRS[:20]: theirs, agent.MOVING[:20]: moving}
-        self.asked_if_moving: list[str] = []
+        self.about = about
+        self.asked_about: list[str] = []
         self.query = query
         self.video_id = video_id
         self.checked_from: list[str] = []
@@ -694,9 +692,8 @@ class CheckingLLM(TaggedLLM):
         **_,
     ):
         shown = str(chat_ctx.to_dict())
-        if agent.MOVING[:20] in shown:
-            self.asked_if_moving.append(shown)
-        if any(asked in shown for asked in self.about_older):
+        if agent.ABOUT_OLDER[:20] in shown:
+            self.asked_about.append(shown)
             return AboutOlderStream(
                 self, chat_ctx=chat_ctx, tools=[], conn_options=conn_options
             )
@@ -715,10 +712,7 @@ class CheckingLLM(TaggedLLM):
 
 class AboutOlderStream(llm.LLMStream):
     async def _run(self) -> None:
-        shown = str(self._chat_ctx.to_dict())
-        for asked, reply in self._llm.about_older.items():
-            if asked in shown:
-                self._event_ch.send_nowait(text_chunk(reply))
+        self._event_ch.send_nowait(text_chunk(self._llm.about))
 
 
 class CheckStream(llm.LLMStream):
@@ -1073,18 +1067,17 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
 
 
 @pytest.mark.parametrize(
-    ("theirs", "moving", "then"),
+    ("about", "then"),
     [
-        ("Yes.", "stay", ("Archon ports", "old Archon")),
+        ("stay", ("Archon ports", "old Archon")),
         # Told to load their documents again, the way a video from 2025 shows.
-        ("Yes.", "Move.", (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None)),
-        ("No.", "stay", None),
-        # After a question about upgrading, the model says "move" for any other too.
-        ("No.", "move", None),
+        ("Move.", (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None)),
+        ("other", None),
+        ("I'm not sure.", None),
     ],
 )
 async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its_videos(
-    monkeypatch, voice, theirs, moving, then
+    monkeypatch, voice, about, then
 ) -> None:
     """A caller who had said they have the older Archon heard "This is about the older
     version of Archon" before an answer about subagents."""
@@ -1097,7 +1090,7 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
 
     videos.search = search
     query = f"{agent.OLDER_VERSION} Archon ports"
-    model = CheckingLLM(query, "old Archon", theirs, moving)
+    model = CheckingLLM(query, "old Archon", about)
     spoken = []
     asked = ["Do agents test themselves?", "And what about ours?"]
     await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
@@ -1117,8 +1110,8 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
     assert (agent.GO_ON[:40] in shown) == inside
     assert (agent.WHAT_IS_NOW[:40] in shown) == bool(then and not inside)
     # The last question alone reads as one about the old tool. Juno's replies aren't shown.
-    assert all(question in model.asked_if_moving[-1] for question in asked)
-    assert CLEAN_REPLY not in model.asked_if_moving[-1]
+    assert all(question in model.asked_about[-1] for question in asked)
+    assert CLEAN_REPLY not in model.asked_about[-1]
 
 
 async def test_a_caller_can_come_back_to_their_older_tool_later_in_the_call(
