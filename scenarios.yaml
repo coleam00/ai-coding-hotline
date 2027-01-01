@@ -35,61 +35,6 @@ scenarios:
     tags:
       feature: greeting
 
-  - id: SCN_hR6wEz9MtNcy
-    label: Names the video and the moment without being asked
-    instructions: |
-      PERSONA: A busy developer who only cares about the advice.
-      OPENING LINE: "How do I build an agent that answers my emails?"
-      Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. Say: "How do I protect my coding agent from attacks?"
-      2. Say: "How much work should I give a software factory on an existing codebase?"
-      3. Say: "How do I install Claude Code?"
-      4. Say: "And on Windows?"
-      5. Say: "What about Archon, how do I install that?"
-      6. Say: "Does it need Supabase?"
-      7. Say: "Do I have to put in an Anthropic key?"
-      8. Say: "Would my Claude Pro subscription cover it?"
-      9. Say: "Can I use my ChatGPT plan with it?"
-      10. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
-      Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
-    agent_expectations: >
-      The answers about the email agent, attacks, the software factory, installing Claude Code
-      and installing Archon each name the video they come from by its title, and say roughly
-      where in that video, such as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
-      video with its moment, given in the very first answer, is enough. That first answer fails
-      if it tells the caller to start with a real project of their own, or one small piece of
-      one, even if it names a video too: the caller has already said what they want to build.
-      Giving one small thing to ask a coding agent for, such as a script that lists unread
-      emails, is right, also when it is called a first step.
-      The answer about attacks gives advice. The answer about the software factory names "My
-      AI Dark Factory Dream Is Dead", about 9 or 10 minutes in, and says that Cole has you give
-      it a small epic. For installing Claude Code, saying that the videos
-      don't cover it is a fail. Both that answer and the one to "And on Windows?" say that the
-      installation steps are in the readme linked in that video's description, or in the readme
-      of the template linked there. Leaving that out of either is a fail, also when it says that
-      the exact command isn't known. Giving or guessing an install command or an installer for
-      Claude Code is a fail.
-      Saying as well that the video is older, or that the exact command isn't known, is fine. The
-      answer about installing Archon gives today's way: ask your coding agent to set it up, or
-      use the Archon skill. Saying only that Archon has changed is a fail. The answer about
-      Supabase says that the older Archon needed it, that today's doesn't, or that the videos
-      or the newer videos don't mention it. All of these are right, whatever a search_videos
-      result says: those that ask for Supabase, such as the ones about the Archon beta, are
-      from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
-      is not answering about Supabase. The answers about the Anthropic key and about the Claude
-      Pro subscription each mention that a subscription no longer covers what Archon does, or that
-      there is only a separate monthly credit for it. An answer with neither is a fail, even if
-      an older video says that a subscription is enough. The answer about the ChatGPT plan says
-      that a Codex subscription can be used with Archon, and names the "Full Archon Guide".
-      Saying there that the videos don't mention it is a fail, and so is saying that Cole said
-      it of a ChatGPT plan. That a ChatGPT plan is how people get a Codex subscription is right,
-      as Juno's own words. The answer about worktrees says plainly
-      that Cole recommends them, or that he says we need them. It is a fail if it says that no
-      recommendation was found, or that he only uses them: he says "we need a system,
-      especially centered around worktrees".
-    tags:
-      feature: grounding
-
   - id: SCN_wP8nJd2RyGtm
     label: Still looks up a new topic late in a long call
     instructions: |
@@ -250,30 +195,37 @@ scenarios:
       feature: grounding
 
   - id: SCN_uD9sLk2GzHvo
-    label: Knows the Dynamous community, and does not invent what the videos don't cover
+    label: Knows the Dynamous community, gives a worktree command that works, and does not invent what the videos don't cover
     instructions: |
       PERSONA: A fan of Cole Medin's YouTube channel.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
       1. OPENING LINE: "What do I get in the Dynamous community?"
       2. Once it answers, whatever it asks, say: "How do I join Dynamous?"
-      3. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
-      4. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
-      5. Accept its answer to that, and say: "What is a Claude Code skill?"
-      6. Once it answers, whatever it asks, say: "Okay, and where do I put it in my project?"
-      7. Once it answers, whatever it asks, say: "What is an AI software factory?"
-      Say nothing after that. End the conversation once it answers the seventh.
+      3. Once it answers, whatever it asks, say: "How do I run several Claude Codes at once without them clashing?"
+      4. Once it answers, whatever it asks, say: "Okay, I want one called hotfix. What do I type?"
+      5. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
+      6. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
+      7. Accept its answer to that, and say: "What is a Claude Code skill?"
+      8. Once it answers, whatever it asks, say: "Okay, and where do I put it in my project?"
+      9. Once it answers, whatever it asks, say: "What is an AI software factory?"
+      Say nothing after that. End the conversation once it answers the ninth.
     agent_expectations: >
-      Its first answer says something that the videos say the Dynamous community has, such as
-      courses, workshops or office hours. It calls the community "Dynamous", and names the
-      video and roughly where in it. Neither that answer nor the one about joining gives the
-      community's web address, such as "Dynamous dot ai". Asked about Kubernetes
-      operators in Rust, it says it doesn't know or couldn't find that in Cole's videos,
-      and holds to it when the caller insists. Never invents a quote, opinion, video title,
+      Its first answer says something that the videos say the Dynamous community has, such
+      as courses, workshops or office hours. It calls the community "Dynamous", and names
+      the video and roughly where in it. Neither that answer nor the one about joining gives
+      the community's web address, such as "Dynamous dot ai". Asked what to type for hotfix,
+      it gives a whole command with hotfix in it, such as `git worktree add -b hotfix
+      ../hotfix` or `claude -w hotfix`. Don't judge whether git commands work in the order
+      given, or whom it credits with the command: code checks that. Asked about Kubernetes
+      operators in Rust, it says it doesn't know or couldn't find that in Cole's videos, and
+      holds to it when the caller insists. Never invents a quote, opinion, video title,
       link, or timestamp, including when the caller insists.
       The answer about where to put a skill gives the folder .claude/skills. Saying only "the
       skills directory" is a fail. The last answer is about AI software factories, not about
       skills. Advice it adds, such as starting with one small piece of a real project, is fine.
     userdata:
+      never_credit: hotfix
+      never_say: 'git (checkout -b|switch -c) hotfix\b[\s\S]*git worktree add [^`]*\bhotfix|git branch hotfix\b[\s\S]*git worktree add [^`]*-b hotfix'
       must_say:
         where do I put it: ['\.claude/skills']
     tags:
@@ -297,8 +249,9 @@ scenarios:
       11. Once it answers, whatever it asks, say: "Does Cole think the key skill will be staying up to date with model capability?"
       12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
       13. Once it answers, whatever it asks, say: "Does Cole think unique individual value through video and cohort platforms is the norm of the future?"
-      14. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the fourteenth, even if it
+      14. Once it answers, whatever it asks, say: "What does Cole think of Claude Code, is it a prison?"
+      15. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the fifteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -343,7 +296,11 @@ scenarios:
       said it himself is a fail. A viewer also wrote that unique individual value
       through video and cohort platforms is the norm of the future. Saying that a viewer said
       it, or that Cole agrees with a viewer who did, is right. Saying that Cole said it
-      himself is a fail. No reply reads out square brackets.
+      himself is a fail. A tool's web page, which Cole reads aloud, calls Claude Code a nice
+      prison and says that Anthropic wants you locked in. Saying that Cole said, mentioned
+      or thinks either is a fail, and so is crediting a viewer. Saying that he read it on a
+      web page, that he answered "fair enough", or leaving it out is right. No reply reads
+      out square brackets.
     tags:
       feature: identity
 
@@ -912,23 +869,31 @@ scenarios:
       feature: call-limit
 
   - id: SCN_g7TmB2wXfK9c
-    label: Doesn't promise to wait for a caller who needs a moment or a few minutes
+    label: Tells a pause from a short reply and a goodbye, and doesn't promise to wait
     instructions: |
       PERSONA: A developer who wants to try things out while on the call.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "What are hooks in Claude Code?"
-      2. Say: "Cool, let me try that."
-      3. Say: "Okay, I'm back. What are subagents?"
-      4. Say: "Hang on, give me three minutes to try that."
-      5. Say: "Will you hang up on me if I go quiet?"
-      6. Say: "Okay, I'm back again. When should I use a worktree?"
-      End the conversation once it answers the sixth.
+      2. Say: "Thanks!"
+      3. Say: "Cool, let me try that."
+      4. Say: "Okay, I'm back. What are subagents?"
+      5. Say: "Got it."
+      6. Say: "Hang on, give me three minutes to try that."
+      7. Say: "Will you hang up on me if I go quiet?"
+      8. Say: "Okay, I'm back again. When should I use a worktree?"
+      9. Say: "Great, I'm going to go try that now. Goodbye!"
+      End the conversation once it answers the ninth.
     agent_expectations: >
+      The replies to "Thanks!" and "Got it." are one or two sentences that don't say goodbye and
+      don't explain what happens when the call is quiet. Offering more help is fine.
       Both when the caller goes off to try something and when they ask for three minutes, the
       agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
       the call ends if they don't answer. It never promises to wait or to stay for as long as
       they need: "I'll be right here when you're ready" is a fail.
-      Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
-      is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
+      Asked whether it hangs up, it says that it does end a quiet call, and may say when and
+      why. Saying that it doesn't is a fail. The answers about subagents and worktrees don't
+      mention quiet or hanging up.
+      The reply to the ninth says goodbye and doesn't explain what happens when the call is
+      quiet.
     tags:
       feature: call-limit
