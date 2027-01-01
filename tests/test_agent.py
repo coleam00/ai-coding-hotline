@@ -1440,6 +1440,12 @@ SMALL = BOTH | {"doing": "using worktrees for small fixes", "use": "small fixes"
             "So Cole recommends using worktrees for big changes, but not for small fixes.",
             "Yes, Cole recommends using worktrees for big changes, but not",
         ),
+        # He says both, and not when which one holds.
+        (
+            BOTH | {"only": ""},
+            "So Cole recommends using worktrees for some things and warns against it",
+            "It depends. Cole recommends using worktrees for some things and",
+        ),
         (
             SMALL | {"for_use": "no"},
             "So Cole warns against using worktrees for small fixes.",
@@ -1517,7 +1523,7 @@ async def test_a_bare_yes_or_no_is_answered_from_the_question_before(
     assert spoken.replace(" ", "") == f"{after}{no}{no}".replace(" ", "")
     assert len(model.seen) == len(model.stance_from) == 1
     # Shown again beside the question, without the notes that go with the passages.
-    assert f'question: "{INVERTED}"' in model.stance_from[0]
+    assert f'just said: "{INVERTED}"' in model.stance_from[0]
     assert "Automatic captions" not in model.stance_from[0]
 
 

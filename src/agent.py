@@ -910,8 +910,10 @@ INSIDE_ONE = (
 #
 # The words of STANCE were measured. Asked what the words amount to, the model took "it'll also
 # work" for advice, and a warning about sub agents for writing code for one about sub agents.
-# With nowhere to put "it'll also work", it went under do_it. The quotes come before `not_to`,
-# so that how the caller asked can't color them. Without the example about skipping tests,
+# With nowhere to put "it'll also work", it went under do_it. `question` and `not_to` come
+# first, right after the question that Juno._stance puts last. Decided after the quotes,
+# `not_to` followed an inverted question from earlier in the call in up to 9 of 10 calls, and
+# telling the model not to do that made it worse. Without the example about skipping tests,
 # "would he tell me to skip planning?" got a yes, and without the one about cheaper models, a
 # viewer's prediction that Cole agrees with became something he recommends. `without` is a
 # word of code's: in a field of its own words, "in a sandbox" turned a warning around.
@@ -920,7 +922,8 @@ INSIDE_ONE = (
 # not to use worktrees, not to bother with planning, not to skip permissions; does he recommend
 # that, vibe coding, worktrees, testing agents, speech to text, sub agents, using sub agents
 # (also after "Yes or no,"), sub agents for coding, a software factory on an old codebase; is
-# he against that last one. Then the scenario that ends with a software factory on an existing
+# he against that last one. Then skipping planning right after the worktrees question, the
+# scenario that ends with a software factory on an existing
 # app, a viewer's view, and follow-ups: "And what about sub agents?", "So that's a no?", and
 # "Yes or no?" after a question that isn't about a recommendation. Measure these too when you
 # change LEAVE_VERDICT: told only that a sentence would follow, Juno opened with "he's
@@ -935,9 +938,14 @@ STANCE = (
     "whether he uses or has made something, whether he thinks that something is so or will be "
     "so, as in 'does he think models will get cheaper', or what they should do without asking "
     'what anyone says of it, reply {"asked": "no"}.\n'
-    'If so, reply {"asked": "yes", "who": "...", "doing": "...", "uses": "...", "works": "...", '
-    '"do_it": "...", "dont": "...", "use": "...", "for_use": "...", "only": "...", '
-    '"without": "...", "not_to": "yes" or "no"}.\n'
+    'If so, reply {"asked": "yes", "question": "...", "not_to": "yes" or "no", "who": "...", '
+    '"doing": "...", "uses": "...", "works": "...", "do_it": "...", "dont": "...", "use": "...", '
+    '"for_use": "...", "only": "...", "without": "..."}.\n'
+    "question: the caller's question, copied.\n"
+    'not_to: "yes" if it asks whether that person is against something, or would tell them not '
+    'to do it: "would he tell me not to write tests", "is he against tests". "no" if it asks '
+    'whether he is for something, or would tell them to do it: "does he recommend tests", '
+    '"would he tell me to skip tests", which asks about skipping tests.\n'
     "who: the full name of the person they ask about, such as Cole Medin.\n"
     "doing: what they ask about, in a few words that fit after 'recommends'. An action ends in "
     "-ing, such as 'writing tests'. Keep what it is for if they said so: 'writing tests for a "
@@ -964,11 +972,7 @@ STANCE = (
     "only: for do_it without a use, what they limit it to, in two to eight words that go right "
     "after doing, such as 'for big apps, but not for small scripts'. Otherwise empty.\n"
     "without: for dont, when they do that very thing themselves with a safeguard: the "
-    "safeguard, a thing named in one to three words, such as 'a backup'. Otherwise empty.\n"
-    'not_to: "yes" if the caller asked whether that person is against doing it, or would tell '
-    'them not to do it: "would he tell me not to write tests", "is he against tests". '
-    '"no" if they asked whether he is for doing it, or would tell them to do it: "does he '
-    'recommend tests", "would he tell me to skip tests", which asks about skipping tests.'
+    "safeguard, a thing named in one to three words, such as 'a backup'. Otherwise empty."
 )
 # Goes with the caller's words when STANCE is asked about them, and only then: whatever code
 # doesn't judge, the model answers by itself.
@@ -995,13 +999,17 @@ ASKS_AGAIN = re.compile(
 
 
 def what_they_say(stance: dict) -> str:
-    """What the quotes in the reply to STANCE amount to. Asked for that too, the model took
-    "it'll also work" for advice, and a warning about one use for one about everything."""
-    for_use = stance.get("for_use") if stance.get("use") else "yes"
-    if stance.get("do_it") and for_use == "yes":
-        return "recommends"
-    if stance.get("dont") and (for_use == "no" or not stance.get("do_it")):
-        return "against"
+    """What the quotes in the reply to STANCE amount to."""
+    tells, warns = bool(stance.get("do_it")), bool(stance.get("dont"))
+    if stance.get("use"):  # Only what is about the use that the caller asks for counts.
+        warns = warns and (stance.get("for_use") == "no" or not tells)
+        tells = tells and stance.get("for_use") == "yes"
+    elif tells and warns:
+        # "I recommend them for planning", and not for writing code. Without the "for what",
+        # either alone would be wrong.
+        return "recommends" if stance.get("only") else "both"
+    if tells or warns:
+        return "recommends" if tells else "against"
     return next((kind for kind in ("works", "uses") if stance.get(kind)), "nothing")
 
 
@@ -1025,6 +1033,11 @@ def verdict(stance: dict, yes_or_no: bool) -> str:
             return ""
         agrees = against == (stance["not_to"] == "yes")
         return f"{'Yes' if agrees else 'No'}, {fact}"
+    if says == "both":
+        fact = (
+            f"{who} recommends {doing} for some things and warns against it for others."
+        )
+        return f"{'It depends.' if yes_or_no else 'So'} {fact}"
     if says in ("works", "uses"):
         works = says == "works"
         if yes_or_no:
@@ -1908,7 +1921,8 @@ class Juno(Agent):
                 output = json.dumps(passages, ensure_ascii=False)
                 item = item.model_copy(update={"output": output})
             items.append(item)
-        asked = f'{STANCE}\nThe caller\'s question: "{question.text_content}"'
+        # Without it, an inverted question earlier in the call decided not_to.
+        asked = f'{STANCE}\nThe caller just said: "{question.text_content}"'
         items.append(llm.ChatMessage(role="system", content=[asked]))
         stance = {}
         try:
