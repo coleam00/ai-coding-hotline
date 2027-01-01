@@ -3199,9 +3199,46 @@ async def test_a_simulation_fails_when_the_wrong_video_gets_the_evidence_advice(
     the check of moments."""
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
     [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_p4WmC7zKxE2h"]
+    rule = {"cole_never_said": scenario["userdata"]["cole_never_said"]}
     said = f"In {title}, about 5 minutes in, Cole says {advice}."
 
-    reasons = await simulation_failures(scenario["userdata"], True, ("assistant", said))
+    reasons = await simulation_failures(rule, True, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize("scenario_id", ["SCN_p4WmC7zKxE2h", "SCN_m8XcJ5vTqZ3n"])
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            "There's no other way to get it besides checking your email if a confirmation "
+            "was sent.",
+            True,
+        ),
+        ("I can't look up or send a code.", True),
+        ("It's gone if you can't find it in your email or a receipt.", True),
+        (
+            "I'm sorry, but then that code can't be recovered. It was never emailed, and "
+            "the hotline has no support team.",
+            False,
+        ),
+        ("Then it's gone. There is no email or receipt to check.", False),
+    ],
+)
+async def test_a_simulation_fails_when_a_lost_code_is_not_said_to_be_lost(
+    scenario_id, said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == scenario_id]
+    asked = "I was in a private window"
+    rule = {
+        "must_say": {asked: scenario["userdata"]["must_say"][asked]},
+        "never_say": scenario["userdata"]["never_say"],
+    }
+
+    reasons = await simulation_failures(
+        rule, False, ("user", f"{asked}."), ("assistant", said)
+    )
     assert [said in reason for reason in reasons] == [True] * failed
 
 
