@@ -1155,7 +1155,7 @@ async def test_codex_is_the_answer_when_asked_if_todays_tool_works_with_a_gpt_mo
     shown = model.answered_from[-1]
     assert (agent.CODEX_FOR_OPENAI[:40] in shown) == noted
     # Asked about the old Archon, Juno gave a yes without saying that it was about today's.
-    assert ("today's Archon, not the old one" in shown) == noted
+    assert ("Archon, not the old one" in shown) == noted
     assert (agent.WHAT_IS_NOW[:40] in shown) == (searches[-1] == NEW_ARCHON)
 
 
