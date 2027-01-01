@@ -968,14 +968,15 @@ STANCE = (
     '"don\'t skip it", "a rule of thumb is to" or "best practices". Never words that belong in '
     "uses or works, or that say what need someone has.\n"
     "dont: they warn about it, or some of it, or tell people not to do it or to do the "
-    "opposite, even if they do it themselves.\n"
+    "opposite, even if they do it themselves. Words against leaving it out, such as \"don't "
+    'skip it", go in do_it instead.\n'
     "use: the one use of it that the caller asks about, such as 'small scripts' in 'does he "
     "recommend tests for small scripts'. Empty if they ask about it in general.\n"
     'for_use: "no" if dont is about that use, as in \'not for small scripts\', "yes" if do_it '
     'is about it, "unsaid" if they are only about other uses, and empty without a use.\n'
     "only: for do_it without a use, what they limit it to, in two to eight words that go right "
     "after doing, such as 'for big apps, but not for small scripts'. Always fill it when dont "
-    "has words too: say for what they recommend it. Otherwise empty.\n"
+    "has words too: say for what they recommend it, starting with 'for'. Otherwise empty.\n"
     "without: for dont, when they do that very thing themselves with a safeguard: the "
     "safeguard, a thing named in one to three words, such as 'a backup'. Otherwise empty."
 )
@@ -989,8 +990,7 @@ LEAVE_VERDICT = (
     "about what that makes it or sounds like. Whether they recommend it is said for you right "
     "after your last word. Never mention this note."
 )
-# Beside an answer. A caller who waits for a yes or no waits JUDGE_SECONDS at most.
-STANCE_SECONDS = 8
+STANCE_SECONDS = 8  # It is asked beside an answer, which takes longer to say.
 STANCE_TRIES = 2  # Near the model's quota a reply can be empty or cut off.
 COLE = re.compile(r"\b(?:cole|he|him|his)\b", re.I)
 YES_OR_NO = re.compile(r"\byes or (?:a )?no\b", re.I)
@@ -1011,8 +1011,8 @@ def what_they_say(stance: dict) -> str:
         tells = tells and stance.get("for_use") == "yes"
     elif tells and warns:
         # "I recommend them for planning", and not for writing code. Without the "for what",
-        # either alone would be wrong.
-        return "recommends" if stance.get("only") else "both"
+        # either could be wrong, so the answer stands without a verdict.
+        return "recommends" if stance.get("only") else "unclear"
     if tells or warns:
         return "recommends" if tells else "against"
     return next((kind for kind in ("works", "uses") if stance.get(kind)), "nothing")
@@ -1038,11 +1038,6 @@ def verdict(stance: dict, yes_or_no: bool) -> str:
             return ""
         agrees = against == (stance["not_to"] == "yes")
         return f"{'Yes' if agrees else 'No'}, {fact}"
-    if says == "both":
-        fact = (
-            f"{who} recommends {doing} for some things and warns against it for others."
-        )
-        return f"{'It depends.' if yes_or_no else 'So'} {fact}"
     if says in ("works", "uses"):
         works = says == "works"
         if yes_or_no:
@@ -1859,7 +1854,7 @@ class Juno(Agent):
         reply: AsyncIterator[llm.ChatChunk | str],
     ) -> AsyncGenerator[llm.ChatChunk | str | FlushSentinel]:
         """The reply, followed by the verdict when the caller asked whether someone recommends
-        something. A caller who wants a yes or no gets only the verdict.
+        something. A caller who wants a yes or no gets only the verdict, unless it takes long.
 
         The judgement is made beside the reply, because the caller is waiting. Without one,
         the reply stands as it is. Nothing follows a tool call or an apology."""
@@ -1867,8 +1862,7 @@ class Juno(Agent):
         yes_or_no = question is not last or bool(
             YES_OR_NO.search(last.text_content or "")
         )
-        seconds = JUDGE_SECONDS if yes_or_no else STANCE_SECONDS
-        judging = asyncio.create_task(self._stance(chat_ctx, question, seconds))
+        judging = asyncio.create_task(self._stance(chat_ctx, question))
 
         async def judged() -> str:
             stance = await judging
@@ -1878,16 +1872,18 @@ class Juno(Agent):
 
         try:
             async with contextlib.aclosing(reply):
-                if yes_or_no and (line := await judged()):
-                    yield line
-                    return
+                if yes_or_no:
+                    await asyncio.wait([judging], timeout=JUDGE_SECONDS)
+                    if judging.done() and (line := await judged()):
+                        yield line
+                        return
                 spoke = called = False
                 async for chunk in reply:
                     delta = getattr(chunk, "delta", None)
                     spoke = spoke or bool(delta and delta.content)
                     called = called or bool(delta and delta.tool_calls)
                     yield chunk
-            if yes_or_no or called or not spoke:
+            if called or not spoke:
                 return
             if not judging.done():
                 yield FlushSentinel()  # Or the voice holds back the last sentence.
@@ -1908,9 +1904,7 @@ class Juno(Agent):
                     return item.model_copy(update={"content": [words]})
         return item
 
-    async def _stance(
-        self, chat_ctx: llm.ChatContext, question: llm.ChatItem, seconds: float
-    ) -> dict:
+    async def _stance(self, chat_ctx: llm.ChatContext, question: llm.ChatItem) -> dict:
         """The model's reply to STANCE, or {} when it fails or takes too long. It reads what
         the answer is written from, so what _as_of_now left out can't decide it. The log has
         only words that were asked for: the others could be the caller's."""
@@ -1931,7 +1925,7 @@ class Juno(Agent):
         items.append(llm.ChatMessage(role="system", content=[asked]))
         stance = {}
         try:
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout(STANCE_SECONDS):
                 for _ in range(STANCE_TRIES):
                     try:
                         reply = await self._short_reply(

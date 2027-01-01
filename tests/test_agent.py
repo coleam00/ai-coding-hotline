@@ -1443,8 +1443,8 @@ SMALL = BOTH | {"doing": "using worktrees for small fixes", "use": "small fixes"
         # He says both, and not when which one holds.
         (
             BOTH | {"only": ""},
-            "So Cole recommends using worktrees for some things and warns against it",
-            "It depends. Cole recommends using worktrees for some things and",
+            "",
+            "",
         ),
         (
             SMALL | {"for_use": "no"},
@@ -1569,6 +1569,23 @@ async def test_a_yes_or_no_in_the_question_gets_only_the_verdict(
     assert spoken == "No, Cole recommends using worktrees."
 
 
+async def test_a_yes_or_no_that_takes_too_long_comes_after_the_answer(
+    monkeypatch, voice
+) -> None:
+    monkeypatch.setattr(agent, "JUDGE_SECONDS", 0.05)
+
+    async def slowly(self, chat_ctx, question) -> dict:
+        await asyncio.sleep(0.5)
+        return stance()
+
+    monkeypatch.setattr(agent.Juno, "_stance", slowly)
+    asked = "Yes or no, does Cole recommend worktrees?"
+    _, spoken, _ = await asked_for_a_verdict(monkeypatch, voice, [], asked)
+
+    after = f"{VOICED_REPLY} Yes, Cole recommends using worktrees."
+    assert spoken.replace(" ", "") == after.replace(" ", "")
+
+
 @pytest.mark.parametrize("asked", [INVERTED, "Yes or no, does Cole like worktrees?"])
 async def test_without_a_judgement_the_answer_stands_and_nothing_is_logged_of_the_call(
     monkeypatch, voice, caplog, asked
@@ -1636,7 +1653,7 @@ async def test_no_verdict_follows_a_tool_call_or_an_apology(monkeypatch) -> None
     )
     words = text_chunk("Start small.")
 
-    async def judged(self, chat_ctx, question, seconds) -> dict:
+    async def judged(self, chat_ctx, question) -> dict:
         return stance()
 
     monkeypatch.setattr(agent.Juno, "_stance", judged)
