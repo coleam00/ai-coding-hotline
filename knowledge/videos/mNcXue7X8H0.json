@@ -1739,7 +1739,7 @@
 [4835.0, "and then you'll have this workflow view that should look very familiar"],
 [4838.0, "to you if you have used N8N in the past."],
 [4841.0, "And then we have open WebUI, localhost port 8080."],
-[4844.0, "This is our chat GBT like interface,"],
+[4844.0, "This is our chat GPT like interface,"],
 [4846.0, "where we can directly talk to all of the models that we have pulled"],
 [4850.0, "in our Ollama container."],
 [4852.0, "Really, really neat."],

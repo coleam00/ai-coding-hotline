@@ -56,6 +56,7 @@ def index() -> Videos:
             1320,
             1550,
         ),
+        ("Is GPT 5.5 as good as Claude?", "Xh1z23uBZo0", 7254, 7285),
     ],
 )
 def test_search_finds_the_right_moment(index, question, video_id, start, end) -> None:
