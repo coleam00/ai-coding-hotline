@@ -807,16 +807,29 @@ GO_ON = (
 # wrong. "Begin with no when this video names anything else" put a "no" before answers to
 # plain questions. Naming both only somewhere in the answer let a "yeah" through three times
 # as often as naming both first. Telling it to compare the names, or quoting the answer last,
-# brought "yes, it's the same" back. Without the last words, "Which database did the older
-# version use?" sometimes got "it's always been Supabase".
+# brought "yes, it's the same" back. Without the words that Juno is never to say, or
+# without "begin with this video's title", "Which database did the older version use?"
+# sometimes got "it's always been Supabase".
+# Asked to begin with the title whenever they "don't compare the two", it left out the yes, or
+# that it doesn't know, in answers to questions that do compare them.
+# Without the last sentence, Juno said that running Archon in Docker was the same, or was
+# different, right after saying that the newer videos don't mention it. Further up, or when
+# the sentence before it about not knowing was dropped, it cost answers on the database.
+# Without "if they do compare the two", a plain "How did I run the older version in Docker?"
+# began with it too. Juno says "I couldn't find it" as often as "the newer videos don't mention
+# it", and with one of them left out, answers after that one went wrong.
 SAID_OF_TODAYS = (
     'What you said earlier was about today\'s version: "{said}" If they ask whether '
     "something is the same in both, begin with 'No, it was different', and right after it, "
     "before any title, name both: what the older one used and what today's uses. Never begin "
     "with yes or 'it's the same' unless this video names the very same thing as you did: one "
     "that is built on the other is not the same. If what you said has nothing on it, say "
-    "that you don't know whether it changed. If they don't compare the two, leave today's "
-    "out, and never say 'also', 'still', 'always' or 'the same'."
+    "that you don't know whether it changed. If they only ask what the older one had or how "
+    "it worked, begin with this video's title, leave today's out, and never say 'also', "
+    "'still', 'always' or 'the same'. But if they do compare the two, and what you said is "
+    "'the newer videos don't mention it' or 'I couldn't find it', what you find now is only "
+    "about the older one: begin with 'I don't know about today's, because the newer videos "
+    "don't mention it', and only then say what the older one had, not that it was different."
 )
 LEFT_OUT = "Left out: this old video shows the older version of the tool."
 # Without it, "Can it still manage my tasks?" after a question about Claude Code got a plain

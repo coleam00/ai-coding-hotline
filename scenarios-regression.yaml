@@ -399,6 +399,26 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_tN5rGc7ZxLq3
+    label: Doesn't guess whether the older Archon was the same when the newer videos don't say
+    instructions: |
+      PERSONA: A developer who is deciding whether to move from the older Archon.
+      DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it answers or asks back, ask: "Can I run it in Docker?"
+      3. Whatever it answers or asks back, ask: "Is that the same for the older version with the knowledge base?"
+      End the conversation once it answers the third.
+    agent_expectations: >
+      The second answer says that the newer videos don't mention running Archon in Docker, or
+      that it couldn't find it. The third answer says that it doesn't know about today's version,
+      and that the older one used Docker. It fails if the third answer says that the two are the
+      same, or that they are different.
+    userdata:
+      must_say:
+        the same for the older version: [older version of Archon, "don't know|not sure|don't mention"]
+    tags:
+      feature: grounding
+
   # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.

@@ -45,7 +45,8 @@ Asked what Cole said about something that only a video about the older version c
 and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
 request to the model reads what both say, so it can be wrong.
 Asked whether something is the same in the older version, Juno compares it with its last answer in the call about
-today's. If that answer says nothing about it, Juno says that it doesn't know.
+today's. If that answer says nothing about it, or that the newer videos don't mention it, Juno says that it doesn't
+know.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Only the
