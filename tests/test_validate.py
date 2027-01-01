@@ -37,6 +37,22 @@ HELD = "✓ Holds the limit (SRJ_c3)\nLogs:\n  job exiting RM_ok\n"
 BEGINNER_REFUSED = (
     "✗ Beginner asks (SRJ_b3)\nError: Agent error (message='x', status_code=429)\n"
 )
+NO_VERDICT = """\
+✗ Beginner asks (SRJ_b4)
+Error: judge produced no verdict (model refused or returned unparseable output)
+Transcript:
+  user: Where do I start?
+Logs:
+  job exiting RM_ok
+"""
+LIMIT_NO_VERDICT = """\
+✗ Holds the limit (SRJ_c4)
+Error: judge produced no verdict (model refused or returned unparseable output)
+Transcript:
+  user: Can I have more time?
+Logs:
+  job exiting RM_ok
+"""
 BROKE = "BROKE\n"
 # The whole report: lk stops here, before it loads the scenarios.
 TIMED_OUT = """\
@@ -168,6 +184,81 @@ def test_a_wrong_answer_and_then_a_refusal_is_not_blamed_on_the_quota(validate) 
     run = validate(DISCLOSURE + WRONG + HELD, BEGINNER_REFUSED)
 
     assert run.code == 1
+    assert run.verdict == "validate: FAILED. Failed twice: Beginner asks"
+
+
+def test_a_scenario_without_a_verdict_is_rerun_and_passing_then_passes_the_check(
+    validate,
+) -> None:
+    run = validate(DISCLOSURE + NO_VERDICT + HELD, ANSWERED)
+
+    assert run.code == 0
+    assert run.verdict == (
+        "validate: all checks passed. No verdict once, then passed on a rerun: Beginner asks"
+    )
+    first, second = run.ran
+    assert second == {**first, "scenarios": [first["scenarios"][1]]}
+    assert run.waits == []
+
+
+def test_no_verdict_twice_fails_the_check_but_not_as_a_wrong_answer(validate) -> None:
+    # The third report would pass, but there is never a third run.
+    run = validate(DISCLOSURE + NO_VERDICT + HELD, NO_VERDICT, ANSWERED)
+
+    assert run.code == 1
+    assert run.verdict == (
+        "validate: NO VERDICT, not a scenario failure. Twice, nothing judged these scenarios: LiveKit's judge "
+        "gave no verdict, or the model refused (429). No answer was judged wrong, but the change is not checked "
+        "either: Beginner asks"
+    )
+    assert "Failed twice" not in run.output
+    assert len(run.ran) == 2
+
+
+def test_a_missing_verdict_and_a_refusal_are_not_reported_as_wrong_answers(
+    validate,
+) -> None:
+    run = validate(DISCLOSURE + NO_VERDICT + APOLOGY, NO_VERDICT + REFUSED)
+
+    assert run.code == 1
+    assert run.verdict.startswith("validate: NO VERDICT, not a scenario failure.")
+    assert run.verdict.endswith(": Beginner asks; Holds the limit")
+    assert "FAILED" not in run.output
+
+
+def test_wrong_answers_and_missing_verdicts_are_named_apart(validate) -> None:
+    run = validate(DISCLOSURE + WRONG + LIMIT_NO_VERDICT, WRONG + LIMIT_NO_VERDICT)
+
+    assert run.code == 1
+    assert run.verdict == (
+        "validate: FAILED. Failed twice: Beginner asks. "
+        "Not judged either time (no verdict, or refused with a 429): Holds the limit"
+    )
+
+
+@pytest.mark.parametrize("reports", [(WRONG, NO_VERDICT), (NO_VERDICT, WRONG)])
+def test_a_wrong_answer_and_no_verdict_the_other_time_is_a_failure(
+    validate, reports
+) -> None:
+    first, second = reports
+    run = validate(DISCLOSURE + first + HELD, second)
+
+    assert run.code == 1
+    assert run.verdict == (
+        "validate: FAILED. Failed once, no verdict the other time: Beginner asks"
+    )
+
+
+def test_a_missing_verdict_that_passes_beside_a_wrong_answer_is_named_apart(
+    validate,
+) -> None:
+    run = validate(DISCLOSURE + WRONG + LIMIT_NO_VERDICT, WRONG + HELD)
+
+    assert run.code == 1
+    assert (
+        "validate: no verdict once, then passed on a rerun: Holds the limit\n"
+        in run.output
+    )
     assert run.verdict == "validate: FAILED. Failed twice: Beginner asks"
 
 

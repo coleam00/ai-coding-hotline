@@ -362,7 +362,7 @@
 [981.2, "that is non-deterministic and interacts with our environment. So"],
 [985.0, "the last example of a not agent that I want"],
 [987.4, "to give is one in the real world, and that"],
-[989.4, "is chatgbt.com. Because really, it's just a conversational chatbot,"],
+[989.4, "is chatgpt.com. Because really, it's just a conversational chatbot,"],
 [994.8, "just like the tech stack expert that... we saw earlier."],
 [997.7, "Even when you have web search enabled, really it just"],
 [1000.8, "searches the web, gives that as context to the LLM,"],
