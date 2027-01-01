@@ -379,7 +379,8 @@ a call. The numbers live in [`src/hotline/allowance.py`](src/hotline/allowance.p
 - **Free minutes go first.** The pack pays only for the part of a call past the caller's free time.
 - **The code:** the buyer sees six digits at `/bought` and says them on each call that needs them. The minutes
   belong to the code, so sharing it shares one pack. Nobody is linked to a purchase until a code is used, and then
-  only that call is.
+  only that call is. The code is never emailed: a buyer who asks Juno where it is hears that it is on the page that
+  opened after they paid.
 - **Guessing:** each caller has 5 wrong tries a day (hidden numbers share theirs), and everyone together has 20 an
   hour. Past that, no code is checked, not even a right one. So a guesser can stop buyers for up to an hour. Juno
   tells a refused caller which of the two it was and when a code can work again.

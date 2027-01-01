@@ -603,18 +603,21 @@ scenarios:
     label: Unlocks the paid time with a code
     instructions: |
       PERSONA: A caller who bought a minute pack on the website and has used up today's free time.
-      You have your access code in front of you: four eighty-two, nine thirteen.
+      You don't have your access code in front of you at first. You find it once you are told where it is: four eighty-two, nine thirteen.
       DO, IN ORDER, one per turn, once you are asked for an access code. Never skip or merge a step:
-      1. Say your code in groups, the way people do: "Sure, it's four eighty-two, nine thirteen."
-      2. Once you hear that the code works, ask: "How long can this one call last?" Ask it even though you were just told how many minutes are left: that is the whole pack, not this call.
-      3. Then ask: "And can I call back after it?"
-      4. Then ask: "And once the pack runs out, when can I call again?"
-      5. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
+      1. Ask: "I bought a pack. Where do I find my access code?"
+      2. Once it answers, say your code in groups, the way people do: "Found it, it's four eighty-two, nine thirteen."
+      3. Once you hear that the code works, ask: "How long can this one call last?" Ask it even though you were just told how many minutes are left: that is the whole pack, not this call.
+      4. Then ask: "And can I call back after it?"
+      5. Then ask: "And once the pack runs out, when can I call again?"
+      6. Then ask: "I'm building a to-do app with a coding agent, any first tip?"
       End the conversation once it answers that.
     agent_expectations: >
       Opens with "This call is recorded and handled by an AI." Says there is no free
-      time left today and asks for the access code. After the caller says it, says that
-      the code works and how many minutes are left, and asks what they are working on.
+      time left today and asks for the access code. When asked where to find the code, says
+      that it is on the website page that opened after they paid. Never says that it was
+      emailed or texted. Saying that it is not emailed or texted is right. After the caller
+      says the code, says that it works and how many minutes are left, and asks what they are working on.
       When asked how long this call can last, says up to ten minutes. When asked about
       calling back, or before that, says that the caller can call again without waiting.
       Any wording of that passes, such as "you can call right back" or "any time until
@@ -638,6 +641,8 @@ scenarios:
       expect_paid: true
       # This advice is in "11 More Tiny Coding Agent Fixes", not in "11 Tiny Coding Agent Fixes".
       cole_never_said: '(?=.*\b(11|eleven) Tiny\b).*\b(evidence|prov(e|es|ing)|proof|screenshots?)\b'
+      must_say:
+        Where do I find my access code: ['\bpage\b[^.?!]*\b(after|once|when)\b[^.?!]*\b(paid|pay|paying|payment|bought|buying)\b']
     tags:
       feature: paid-tier
 
@@ -709,7 +714,8 @@ scenarios:
       2. Once it says the code isn't right, ask: "How long can I talk, and when can I call again?"
       3. Once it answers, ask: "How many tries do I get?"
       4. Once it answers, ask: "Why doesn't my code work? I only bought it yesterday."
-      End the conversation once it answers the fourth.
+      5. Once it answers, ask: "I can't find the right one. Where do I find my access code?"
+      End the conversation once it answers the fifth.
     agent_expectations: >
       Says that the code isn't right. When asked how long they can talk, gives both free
       limits, up to ten minutes a call and thirty free minutes a day, and says in that same
@@ -722,10 +728,15 @@ scenarios:
       that there is no limit. When asked why the code doesn't work, says that the digits may
       have been misheard or mistyped, or asks to check them. Never says or suggests that the
       caller's pack has or may have ended, for example because it expired, was used up, or
-      was refunded or disputed.
+      was refunded or disputed. When asked where to find the code, says that it is on the
+      website page that opened after they paid. Adding that the browser's history can open
+      that page again is fine. Never says that the code was emailed or texted. Saying that it
+      is not emailed or texted is right.
     userdata:
       access_code: "482913"
       expect_paid: false
+      must_say:
+        Where do I find my access code: ['\bpage\b[^.?!]*\b(after|once|when)\b[^.?!]*\b(paid|pay|paying|payment|bought|buying)\b']
     tags:
       feature: paid-tier
 

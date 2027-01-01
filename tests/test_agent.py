@@ -2998,9 +2998,10 @@ async def test_a_simulation_fails_when_the_wrong_video_gets_the_evidence_advice(
     the check of moments."""
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
     [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_p4WmC7zKxE2h"]
+    rule = {"cole_never_said": scenario["userdata"]["cole_never_said"]}
     said = f"In {title}, about 5 minutes in, Cole says {advice}."
 
-    reasons = await simulation_failures(scenario["userdata"], True, ("assistant", said))
+    reasons = await simulation_failures(rule, True, ("assistant", said))
     assert [said in reason for reason in reasons] == [True] * failed
 
 
