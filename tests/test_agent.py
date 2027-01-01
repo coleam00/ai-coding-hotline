@@ -1115,7 +1115,8 @@ class ChoosingLLM(CheckingLLM):
         if isinstance(tool_choice, dict):
             self.query, self.video_id = next(self.searches)
         if asks_for_verdict(chat_ctx, agent.ONLY_SAID_BEFORE):
-            self.judged_from.append(chat_ctx.items[-1].text_content)
+            read = [item.text_content for item in chat_ctx.items]
+            self.judged_from.append("\n".join(read))
         return super().chat(chat_ctx=chat_ctx, tool_choice=tool_choice, **kwargs)
 
 
