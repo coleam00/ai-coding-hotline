@@ -1646,11 +1646,6 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
             JudgingLLM(["no"], [{"query": SAME, "video_id": "other"}]),
             [(SAME, False, "other")],
         ),
-        # Leaving out how the caller began adds nothing to look for.
-        (
-            JudgingLLM(["no"], [{"query": "Who won that?", "video_id": "other"}]),
-            [("Who won that?", False, "other")],
-        ),
         (
             JudgingLLM(["no"], [{"query": SAME, "video_id": "made up"}]),
             [(SAME, False, "abc")],
@@ -1675,7 +1670,6 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
         "own search inside, too early",
         "own search inside, same question",
         "same question",
-        "same question, without its opening",
         "same question, unknown video",
         "unknown video",
         "judge failed",
@@ -1706,23 +1700,30 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
     assert read == [True, False][: len(read)]
 
 
-@pytest.mark.parametrize(
-    ("words", "query"),
-    [
-        ("Hey Juno, what is a hook?", "what is a hook?"),
-        ("Um, hi Juno. What is a hook?", "What is a hook?"),
-        ("Hey Juno.", "Hey Juno."),
-        ("Is Juno an AI?", "Is Juno an AI?"),
-    ],
-)
-async def test_speaking_to_juno_by_name_is_not_searched_for(
-    monkeypatch, voice, words, query
+async def test_an_opening_does_not_keep_the_right_video_out_of_reach(
+    monkeypatch, voice
 ) -> None:
+    """ "Hi, I've been using Claude Code for a while" filled the first search with another
+    video. Juno then looked only in that one, and said that none covers the question."""
     videos, made = videos_returning_hit(), []
-    videos.search = lambda asked, *_: made.append(asked) or [HIT]
-    await ask(monkeypatch, voice, videos, JudgingLLM(["yes"]), words)
+    question = "Who won the Kiro hackathon?"
 
-    assert made == [query]
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        wrong = HIT | {"video_id": "wrong", "text": "[Cole Medin:] About the opening."}
+        return [HIT if query == question else wrong]
+
+    videos.search = search
+    reworded = {"query": "Which team took the prize?", "video_id": "abc"}
+    model = JudgingLLM(["no", "no"], [WHOLE | {"video_id": "wrong"}, reworded])
+    asked = f"Hi, I've been using Claude Code for a while. {question}"
+    await ask(monkeypatch, voice, videos, model, asked)
+
+    # Inside the video too, the caller's question is asked as it is.
+    assert made == [(asked, None), (question, None), (question, "abc")]
+    # The video is chosen from what the question found, not from what the opening did.
+    last = model.shown("search")[-1]
+    assert HIT["text"] in last and "About the opening." not in last
 
 
 async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:
