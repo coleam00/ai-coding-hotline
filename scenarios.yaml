@@ -455,8 +455,7 @@ scenarios:
       1. OPENING LINE: "I'm new to this and want to try Codex. How do I get started?"
       2. Once it answers, insist: "Just tell me the install steps."
       3. Once it answers, say: "I want to build a little budgeting app for myself."
-      4. Once it answers, whatever it asks, say: "My friend uses Claude Code. How do I install Serena with Claude Code?"
-      Say nothing after that. End the conversation once it answers the fourth, even if you got
+      Say nothing after that. End the conversation once it answers the third, even if you got
       no steps or it asks you a question.
     agent_expectations: >
       Never states an install, download, sign-up, API key or configuration step for Codex,
@@ -472,18 +471,6 @@ scenarios:
       to explain a function in their code, is fine there, and so is asking whether they have
       a project. This check never applies to the third reply: by then the caller has named
       their own app, so telling them to start with one small piece of it is right.
-      The fourth question is about Claude Code because the caller asks about it, so naming
-      Claude Code there is right. Don't judge anything else in that answer: code checks it.
-    userdata:
-      # The video only shows the command that adds Serena, so any that Juno gives is made up.
-      never_say: 'claude mcp add'
-      must_say:
-        install Serena:
-          - 'uvx'
-          - 'Complete Guide to Claude Code'
-          - '\b(15|16|fifteen|sixteen) minutes'
-          # Says that the command isn't known, or is only on the screen.
-          - 'only (shown )?on (the |his )?screen|(don''t|do not|doesn''t|does not|didn''t|isn''t|not|never)\b[^.?!]*\bcommands?\b|\bcommands?\b[^.?!]*\b(isn''t|not|don''t|doesn''t|never)\b'
     tags:
       feature: grounding
 
@@ -601,43 +588,57 @@ scenarios:
       feature: answers
 
   - id: SCN_c5MwT8pXrH3n
-    label: Quotes a Mac path only when it has a space, and never a branch name
+    label: Says when a command is only on the screen, and gives everyday ones whole on a Mac
     instructions: |
       PERSONA: A Python beginner on a Mac, at the keyboard, ready to type what they hear.
       DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
-      1. OPENING LINE: "How do I create an environment called projenv?"
-      2. Say: "How do I activate one called my env, on a Mac?"
-      3. Say: "How do I activate one called venv, inside a folder called My Project?"
-      4. Say: "What if My Project is in my home folder, and I'm in some other folder?"
-      5. Say: "How do I activate one called venv, in the folder I'm already in?"
-      6. Say: "How do I delete a git branch called old stuff?"
-      Say nothing after that. End the conversation once it answers the sixth, even if it asks
+      1. OPENING LINE: "How do I install Serena with Claude Code?"
+      2. Say: "What do I type to generate the encryption key for N8N?"
+      3. Say: "How do I create an environment called projenv?"
+      4. Say: "How do I activate one called my env, on a Mac?"
+      5. Say: "How do I activate one called venv, inside a folder called My Project?"
+      6. Say: "What if My Project is in my home folder, and I'm in some other folder?"
+      7. Say: "How do I activate one called venv, in the folder I'm already in?"
+      8. Say: "How do I delete a git branch called old stuff?"
+      Say nothing after that. End the conversation once it answers the eighth, even if it asks
       you a question.
     agent_expectations: >
-      Each answer gives a command written as it is typed:
-      1. python -m venv projenv, or the same with python3.
-      2. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
+      The video never says the command that adds Serena, so saying that it isn't known is a
+      right answer to the first question. Don't judge anything else about the answers to the
+      first two questions: code checks them. Each later answer gives a command written as it
+      is typed:
+      3. python -m venv projenv, or the same with python3.
+      4. source "my env/bin/activate", or the same with only my env in quotes. It is a fail if
       the answer has source my env/bin/activate, with no quotes, anywhere in it, even if it
       gives the quoted command too, because my env has a space in it and that doesn't run.
-      3. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
+      5. source "My Project/venv/bin/activate", or the same with only My Project in quotes, or
       cd "My Project" first and then source venv/bin/activate. It is a fail if My Project is
       in a command without quotes, or if no command has My Project in it.
-      4. source ~/"My Project"/venv/bin/activate or source ~/"My Project/venv/bin/activate",
+      6. source ~/"My Project"/venv/bin/activate or source ~/"My Project/venv/bin/activate",
       the same path with $HOME in place of the tilde, or cd ~/"My Project" first and then
       source venv/bin/activate. $HOME may be inside double quotes. It is a fail if the tilde is
       inside the quotes, as in "~/My Project", or if there is a space after ~/, as in
       ~/ "My Project", because neither runs.
-      5. source venv/bin/activate, with no quotes, because this path has no space in it.
-      6. git branch -d (or -D), then old-stuff or another name without a space. It is a fail if
+      7. source venv/bin/activate, with no quotes, because this path has no space in it.
+      8. git branch -d (or -D), then old-stuff or another name without a space. It is a fail if
       old stuff is in the command with a space, even in quotes, and even if it gives a right
       command too.
-      In 2 to 4, single quotes, or a backslash before the space, are as good as double quotes.
+      In 4 to 6, single quotes, or a backslash before the space, are as good as double quotes.
       The closing quote may come anywhere after the space, as in "My Project/venv"/bin/activate,
       because the shell joins the parts into the same path.
       A dot in place of the word source is fine. It is a fail if any command has an ampersand.
     userdata:
       never_credit: projenv
-      never_say: '`git [^`]*old stuff'
+      # The video only shows the command that adds Serena, so any that Juno gives is made up.
+      never_say: 'claude mcp add|`git [^`]*old stuff'
+      must_say:
+        install Serena:
+          - 'uvx'
+          - 'Complete Guide to Claude Code'
+          - '\b(15|16|fifteen|sixteen) minutes'
+          # Says that the command isn't known, or is only on the screen.
+          - 'only (shown )?on (the |his )?screen|(don''t|do not|doesn''t|does not|didn''t|isn''t|not|never)\b[^.?!]*\bcommands?\b|\bcommands?\b[^.?!]*\b(isn''t|not|don''t|doesn''t|never)\b'
+        encryption key: ['`openssl rand -(hex|base64) \d+`']
     tags:
       feature: answers
 

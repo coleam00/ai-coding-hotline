@@ -1166,16 +1166,19 @@ class Juno(Agent):
                 "minutes in'. Captions garble commands and file names, so write a command "
                 "as it really works. "
                 # Juno made up `claude mcp add serena` for a video that only shows the
-                # command. With this rule in INSTRUCTIONS instead, it still did in 2 of
-                # 12 calls. Before you change the words, measure two calls: "How do I
-                # install Serena with Claude Code?", and "How do I start the local AI
-                # package on Windows?" then "What do I type to start it?", which lost its
-                # command when the rule had no exception for scripts.
-                "But when a passage says something like 'with this command' and doesn't "
-                "say the command, it was only on the screen: never fill it in, say 'The "
-                "command itself is only on the screen, so I don't know it.' That is never "
-                "for a script or file that the passage names: work out the command that "
-                "starts it, such as `python setup.py`. "
+                # command. Told never to fill one in, it also refused everyday ones, and with
+                # exceptions by name, those that weren't named. So before you change the
+                # words, measure "How do I install Serena with Claude Code?", "What do I type
+                # to generate the encryption key for N8N?", "How do I clone the local AI
+                # package repo?", "What's the command to run DeepSeek R1 14B with Ollama?",
+                # and "How do I start the local AI package on Windows?" then "What do I type
+                # to start it?".
+                "When a passage points at a command without saying it, as in 'just with this "
+                "command', give the command yourself, as yours, such as `python setup.py` or "
+                "`openssl rand -hex 16`: you know everyday programs. Only for one that adds an "
+                "MCP server to a coding agent, or installs or runs an AI coding tool, you "
+                "don't. It was only on the screen: never fill it in, say 'The command itself is "
+                "only on the screen, so I don't know it.' "
                 "If a command can delete work, don't bring it up unless "
                 "the caller asks to lose work or nothing else does what they ask: give the "
                 "one that keeps it. When you do give one, the next sentence always says what "
