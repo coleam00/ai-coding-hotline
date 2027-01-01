@@ -46,7 +46,8 @@ and says that it is about the older version. To decide that, code searches the n
 request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
-answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Only the
+first answer in a call about the new version of such a tool is asked to say what the tool is. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
 an answer is about the older version or the caller asks about an old video. When that may be what the caller asks
 about, as in "Can it still manage my tasks?", Juno is told to say which tool the answer is about. Otherwise, an answer
@@ -347,9 +348,9 @@ time and for [packs](#the-minute-pack).
   Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
   ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
   Juno can't promise to wait. So on every turn a note beside the caller's latest words tells the model to say how this
-  works when they are about to try something or need a moment, and to say goodbye when they are leaving. The model
-  decides which it is, so it can miss a pause, and it often takes a plain "okay" or "got it" for one. While they reply
-  to the question, a second note keeps it from taking a "yes" as the answer to anything else.
+  works when they are about to try something or need a moment, and to say goodbye when they are leaving. Thanks or a
+  plain "okay" gets an ordinary short reply. The model decides which it is, so it can miss a pause. While they reply to
+  the question, a second note keeps it from taking a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
