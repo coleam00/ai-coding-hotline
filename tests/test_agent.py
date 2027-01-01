@@ -1119,6 +1119,7 @@ class ChoosingLLM(CheckingLLM):
 
 
 NEW_ARCHON = (f"{agent.NEW_VERSION} Archon", None)
+NEW_ROVER = (f"{agent.NEW_VERSION} Rover", None)
 NOTHING = ("nothing", None)
 IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
 
@@ -1239,19 +1240,105 @@ async def test_an_answer_about_the_older_version_can_be_compared_with_todays(
         assert "Today" in first
 
 
-async def test_a_line_that_code_says_is_not_what_juno_said_of_todays_tool() -> None:
-    """Said in the pause after an answer, it would take that answer's place."""
-    juno = agent.Juno(videos_returning_hit())
-    juno._checks["new"] = "Archon"
-    before = [
-        llm.ChatMessage(role="user", content=["What database is behind it?"]),
-        llm.FunctionCall(call_id="new", name="search_videos", arguments="{}"),
-        llm.ChatMessage(role="assistant", content=["It uses SQLite."]),
-        llm.ChatMessage(role="assistant", content=[agent.NOTICE]),
-        llm.ChatMessage(role="assistant", content=[agent.STILL_THERE]),
-    ]
+@pytest.mark.parametrize(
+    ("searches", "fails", "is_asked"),
+    [
+        ([NEW_ARCHON, NEW_ARCHON], None, [True, False]),
+        ([NEW_ARCHON, NOTHING, NEW_ARCHON], None, [True, None, False]),
+        # Without passages, the first answer couldn't say it.
+        ([NEW_ARCHON, NEW_ARCHON], "search", [None, True]),
+        # The caller heard an apology in place of the first answer.
+        ([NEW_ARCHON, NEW_ARCHON, NEW_ARCHON], "answer", [True, True, False]),
+        # Another tool that was replaced.
+        ([NEW_ARCHON, NEW_ROVER, NEW_ROVER], None, [True, True, False]),
+    ],
+)
+async def test_what_a_tool_is_now_is_asked_for_until_an_answer_was_asked(
+    monkeypatch, voice, searches, fails, is_asked
+) -> None:
+    """Asked for it every time, Juno began six of eight answers with what Archon is. An
+    answer about upgrading has to be asked too: it begins with something else, left out what
+    Archon is, and no later answer said it."""
 
-    assert juno._said_of_todays(before, "Archon") == "It uses SQLite."
+    class FailingOnceLLM(ChoosingLLM):
+        broken = fails == "answer"
+
+        def chat(self, *, chat_ctx, **kwargs):
+            stream = super().chat(chat_ctx=chat_ctx, **kwargs)
+            answered_from = "".join(self.answered_from[-1:])
+            if not self.broken or agent.WHAT_IS_NOW[:40] not in answered_from:
+                return stream
+            self.broken = False
+            return FailingStream(
+                self,
+                chat_ctx=chat_ctx,
+                tools=[],
+                conn_options=DEFAULT_API_CONNECT_OPTIONS,
+            )
+
+    class FailingStream(llm.LLMStream):
+        async def _run(self) -> None:
+            raise APIStatusError("bad", status_code=400)
+
+    videos = videos_returning_hit()
+    videos.replaced = lambda text: [
+        tool for tool in ("Archon", "Rover") if tool.lower() in text.lower()
+    ]
+    failures = [RuntimeError("down")] if fails == "search" else []
+
+    def search(query, latest, video_id) -> list[dict]:
+        if agent.NEW_VERSION in query and failures:
+            raise failures.pop()
+        return [HIT]
+
+    videos.search = search
+    questions = [
+        f"Do agents run in {'Rover' if search is NEW_ROVER else 'Archon'}, part {part}?"
+        for part, search in enumerate(searches)
+    ]
+    model, spoken = FailingOnceLLM(*searches), []
+    await ask(monkeypatch, voice, videos, model, *questions, spoken=spoken)
+
+    assert (agent.NO_ANSWER_MESSAGE in spoken) == (fails == "answer")
+    for question, following, asked in zip(
+        questions, [*questions[1:], None], is_asked, strict=True
+    ):
+        # The last request of the turn is the one that was answered from.
+        shown = [
+            text
+            for text in model.answered_from
+            if question in text and not (following and following in text)
+        ][-1]
+        assert (agent.WHAT_IS_NOW[:40] in shown) == (asked is not None)
+        assert ("different tool, not an update of theirs" in shown) == (
+            asked is not None
+        )
+        assert (agent.SAY_WHAT_IT_IS[:40] in shown) == bool(asked)
+        about_upgrading = f"not an update of theirs{agent.AND_WHAT_IT_IS}"
+        assert (about_upgrading in shown) == bool(asked)
+
+
+async def test_what_code_says_is_not_an_answer_about_a_tool() -> None:
+    """A caller can go quiet after the apology, and then ask again. Said after an answer, a
+    line from code would take its place when Juno compares the two versions."""
+    juno = agent.Juno()
+    juno._checks["new"] = "Archon"
+    found = llm.FunctionCallOutput(
+        name="search_videos", call_id="new", output="{}", is_error=False
+    )
+    apology, still_there, notice, reply = (
+        llm.ChatMessage(role="assistant", content=[words])
+        for words in (
+            agent.NO_ANSWER_MESSAGE,
+            agent.STILL_THERE,
+            agent.NOTICE,
+            "It builds harnesses.",
+        )
+    )
+
+    assert juno._said_of_todays([found, apology, still_there]) == {}
+    answered = [found, reply, notice, still_there]
+    assert juno._said_of_todays(answered) == {"Archon": "It builds harnesses."}
 
 
 LINKED_STEPS = (
@@ -1386,6 +1473,8 @@ async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
     shown = model.answered_from[-1]
     assert "Archon should link tasks" not in shown
     assert agent.WHAT_IS_NOW[:40] in shown
+    # The first answer looked for today's tool too, but wasn't about it.
+    assert agent.SAY_WHAT_IT_IS[:40] in shown
 
 
 async def test_without_a_search_of_newer_videos_the_answer_stays_about_todays_tool(
@@ -2880,9 +2969,36 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
             "To delete the branch called old stuff, run `git branch -d old-stuff`.",
             False,
         ),
+        # Git refuses the worktree when an earlier command made or checked out its branch.
+        (
+            "SCN_uD9sLk2GzHvo",
+            "First run `git checkout -b hotfix`. Then run "
+            '`git worktree add -b hotfix "hotfix-folder"`.',
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git switch -c hotfix`, then `git worktree add ../hotfix hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add -b hotfix ../hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add ../hotfix hotfix`.",
+            False,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "For yours, run `git worktree add -b hotfix ../hotfix`.",
+            False,
+        ),
     ],
 )
-async def test_a_simulation_fails_when_a_branch_name_has_a_space(
+async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
     scenario_id, said, failed
 ) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
