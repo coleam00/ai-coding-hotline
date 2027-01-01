@@ -596,6 +596,9 @@ scenarios:
     userdata:
       never_credit: projenv
       never_say: '`git [^`]*old stuff'
+      must_say:
+        delete a git branch called old stuff:
+          - '^((?!(?<!if )(?<!when )\byou(''ll|''d| will| would| could| might| may)?( \w+ly)? (lose|be losing)\b(?! (nothing|no)\b)|(?<!n''t )(?<!not )(?<!nothing )\b(is|are|be|gets?)( \w+ly)? (lost|gone)\b|(?<!n''t )\b(deletes|loses|removes|discards) (any|all|unmerged)\b[^.?]*\b(commits?|work|changes?)\b).)*((?-i:\bD\b)|$)'
     tags:
       feature: answers
 
