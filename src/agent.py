@@ -795,11 +795,12 @@ WHAT_IS_NOW = (
 # the steps to set the tool up.
 CODEX_FOR_OPENAI = (
     "Did the caller ask only whether the tool works with OpenAI, GPT or one of its "
-    "versions, as in 'does it work with' or 'can I use it with'? A question that asks how, "
-    "what or which isn't that, and neither is one about local models. Such a question, as "
-    "in 'how do I set it up with GPT', 'what does Cole use GPT for' or 'which model should "
-    "I plan with', gets its own full answer from the passages, as if this weren't here. If "
-    "they did ask only that: a passage which says that the tool supports Codex, OpenAI's "
+    "versions, as in 'does it work with' or 'can I use it with'? A question that wants to "
+    "know anything else isn't that, however it is worded, and neither is one about local "
+    "models. Such a question, as in 'how do I set it up with GPT', 'what does Cole use GPT "
+    "for', 'which model should I plan with', 'is there a cost to using GPT' or 'is GPT good "
+    "enough for it', gets its own full answer from the passages, as if this weren't here. "
+    "If they did ask only that: a passage which says that the tool supports Codex, OpenAI's "
     "coding agent, is the answer, whatever version they named. Say yourself, without naming "
     "Cole, that people use GPT models with it through Codex, OpenAI's coding agent. Then, "
     "in a new sentence, say that Cole says it supports Codex, with the title and moment of "
