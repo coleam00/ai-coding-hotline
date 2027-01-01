@@ -2908,9 +2908,36 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
             "To delete the branch called old stuff, run `git branch -d old-stuff`.",
             False,
         ),
+        # Git refuses the worktree when an earlier command made or checked out its branch.
+        (
+            "SCN_uD9sLk2GzHvo",
+            "First run `git checkout -b hotfix`. Then run "
+            '`git worktree add -b hotfix "hotfix-folder"`.',
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git switch -c hotfix`, then `git worktree add ../hotfix hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add -b hotfix ../hotfix`.",
+            True,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "Run `git branch hotfix`, then `git worktree add ../hotfix hotfix`.",
+            False,
+        ),
+        (
+            "SCN_uD9sLk2GzHvo",
+            "For yours, run `git worktree add -b hotfix ../hotfix`.",
+            False,
+        ),
     ],
 )
-async def test_a_simulation_fails_when_a_branch_name_has_a_space(
+async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
     scenario_id, said, failed
 ) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
