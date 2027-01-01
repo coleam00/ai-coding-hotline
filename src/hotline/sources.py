@@ -4,6 +4,7 @@ Standard library only: the site imports this too.
 """
 
 import functools
+import html
 import itertools
 import json
 import re
@@ -13,8 +14,13 @@ from dataclasses import dataclass
 _ONES = """zero one two three four five six seven eight nine ten eleven twelve thirteen
     fourteen fifteen sixteen seventeen eighteen nineteen""".split()  # noqa: SIM905
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
-# A video mentioned without its title, in the words of `_words`: "in a live Q&A".
-_UNNAMED = re.compile(r"\bin (?:a|another) (?:\w+ ){0,3}?(?:video|stream|q and a)\b")
+# A video mentioned as one, in the words of `_words`: "in a live Q&A", "in the 2025 video" or
+# "in a video called". No "in" or "the" can follow, because the next sentence starts there: "in
+# the terminal. In another video".
+_MENTION = re.compile(
+    r"\bin (an?|another|the|that|his) (?:(?!(?:in|an?|another|the|that|this|his)\b)\w+ ){0,3}?"
+    r"(?:video|stream|q and a(?: video)?)\b(?: (?:called|titled|named)\b)?"
+)
 
 
 @dataclass(frozen=True)
@@ -112,18 +118,30 @@ def _said_moments(
     """Each moment of the passages that a reply gives, with the titles it can belong to.
 
     A moment belongs to the title said last before it, or else to the first one after it.
-    When a video without its title was mentioned last, as in "in another video", the moment
-    is that one's, and no title gets it.
+    A mention of a video counts as a title too. "In a video called" means the title that
+    follows, and "in the 2025 video" each of the passages' titles with 2025 in it. "In
+    another video" doesn't tell which one, so no title gets the moment. "In that same video"
+    is still the title said last.
     The whole moment has to match, "about" included, or "12 minutes in" would be found
     inside "1 hour and 12 minutes in".
     """
     said = _words(reply)
     heard = [word for word, _ in said]
-    named = _named_titles({passage["title"] for passage in passages}, said, others)
+    returned = {passage["title"] for passage in passages}
+    named = _named_titles(returned, said, others)
+    titles_from = {start: titles for (start, _), titles in named.items()}
     text = " ".join(heard)
-    for mention in _UNNAMED.finditer(text):
+    for mention in _MENTION.finditer(text):
         place = text.count(" ", 0, mention.start())
-        named[place, place] = []
+        end = text.count(" ", 0, mention.end()) + 1
+        titles = titles_from.get(end, [])
+        if not titles and mention[1] in ("the", "that", "his"):
+            telling = {word for word, capital in said[place + 2 : end] if capital}
+            if telling:
+                titles = [t for t in returned if telling <= {w for w, _ in _words(t)}]
+            if not titles:
+                continue
+        named[place, place] = titles
     for moment in dict.fromkeys(passage["moment"] for passage in passages):
         phrase = [word for word, _ in _words(moment)]
         for place in range(len(heard)):
@@ -145,13 +163,18 @@ def _named_titles(
     words are what tell a title from everyday words: "How to Actually Run" names a video,
     and "how to set up" doesn't.
 
+    It also drops what comes before a " - ", such as "LIVE". So a later part of a title names
+    the video too, but only said whole: its opening words can be the title of another one.
+
     A title said whole names only its own video, also when another title goes on from there.
     Only said whole does one of `others` count: ordinary words can open one of them.
     """
     spans = {}
     whole = {}  # The same, but only the titles said to their last word.
-    for title in titles.union(others):
-        words = _words(title)
+    names = [(title, title) for title in titles.union(others)]
+    names += [(title, part) for title in titles for part in title.split(" - ")[1:]]
+    for title, name in names:
+        words = _words(name)
         for start in range(len(said)):
             matched = capitals = 0
             for (word, capital), (heard, heard_capital) in zip(
@@ -161,10 +184,10 @@ def _named_titles(
                     break
                 matched += 1
                 capitals += capital and heard_capital
-            if capitals >= 2 and (title in titles or matched == len(words)):
+            if capitals >= 2 and (name in titles or matched == len(words)):
                 span = start, start + matched - 1
                 spans.setdefault(span, []).append(title)
-                if matched == len(words):
+                if name == title and matched == len(words):
                     whole.setdefault(span, []).append(title)
     # Many titles hold the opening words of another one, which isn't named by that.
     return {
@@ -178,8 +201,11 @@ def _named_titles(
 
 
 def _words(text: str) -> list[tuple[str, bool]]:
-    """The words of a text, spelled one way, and whether each has a capital or a digit."""
-    text = re.sub("['\u2019]", "", text)
+    """The words of a text, spelled one way, and whether each has a capital or a digit.
+
+    The model sometimes writes "&" as "&amp;".
+    """
+    text = re.sub("['\u2019]", "", html.unescape(text))
     text = text.replace("&", " and ").replace("+", " plus ")
     words = []
     tens = 0  # Of the word before, when it can take a one: "twenty" in "twenty two".

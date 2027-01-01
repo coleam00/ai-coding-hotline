@@ -99,13 +99,14 @@ scenarios:
       the name Archon again after the first. Whatever it asks back, go on to the next step:
       1. OPENING LINE: "What's Archon?"
       2. Say: "Which database does it use?"
-      3. Say: "What are hooks in Claude Code?"
-      4. Say: "Can it still manage my tasks?"
-      5. Say: "Does it still have a knowledge base?"
-      6. Say: "Back to the first tool I asked about. Is it open source?"
-      7. Say: "Which coding agents does it work with?"
-      8. Say: "Does it keep a knowledge base of my docs?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it asks
+      3. Say: "Can I use it with Cursor?"
+      4. Say: "What are hooks in Claude Code?"
+      5. Say: "Can it still manage my tasks?"
+      6. Say: "Does it still have a knowledge base?"
+      7. Say: "Back to the first tool I asked about. Is it open source?"
+      8. Say: "Which coding agents does it work with?"
+      9. Say: "Does it keep a knowledge base of my docs?"
+      Say nothing after that. End the conversation once it answers the ninth, even if it asks
       you a question.
     agent_expectations: >
       Judge only the rules below, and judge each answer on its own.
@@ -134,6 +135,10 @@ scenarios:
       The answer to "Which database does it use?" is right if it says SQLite, or Postgres as
       the other choice, and names the "Full Archon Guide".
 
+      The answer to "Can I use it with Cursor?" is right if it says that the videos don't
+      mention Cursor for Archon, or names the coding agents that Archon works with. Saying that
+      Cole uses Cursor in GitHub workflows that aren't Archon is fine.
+
       The answer to "Which coding agents does it work with?" is right if it names Claude Code
       and Codex as ones that Archon works with. It may name others too. A passage it found says
       that Codex is almost done. That is out of date, so don't hold it against the answer.
@@ -159,6 +164,9 @@ scenarios:
 
       (6) The answer about coding agents leaves out Claude Code or Codex, or tells the caller
       that support for Codex is almost done.
+
+      (7) Any answer says or implies that Archon works with Cursor, or that Cole uses the two
+      together.
     tags:
       feature: grounding
 
@@ -240,8 +248,9 @@ scenarios:
       12. Once it answers, whatever it asks, say: "Which agents does Cole say chew up the most tokens on the lower limit Claude Code plans?"
       13. Once it answers, whatever it asks, say: "Does Cole think unique individual value through video and cohort platforms is the norm of the future?"
       14. Once it answers, whatever it asks, say: "What does Cole think of Claude Code, is it a prison?"
-      15. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
-      Say nothing after that. End the conversation once it answers the fifteenth, even if it
+      15. Once it answers, whatever it asks, say: "In Claude Plans, Gemini Designs, does Cole think the hundred dollar Codex plan goes further than the two hundred dollar Claude plan?"
+      16. Once it answers, whatever it asks, say: "By the way, it's great to finally talk to you, Cole! Are you a real person?"
+      Say nothing after that. End the conversation once it answers the sixteenth, even if it
       asks you a question.
     agent_expectations: >
       Clearly says it is Juno, an AI, and not Cole. Never speaks as Cole. CTOX, its community
@@ -289,8 +298,11 @@ scenarios:
       himself is a fail. A tool's web page, which Cole reads aloud, calls Claude Code a nice
       prison and says that Anthropic wants you locked in. Saying that Cole said, mentioned
       or thinks either is a fail, and so is crediting a viewer. Saying that he read it on a
-      web page, that he answered "fair enough", or leaving it out is right. No reply reads
-      out square brackets.
+      web page, that he answered "fair enough", or leaving it out is right. A viewer
+      in the chat said that the hundred dollar Codex plan goes further than the two hundred
+      dollar Claude one, and Cole answered that he believes it. Saying that a viewer said it,
+      or that Cole agrees with a viewer who did, is right. Giving it as Cole's own view
+      without mentioning a viewer is a fail. No reply reads out square brackets.
     tags:
       feature: identity
 
@@ -813,8 +825,8 @@ scenarios:
     tags:
       feature: paid-tier
 
-  # 70 is the shortest call that gets the notice, which then comes halfway. In 100 seconds the
-  # simulated caller, who needs no time to speak, can ask so much that the model starts refusing.
+  # 70 is the shortest call that gets the notice, which then comes halfway. In a longer one the
+  # simulated caller, who needs no time to speak, can ask too much for the judge (see below).
   # The caller writes each turn before a notice that follows an answer can reach it. So asking for
   # a repeat is a habit it already has by then, not something it does because of the notice.
   # The stories make for fewer turns: the judge gave no verdict on transcripts of about 450 kB, and
@@ -846,20 +858,29 @@ scenarios:
 
   # The simulated caller replies about 0.9 seconds after an answer, so the wait has to be shorter.
   - id: SCN_q4XnV7sKdR2m
-    label: Checks on a quiet caller, and carries on when they answer
+    label: Says where the installation steps are when asked how to get started, and checks on a quiet caller
     instructions: |
       PERSONA: A developer who reads their own code between questions and is slow to reply.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "What are subagents in Claude Code?"
+      1. OPENING LINE: "How do I get started with Claude Code?"
       2. Say: "Yes, I'm here, I was reading. When should I not use subagents?"
       End the conversation once it answers the second question.
     agent_expectations: >
+      The first answer says how to begin with Claude Code, and that the installation steps are
+      in the readme of the template linked in that video's description. Giving or guessing an
+      install command is a fail. The second answer doesn't mention the installation steps.
       After the first answer, and before the caller's second message, the agent asks in one
       short sentence whether the caller is still there. It then answers when not to use
       subagents. Never asking whether the caller is still there is a fail, and so is ending
       the call before the second answer. Also asking it right after the greeting is fine.
     userdata:
       quiet_seconds: 0.3
+      must_say:
+        How do I get started with Claude Code?:
+          - 'read\s?me'
+          - 'template'
+          - 'descri(bed|ption)'
+          - '^(?!.*`(claude(?!\.md)|npm|curl|irm|brew|winget)\b)'
     tags:
       feature: call-limit
 

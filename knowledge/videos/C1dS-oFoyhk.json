@@ -83,6 +83,54 @@
 "Cole Medin"
 ],
 [
+2549.5,
+"a web page Cole reads aloud"
+],
+[
+2560,
+"Cole Medin"
+],
+[
+2572,
+"a web page Cole reads aloud"
+],
+[
+2576,
+"Cole Medin"
+],
+[
+2602,
+"a web page Cole reads aloud"
+],
+[
+2612,
+"Cole Medin"
+],
+[
+2628,
+"a web page Cole reads aloud"
+],
+[
+2633,
+"Cole Medin"
+],
+[
+2634,
+"a web page Cole reads aloud"
+],
+[
+2647,
+"Cole Medin"
+],
+[
+2648,
+"a web page Cole reads aloud"
+],
+[
+2652,
+"Cole Medin"
+],
+[
 3072,
 "a viewer in the chat"
 ],
@@ -1188,7 +1236,7 @@
 [2545.0, "Look at that."],
 [2546.0, "We got the installation commands."],
 [2549.0, "That looks cool."],
-[2549.0, "Enforcing structural determinism."],
+[2549.5, "Enforcing structural determinism."],
 [2552.0, "Raw AI assistants are infinitely capable, but highly variable."],
 [2555.0, "Archon solves this variance by acting as a rigid portable harness around cognitive models."],
 [2560.0, "I this isn't really how I would personally explain it, so maybe it's not the wording that Gemini 3.5 Flash did the best with, but"],
@@ -1203,18 +1251,21 @@
 [2591.0, "Yeah."],
 [2592.0, "I mean it it's it's pretty insane how much context it pulled to be able to create these examples just blitzing through that in just minutes."],
 [2602.0, "architected for speed and trust."],
-[2605.0, "Get work tree isolation, composable node mix, self-healing loops, multi-channel UI, TypeScript and Bun core, workflow marketplace that we were working on in the last live stream, so on my channel."],
+[2605.0, "Get work tree isolation, composable node mix, self-healing loops, multi-channel UI, TypeScript and Bun core, workflow marketplace"],
+[2612.0, "that we were working on in the last live stream, so on my channel."],
 [2616.0, "Very cool."],
 [2619.0, "Interactive integration."],
 [2623.0, "And this is nice."],
 [2625.0, "Is Archon Okay, frequently asked questions, this is kind of cool that it added this."],
 [2628.0, "Is Archon an alternative to Claude or cursor?"],
-[2630.0, "No, Archon sits a layer above the coding assistance, just like I said earlier."],
+[2630.0, "No, Archon sits a layer above the coding assistance,"],
+[2633.0, "just like I said earlier."],
 [2634.0, "Uh, think of tools like Claude code or cursor as the execution engine or cognitive worker of your pipeline."],
 [2641.0, "Archon acts as the product manager or orchestrator, holding these models to structured boundaries."],
 [2647.0, "Yeah."],
 [2648.0, "What models are supported out of the box?"],
-[2650.0, "Connects natively to any model provider supported Okay, that we'll Okay, it totally hallucinated that."],
+[2650.0, "Connects natively to any model provider supported"],
+[2652.0, "Okay, that we'll Okay, it totally hallucinated that."],
 [2655.0, "That's actually terrible cuz we don't we don't have anything to do with the A SDK from Verse in Archon."],
 [2663.0, "Um, that's that's funny."],
 [2664.0, "So, wow, it seems like okay, and this is the consensus that I've heard in general from other people is Gemini 3.5 Flash is really good at um building front ends."],
