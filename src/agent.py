@@ -970,7 +970,8 @@ STANCE = (
     'for_use: "no" if dont is about that use, as in \'not for small scripts\', "yes" if do_it '
     'is about it, "unsaid" if they are only about other uses, and empty without a use.\n'
     "only: for do_it without a use, what they limit it to, in two to eight words that go right "
-    "after doing, such as 'for big apps, but not for small scripts'. Otherwise empty.\n"
+    "after doing, such as 'for big apps, but not for small scripts'. Always fill it when dont "
+    "has words too: say for what they recommend it. Otherwise empty.\n"
     "without: for dont, when they do that very thing themselves with a safeguard: the "
     "safeguard, a thing named in one to three words, such as 'a backup'. Otherwise empty."
 )
