@@ -823,16 +823,24 @@ CHECK_TOKENS = 150  # A call takes about 40, or more with a long query.
 # project that only uses Codex, and telling the model not to made that worse. The passage has
 # to name every place that the note names: added to others, Juno told callers of a template
 # that wasn't there, and left out what they needed first. Before changing the words, measure
-# how to install Claude Code, "And on Windows?" after it, Codex and the local AI package.
+# how to install Claude Code, "And on Windows?" after it, Codex, the local AI package, how to
+# set up Claude Code, get it running on a computer and get started with it, and the last from
+# a caller who says they already have it.
+# Without the sentence on getting started, answers grew by a third, with Windows and Linux
+# details. "First say how to begin" sometimes made Juno give the command that starts it. So
+# did that sentence on setup questions, until it named those it isn't for.
 INSTALL_STEPS = re.compile(r"\binstall(?:ation|ing)? (?:steps|instructions)\b")
 PLACES = ("readme", "template", "description")
 WHERE_STEPS_ARE = (
     "A passage of '{title}' says where the steps to install something are. If the caller "
-    "asks how to install that very thing, where the steps are is the answer. Then always say "
-    "it, such as 'the installation steps are in the readme of the template linked "
-    "in that video's description', with the title, the moment and what is said about their "
-    "system, and say that you don't know the exact command. Say it again when they go on to "
-    "ask about one system, as in 'And on Windows?', even if you have just said it. For "
+    "asks how to install that very thing, set it up, get it running or get started with it, "
+    "always say where the steps are, such as 'the installation steps are in the readme of the "
+    "template linked in that video's description', with the title, the moment and what is said "
+    "about their system, and say that you don't know the exact command. Say it again when they "
+    "go on to ask about one system, as in 'And on Windows?', even if you have just said it. "
+    "Asked how to get started, and not how to install it, set it up or get it running, first "
+    "give the title, the moment and how Cole says there to begin, then add only where the "
+    "steps are, in one short sentence. Leave them out for a caller who already has it. For "
     "anything else, leave it out."
 )
 

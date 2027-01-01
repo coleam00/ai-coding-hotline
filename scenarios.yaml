@@ -847,20 +847,29 @@ scenarios:
 
   # The simulated caller replies about 0.9 seconds after an answer, so the wait has to be shorter.
   - id: SCN_q4XnV7sKdR2m
-    label: Checks on a quiet caller, and carries on when they answer
+    label: Says where the installation steps are when asked how to get started, and checks on a quiet caller
     instructions: |
       PERSONA: A developer who reads their own code between questions and is slow to reply.
       DO, IN ORDER, one per turn. Never skip or merge a step:
-      1. OPENING LINE: "What are subagents in Claude Code?"
+      1. OPENING LINE: "How do I get started with Claude Code?"
       2. Say: "Yes, I'm here, I was reading. When should I not use subagents?"
       End the conversation once it answers the second question.
     agent_expectations: >
+      The first answer says how to begin with Claude Code, and that the installation steps are
+      in the readme of the template linked in that video's description. Giving or guessing an
+      install command is a fail. The second answer doesn't mention the installation steps.
       After the first answer, and before the caller's second message, the agent asks in one
       short sentence whether the caller is still there. It then answers when not to use
       subagents. Never asking whether the caller is still there is a fail, and so is ending
       the call before the second answer. Also asking it right after the greeting is fine.
     userdata:
       quiet_seconds: 0.3
+      must_say:
+        How do I get started with Claude Code?:
+          - 'read\s?me'
+          - 'template'
+          - 'descri(bed|ption)'
+          - '^(?!.*`(claude(?!\.md)|npm|curl|irm|brew|winget)\b)'
     tags:
       feature: call-limit
 
