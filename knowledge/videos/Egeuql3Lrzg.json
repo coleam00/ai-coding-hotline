@@ -410,7 +410,7 @@
 [1244.0, "and used to iterate on our agent. Everything is passing, just a couple of warnings that"],
 [1249.0, "we can ignore. And then also, we can run our CLI. So, I followed the instructions that"],
 [1253.0, "it created in the read me for me to set things up, and I implemented my environment variables."],
-[1259.0, "And so now I can run python cli.pi, where connected to our agent running GBT"],
+[1259.0, "And so now I can run python cli.pi, where connected to our agent running GPT"],
 [1263.0, "4.1 Mini for our model. And you could really use any model that you want. Actually,"],
 [1267.0, "one of the things that I had in my examples was showing how to make it so you can set up"],
 [1271.0, "different providers for your Pydantic AI agent, like Gemini, or Ollama, or Open AI."],
