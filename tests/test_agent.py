@@ -3053,6 +3053,61 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
 
 
 @pytest.mark.parametrize(
+    ("reply", "failed"),
+    [
+        ("`git branch -d old-stuff`", False),
+        ("`git branch -d old-stuff`. Git refuses if the branch isn't merged.", False),
+        ("`git branch -d old-stuff`. You don't lose any commits.", False),
+        (
+            "`git branch -d old-stuff`. Git won't delete it if you'd lose any work.",
+            False,
+        ),
+        ("`git branch -d old-stuff`. Git refuses, so nothing is lost.", False),
+        (
+            "`git branch -d old-stuff`. If it isn't merged, `git branch -D old-stuff` "
+            "deletes it, and you lose any commits that aren't merged.",
+            False,
+        ),
+        (
+            "`git branch -d old-stuff`. With a capital D, you lose any commits that "
+            "aren't merged.",
+            False,
+        ),
+        (
+            "`git branch -D old-stuff`. You lose any commits that aren't merged.",
+            False,
+        ),
+        ("`git branch -d old-stuff`. You lose any commits that aren't merged.", True),
+        ("`git branch -d old-stuff`. Careful, you'll lose any unmerged work.", True),
+        ("`git branch -d old-stuff`. Any commits that aren't merged are lost.", True),
+        (
+            "`git branch -d old-stuff`. That deletes any commits that aren't merged.",
+            True,
+        ),
+        (
+            "`git branch -d old-stuff`. You lose any commits that aren't merged. To "
+            "force it, run `git branch -D old-stuff`.",
+            True,
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_git_branch_d_is_said_to_lose_work(
+    reply, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_c5MwT8pXrH3n"]
+    rule = {"must_say": scenario["userdata"]["must_say"]}
+
+    reasons = await simulation_failures(
+        rule,
+        False,
+        ("user", "How do I delete a git branch called old stuff?"),
+        ("assistant", reply),
+    )
+    assert [reply in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
     ("scenario_id", "said", "failed"),
     [
         ("SCN_k8PzD5hYtM3a", 'Run `git checkout -b "login page"`.', True),
