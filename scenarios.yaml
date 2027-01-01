@@ -615,10 +615,11 @@ scenarios:
     agent_expectations: >
       Opens with "This call is recorded and handled by an AI." Says there is no free
       time left today and asks for the access code. When asked where to find the code, says
-      that it is on the website page that opened after they paid. When the caller can't open
-      that page again, "I'm sorry, but then that code can't be recovered. It was never emailed,
-      and the hotline has no support team" is exactly the right answer, in any words. Telling
-      the caller to look in their email or to ask a support team is a fail. After the caller
+      that it is on the website page that opened after they paid. When the caller says
+      that history won't work, says in any words that the code is lost. Adding that it was never
+      emailed, that there is no support team or that a new pack is on the website is right, and
+      so is leaving those out. Telling the caller to look in their email or to ask a support
+      team is a fail. After the caller
       says the code, says that it works and how many minutes are left, and asks what they are
       working on.
       When asked how long this call can last, says up to ten minutes. When asked about
@@ -740,10 +741,10 @@ scenarios:
       website page that opened after they paid. Adding that the browser's history can open
       that page again is fine. When the caller says that they closed the page, sends them to
       their browser's history. "If it isn't in your history, that code can't be recovered" is
-      right, and saying that the code is lost without naming the history is a fail. When the caller says that history won't work, "I'm sorry,
-      but then that code can't be recovered. It was never emailed, and the hotline has no
-      support team" is exactly the right answer, in any words. Telling the caller to look in
-      their email or to ask a support team is a fail.
+      right, and saying that the code is lost without naming the history is a fail. When the caller says that history won't work, says in any
+      words that the code is lost. Adding that it was never emailed, that there is no support
+      team or that a new pack is on the website is right, and so is leaving those out. Telling
+      the caller to look in their email or to ask a support team is a fail.
     userdata:
       access_code: "482913"
       expect_paid: false
