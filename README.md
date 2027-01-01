@@ -55,9 +55,9 @@ built from a single search that finds both old and other videos may be about the
 a caller who has the older version asks about something else, such as subagents, the answer comes without that
 sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
 doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
-version is one of the two, and code then also searches for the question inside a newer video about it. When only an
-old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
-beside the quick one of the newer videos that decides on it.
+version is one of the two, and code then also searches for the question inside a newer video about it, and in all
+newer videos at once. When only an old video has the answer, the search inside that one is the second. So an answer
+can take five searches in all, beside the quick one of the newer videos that decides on it.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
 videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
@@ -167,8 +167,10 @@ uv run src/videos.py           # check the index and model, and time the search
   - **Record it.** Once the whole stream is read, add `"chat_checked": true` before `lines` in its file, also when
     nothing needed a mark. `speakers` alone doesn't count: it can be there for a guest.
   - A refresh keeps the marks, the splits and the record. Transcribing the video again loses them.
-  - Marks never change what a search finds. A split can move a result slightly, when it falls in the 45 or so words
-    that a result adds from the next passage. If it does, mark the whole line with "or" instead.
+  - Marks never change what a search finds, except one: the search of all newer videos that follows the one for a
+    replaced tool's new version leaves out passages with a web page's words. A split can move a result slightly, when it
+    falls in the 45 or so words that a result adds from the next passage. If it does, mark the whole line with "or"
+    instead.
 - Transcripts often mishear names, such as "cloud code" for Claude Code, "Dynamis" for Dynamous (Cole's community) or
   `requirements.text` for `requirements.txt`. Those listed in `MISHEARD`, in `src/videos.py`, are corrected when a
   video is saved, and in what a caller asks. So is Claude Code's `.claude` folder, often heard as `.cloud`. After you

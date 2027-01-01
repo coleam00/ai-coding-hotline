@@ -105,7 +105,8 @@ TAKEN_BACK_WARNING = (
 )
 
 # How `speakers` names what is read aloud: a viewer's chat message, or a web page.
-READ_ALOUD = frozenset({"a viewer in the chat", "a web page Cole reads aloud"})
+WEB_PAGE = "a web page Cole reads aloud"
+READ_ALOUD = frozenset({"a viewer in the chat", WEB_PAGE})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -258,6 +259,13 @@ OPENAI = re.compile(r"\bopen[\s-]?ai\b", re.IGNORECASE)
 OPENAI_MODELS = re.compile(
     rf"{OPENAI.pattern}|\b(?:chat[\s-]?)?gpt(?![a-z])", re.IGNORECASE
 )
+
+
+def about_codex(query: str) -> str:
+    """A query about OpenAI, in the words with which videos say that something works with it.
+    They go in front, because without_place can cut the end of a query."""
+    return f"Codex subscription: {query}"
+
 
 # The folders that Claude Code and Archon read, and the names in a question that mean what
 # goes in each. Never what it asks about them: a list of ways to ask always lacked one.
@@ -506,8 +514,7 @@ class Videos:
             and OPENAI_MODELS.search(query)
             and self._says_codex_for_openai(video_id)
         ):
-            # In front, because without_place can cut the end of a query.
-            query = f"Codex subscription: {query}"
+            query = about_codex(query)
         if video_id:
             first, end = self._rows_of(video_id)
             query = without_place(query, self._videos[video_id]["title"])
@@ -565,13 +572,21 @@ class Videos:
 
     def search_recent(self, query: str) -> list[dict]:
         """The best passages of the videos that aren't old. In a search of all of them, old
-        videos that say more about something can fill the results."""
+        videos that say more about something can fill the results. A query about OpenAI's
+        models or a ChatGPT plan always looks for Codex. Else the first result for "Can Archon
+        use OpenAI models?" only names one that Cole once used, and Juno got its name wrong.
+
+        Passages with the words of a web page are left out: even marked as the page's, Juno
+        gave them as what Cole thinks."""
         query = correct_names(query)
+        if OPENAI_MODELS.search(query):  # It matches every ChatGPT plan too.
+            query = about_codex(query)
         scores = self._meaning(query) + self._keyword(query)
         rows = (
             row
             for row in self._best(scores, 0, len(self._passages))
             if not self._is_old(row)
+            and f"[{WEB_PAGE}:]" not in self._text(row, run_on=True)
         )
         return self._hits(list(itertools.islice(rows, HITS + HITS_INSIDE)))
 

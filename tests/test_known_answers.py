@@ -752,6 +752,23 @@ def test_chat_messages_in_the_qa_and_early_streams_are_told_from_cole(index) -> 
     assert who_says("I want my channel to continue", bolt) == [COLE]
 
 
+def test_a_web_page_about_archon_is_told_from_what_cole_says_of_it(index) -> None:
+    def said_by(phrase: str, second: int) -> list[str]:
+        return who_says(phrase, passage_at(index, "C1dS-oFoyhk", second))
+
+    assert said_by("rigid portable harness", 2555) == [PAGE]
+    assert said_by("how I would personally explain it", 2560) == [COLE]
+    assert said_by("the Docker for AI", 2572) == [PAGE]
+    assert said_by("maybe not the best explanation", 2576) == [COLE]
+    assert said_by("self-healing loops", 2605) == [PAGE]
+    assert said_by("in the last live stream", 2612) == [COLE]
+    assert said_by("alternative to Claude or cursor", 2628) == [PAGE]
+    assert said_by("just like I said earlier", 2633) == [COLE]
+    assert said_by("execution engine or cognitive worker", 2634) == [PAGE]
+    assert said_by("any model provider supported", 2650) == [PAGE]
+    assert said_by("it totally hallucinated that", 2652) == [COLE]
+
+
 def test_a_web_page_cole_reads_aloud_is_not_credited_to_him(index) -> None:
     slogans = passage_at(index, "0PgB3EQ74OM", 5638)
     assert who_says("Yes, this is true", slogans) == [PAGE]
@@ -864,6 +881,25 @@ def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
 
     hosting = [hit for hit in found if hit["video_id"] == "qSs8hC2Cz8k"]
     assert any("docker" in hit["text"].lower() for hit in hosting)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can it use OpenAI models?",
+        "Can I run it with GPT?",
+        "Can I use my ChatGPT plan with it?",
+    ],
+)
+def test_newer_videos_are_searched_for_codex_when_asked_about_openai(
+    index, question
+) -> None:
+    """Juno reads the first three. One about a GPT model that Cole once used was first, and
+    callers heard "GPT 4o mini" where he says "GPT 5.4 mini"."""
+    best = index.search_recent(f"Archon: {question}")[:3]
+
+    assert any("Codex subscriptions with Archon" in hit["text"] for hit in best)
+    assert not any("GPT 5.4 mini" in hit["text"] for hit in best)
 
 
 def test_every_passage_starts_inside_its_video() -> None:

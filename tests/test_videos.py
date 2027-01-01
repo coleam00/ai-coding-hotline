@@ -609,6 +609,14 @@ def test_recent_passages_are_found_past_old_ones_that_fit_better(monkeypatch) ->
     assert {hit["video_id"] for hit in found.search_recent("docker")} == {"new"}
 
 
+def test_what_a_web_page_says_is_not_among_what_newer_videos_say(monkeypatch) -> None:
+    """Juno gave a page's words on Archon and Cursor as what Cole thinks."""
+    page = video("page", "cursor") | {"speakers": [[0, "a web page Cole reads aloud"]]}
+    found = index(monkeypatch, page, video("cole", "cursor"))
+
+    assert {hit["video_id"] for hit in found.search_recent("cursor")} == {"cole"}
+
+
 def test_a_video_says_roughly_when_it_came_out_and_if_it_is_old(monkeypatch) -> None:
     found = index(
         monkeypatch,
