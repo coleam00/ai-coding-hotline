@@ -685,6 +685,21 @@ def test_a_chat_message_cole_reads_aloud_is_told_from_his_reply(index) -> None:
     assert who_says("that explains why it's so expensive now", glm) == [COLE]
     assert who_says("use GLM for implementation", glm) == [COLE]
 
+    # The passage starts in the middle of the message.
+    codex = passage_at(index, "Xh1z23uBZo0", 7254)
+    assert who_says("goes further than the Claude 200", codex) == [VIEWER]
+    assert who_says("I believe it", codex) == [COLE]
+
+    # The message goes on after his reply.
+    nodes = passage_at(index, "4azVjKhqDzw", 5603)
+    assert who_says("define the model for each node", nodes) == [VIEWER]
+    assert who_says("I love it, too", nodes) == [COLE]
+    assert who_says("very token efficient", nodes) == [VIEWER]
+
+    anthropic = passage_at(index, "lK9o5Wu2upU", 3696)
+    assert who_says("just a terrible company", anthropic) == [VIEWER]
+    assert who_says("take it that far", anthropic) == [COLE]
+
     vercel = passage_at(index, "5rfIq9WAXj8", 4415)
     assert who_says("Hello from Chennai", vercel) == [VIEWER]
     assert who_says("That's cool", vercel) == [COLE]
