@@ -229,6 +229,41 @@ def test_words_that_a_later_video_takes_back_come_with_what_it_says(
     assert any("taken_back_later" in hit for hit in both.search("price"))
 
 
+def test_words_in_which_nothing_still_holds_are_left_out(monkeypatch) -> None:
+    """The LLM gave them as current, whatever it was told about them."""
+    older = video("a", "setup")
+    older["lines"] = [
+        [0, "before"],
+        [10, "old verdict"],
+        [20, "between"],
+        [30, "more of it"],
+        [40, "after"],
+    ]
+    older["speakers"] = [[0, "Cole Medin"], [15, "Sam, a guest"]]
+    mark = ["the verdict", "", "b", 70]
+    older["taken_back"] = [[10, 20, *mark], [30, 40, *mark]]
+    later = video("b", "hello", "newer verdict", published="2026-06-01")
+
+    [hit] = (both := index(monkeypatch, older, later)).read("a", 0)
+    note = videos.LEFT_OUT_NOTE.format(about="the verdict")
+    assert hit["text"].split("\n") == [
+        "[Cole Medin:] before",
+        note,
+        "[Sam, a guest:] between",
+        note,
+        "[Sam, a guest:] after",
+    ]
+    assert hit["taken_back_later"] == both.read("b", 60)[1]
+    newer = videos.NEWER_WARNING.format(about="the verdict")
+    assert hit["warning"] == newer
+
+    older["taken_back"][0].append("in May he liked both")
+    [hit] = index(monkeypatch, older, later).read("a", 0)
+    assert hit["warning"] == (
+        f"{newer} After that, say in one short clause that in May he liked both."
+    )
+
+
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 
