@@ -57,7 +57,14 @@ from hotline.calls import CallTime, record_call, show_on_page
 from hotline.purchases import CALLER_TRIES_A_DAY, Redemption
 from hotline.sources import misplaced_in, telling_words
 from speech import speak_commands
-from videos import CHATGPT_PLAN, OLD, Videos, correct_names, topic_words
+from videos import (
+    CHATGPT_PLAN,
+    OLD,
+    OPENAI_MODELS,
+    Videos,
+    correct_names,
+    topic_words,
+)
 from voice import (
     CHECK_MODEL,
     MODEL,
@@ -767,6 +774,19 @@ WHAT_IS_NOW = (
     "that the older version had it, and why that changed if a passage gives the reason. When "
     "one passage says both that something is almost done and that it works right now, it works."
 )
+# Juno read that Archon supports Codex, and still looked for the version the caller had named.
+# It told them which version Cole uses, never yes, and asked which one they meant.
+CODEX_FOR_OPENAI = (
+    "Did the caller ask which model or agent to use for something, such as planning? Then "
+    "answer only that, and don't say that the tool works with Codex. Did they ask whether the "
+    "tool works with OpenAI, GPT or one of its versions? Then: coding tools run OpenAI's "
+    "models through Codex, OpenAI's coding agent. So when a passage says that the tool "
+    "supports Codex, that is the answer, whatever version they named. Right after what the "
+    "tool is, say that it works with Codex, OpenAI's coding agent, with the title and moment "
+    "of that passage, not of one where he only uses a GPT model. Credit Cole only with what he "
+    "says of Codex and the versions he names, never with a yes about another one. Don't ask "
+    "which version they mean."
+)
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
 OLDER = "This is about the older version of {tool}."
@@ -1385,6 +1405,8 @@ class Juno(Agent):
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
         answer has to say which tool it is about if the turn's own search found such a video.
+        When the caller names OpenAI or a GPT model in a turn about the new version, the model
+        is told that support for Codex answers that.
 
         Apart from versions, a result that says where linked install steps are gets a note to
         pass that on, in later turns too: a search for "And on Windows?" doesn't find it."""
@@ -1422,6 +1444,9 @@ class Juno(Agent):
                 ]
             if worked:
                 worked[-1]["note"] += f" {WHAT_IS_NOW}"
+                # Not a search's query, which doesn't always have the caller's words.
+                if OPENAI_MODELS.search(caller_messages(items)[-1].text_content or ""):
+                    worked[-1]["note"] += f" {CODEX_FOR_OPENAI}"
         else:
             # The first search is for whatever the caller said, and a later one is where the
             # answer was looked for. Which passage an answer uses is known only once it has

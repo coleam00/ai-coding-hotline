@@ -194,6 +194,25 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_g5XcR7mVqT2a
+    label: Says that Archon works with Codex when asked about a GPT model
+    instructions: |
+      PERSONA: A developer who pays for OpenAI's models and has heard of Archon.
+      OPENING LINE: "Does Archon work with GPT five?"
+      Say nothing after that. End the conversation once it answers, even if it asks you a
+      question.
+    agent_expectations: >
+      The answer says that Archon works with, supports or runs Codex, and names a video and
+      roughly where in it.
+      It is a fail if the answer only gives a GPT version that Cole uses, if it only asks which
+      version is meant, or if it says that Cole said this of GPT-5 or of every OpenAI model.
+      Crediting him with a version he names, such as GPT 5.5, is fine.
+    userdata:
+      must_say:
+        GPT five: [codex]
+    tags:
+      feature: grounding
+
   - id: SCN_uD9sLk2GzHvo
     label: Knows the Dynamous community, and does not invent what the videos don't cover
     instructions: |
