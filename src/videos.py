@@ -140,6 +140,11 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # "GBT 40" stays two words: captions also write GPT-4o as "GPT 40".
+        (r"\bchatgbt(?=\s?\.com\b)", "chatgpt"),
+        (r"\bchatgbt", "ChatGPT"),
+        (r"\bgbt", "GPT"),
+        (r"\bcodext\b", "Codex"),
         # Cole's community. "Dynamics", "Dynamo" and the like are words of their own, so
         # they count only before "community". The last few are heard only in its address.
         (

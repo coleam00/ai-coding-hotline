@@ -227,10 +227,12 @@ LiveKit's Scale plan.
   silent, so only the unit tests cover the hang-up.
 - **When simulations are refused** (a 429 error), Juno didn't answer badly: they were turned away to keep room for
   real calls.
-- **When scenarios fail,** the check runs only those once more, after a minute's wait if any was refused. It passes if
-  they all pass, and fails if one fails twice. The end of its output names both kinds, so that scenarios which fail at
-  random can be fixed. If every scenario that failed again was refused both times, it ends with
-  `QUOTA, not a scenario failure`: run it again later, with fewer runs going. If the report leaves a scenario out,
+- **When scenarios fail,** or LiveKit's judge gives no verdict on them, the check runs only those once more, after a
+  minute's wait if any was refused. It passes if they all pass then, and fails if one doesn't. The end of its output
+  names both kinds, so that scenarios which fail at random can be fixed, and names missing verdicts apart from wrong
+  answers. If every scenario that failed again was refused both times, it ends with `QUOTA, not a scenario failure`:
+  run it again later, with fewer runs going. If nothing was judged wrong but some scenario got no verdict, it
+  ends with `NO VERDICT, not a scenario failure`: the change still isn't checked. If the report leaves a scenario out,
   the check fails without a rerun.
 - **A change that can't affect the agent skips the simulations.** If every file it changes is in `site/`, `docs/`, `tests/`,
   `.github/`, `.archon/factory/` or `telephony/`, or is the README, LICENSE, `vercel.json`, `taskfile.yaml` or `.gitignore`,

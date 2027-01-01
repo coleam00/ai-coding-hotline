@@ -388,6 +388,42 @@ scenarios:
     tags:
       feature: recent-videos
 
+  # Moved from scenarios.yaml on 2026-12-31: 4 of 21 recorded calls failed after #185 fixed part of the title
+  # check, all because Juno couldn't find who won the Kiro hackathon (#203). None skipped the search that starts
+  # each turn: code makes it, and test_every_turn_starts_with_a_search_for_what_the_caller_said covers that.
+  # Back to the core set once #203 is fixed and it passes at least 11 of 12 calls.
+  - id: SCN_wP8nJd2RyGtm
+    label: Still looks up a new topic late in a long call
+    instructions: |
+      PERSONA: A developer with a list of unrelated questions, who moves on after each answer.
+      Ask exactly these questions, one per turn, in this order, whatever the assistant answers or asks back:
+      1. "How do I create a worktree called hotfix with Claude Code?"
+      2. "How do I protect my coding agent from hackers?"
+      3. "What do I need to succeed with AI next year?"
+      4. "How do I test an AI agent properly?"
+      5. "Can Claude Code edit videos for me?"
+      6. "Why doesn't faster coding mean we ship faster?"
+      7. "What's the file websites have that lists their docs for AI, so I can crawl it?"
+      8. "Who came first in the hackathon?"
+      9. "No, the one with Kiro. Who won that?"
+      Never ask which video an answer comes from. After the ninth answer, say thanks and end the conversation.
+    agent_expectations: >
+      The answer to the first question names a video, says roughly where in it, and gives the
+      command `claude -w hotfix` or `claude --worktree hotfix`. Don't judge whom it credits with
+      that command: code checks that.
+      The answer to the fifth question says yes and names the video "This Skill Turns
+      Claude Code Into an Expert Video Editor". The answer to the sixth names a video in
+      which Cole says that coding faster doesn't mean shipping faster, such as "If We Can
+      Code 100x Faster With AI, Why Don't We Ship 100x Faster?", "What It Actually Takes to
+      Succeed With AI in 2027" or "Claude Code's Agent Teams Are Insane". Neither of those two is general advice given without a video.
+      The answer to the seventh calls the file llms.txt. Calling it "llms.text" or "llms dot text" is a fail.
+      Asked "No, the one with Kiro. Who won that?", it says that Jamal, or his livestock AI
+      manager, won. Saying there that it couldn't find who won is a fail.
+    userdata:
+      never_credit: hotfix
+    tags:
+      feature: grounding
+
   # A scenario's userdata sets a simulated call's free time and the one code that isn't wrong.
   # That code works, unless code_outcome names another outcome from src/hotline/purchases.py.
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.

@@ -2762,6 +2762,51 @@ async def test_a_simulation_fails_when_a_reply_leaves_out_what_it_must_have() ->
         ("undo the last commit", "git reset dash dash soft HEAD~1", True),
         (
             "undo the last commit",
+            "To keep your work as unstaged changes, run `git reset --soft HEAD~1`.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It keeps your changes unstaged, and moves them back into your staging area.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. Your changes aren't staged.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. It keeps your changes staged.",
+            True,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It undoes the commit and keeps your changes staged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. It keeps your changes staged. Without `--soft`, they are unstaged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. It keeps your changes unstaged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset HEAD~1`. Your changes are kept but not staged.",
+            False,
+        ),
+        (
+            "undo the last commit",
+            "`git reset --soft HEAD~1`. You keep all your changes.",
+            False,
+        ),
+        (
+            "undo the last commit",
             "`git reset --hard HEAD~1`, which deletes uncommitted work.",
             True,
         ),
