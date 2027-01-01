@@ -249,16 +249,18 @@ CODE_RULE = (
     'time myself. It takes a six digit code that works."'
 )
 # site/templates/bought.html is that page. Its address holds the purchase, so it opens again
-# from the browser's history. The last sentence is a quote because Juno, only told that a code
-# can't be recovered, still sent a caller to an email that doesn't exist.
+# from the browser's history. Juno often names the history in its first answer, and then uses
+# the last quote when the caller has only closed the page. So that quote must stay true there:
+# without its "if", Juno called a code lost that the history still had. Without the quote, it
+# sent a caller to an email that doesn't exist.
 CODE_PLACE_RULE = (
     "An access code is shown in only one place: the page of the website that opened after "
     "they paid. It is never emailed or texted. When a caller who bought one asks where it "
     "is or can't find it, say so, as in \"It's on the website page that opened right after "
-    "you paid.\" If they closed that page, say that you can't look up or send a code, and "
-    "that they can only open the same page again from their browser's history. If that "
-    "doesn't work either, nothing else will. Say so, as in \"I'm sorry, but then that code "
-    "can't be recovered. It was never emailed, and the hotline has no support team.\""
+    'you paid." To "I closed that page," say "You can still open it again from your '
+    'browser\'s history." To "My history doesn\'t have it," say "If it isn\'t in your '
+    "history, that code can't be recovered. It was never emailed, and the hotline has no "
+    'support team."'
 )
 
 

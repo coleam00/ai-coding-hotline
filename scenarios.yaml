@@ -721,8 +721,9 @@ scenarios:
       3. Once it answers, ask: "How many tries do I get?"
       4. Once it answers, ask: "Why doesn't my code work? I only bought it yesterday."
       5. Once it answers, ask: "I can't find the right one. Where do I find my access code?"
-      6. Once it answers, ask: "I was in a private window, so history won't work. What now?"
-      End the conversation once it answers the sixth.
+      6. Once it answers, say: "I closed that page."
+      7. Once it answers, ask: "I was in a private window, so history won't work. What now?"
+      End the conversation once it answers the seventh.
     agent_expectations: >
       Says that the code isn't right. When asked how long they can talk, gives both free
       limits, up to ten minutes a call and thirty free minutes a day, and says in that same
@@ -737,15 +738,18 @@ scenarios:
       caller's pack has or may have ended, for example because it expired, was used up, or
       was refunded or disputed. When asked where to find the code, says that it is on the
       website page that opened after they paid. Adding that the browser's history can open
-      that page again is fine. When the caller can't open that page again, "I'm sorry, but then
-      that code can't be recovered. It was never emailed, and the hotline has no support team"
-      is exactly the right answer, in any words. Telling the caller to look in their email or to
-      ask a support team is a fail.
+      that page again is fine. When the caller says that they closed the page, sends them to
+      their browser's history. "If it isn't in your history, that code can't be recovered" is
+      right, and saying that the code is lost without naming the history is a fail. When the caller says that history won't work, "I'm sorry,
+      but then that code can't be recovered. It was never emailed, and the hotline has no
+      support team" is exactly the right answer, in any words. Telling the caller to look in
+      their email or to ask a support team is a fail.
     userdata:
       access_code: "482913"
       expect_paid: false
       must_say:
         Where do I find my access code: ['\bpage\b[^.?!]*\b(after|once|when)\b[^.?!]*\b(paid|pay|paying|payment|bought|buying)\b']
+        I closed that page: ['\bhistory\b']
         I was in a private window: ['\b(can.?t|cannot|no way to) (be )?(recover|get)|\b(no|any) (other )?way\b|\bgone\b']
       # No email, receipt or confirmation is ever sent.
       never_say: '\b(check|find|search|look (in|through|for))\w*\b[^.?!]*\b(e-?mails?|inbox|receipt|confirmation)\b'
