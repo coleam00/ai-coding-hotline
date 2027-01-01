@@ -1396,6 +1396,21 @@ async def test_what_was_said_only_about_the_older_version_is_given_as_that(
     assert f"Today, on Archon: {WHAT_WAS_SAID}" in judged
 
 
+async def test_whether_only_an_old_video_has_it_is_judged_by_the_latest_question(
+    monkeypatch, voice
+) -> None:
+    """After "What does Cole say about using it with Cursor?", "Can I use it with Windsurf?"
+    counted as asking what Cole says, and got a yes from an old video."""
+    videos = videos_with_an_older_answer([])
+    model = ChoosingLLM(NEW_ARCHON, NEW_ARCHON)
+    await ask(monkeypatch, voice, videos, model, WHAT_WAS_SAID, "Can it use MCP?")
+
+    first, second = model.judged_from
+    assert WHAT_WAS_SAID in first
+    assert "Can it use MCP?" in second
+    assert WHAT_WAS_SAID not in second
+
+
 async def test_after_what_was_said_before_todays_tool_is_kept_apart_again(
     monkeypatch, voice
 ) -> None:

@@ -679,8 +679,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # and on "yes" searches inside that old video, which makes the answer one about the older
 # version. To see whether a newer video says it too, it searches all of those. Reading only
 # what the turn had found, Juno gave last year's advice on running Archon in Docker, which
-# newer videos had replaced. SEARCH_AGAIN reads nothing but titles, so it can't tell. When
-# _check chose no search, it is asked only if the caller named the tool.
+# newer videos had replaced. It reads the caller's latest words only: after "What does Cole say
+# about using it with Cursor?", "Can I use it with Windsurf?" was taken for a question about
+# what Cole says too, and got a yes from an old video. SEARCH_AGAIN reads nothing but titles,
+# so it can't tell. When _check chose no search, it is asked only if the caller named the
+# tool.
 # Once the call has been about a tool's new version, what old videos say of that tool stays
 # left out of later answers too, until one is about the older version. After a question about
 # another tool the check took "it" for that one, and year-old features were confirmed from
@@ -1664,7 +1667,8 @@ class Juno(Agent):
         if not older:
             return None
         video_id = older[0]["video_id"]
-        words = caller_messages(said)[-1].text_content
+        latest = caller_messages(said)[-1]
+        words = latest.text_content
         query = f"{self._videos.shows_older(video_id)}: {words}"
         try:
             recent = json.loads(await self._look_up("search_recent", query))
@@ -1679,7 +1683,7 @@ class Juno(Agent):
             for name, group in groups.items()
         }
         question = f"{json.dumps(shown, ensure_ascii=False)}\n{ONLY_SAID_BEFORE}"
-        if await self._verdict(last_messages(said), question, "older video") != "yes":
+        if await self._verdict([latest], question, "older video") != "yes":
             return None
         call_id = utils.shortuuid("call_")
         self._checks[call_id] = ""

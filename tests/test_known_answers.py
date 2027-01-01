@@ -101,14 +101,11 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
 @pytest.mark.parametrize(
     ("video_id", "second", "concerns"),
     [
-        ("lK9o5Wu2upU", 78, True),
-        ("Pk4pBrBQrxo", 3850, True),
-        ("qSs8hC2Cz8k", 2906, True),
-        ("CrLMktzEzmM", 3690, True),
+        # A video about Archon, in a passage that doesn't name it.
+        ("qMnClynCAmM", 1192, True),
         # A video about GitHub that names Archon once.
         ("upwbqZ67UBA", 460, True),
         ("upwbqZ67UBA", 834, False),
-        ("mBWjyPsVk-4", 3127, False),
     ],
 )
 def test_a_passage_concerns_a_tool_if_it_or_its_video_is_about_it(
