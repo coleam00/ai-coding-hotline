@@ -18,8 +18,13 @@ _ONES = """zero one two three four five six seven eight nine ten eleven twelve t
     fourteen fifteen sixteen seventeen eighteen nineteen""".split()  # noqa: SIM905
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
 _ROUND = {str(tens) for tens in _TENS.values()}
-# A video mentioned without its title, in the words of `_words`: "in a live Q&A".
-_UNNAMED = re.compile(r"\bin (?:a|another) (?:\w+ ){0,3}?(?:video|stream|q and a)\b")
+# A video mentioned as one, in the words of `_words`: "in a live Q&A", "in the 2025 video" or
+# "in a video called". No "in" or "the" can follow, because the next sentence starts there: "in
+# the terminal. In another video".
+_MENTION = re.compile(
+    r"\bin (an?|another|the|that|his) (?:(?!(?:in|an?|another|the|that|this|his)\b)\w+ ){0,3}?"
+    r"(?:video|stream|q and a(?: video)?)\b(?: (?:called|titled|named)\b)?"
+)
 
 
 @dataclass(frozen=True)
@@ -114,7 +119,13 @@ class RightTitles:
     ) -> None:
         self._now = now
         self._passages = passages
-        self._titles = {*titles, *(passage["title"] for passage in passages)}
+        self._titles = set(titles)
+        found = {passage["title"] for passage in passages}
+        names = {
+            tuple(word for word, _ in _known(name))
+            for _, name in _names(found, self._titles)
+        }
+        self._names = names - {()}
         moments = {passage["moment"] for passage in passages}
         self._openings = {
             tuple(words[:count])
@@ -151,13 +162,12 @@ class RightTitles:
             if tuple(heard[place:]) in self._openings:
                 first = place
                 break
-        for title in self._titles:
-            words = _known(title)
-            for place in places.get(words[0][0], ()) if words else ():
+        for name in self._names:
+            for place in places.get(name[0], ()):
                 if place >= first:
                     break
                 after = place
-                for (word, _), same in zip(words, heard[place:], strict=False):
+                for word, same in zip(name, heard[place:], strict=False):
                     if word != same:
                         break
                     after += 1
@@ -276,19 +286,31 @@ def _placed_moments(
     first and last place of the title it belongs to, and the videos' titles which that can be.
 
     A moment belongs to the title said last before it, or else to the first one after it.
-    When a video without its title was mentioned last, as in "in another video", the moment
-    is that one's, and no title gets it.
+    A mention of a video counts as a title too. "In a video called" means the title that
+    follows, and "in the 2025 video" each of the passages' titles with 2025 in it. "In
+    another video" doesn't tell which one, so no title gets the moment. "In that same video"
+    is still the title said last.
     The whole moment has to match, "about" included, or "12 minutes in" would be found
     inside "1 hour and 12 minutes in".
     """
     places = _moments_in(said, passages)
     if not places:  # Comparing all the titles takes longer.
         return
-    named = _named_titles({passage["title"] for passage in passages}, said, others)
+    returned = {passage["title"] for passage in passages}
+    named = _named_titles(returned, said, others)
+    titles_from = {start: titles for (start, _), titles in named.items()}
     text = " ".join(word.word for word in said)
-    for mention in _UNNAMED.finditer(text):
+    for mention in _MENTION.finditer(text):
         place = text.count(" ", 0, mention.start())
-        named[place, place] = []
+        end = text.count(" ", 0, mention.end()) + 1
+        titles = titles_from.get(end, [])
+        if not titles and mention[1] in ("the", "that", "his"):
+            telling = {word.word for word in said[place + 2 : end] if word.capital}
+            if telling:
+                titles = [t for t in returned if telling <= {w for w, _ in _known(t)}]
+            if not titles:
+                continue
+        named[place, place] = titles
     if not named:
         return
     for place, moment, length in places:
@@ -314,6 +336,12 @@ def _moments_in(said: list[_Word], passages: list[dict]) -> list[tuple[int, str,
     ]
 
 
+def _names(titles: set[str], others: Iterable[str]) -> list[tuple[str, str]]:
+    """What can name each video: its title, and the later parts of one of `titles`."""
+    names = [(title, title) for title in titles.union(others)]
+    return names + [(t, part) for t in titles for part in t.split(" - ")[1:]]
+
+
 def _named_titles(
     titles: set[str], said: list[_Word], others: Iterable[str]
 ) -> dict[tuple[int, int], list[str]]:
@@ -324,6 +352,9 @@ def _named_titles(
     words are what tell a title from everyday words: "How to Actually Run" names a video,
     and "how to set up" doesn't.
 
+    It also drops what comes before a " - ", such as "LIVE". So a later part of a title names
+    the video too, but only said whole: its opening words can be the title of another one.
+
     A title said whole names only its own video, also when another title goes on from there.
     Only said whole does one of `others` count: ordinary words can open one of them.
     """
@@ -332,8 +363,8 @@ def _named_titles(
     places = {}
     for place, heard in enumerate(said):
         places.setdefault(heard.word, []).append(place)
-    for title in titles.union(others):
-        words = _known(title)
+    for title, name in _names(titles, others):
+        words = _known(name)
         for start in places.get(words[0][0], ()) if words else ():
             matched = capitals = 0
             for (word, capital), (heard, heard_capital, *_) in zip(
@@ -343,10 +374,10 @@ def _named_titles(
                     break
                 matched += 1
                 capitals += capital and heard_capital
-            if capitals >= 2 and (title in titles or matched == len(words)):
+            if capitals >= 2 and (name in titles or matched == len(words)):
                 span = start, start + matched - 1
                 spans.setdefault(span, []).append(title)
-                if matched == len(words):
+                if name == title and matched == len(words):
                     whole.setdefault(span, []).append(title)
     # Many titles hold the opening words of another one, which isn't named by that.
     return {
@@ -369,12 +400,15 @@ _known = functools.lru_cache(maxsize=4096)(_words)
 
 
 def _located(text: str) -> list[_Word]:
-    """The words of a text, and where each one is in it."""
+    """The words of a text, and where each one is in it.
+
+    The model sometimes writes "&" as "&amp;".
+    """
     words = []
     tens = 0  # Of the word before, when it can take a one: "twenty" in "twenty two".
-    for found in re.finditer(r"[&+]|\w+(?:['\u2019]+\w+)*", text):
+    for found in re.finditer(r"&(?:amp;)?|\+|\w+(?:['\u2019]+\w+)*", text):
         written = re.sub("['\u2019]", "", found[0])
-        written = {"&": "and", "+": "plus"}.get(written, written)
+        written = {"&": "and", "&amp;": "and", "+": "plus"}.get(written, written)
         word = written.lower()
         start, end = found.span()
         if word in _TENS:

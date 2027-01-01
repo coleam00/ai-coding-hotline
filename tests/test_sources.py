@@ -40,6 +40,19 @@ MORE_TINY = passage(
 WEBSITE = passage("Turn ANY Website into LLM Knowledge in SECONDS", 157)
 EVOLVED = passage("Turn ANY Website into LLM Knowledge in Seconds - EVOLVED", 434)
 FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
+DOMINATE = passage("How to DOMINATE with AI in 2025", 300)
+WORKFLOW = passage(
+    "\U0001f534LIVE - My AI Coding Workflow has 10x'd Again with Archon - See it in Action",
+    300,
+)
+ROADMAP = passage("\U0001f534LIVE - What's Next for Archon - Live Roadmap Session", 300)
+CHESS = passage(
+    "Live AI Q&A + Crushing it in Chess at the Same Time - Come Hang Out!", 300
+)
+LESSONS = passage("My Top 20 Lessons from Building 100s of AI Agents", 540)
+BLUEPRINT = passage("Build ANY AI Agent with this Context Engineering Blueprint", 60)
+# What Juno says before it goes on to a second video.
+FIRST = "In 11 Tiny Coding Agent Fixes, about 3 minutes in, he says so. "
 
 
 @pytest.mark.parametrize(
@@ -118,6 +131,29 @@ FILE = passage("Turn ANY File into LLM Knowledge in SECONDS", 60)
         ("He says I built my own tests, about 12 minutes in.", [BUILT], []),
         # Two videos fit what was said.
         ("In Agents That, about 12 minutes in, he says so.", [TESTS, SIBLING], []),
+        # A second video, named by less than its title or after its moment.
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [TINY, DOMINATE],
+        ),
+        (
+            FIRST + "In My AI Coding Workflow has 10x'd Again with Archon, about 5 "
+            "minutes in, he says why.",
+            [TINY, WORKFLOW],
+            [TINY, WORKFLOW],
+        ),
+        (
+            FIRST
+            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
+            [TINY, DOMINATE],
+            [TINY, DOMINATE],
+        ),
+        (
+            FIRST + "In a live Q&A, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            [TINY],
+        ),
         # Nothing was used, whatever the search returned.
         ("The videos don't cover it. In general, start small.", [TESTS, START], []),
         ("Agents That Test Themselves covers that.", [TESTS], []),
@@ -197,13 +233,85 @@ def test_a_title_that_two_videos_share_names_neither() -> None:
             [TINY, MORE_TINY],
             ["about 5 minutes in"],
         ),
+        (
+            FIRST + "In that same video, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            ["about 5 minutes in"],
+        ),
+        # The second video is told by a word of its title.
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        (
+            FIRST + "Then, in the 2025 video, about 5 minutes in, he says why.",
+            [TINY, CHESS, passage(DOMINATE["title"], 900)],
+            ["about 5 minutes in"],
+        ),
+        # Its title loses what comes before or after a " - ".
+        (
+            FIRST + "In My AI Coding Workflow has 10x'd Again with Archon, about 5 "
+            "minutes in, he says why.",
+            [TINY, WORKFLOW],
+            [],
+        ),
+        (
+            FIRST + "In a Live Roadmap Session, about 5 minutes in, he says why.",
+            [TINY, ROADMAP],
+            [],
+        ),
+        # Nothing tells which video it is.
+        (
+            FIRST + "In a live Q&amp;A, about 5 minutes in, he says why.",
+            [TINY, CHESS],
+            [],
+        ),
+        (
+            FIRST + "In an older video, about 5 minutes in, he says why.",
+            [TINY, DOMINATE],
+            [],
+        ),
+        (
+            FIRST + "He runs it in the terminal. In another video, about 5 minutes in, "
+            "he says why.",
+            [TINY, MORE_TINY],
+            [],
+        ),
+        # The title comes after the moment.
+        (
+            FIRST
+            + "About 5 minutes in a video called How to DOMINATE with AI in 2025.",
+            [TINY, CHESS],
+            ["about 5 minutes in"],
+        ),
+        # Advice from one video, given under the title of another.
+        (
+            "In Build ANY AI Agent with this Context Engineering Blueprint, about nine "
+            "minutes in, he says to start small.",
+            [LESSONS],
+            ["about 9 minutes in"],
+        ),
     ],
 )
 def test_a_moment_given_with_another_videos_title_is_misplaced(
     reply, passages, misplaced
 ) -> None:
     titles = [
-        video["title"] for video in (TINY, MORE_TINY, WEBSITE, EVOLVED, START_TOO)
+        video["title"]
+        for video in (
+            TINY,
+            MORE_TINY,
+            WEBSITE,
+            EVOLVED,
+            START_TOO,
+            DOMINATE,
+            WORKFLOW,
+            ROADMAP,
+            CHESS,
+            LESSONS,
+            BLUEPRINT,
+        )
     ]
 
     assert misplaced_in(reply, passages, titles) == misplaced
@@ -235,15 +343,15 @@ def corrected(reply: str, now: list, earlier: list = (), titles=(), size=None) -
 
 GUIDE = "Full Archon Guide - Build AI Coding Harnesses That Actually Ship (LIVE)"
 OFFICIAL = "The OFFICIAL Archon Guide - 10x Your AI Coding Workflow"
-ROADMAP = "\U0001f534LIVE - What's Next for Archon - Live Roadmap Session"
+NEXT = ROADMAP["title"]
 GUIDE_START = passage(GUIDE, 5)
 GUIDE_1 = passage(GUIDE, 58)
 GUIDE_52 = passage(GUIDE, 52 * 60)
 GUIDE_59 = passage(GUIDE, 58 * 60 + 59)
 GUIDE_74 = passage(GUIDE, 74 * 60)
 OFFICIAL_3 = passage(OFFICIAL, 180)
-ROADMAP_1 = passage(ROADMAP, 46)
-ROADMAP_2 = passage(ROADMAP, 96)
+NEXT_1 = passage(NEXT, 46)
+NEXT_2 = passage(NEXT, 96)
 AN_HOUR = passage("My NEW Remote Agentic Coding System", 3600)
 ALSO_2 = passage("Shipping the First Real Application Live", 121)
 MORE_TINY_2 = MORE_TINY | {"start_seconds": 120, "moment": spoken_moment(120)}
@@ -272,9 +380,16 @@ MORE_TINY_2 = MORE_TINY | {"start_seconds": 120, "moment": spoken_moment(120)}
         # A shortened title. Only this turn has the moment from one video.
         (
             "In the Full Archon Guide, about two minutes in, he shows it.",
-            [GUIDE_74, ROADMAP_2],
+            [GUIDE_74, NEXT_2],
             [ALSO_2, MORE_TINY_2],
-            f"In the {ROADMAP}, about two minutes in, he shows it.",
+            f"In the {NEXT}, about two minutes in, he shows it.",
+        ),
+        # Only the last part of a title.
+        (
+            "In the Live Roadmap Session, about 52 minutes in, he clones it.",
+            [NEXT_2, GUIDE_52],
+            [],
+            f"In the {GUIDE}, about 52 minutes in, he clones it.",
         ),
         # The moment comes from an earlier turn, and its number is in two words.
         (
@@ -286,25 +401,25 @@ MORE_TINY_2 = MORE_TINY | {"start_seconds": 120, "moment": spoken_moment(120)}
         # An earlier turn found something else at that moment of the video that was named.
         (
             f"In {GUIDE}, about 1 minute in, he says what it is.",
-            [GUIDE_START, ROADMAP_1],
+            [GUIDE_START, NEXT_1],
             [GUIDE_1],
-            f"In {ROADMAP}, about 1 minute in, he says what it is.",
+            f"In {NEXT}, about 1 minute in, he says what it is.",
         ),
         # The next moment was about the title that is gone, until another video is meant.
         (
             f"In {GUIDE}, about 2 minutes in, he does. He also shows, about 1 hour and 14 "
             "minutes in, a page. And about 1 hour and 14 minutes in, more.",
-            [GUIDE_74, ROADMAP_2],
+            [GUIDE_74, NEXT_2],
             [],
-            f"In {ROADMAP}, about 2 minutes in, he does. He also shows, in {GUIDE}, about 1 "
+            f"In {NEXT}, about 2 minutes in, he does. He also shows, in {GUIDE}, about 1 "
             "hour and 14 minutes in, a page. And about 1 hour and 14 minutes in, more.",
         ),
         (
             "In the Full Archon Guide, about 2 minutes in, he does. In another video, about "
             "1 hour and 14 minutes in, he doesn't.",
-            [GUIDE_74, ROADMAP_2],
+            [GUIDE_74, NEXT_2],
             [],
-            f"In the {ROADMAP}, about 2 minutes in, he does. In another video, about "
+            f"In the {NEXT}, about 2 minutes in, he does. In another video, about "
             "1 hour and 14 minutes in, he doesn't.",
         ),
     ],
@@ -323,7 +438,7 @@ def test_a_title_said_with_another_videos_moment_is_corrected(
         (
             "In the Full Archon Guide, about 52 minutes in, he does, and in the Live "
             "Roadmap Session, about 2 minutes in, he says why.",
-            [GUIDE_52, ROADMAP_2],
+            [GUIDE_52, NEXT_2],
             [],
         ),
         # Said again in a later turn, which found another video with the same moment.
@@ -335,7 +450,7 @@ def test_a_title_said_with_another_videos_moment_is_corrected(
         # Two videos have the moment.
         (
             "In the Full Archon Guide, about 2 minutes in.",
-            [ROADMAP_2, ALSO_2],
+            [NEXT_2, ALSO_2],
             [GUIDE_52],
         ),
         # A rounded moment of the right video.
@@ -347,7 +462,7 @@ def test_a_title_said_with_another_videos_moment_is_corrected(
         # The title and the moment aren't side by side.
         (
             "The Full Archon Guide covers it. In another video, about 2 minutes in, too.",
-            [GUIDE_52, ROADMAP_2],
+            [GUIDE_52, NEXT_2],
             [],
         ),
         (
@@ -356,7 +471,7 @@ def test_a_title_said_with_another_videos_moment_is_corrected(
             [],
         ),
         # No lookup found that moment, and a reply can end anywhere.
-        ("In the Full Archon Guide, about 9 minutes in, he does.", [ROADMAP_2], []),
+        ("In the Full Archon Guide, about 9 minutes in, he does.", [NEXT_2], []),
         ("It's in 11 Tiny Coding Agent", [TINY, MORE_TINY], []),
         ("It's about fifty", [GUIDE_52], []),
     ],
