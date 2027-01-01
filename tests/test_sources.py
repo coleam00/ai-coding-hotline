@@ -1,6 +1,13 @@
 import pytest
 
-from hotline.sources import misplaced_in, telling_words, used_in
+from hotline.sources import (
+    Source,
+    linked_titles,
+    links,
+    misplaced_in,
+    telling_words,
+    used_in,
+)
 from videos import spoken_moment
 
 
@@ -223,3 +230,13 @@ def test_the_word_that_keeps_a_title_from_being_another_videos(
     told = telling_words((other["title"], longer["title"]))
 
     assert told == ([(longer["title"], word, other["title"])] if word else [])
+
+
+def test_the_titles_a_page_links_to_are_read_back_once_each() -> None:
+    sources = [
+        Source("abc", "Agents That Test", 725),
+        Source("xyz", 'The "Other" One', 60),
+        Source("abc", "Agents That Test", 900),
+    ]
+
+    assert linked_titles(links(sources)) == ["Agents That Test", 'The "Other" One']

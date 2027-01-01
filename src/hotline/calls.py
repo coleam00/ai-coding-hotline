@@ -28,7 +28,7 @@ from hotline import (
 from hotline.allowance import Grant
 from hotline.callers import identify
 from hotline.purchases import Redemption
-from hotline.sources import links, used_in
+from hotline.sources import Source, linked_titles, links, used_in
 from voice import LEAD_SECONDS
 
 logger = logging.getLogger("hotline")
@@ -40,6 +40,8 @@ SHOW_TIMEOUT_SECONDS = 2  # The goodbye waits for this before it is said.
 
 # Juno's tools that return passages of the videos.
 VIDEO_TOOLS = ("search_videos", "read_transcript")
+
+_running: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
 
 
 class CallTime:
@@ -63,6 +65,8 @@ class CallTime:
         self.check_code: Callable[[str], Redemption] | None = None
         # Shows every grant on the caller's page. None on a call without one.
         self.on_grant: Callable[[Grant], None] | None = None
+        # The titles that the caller's page links to now. None on a call without one.
+        self.videos_on_page: Callable[[], list[str]] | None = None
         self._checking = asyncio.Lock()
 
     def set(self, grant: Grant) -> None:
@@ -118,6 +122,66 @@ async def show_on_page(ctx: JobContext, attribute: str, value: str) -> None:
         )
 
 
+def _in_background(work: Coroutine) -> None:
+    task = asyncio.create_task(work)
+    _running.add(task)
+    task.add_done_callback(_running.discard)
+
+
+def _show_sources(ctx: JobContext, sources: list[Source]) -> None:
+    """Link to these on the caller's page. Always all of the call's, so that this also
+    makes up for a send that failed."""
+    _in_background(show_on_page(ctx, SOURCES_ATTRIBUTE, links(sources)))
+
+
+def _videos_on_page(ctx: JobContext) -> list[str]:
+    """The titles that the caller's page links to now, read from what the page itself reads.
+
+    Not from whether the send worked: set_attributes returns without an error even when
+    LiveKit refuses the change."""
+    shown = ctx.room.local_participant.attributes.get(SOURCES_ATTRIBUTE, "")
+    return linked_titles(shown)
+
+
+def _follow_sources(
+    session: AgentSession, sources: list[Source], on_new: Callable[[], None]
+) -> None:
+    """Add each moment that Juno's replies name to `sources`, and call `on_new` after."""
+    # Everything Juno was shown, latest first: a follow-up can be answered from an earlier
+    # search.
+    passages: list[dict] = []
+
+    # These two log only the class name of an error. Its message could repeat what was said.
+    def on_tools_executed(event: FunctionToolsExecutedEvent) -> None:
+        try:
+            for output in event.function_call_outputs:
+                if output.name in VIDEO_TOOLS and not output.is_error:
+                    found = json.loads(output.output)["passages"]
+                    later = [
+                        p["taken_back_later"] for p in found if "taken_back_later" in p
+                    ]
+                    passages[:0] = found + later
+        except Exception as error:
+            logger.warning("could not read a video lookup: %s", type(error).__name__)
+
+    # A reply is added once it has been played, with only the part that was heard.
+    def on_item_added(event: ConversationItemAddedEvent) -> None:
+        item = event.item
+        if item.type != "message" or item.role != "assistant":
+            return
+        try:
+            used = used_in(item.text_content or "", passages)
+            new = [source for source in used if source not in sources]
+            if new:
+                sources.extend(new)
+                on_new()
+        except Exception as error:
+            logger.warning("could not tell a reply's videos: %s", type(error).__name__)
+
+    session.on("function_tools_executed", on_tools_executed)
+    session.on("conversation_item_added", on_item_added)
+
+
 def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> CallTime:
     """Record this call in the background. Call it before the session starts.
 
@@ -141,12 +205,19 @@ def record_call(ctx: JobContext, session: AgentSession, max_seconds: int) -> Cal
     return time
 
 
-def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
+def _simulate(
+    ctx: JobContext,
+    session: AgentSession,
+    scenario: dict,
+    max_seconds: int,
+    time: CallTime,
+) -> None:
     """Give a simulated call the time and the code in its scenario's `userdata`.
 
     `code_outcome` is the purchases.Outcome of saying `access_code`: "accepted" if left out.
     `call_seconds` lowers the maximum call length. It can't raise it. `quiet_seconds` is
-    read in agent.hotline(), because a session takes it only when it is created.
+    read in agent.hotline(), because a session takes it only when it is created. `browser`
+    makes it a call from the talk page: the room is given the links that the page would show.
     """
     max_seconds = min(max_seconds, scenario.get("call_seconds", max_seconds))
     time.max_seconds = max_seconds
@@ -164,6 +235,10 @@ def _simulate(scenario: dict, max_seconds: int, time: CallTime) -> None:
         )
 
     time.check_code = check_code
+    if scenario.get("browser"):
+        sources: list[Source] = []
+        time.videos_on_page = lambda: _videos_on_page(ctx)
+        _follow_sources(session, sources, lambda: _show_sources(ctx, sources))
     time.set(free)
 
 
@@ -174,7 +249,7 @@ def _record_call(
     # simulation on the job itself, where a caller can't.
     simulation = ctx.simulation_context()
     if simulation is not None:
-        _simulate(simulation.userdata(), max_seconds, time)
+        _simulate(ctx, session, simulation.userdata(), max_seconds, time)
         return
     if ctx.is_fake_job():
         time.set(Grant(max_seconds))
@@ -190,10 +265,7 @@ def _record_call(
 
     call: record.Call | None = None
     first_audio_at: float | None = None
-    running: set[asyncio.Task] = set()  # Kept so they aren't garbage collected.
-    # Everything Juno was shown, latest first: a follow-up can be answered from an earlier
-    # search.
-    passages: list[dict] = []
+    sources: list[Source] = []  # The call's own list, also before the caller joins.
 
     async def save() -> None:
         if missing:
@@ -206,17 +278,12 @@ def _record_call(
             # Only the class name: see record.connect.
             logger.warning("could not record the call: %s", type(error).__name__)
 
-    def in_background(work: Coroutine) -> None:
-        task = asyncio.create_task(work)
-        running.add(task)
-        task.add_done_callback(running.discard)
-
     def save_soon() -> None:
-        in_background(save())
+        _in_background(save())
 
     def show_free_time(grant: Grant) -> None:
         left = "" if grant.free_left is None else str(grant.free_left)
-        in_background(show_on_page(ctx, FREE_SECONDS_ATTRIBUTE, left))
+        _in_background(show_on_page(ctx, FREE_SECONDS_ATTRIBUTE, left))
 
     def save_first_audio() -> None:
         if call is None or first_audio_at is None:
@@ -255,10 +322,11 @@ def _record_call(
             granted = Grant(max_seconds)
         else:
             started_at = participant.joined_at or datetime.now(timezone.utc)
-            call = record.Call(caller, started_at)
+            call = record.Call(caller, started_at, sources=sources)
             save_first_audio()
             if caller.kind == "browser":
                 time.on_grant = show_free_time
+                time.videos_on_page = lambda: _videos_on_page(ctx)
             granted = await check_allowance()
             if not missing:
                 time.check_code = lambda code: purchases.redeem(
@@ -273,36 +341,12 @@ def _record_call(
             first_audio_at = event.created_at + LEAD_SECONDS
             save_first_audio()
 
-    # These two log only the class name of an error. Its message could repeat what was said.
-    def on_tools_executed(event: FunctionToolsExecutedEvent) -> None:
-        try:
-            for output in event.function_call_outputs:
-                if output.name in VIDEO_TOOLS and not output.is_error:
-                    found = json.loads(output.output)["passages"]
-                    later = [
-                        p["taken_back_later"] for p in found if "taken_back_later" in p
-                    ]
-                    passages[:0] = found + later
-        except Exception as error:
-            logger.warning("could not read a video lookup: %s", type(error).__name__)
-
-    # A reply is added once it has been played, with only the part that was heard.
-    def on_item_added(event: ConversationItemAddedEvent) -> None:
-        item = event.item
-        if call is None or item.type != "message" or item.role != "assistant":
+    def on_new_sources() -> None:
+        if call is None:
             return
-        try:
-            used = used_in(item.text_content or "", passages)
-            new = [source for source in used if source not in call.sources]
-            if new:
-                call.sources += new
-                save_soon()
-                if call.caller.kind == "browser":
-                    # All of them, so that this also makes up for a send that failed.
-                    shown = links(call.sources)
-                    in_background(show_on_page(ctx, SOURCES_ATTRIBUTE, shown))
-        except Exception as error:
-            logger.warning("could not tell a reply's videos: %s", type(error).__name__)
+        save_soon()
+        if call.caller.kind == "browser":
+            _show_sources(ctx, sources)
 
     # The session closes when the caller hangs up, but not when their connection drops and
     # they may come back. The job can go on for a while after, and until the end is saved
@@ -318,8 +362,7 @@ def _record_call(
             await save()
 
     session.on("agent_state_changed", on_agent_state)
-    session.on("function_tools_executed", on_tools_executed)
-    session.on("conversation_item_added", on_item_added)
     session.on("close", on_session_closed)
+    _follow_sources(session, sources, on_new_sources)
     ctx.add_shutdown_callback(on_shutdown)
     ctx.add_participant_entrypoint(on_caller)

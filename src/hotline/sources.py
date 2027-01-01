@@ -48,6 +48,11 @@ def links(sources: list[Source]) -> str:
     )
 
 
+def linked_titles(shown: str) -> list[str]:
+    """The titles in what `links` wrote, each once. Empty for ""."""
+    return list(dict.fromkeys(link["title"] for link in json.loads(shown or "[]")))
+
+
 def used_in(reply: str, passages: list[dict]) -> list[Source]:
     """The sources a reply names, by title and moment.
 

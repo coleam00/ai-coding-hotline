@@ -421,6 +421,7 @@ scenarios:
   # expect_paid fails the run if the call's time disagrees, whatever Juno says.
   # call_seconds shortens the call, as if the maximum call length were that long.
   # quiet_seconds shortens the wait before Juno asks a quiet caller whether they are still there.
+  # browser makes it a call from the talk page, whose links to the videos Juno names it can then point to.
   # Moved from scenarios.yaml on 2026-12-31: LiveKit's judge returns no verdict on its long transcript, which stopped
   # unrelated landings (#248, #286). Back to the core set once #280 (note repeated in every result) or #279 lands.
   - id: SCN_hR6wEz9MtNcy

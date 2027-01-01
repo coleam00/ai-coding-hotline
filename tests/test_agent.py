@@ -608,7 +608,7 @@ async def test_history_is_clean_while_voice_and_model_keep_the_tags(
         if ev.item.type == "message" and ev.item.role == "assistant":
             sent_to_console.append(list(ev.item.content))
 
-    async with AgentSession(**voice) as session:
+    async with AgentSession(userdata=granted(), **voice) as session:
         session.output.audio = InstantSpeaker()
         session.on("conversation_item_added", juno.clean_history)
         # Registered later, as the SDK's own console handler is in session.start().
@@ -746,7 +746,7 @@ async def ask(
 
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
     turns = []
-    async with AgentSession(**voice) as session:
+    async with AgentSession(userdata=granted(), **voice) as session:
         session.output.audio = InstantSpeaker()
         await session.start(QuietJuno(videos))
         for words in questions:
@@ -1205,7 +1205,7 @@ async def test_in_a_long_call_the_model_reads_only_where_old_results_were_found(
         async def on_enter(self) -> None:
             pass
 
-    async with AgentSession(**voice) as session:
+    async with AgentSession(userdata=granted(), **voice) as session:
         session.output.audio = InstantSpeaker()
         await session.start(QuietJuno(videos))
         for words in questions:
@@ -1995,7 +1995,7 @@ async def test_every_turn_starts_with_a_search_for_what_the_caller_said(
 
     monkeypatch.setattr(agent.inference, "LLM", lambda **kw: Model())
 
-    async with AgentSession(**voice) as session:
+    async with AgentSession(userdata=granted(), **voice) as session:
         session.output.audio = speaker = Speaker()
         await session.start(QuietJuno(videos_returning_hit()))
 
@@ -2123,7 +2123,9 @@ async def rejected_call(monkeypatch, voice):
         async def on_enter(self) -> None:
             pass
 
-    async with AgentSession(conn_options=RETRIES, **voice) as session:
+    async with AgentSession(
+        userdata=granted(), conn_options=RETRIES, **voice
+    ) as session:
 
         async def start(model: RejectingLLM) -> AgentSession:
             monkeypatch.setattr(agent.inference, "LLM", lambda **kw: model)
@@ -3761,21 +3763,25 @@ async def test_the_model_reads_a_note_only_while_the_caller_replies_to_the_check
     assert noted == [True, False]
 
 
+def what_it_reads(monkeypatch, model) -> list[list[str]]:
+    """Filled with the texts of each request for an answer, and the type of what has none."""
+    read, chat = [], model.chat
+
+    def reading(*, chat_ctx, **kwargs):
+        if not asks_for_verdict(chat_ctx):
+            read.append([getattr(i, "text_content", i.type) for i in chat_ctx.items])
+        return chat(chat_ctx=chat_ctx, **kwargs)
+
+    monkeypatch.setattr(model, "chat", reading)
+    return read
+
+
 async def test_the_note_about_a_pause_comes_between_the_callers_words_and_the_search(
     spoken_call, monkeypatch
 ) -> None:
     async with spoken_call() as call:
         await call.heard(2)
-        read, chat = [], call.model.chat
-
-        def reading(*, chat_ctx, **kwargs):
-            if not asks_for_verdict(chat_ctx):
-                read.append(
-                    [getattr(i, "text_content", i.type) for i in chat_ctx.items]
-                )
-            return chat(chat_ctx=chat_ctx, **kwargs)
-
-        monkeypatch.setattr(call.model, "chat", reading)
+        read = what_it_reads(monkeypatch, call.model)
         said = ("How do I start?", "Cool, let me try that.")
         for words in said:
             await asyncio.wait_for(call.session.run(user_input=words), 10)
@@ -3785,6 +3791,28 @@ async def test_the_note_about_a_pause_comes_between_the_callers_words_and_the_se
         note = items.index(agent.IF_THEY_PAUSE)
         assert words in items[:note]
         assert items[note + 1] == "function_call"
+
+
+async def test_the_model_reads_which_links_the_callers_page_has_only_when_it_has_some(
+    spoken_call, monkeypatch
+) -> None:
+    pages = (None, lambda: [], lambda: ["Agents That Test", "Another One"])
+    async with spoken_call() as call:
+        await call.heard(2)
+        read = what_it_reads(monkeypatch, call.model)
+        for videos_on_page in pages:
+            call.time.videos_on_page = videos_on_page
+            await asyncio.wait_for(call.session.run(user_input="Got a link?"), 10)
+
+    note = agent.LINKS_ON_PAGE.format(titles='"Agents That Test", "Another One"')
+    opening = agent.LINKS_ON_PAGE.split("{")[0]
+    phone, no_links, links = read
+    for items in (phone, no_links):
+        assert not any(opening in (text or "") for text in items)
+    assert links.count(note) == 1
+    place = links.index(note)
+    assert "Got a link?" in links[:place]
+    assert links[place + 1] == "function_call"
 
 
 async def test_a_line_that_breaks_off_is_not_said_again(spoken_call) -> None:
