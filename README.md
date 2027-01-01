@@ -46,7 +46,8 @@ and says that it is about the older version. To decide that, code searches the n
 request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
 one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
-answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Once Juno
+answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Only the
+first answer in a call about the new version of such a tool is asked to say what the tool is. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
 an answer is about the older version or the caller asks about an old video. When that may be what the caller asks
 about, as in "Can it still manage my tasks?", Juno is told to say which tool the answer is about. Otherwise, an answer
@@ -149,6 +150,10 @@ uv run src/videos.py           # check the index and model, and time the search
   - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
     viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".
     Where you can't tell who speaks, write "Cole Medin or a viewer in the chat". Plain questions need no mark.
+  - **Mark web pages too, in the same reading.** When Cole reads a web page aloud and it gives a view or makes a claim,
+    mark the page's words as "a web page Cole reads aloud", never with the name of the page or tool. What he says about
+    it stays "Cole Medin", as in `0PgB3EQ74OM.json` from second 5630. Use exactly those words: search ignores only the
+    names in `READ_ALOUD`, in `src/videos.py`, and any other could move its results.
   - **When a guest reads messages aloud,** mark them the same way, and go back to the guest after each one. Where it isn't
     clear, name the guest first, as in "Leor Weinstein, a guest or a viewer in the chat". Answers that viewers send
     another way, such as through a form, count as chat messages. `OcTMwjqje5Q.json` has examples of all three.
@@ -342,9 +347,9 @@ time and for [packs](#the-minute-pack).
   Anything the caller says starts the wait again, and Juno looking something up doesn't count as quiet. Juno doesn't
   ask in the last 90 seconds of a call, where the line above comes first, or while it waits for an access code.
   Juno can't promise to wait. So on every turn a note beside the caller's latest words tells the model to say how this
-  works when they are about to try something or need a moment, and to say goodbye when they are leaving. The model
-  decides which it is, so it can miss a pause, and it often takes a plain "okay" or "got it" for one. While they reply
-  to the question, a second note keeps it from taking a "yes" as the answer to anything else.
+  works when they are about to try something or need a moment, and to say goodbye when they are leaving. Thanks or a
+  plain "okay" gets an ordinary short reply. The model decides which it is, so it can miss a pause. While they reply to
+  the question, a second note keeps it from taking a "yes" as the answer to anything else.
 - **The day** runs from midnight to midnight US Eastern time. A call counts towards the day it started.
 - **At the limit:** a caller with less than a minute left hears the disclosure and is asked for an access code.
   After 45 quiet seconds, or two minutes in all, they hear when they can call again, that a code that still
