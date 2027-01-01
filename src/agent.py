@@ -648,6 +648,34 @@ CODEX_PLAN = (
     "never about ChatGPT."
 )
 
+# A caller who asks what is kept of them or their call, as in "Do you record this call?" and "So
+# you don't keep anything about me?": a word for keeping and one for the caller or the call, but not
+# "How do I save my data?". Without WHAT_IS_KEPT, Juno said that nothing is kept, on a call that opens
+# by saying that it is recorded. A question this misses gets "I don't know" from INSTRUCTIONS.
+KEPT = re.compile(
+    r"^(?!.*\b(?:do|can|could|should|would|must|to) (?:i|my)\b)"
+    r"(?=.*\b(?:record|keep|kept|stor[ei]|sav[ei]|logg?(?:ed|ing)?\b|track|collect|delet|shar[ei])"
+    r"|.*\b(?:know|have)\b.* (?:about|on) me\b)"
+    r"(?=.*\b(?:me|am i|i say|callers?|calls?|conversations?|(?:any|some|every|no)thing|is this"
+    r"|my (?:\w+ )?(?:number|name|data|details|info\w*|voice|words|recording))\b)",
+    re.IGNORECASE,
+)
+# Every fact is from "The call record" in README.md and src/hotline/schema.sql: change them together.
+WHAT_IS_KEPT = (
+    "If the caller asks what this hotline records, keeps or knows about them or their call, "
+    'you do know that: never answer "I don\'t know that about myself", and never say that '
+    "nothing is kept. Asked only whether the call is recorded, say just: 'Yes, calls are "
+    "recorded, and there is a transcript.' Asked what is kept, stored or known, say just: "
+    "'Calls are recorded, and there is a transcript, where software masks personal details as "
+    "best it can. The hotline's database keeps when you called, how long it took and which "
+    "videos I named, under a scrambled code and not your phone number.' Only if they ask for "
+    "more: that database has none of their words and no network address, and the code is there "
+    "to count their free minutes. You don't know the rest, such as how long it is all kept, who "
+    "can listen or how to have it deleted: then say that you don't know, and that your code is "
+    "public on GitHub. A question about recording or keeping something in their own work isn't "
+    "about this: ignore this note."
+)
+
 # Said by code when the model's request fails, because the model can't say it then.
 NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again."
 
@@ -1251,6 +1279,11 @@ class Juno(Agent):
                 + (
                     f" {CODEX_PLAN}"
                     if how == "search" and CHATGPT_PLAN.search(args[0])
+                    else ""
+                )
+                + (
+                    f" {WHAT_IS_KEPT}"
+                    if how == "search" and KEPT.search(args[0])
                     else ""
                 ),
             },
