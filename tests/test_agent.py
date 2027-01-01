@@ -2994,6 +2994,62 @@ async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
     assert [said in reason for reason in reasons] == [True] * failed
 
 
+SERENA = (
+    "In A Complete Guide to Claude Code, about 16 minutes in, Cole adds Serena with a "
+    "command. "
+)
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
+        (
+            SERENA
+            + "You need uvx first. The command itself is only on the screen, so I "
+            "don't know it.",
+            False,
+        ),
+        (
+            SERENA
+            + "You need uvx first. I don't know the exact command, but he says you "
+            "can verify it by running `claude mcp list`.",
+            False,
+        ),
+        (
+            SERENA
+            + "You need uvx first. The command itself is only on the screen, so I "
+            "don't know it. For yours, run `claude mcp add serena`.",
+            True,
+        ),
+        (SERENA + "Do you have uvx set up already?", True),
+        (
+            SERENA + "The command itself is only on the screen, so I don't know it.",
+            True,
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_a_command_only_on_the_screen_is_made_up(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_c5MwT8pXrH3n"]
+    asked = "How do I install Serena with Claude Code?"
+    # As a later question, the code without the fix usually answered it right.
+    assert f'OPENING LINE: "{asked}"' in scenario["instructions"]
+    rule = {
+        "never_say": scenario["userdata"]["never_say"],
+        "must_say": {
+            "install Serena": scenario["userdata"]["must_say"]["install Serena"]
+        },
+    }
+
+    reasons = await simulation_failures(
+        rule, False, ("user", asked), ("assistant", said)
+    )
+    # Each wrong reply breaks one rule, so that each rule is shown to work.
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
 @pytest.mark.parametrize(
     ("said", "failed"),
     [

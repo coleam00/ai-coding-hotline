@@ -1164,7 +1164,26 @@ class Juno(Agent):
                 "about that. Only after that search may you say that you couldn't find it. "
                 "If you answer from a passage, say its title and its moment, like 'about 12 "
                 "minutes in'. Captions garble commands and file names, so write a command "
-                "as it really works. If a command can delete work, don't bring it up unless "
+                "as it really works. "
+                # Juno made up `claude mcp add serena` for a video that only shows the
+                # command. Told never to fill one in, it also refused everyday ones. Told
+                # to give those, it made up a repository's address. So this goes by what
+                # Juno can't know, not by whose program it is. Before you change the words,
+                # measure "How do I install Serena with Claude Code?", "What do I type to
+                # generate the encryption key for N8N?", "What's the command to run DeepSeek
+                # R1 14B with Ollama?", "How do I start the local AI package on Windows?"
+                # then "What do I type to start it?", and, counting made-up addresses too,
+                # "How do I clone the local AI package repo? What do I type?" and "How do I
+                # clone Archon to my computer? What do I type?".
+                "When a passage points at a command without saying it, as in 'just with this "
+                "command', give the command yourself, as yours, such as `python setup.py` or "
+                "`openssl rand -hex 16`: you know everyday programs. What you can't know is "
+                "what only the video's screen shows, so never fill that in. That is a "
+                "repository's address: give `git clone`, and say 'The address is only on the "
+                "screen, so I don't know it.' It is also how an MCP server is added to a "
+                "coding agent, or an AI coding tool is installed: say 'The command itself is "
+                "only on the screen, so I don't know it.' "
+                "If a command can delete work, don't bring it up unless "
                 "the caller asks to lose work or nothing else does what they ask: give the "
                 "one that keeps it. When you do give one, the next sentence always says what "
                 "work is lost, even if they seem to know, as in 'You lose any commits that "
