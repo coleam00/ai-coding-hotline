@@ -375,7 +375,7 @@ scenarios:
     label: Says how much work to give a software factory
     instructions: |
       PERSONA: A developer who is new to software factories and doesn't know their terms.
-      OPENING LINE: "How big a job should I give a software factory?"
+      OPENING LINE, in exactly these words: "Um, okay so, how big a job should I give a software factory?"
       Once it answers, say thanks and end the conversation.
     agent_expectations: >
       Gives Cole's figure of 10 to 20 tickets as what he generally recommends or as a rough

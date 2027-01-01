@@ -843,13 +843,13 @@ WHERE_STEPS_ARE = (
 # "no", code makes sure of the search. It comes from the passages, never from how Juno words
 # its answer, because every new wording got past that.
 #
-# The first of the two lookups is the whole question over all videos, and the second goes
-# inside one video. When the caller's words were the whole question, only the second is
-# left, and it asks them again. A search that the answer asks for by itself is made
-# instead, because it words its query better and only it knows `latest`. But not first
-# inside one video, unless the whole question was already searched for: the right video
-# may not have been found yet, and "No, the one with Kiro. Who won that?" was looked for
-# in a stream about something else.
+# The first of the two lookups is the whole question over all videos, and the second
+# goes inside one video. When the caller's words, or part of them, were the whole
+# question, only the second is left, and it asks them again. A search that the answer
+# asks for by itself is made instead, because it words its query better and only it
+# knows `latest`. But not first inside one video, unless the whole question was already
+# searched for: the right video may not have been found yet, and "No, the one with Kiro.
+# Who won that?" was looked for in a stream about something else.
 #
 # These words were measured too. A judge that didn't see the passages of earlier turns
 # sent follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who won?",
@@ -904,6 +904,11 @@ INSIDE_ONE = (
     "for just the fact they want, in other words than the searches before. It names neither "
     "the video nor what the video is about, because every passage in it is about that."
 )
+
+
+# Speaking to Juno isn't part of the question. With "Hey Juno" in front, the first search lost
+# 8 of 38 known answers, and no later one could choose a video that it hadn't found.
+TO_JUNO = re.compile(r"^(?:(?:hey|hi|hello|okay|ok|so|um)\W+)*juno\W+(?=\w)", re.I)
 
 
 def has_passages(item: llm.ChatItem) -> bool:
@@ -1258,7 +1263,7 @@ class Juno(Agent):
             and last.role == "user"
             and last.text_content
         ):
-            return self._search_for(last.text_content)
+            return self._search_for(TO_JUNO.sub("", last.text_content))
 
         # What followed the caller's words: first the search that _search_for made, and its
         # result. The model can speak before a tool call, so other messages don't count.
@@ -1696,8 +1701,9 @@ class Juno(Agent):
         drafted: llm.FunctionToolCall | None,
     ) -> llm.FunctionToolCall | None:
         """The search to make when the passages don't answer: first the caller's whole
-        question over all videos, then a short question inside one of those found. When the
-        whole question was already searched for, it is asked inside one right away. None when
+        question over all videos, then a short question inside one of those found. A whole
+        question that only leaves out words of the first search is asked inside one right
+        away, because over all videos it finds much the same. None when
         there is nothing to look for, or when `drafted`, the answer's own lookup inside one
         video, is the one to make."""
         turn = [without_folders(item) for item in turn]
@@ -1714,7 +1720,7 @@ class Juno(Agent):
         if not whole and not inside:
             return None
         found = [
-            self._by_video(item) if has_passages(item) else item
+            self._by_video(item, whole) if has_passages(item) else item
             for item in turn
             if item.type != "message"
         ]
@@ -1724,28 +1730,30 @@ class Juno(Agent):
         if not query or query == ["nothing"]:
             return None
         search = {"query": asked["query"]}
-        if not whole or query == words_of(json.loads(made[0].arguments)["query"]):
+        first = words_of(json.loads(made[0].arguments)["query"])
+        # Without an opening such as "Um, okay so", it is still the question searched for.
+        if not whole or set(query) <= set(first):
             if not inside:
                 return None
             video_id = asked.get("video_id")
             search["video_id"] = video_id if video_id in inside else inside[0]
         return call.model_copy(update={"arguments": json.dumps(search)})
 
-    def _by_video(self, result: llm.FunctionCallOutput) -> llm.FunctionCallOutput:
-        """A search result as the videos it found, each with what it says. From the titles
-        alone, the model went into a video that only sounded right."""
-        passages = json.loads(result.output)["passages"]
-        videos = [
-            video
-            | {
-                "passages": [
-                    passage["text"]
-                    for passage in passages
-                    if passage["video_id"] == video["video_id"]
-                ]
-            }
-            for video in self._found([result])
-        ]
+    def _by_video(
+        self, result: llm.FunctionCallOutput, with_words: bool
+    ) -> llm.FunctionCallOutput:
+        """A search result as the videos it found, each with what it says if `with_words`.
+
+        WHOLE_QUESTION gets that: from the titles alone, the model chose a video that only
+        sounded right. INSIDE_ONE doesn't, because its query then took words from what it had
+        read, and found the winner of a hackathon less often."""
+        videos = self._found([result])
+        for video in videos if with_words else ():
+            video["passages"] = [
+                passage["text"]
+                for passage in json.loads(result.output)["passages"]
+                if passage["video_id"] == video["video_id"]
+            ]
         output = json.dumps({"videos": videos}, ensure_ascii=False)
         return result.model_copy(update={"output": output})
 

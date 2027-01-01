@@ -1646,6 +1646,11 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
             JudgingLLM(["no"], [{"query": SAME, "video_id": "other"}]),
             [(SAME, False, "other")],
         ),
+        # Leaving out how the caller began adds nothing to look for.
+        (
+            JudgingLLM(["no"], [{"query": "Who won that?", "video_id": "other"}]),
+            [("Who won that?", False, "other")],
+        ),
         (
             JudgingLLM(["no"], [{"query": SAME, "video_id": "made up"}]),
             [(SAME, False, "abc")],
@@ -1670,6 +1675,7 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
         "own search inside, too early",
         "own search inside, same question",
         "same question",
+        "same question, without its opening",
         "same question, unknown video",
         "unknown video",
         "judge failed",
@@ -1694,8 +1700,29 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
     # What was drafted before a search is never heard.
     lookup = ["function_call", "function_call_output"]
     assert events == [*lookup * len(made), "message"]
-    # From the titles alone, it chose a video that only sounded right.
-    assert all(HIT["text"] in shown for shown in model.shown("search"))
+    # It reads the passages to choose a video for the whole question, but not for the short
+    # one, which took words from them and missed the answer.
+    read = [HIT["text"] in shown for shown in model.shown("search")]
+    assert read == [True, False][: len(read)]
+
+
+@pytest.mark.parametrize(
+    ("words", "query"),
+    [
+        ("Hey Juno, what is a hook?", "what is a hook?"),
+        ("Um, hi Juno. What is a hook?", "What is a hook?"),
+        ("Hey Juno.", "Hey Juno."),
+        ("Is Juno an AI?", "Is Juno an AI?"),
+    ],
+)
+async def test_speaking_to_juno_by_name_is_not_searched_for(
+    monkeypatch, voice, words, query
+) -> None:
+    videos, made = videos_returning_hit(), []
+    videos.search = lambda asked, *_: made.append(asked) or [HIT]
+    await ask(monkeypatch, voice, videos, JudgingLLM(["yes"]), words)
+
+    assert made == [query]
 
 
 async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:
