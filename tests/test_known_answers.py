@@ -99,6 +99,15 @@ def test_only_old_videos_about_archon_show_the_older_one(index) -> None:
     assert not any(index.shows_older(id_) for id_ in [*mention, newer])
 
 
+def test_older_videos_to_choose_from_name_the_tool_in_their_title(index) -> None:
+    """Asked for an older video about subagents, Juno took "Coding Subagents", which uses the
+    older Archon, and said that the answer is about the older version of Archon."""
+    titles = index.about_older("Archon")
+
+    assert next(iter(titles)) == "DMXyDpnzNpY"  # The newest one first.
+    assert all("Archon" in title for title in titles.values())
+
+
 @pytest.mark.parametrize(
     ("question", "video_id", "start", "end", "phrase"),
     [

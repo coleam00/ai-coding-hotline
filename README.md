@@ -45,7 +45,8 @@ Asked what Cole said about something that only a video about the older version c
 and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
 request to the model reads what both say, so it can be wrong.
 Asked about a particular video, old or new, Juno answers from that
-one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
+one. Asked for an older video about such a tool, Juno chooses among those about its older version, also when no search
+has found one. When a search made for the answer finds only old videos that are mostly about such a tool, code starts the
 answer with "This is about the older version of Archon" and leaves out what newer videos say of the tool. Only the
 first answer in a call about the new version of such a tool is asked to say what the tool is. Once Juno
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
