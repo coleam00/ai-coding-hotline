@@ -883,6 +883,25 @@ def test_what_newer_videos_say_is_found_when_old_ones_say_more(index) -> None:
     assert any("docker" in hit["text"].lower() for hit in hosting)
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can it use OpenAI models?",
+        "Can I run it with GPT?",
+        "Can I use my ChatGPT plan with it?",
+    ],
+)
+def test_newer_videos_are_searched_for_codex_when_asked_about_openai(
+    index, question
+) -> None:
+    """Juno reads the first three. One about a GPT model that Cole once used was first, and
+    callers heard "GPT 4o mini" where he says "GPT 5.4 mini"."""
+    best = index.search_recent(f"Archon: {question}")[:3]
+
+    assert any("Codex subscriptions with Archon" in hit["text"] for hit in best)
+    assert not any("GPT 5.4 mini" in hit["text"] for hit in best)
+
+
 def test_every_passage_starts_inside_its_video() -> None:
     for file in FILES:
         video = json.loads(file.read_text(encoding="utf-8"))
