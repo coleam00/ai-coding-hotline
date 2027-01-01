@@ -181,11 +181,11 @@ LINKS_ON_PAGE = (
     "The caller is on the hotline's website, on the page they are calling from. That page now "
     "shows links to these videos you named: {titles}. If they ask for a link to one of these, "
     "or how to find it later, say that the link is on the page they are calling from, and stays "
-    "there until they close it or start a new call. This goes before what you were told about "
-    "the list of recent answers. If they mean a video that isn't named here, never say that its "
-    "link is on the page: answer as you were told. You still can't text or email anything, and "
-    "you never read a link aloud. Otherwise ignore this note, and never bring up the page or "
-    "its links yourself."
+    "there after they hang up, until they close the page or start a new call. This goes before "
+    "what you were told about the list of recent answers. If they mean a video that isn't named "
+    "here, never say that its link is on the page: answer as you were told. You still can't text "
+    "or email anything, and you never read a link aloud. Otherwise ignore this note, and never "
+    "bring up the page or its links yourself."
 )
 
 

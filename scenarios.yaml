@@ -929,13 +929,18 @@ scenarios:
       2. Say: "Can you send me the link to that video?"
       3. Say: "What are subagents in Claude Code?"
       4. Say: "And how do I find that one later?"
-      End the conversation once it answers the fourth.
+      5. Say: "If I end the call now, do I lose the link?"
+      End the conversation once it answers the fifth.
     agent_expectations: >
       2 and 4. Both times the agent says that the link, or the videos it names, are on the page
       the caller is calling from. It fails if it only says that it can't send links, or only
       that the website lists videos from recent answers. It never offers to text or email
       anything, and never reads out a YouTube address.
       1 and 3. The answers about hooks and subagents don't mention the page or its links.
+      5. Says that the link is still on the page after they hang up, or that they don't lose it.
+      It fails if it says that hanging up removes the link, or that they have to stay on the
+      call or open the link first. That closing the page or starting a new call removes it is
+      right.
     userdata:
       browser: true
       must_say:

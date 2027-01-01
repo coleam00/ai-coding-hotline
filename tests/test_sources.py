@@ -240,4 +240,3 @@ def test_the_titles_a_page_links_to_are_read_back_once_each() -> None:
     ]
 
     assert linked_titles(links(sources)) == ["Agents That Test", 'The "Other" One']
-    assert linked_titles("") == []

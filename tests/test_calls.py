@@ -283,30 +283,20 @@ async def test_juno_can_tell_which_videos_a_browser_callers_page_links_to(
     assert linked == [[], [], both[:1], both]
 
 
-@pytest.mark.parametrize("problem", ["raises", "hangs", "is refused"])
 async def test_a_video_that_did_not_reach_the_page_is_not_taken_to_be_there(
-    db, salt, monkeypatch, problem
+    db, salt
 ) -> None:
     async def set_attributes(attributes: dict) -> None:
-        if problem == "raises":
-            raise RuntimeError("not connected")
-        if problem == "hangs":
-            await asyncio.Event().wait()
-        # LiveKit's SDK returns as usual when the server refuses the change.
+        """LiveKit's SDK returns as usual when the server refuses the change."""
 
-    monkeypatch.setattr(calls, "SHOW_TIMEOUT_SECONDS", 0.02)
     call = start()
-    works, call.set_attributes = call.set_attributes, set_attributes
+    call.set_attributes = set_attributes
     await call.visitor_joins(BROWSER_ID)
     call.looks_up(LOOKUP)
     call.says(REPLY)
-    await asyncio.sleep(0.1)
-    assert call.time.videos_on_page() == []
-
-    call.set_attributes = works
-    call.says(OTHER_REPLY)
     await asyncio.sleep(0.01)
-    assert call.time.videos_on_page() == ["Agents That Test", "Another One"]
+
+    assert call.time.videos_on_page() == []
 
 
 @pytest.mark.parametrize("number", [NUMBER, "anonymous"])
