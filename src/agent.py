@@ -778,14 +778,17 @@ WHAT_IS_NOW = (
 # It told them which version Cole uses, never yes, and asked which one they meant.
 CODEX_FOR_OPENAI = (
     "Did the caller ask which model or agent to use for something, such as planning? Then "
-    "answer only that, and don't say that the tool works with Codex. Did they ask whether the "
-    "tool works with OpenAI, GPT or one of its versions? Then: coding tools run OpenAI's "
-    "models through Codex, OpenAI's coding agent. So when a passage says that the tool "
-    "supports Codex, that is the answer, whatever version they named. Right after what the "
-    "tool is, say that it works with Codex, OpenAI's coding agent, with the title and moment "
-    "of that passage, not of one where he only uses a GPT model. Credit Cole only with what he "
-    "says of Codex and the versions he names, never with a yes about another one. Don't ask "
-    "which version they mean."
+    "answer only that, and don't say that the tool works with Codex. Did they ask whether "
+    "the tool works with OpenAI, GPT or one of its versions? Then: coding tools run "
+    "OpenAI's models through Codex, OpenAI's coding agent. So when a passage says that the "
+    "tool supports Codex, that is the answer, whatever version they named. Right after what "
+    "the tool is, say yourself, without naming Cole, that people use GPT models with it "
+    "through Codex, OpenAI's coding agent. Then, in a new sentence, say that Cole says it "
+    "supports Codex, with the title and moment of that passage, not of one where he only "
+    "uses a GPT model. Credit him only with that and with the versions he names, never with "
+    "a yes about another one. If they ask about a version again, say which ones he names "
+    "with Codex, and that you didn't find theirs if he doesn't name it. Don't ask which "
+    "version they mean."
 )
 # Said by code. Asked to say it, the model often didn't, and later in the call gave its own
 # unmarked answer as today's.
