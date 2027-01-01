@@ -457,7 +457,7 @@ async def test_why_a_code_was_wrong_is_repeated_beside_the_passages() -> None:
                 ("read_transcript", await juno.read_transcript("abc", 725)),
             )
         ]
-        shown, _ = juno._as_of_now(found, found)
+        shown, _ = juno._as_of_now(found, found, [])
         *earlier, latest = [
             agent.WHY_WRONG in json.loads(item.output)["note"] for item in shown
         ]
