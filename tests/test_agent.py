@@ -1205,7 +1205,7 @@ async def test_in_a_long_call_the_model_reads_only_where_old_results_were_found(
         async def on_enter(self) -> None:
             pass
 
-    async with AgentSession(**voice) as session:
+    async with AgentSession(userdata=granted(), **voice) as session:
         session.output.audio = InstantSpeaker()
         await session.start(QuietJuno(videos))
         for words in questions:
