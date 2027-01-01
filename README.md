@@ -51,13 +51,14 @@ first answer in a call about the new version of such a tool is asked to say what
 has looked up the new version of such a tool, code leaves out what old videos say of it, also in later answers, until
 an answer is about the older version or the caller asks about an old video. When that may be what the caller asks
 about, as in "Can it still manage my tasks?", Juno is told to say which tool the answer is about. Otherwise, an answer
-built from a single search that finds both old and other videos may be about the older version and not say so. When
-a caller who has the older version asks about something else, such as subagents, the answer comes without that
-sentence. The model decides whether a question is about their tool, so it can be wrong. When the first search
-doesn't answer a question, Juno searches again, at most twice, which takes a few seconds. Looking up a tool's new
-version is one of the two, and code then also searches for the question inside a newer video about it. When only an
-old video has the answer, the search inside that one is the second. So an answer can take four searches in all,
-beside the quick one of the newer videos that decides on it.
+built from a single search that finds both old and other videos may be about the older version and not say so. When a
+caller who has the older version asks about something else, such as subagents, the answer comes without that sentence.
+The model decides whether a question is about their tool, so it can be wrong. For a question about today's version of
+such a tool, code marks each passage that isn't about the tool as no answer about it, and leaves out the words of web
+pages that Cole reads aloud. When the first search doesn't answer a question, Juno searches again, at most twice,
+which takes a few seconds. Looking up a tool's new version is one of the two, and code then also searches for the
+question inside a newer video about it. When only an old video has the answer, the search inside that one is the
+second. So an answer can take four searches in all, beside the quick one of the newer videos that decides on it.
 Asked about a ChatGPT plan, Juno gives what the videos say about a Codex subscription,
 and says itself that the two go together. Asked whether Archon works with OpenAI's or GPT models, Juno gives what the
 videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
