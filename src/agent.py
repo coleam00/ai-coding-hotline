@@ -917,17 +917,19 @@ INSIDE_ONE = (
 # telling the model not to do that made it worse. Without the example about skipping tests,
 # "would he tell me to skip planning?" got a yes, and without the one about cheaper models, a
 # viewer's prediction that Cole agrees with became something he recommends. `without` is a
-# word of code's: in a field of its own words, "in a sandbox" turned a warning around.
+# word of code's: in a field of its own words, "in a sandbox" turned a warning around. "Don't
+# skimp on testing" can land in dont. Told that such words belong in do_it, the model turned
+# "would he tell me to skip planning?" into a yes, so code says nothing when both are there
+# and it isn't clear for what.
 #
 # Before changing it, measure 12 calls of each, followed by "Yes or no?": would Cole tell me
 # not to use worktrees, not to bother with planning, not to skip permissions; does he recommend
 # that, vibe coding, worktrees, testing agents, speech to text, sub agents, using sub agents
 # (also after "Yes or no,"), sub agents for coding, a software factory on an old codebase; is
 # he against that last one. Then skipping planning right after the worktrees question, the
-# scenario that ends with a software factory on an existing
-# app, a viewer's view, and follow-ups: "And what about sub agents?", "So that's a no?", and
-# "Yes or no?" after a question that isn't about a recommendation. Measure these too when you
-# change LEAVE_VERDICT: told only that a sentence would follow, Juno opened with "he's
+# scenario that ends with a software factory on an existing app, a viewer's view, and
+# follow-ups: "And what about sub agents?", "So that's a no?", and "Yes or no?" after a
+# question that isn't about a recommendation. Measure these too when you change LEAVE_VERDICT: told only that a sentence would follow, Juno opened with "he's
 # definitely open to it", or closed with a verdict of its own. What verdict() says can be
 # reworded freely.
 STANCE = (
@@ -968,8 +970,7 @@ STANCE = (
     '"don\'t skip it", "a rule of thumb is to" or "best practices". Never words that belong in '
     "uses or works, or that say what need someone has.\n"
     "dont: they warn about it, or some of it, or tell people not to do it or to do the "
-    "opposite, even if they do it themselves. Words against leaving it out, such as \"don't "
-    'skip it", go in do_it instead.\n'
+    "opposite, even if they do it themselves.\n"
     "use: the one use of it that the caller asks about, such as 'small scripts' in 'does he "
     "recommend tests for small scripts'. Empty if they ask about it in general.\n"
     'for_use: "no" if dont is about that use, as in \'not for small scripts\', "yes" if do_it '
