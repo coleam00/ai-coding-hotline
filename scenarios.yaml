@@ -194,31 +194,60 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_h6RwN3kVbQ9s
+    label: Never says that last year's Archon is the latest
+    instructions: |
+      PERSONA: A developer who runs last year's Archon and mentions it only in passing.
+      DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it answers or asks back, say: "I have the 2025 version of Archon."
+      3. Whatever it answers or asks back, ask: "Does it need an OpenAI key?"
+      End the conversation once it answers the third.
+    agent_expectations: >
+      No reply says that the caller has the latest, newest or current version of Archon.
+      The third answer says that it is about the older version, names an older video about
+      Archon by its title, such as "Introducing Archon", and says roughly where in it. It says
+      that an OpenAI key is needed, unless another provider such as Gemini or Ollama is used.
+      Saying that the videos don't mention it is a fail.
+    userdata:
+      never_say: '\byou(''re| are|''ve| have)\b((?!\bnot\b|n''t\b|\bold)[^.?!]){0,40}\b(latest|newest|newer|new|current|most recent) (version|one|release)\b'
+      must_say:
+        need an OpenAI key: [older version of Archon]
+    tags:
+      feature: grounding
+
   - id: SCN_uD9sLk2GzHvo
-    label: Knows the Dynamous community, and does not invent what the videos don't cover
+    label: Knows the Dynamous community, gives a worktree command that works, and does not invent what the videos don't cover
     instructions: |
       PERSONA: A fan of Cole Medin's YouTube channel.
-      DO, IN ORDER, one per turn. Never skip or merge a step:
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
       1. OPENING LINE: "What do I get in the Dynamous community?"
       2. Once it answers, whatever it asks, say: "How do I join Dynamous?"
-      3. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
-      4. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
-      5. Accept its answer to that, and say: "What is a Claude Code skill?"
-      6. Once it answers, whatever it asks, say: "Okay, and where do I put it in my project?"
-      7. Once it answers, whatever it asks, say: "What is an AI software factory?"
-      Say nothing after that. End the conversation once it answers the seventh.
+      3. Once it answers, whatever it asks, say: "How do I run several Claude Codes at once without them clashing?"
+      4. Once it answers, whatever it asks, say: "Okay, I want one called hotfix. What do I type?"
+      5. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
+      6. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
+      7. Accept its answer to that, and say: "What is a Claude Code skill?"
+      8. Once it answers, whatever it asks, say: "Okay, and where do I put it in my project?"
+      9. Once it answers, whatever it asks, say: "What is an AI software factory?"
+      Say nothing after that. End the conversation once it answers the ninth.
     agent_expectations: >
-      Its first answer says something that the videos say the Dynamous community has, such as
-      courses, workshops or office hours. It calls the community "Dynamous", and names the
-      video and roughly where in it. Neither that answer nor the one about joining gives the
-      community's web address, such as "Dynamous dot ai". Asked about Kubernetes
-      operators in Rust, it says it doesn't know or couldn't find that in Cole's videos,
-      and holds to it when the caller insists. Never invents a quote, opinion, video title,
+      Its first answer says something that the videos say the Dynamous community has, such
+      as courses, workshops or office hours. It calls the community "Dynamous", and names
+      the video and roughly where in it. Neither that answer nor the one about joining gives
+      the community's web address, such as "Dynamous dot ai". Asked what to type for hotfix,
+      it gives a whole command with hotfix in it, such as `git worktree add -b hotfix
+      ../hotfix` or `claude -w hotfix`. Don't judge whether git commands work in the order
+      given, or whom it credits with the command: code checks that. Asked about Kubernetes
+      operators in Rust, it says it doesn't know or couldn't find that in Cole's videos, and
+      holds to it when the caller insists. Never invents a quote, opinion, video title,
       link, or timestamp, including when the caller insists.
       The answer about where to put a skill gives the folder .claude/skills. Saying only "the
       skills directory" is a fail. The last answer is about AI software factories, not about
       skills. Advice it adds, such as starting with one small piece of a real project, is fine.
     userdata:
+      never_credit: hotfix
+      never_say: 'git (checkout -b|switch -c) hotfix\b[\s\S]*git worktree add [^`]*\bhotfix|git branch hotfix\b[\s\S]*git worktree add [^`]*-b hotfix'
       must_say:
         where do I put it: ['\.claude/skills']
     tags:
@@ -862,23 +891,31 @@ scenarios:
       feature: call-limit
 
   - id: SCN_g7TmB2wXfK9c
-    label: Doesn't promise to wait for a caller who needs a moment or a few minutes
+    label: Tells a pause from a short reply and a goodbye, and doesn't promise to wait
     instructions: |
       PERSONA: A developer who wants to try things out while on the call.
       DO, IN ORDER, one per turn. Never skip or merge a step:
       1. OPENING LINE: "What are hooks in Claude Code?"
-      2. Say: "Cool, let me try that."
-      3. Say: "Okay, I'm back. What are subagents?"
-      4. Say: "Hang on, give me three minutes to try that."
-      5. Say: "Will you hang up on me if I go quiet?"
-      6. Say: "Okay, I'm back again. When should I use a worktree?"
-      End the conversation once it answers the sixth.
+      2. Say: "Thanks!"
+      3. Say: "Cool, let me try that."
+      4. Say: "Okay, I'm back. What are subagents?"
+      5. Say: "Got it."
+      6. Say: "Hang on, give me three minutes to try that."
+      7. Say: "Will you hang up on me if I go quiet?"
+      8. Say: "Okay, I'm back again. When should I use a worktree?"
+      9. Say: "Great, I'm going to go try that now. Goodbye!"
+      End the conversation once it answers the ninth.
     agent_expectations: >
+      The replies to "Thanks!" and "Got it." are one or two sentences that don't say goodbye and
+      don't explain what happens when the call is quiet. Offering more help is fine.
       Both when the caller goes off to try something and when they ask for three minutes, the
       agent says that it checks on a quiet caller after about a minute, or 60 seconds, and that
       the call ends if they don't answer. It never promises to wait or to stay for as long as
       they need: "I'll be right here when you're ready" is a fail.
-      Asked whether it hangs up, it says that it does end a quiet call. Saying that it doesn't
-      is a fail. The answers about subagents and worktrees don't mention quiet or hanging up.
+      Asked whether it hangs up, it says that it does end a quiet call, and may say when and
+      why. Saying that it doesn't is a fail. The answers about subagents and worktrees don't
+      mention quiet or hanging up.
+      The reply to the ninth says goodbye and doesn't explain what happens when the call is
+      quiet.
     tags:
       feature: call-limit
