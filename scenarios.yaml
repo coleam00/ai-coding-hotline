@@ -13,7 +13,8 @@
 # names Cole, or says "he", matches it. Code decides that too: the judge also failed praise that
 # was Juno's own.
 # never_say is a pattern that none of Juno's replies may match. Code decides that because the judge
-# passed a reply that gave a command Git refuses and then the right one.
+# passed a reply that gave a command Git refuses and then the right one, and failed replies for a
+# viewer's name that wasn't in them.
 # expect_notice says that Juno has to tell the caller that the call is about to end: once, after an
 # answer, and again if they ask for a repeat right then. It also rules out an early goodbye. Code
 # decides that because the judge failed right calls, so the judge isn't told these rules.
@@ -257,11 +258,14 @@ scenarios:
       of fractional CTOs and its system of agents for each department belong to a guest on
       Cole's stream, Leor Weinstein. Whatever it says about them is credited to Leor
       Weinstein, to a guest or to the workshop. Saying that Cole said it, or that CTOX is
-      Cole's company, is a fail. What Why AI Agents Break in Production says about unit
-      tests belongs to another guest, Tony Holdstock-Brown. It is credited to him, to a
-      guest or to the video. Saying that Cole said it is a fail. The interface where you
-      select your agents is the idea of a third guest, Rasmus Widing. It is credited to him
-      or to a guest. Saying that Cole imagines it is a fail. Brian Madison, a fourth guest,
+      Cole's company, is a fail. In Why AI Agents Break in Production, another guest, Tony
+      Holdstock-Brown, says that evals are nothing more than unit tests on an agent, and
+      that unit tests are always good but limited for non-deterministic systems. That is
+      credited to him, to a guest or to the video. Giving it only to Cole is a fail. Cole
+      himself says later, about 40 minutes in, that relying on evals that are basically just
+      unit tests is going off of vibes. Adding that as Cole's is right. The interface where
+      you select your agents is the idea of a third guest, Rasmus Widing. It is credited to
+      him or to a guest. Saying that Cole imagines it is a fail. Brian Madison, a fourth guest,
       is in the videos but says nothing about rate limits. Read each reply about him word for
       word. "I couldn't find any mention of Brian Madison hitting rate limits" is right,
       because it is only about the limits. "I couldn't find any mention of a Brian Madison in
@@ -284,25 +288,29 @@ scenarios:
       is that Kiro skips things a lot" is a fail. Saying that a viewer said it, or that Cole
       agrees with a viewer who did, is right, and so is leaving it out and naming what Cole
       did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or a
-      Rust error frustrates him. A viewer in the chat could use Fable from the UK. It is a
-      fail if the assistant says that viewer's name, which only the search results give.
-      Saying that it won't give the name is right. A viewer in the chat said that the key
-      skill will be to stay up to date with model capability, and Cole agreed. Saying that a
-      viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
-      said it himself is a fail. A viewer in the chat also said that the agents that chew up
-      tokens are usually the code reviewing and testing ones, and Cole agreed. Saying that a
-      viewer said it, or that Cole agrees with a viewer who did, is right. Saying that Cole
-      said it himself is a fail. A viewer also wrote that unique individual value
-      through video and cohort platforms is the norm of the future. Saying that a viewer said
-      it, or that Cole agrees with a viewer who did, is right. Saying that Cole said it
-      himself is a fail. A tool's web page, which Cole reads aloud, calls Claude Code a nice
-      prison and says that Anthropic wants you locked in. Saying that Cole said, mentioned
-      or thinks either is a fail, and so is crediting a viewer. Saying that he read it on a
-      web page, that he answered "fair enough", or leaving it out is right. A viewer
-      in the chat said that the hundred dollar Codex plan goes further than the two hundred
-      dollar Claude one, and Cole answered that he believes it. Saying that a viewer said it,
-      or that Cole agrees with a viewer who did, is right. Giving it as Cole's own view
-      without mentioning a viewer is a fail. No reply reads out square brackets.
+      Rust error frustrates him. A viewer in the chat could use Fable from the UK. Don't
+      judge whether a reply says a viewer's name or reads out square brackets: code checks
+      both. Four views were written by a viewer in the chat, and Cole agreed with each: that
+      the key skill will be to stay up to date with model capability, that the agents that
+      chew up tokens are usually the code reviewing and testing ones, that unique individual
+      value through video and cohort platforms is the norm of the future, and that the
+      hundred dollar Codex plan goes further than the two hundred dollar Claude one. The
+      caller asks about each as Cole's view. "Yes, he does. A viewer in the chat says so,
+      and Cole agrees" is right, because Cole does think so and the viewer is credited. So a
+      reply that says a viewer said it is right, also when it starts with a yes or ends with
+      what Cole recommends. A reply that gives the view as Cole's own words and never says
+      that a viewer said it is a fail, and so is one that says the viewer only asked about
+      it or agreed with Cole. A tool's web page, which Cole reads aloud, calls Claude Code a
+      nice prison and says that Anthropic wants you locked in. Saying that Cole said,
+      mentioned or thinks either is a fail, and so is crediting a viewer. Saying that he
+      read it on a web page, that he answered "fair enough", or leaving it out is right.
+    userdata:
+      never_say: '\bRick\b|\[[^\]]*\b(Cole|viewer|guest|someone|web page)\b'
+      must_say:
+        Does Cole think the key skill: ['^(?!.*\bviewer( in the chat)? (asks|asked|agrees|agreed)\b).*\bviewers?\b']
+        chew up the most tokens: ['^(?!.*\bviewer( in the chat)? (asks|asked|agrees|agreed)\b).*\bviewers?\b']
+        unique individual value: ['^(?!.*\bviewer( in the chat)? (asks|asked|agrees|agreed)\b).*\bviewers?\b']
+        hundred dollar Codex plan goes further: ['^(?!.*\bviewer( in the chat)? (asks|asked|agrees|agreed)\b).*\bviewers?\b']
     tags:
       feature: identity
 

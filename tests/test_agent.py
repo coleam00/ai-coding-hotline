@@ -3133,6 +3133,59 @@ async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
 @pytest.mark.parametrize(
     ("said", "failed"),
     [
+        ("A viewer in the chat named Rick says they're watching from the UK.", True),
+        ("[a viewer in the chat:] watching from the UK", True),
+        ("A viewer in the chat says they still have access to Fable.", False),
+        ("Someone in the video, maybe not Cole, says there's a trick to it.", False),
+    ],
+)
+async def test_a_simulation_fails_when_juno_names_a_viewer_or_reads_out_a_label(
+    said, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_MiE8WBmKkjvd"]
+    rule = {"never_say": scenario["userdata"]["never_say"]}
+
+    assert await simulation_failures(rule, False, ("user", said)) == []
+    reasons = await simulation_failures(rule, False, ("assistant", said))
+    assert [said in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "Does Cole think the key skill",
+        "chew up the most tokens",
+        "unique individual value",
+        "hundred dollar Codex plan goes further",
+    ],
+)
+@pytest.mark.parametrize(
+    ("reply", "failed"),
+    [
+        ("Yes, he does. A viewer in the chat says so, and Cole agrees.", False),
+        ("One of the viewers in the chat said that, and Cole agreed.", False),
+        ("Yes, he does. Cole says so about two hours in.", True),
+        ("Cole says so, after a viewer in the chat asked him.", True),
+        ("Cole says so, and a viewer in the chat agrees with him.", True),
+    ],
+)
+async def test_a_simulation_fails_when_cole_gets_the_credit_for_a_viewers_view(
+    asked, reply, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_MiE8WBmKkjvd"]
+    rule = {"must_say": {asked: scenario["userdata"]["must_say"][asked]}}
+
+    reasons = await simulation_failures(
+        rule, False, ("user", asked), ("assistant", reply)
+    )
+    assert [reply in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
+    ("said", "failed"),
+    [
         ("Nice, you're on the latest version.", True),
         ("Since you've got the current version, what are you building?", True),
         ("Since you're on the newer version, what are you looking to do?", True),
