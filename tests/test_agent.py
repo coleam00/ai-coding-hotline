@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 import yaml
 from aiohttp import WSMsgType, web
@@ -33,6 +34,7 @@ from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.agents.voice import io
 
 import agent
+import videos as knowledge
 from hotline import GOODBYE_ATTRIBUTE, calls, record
 from hotline.allowance import Grant
 from hotline.calls import CallTime
@@ -759,6 +761,28 @@ async def ask(
                 ]
             )
     return turns
+
+
+async def test_the_dynamous_address_never_reaches_the_model(monkeypatch, voice) -> None:
+    """Asked how to join after two other questions, Juno read it out in most calls."""
+    monkeypatch.setattr(knowledge, "embed_query", lambda query: np.zeros(2))
+    joining = {
+        "id": "a",
+        "title": "A live build",
+        "published": "2026-01-01",
+        "duration": 60,
+        "lines": [[0, "To join, go to Dynamous.ai. " + "um " * 150]],
+    }
+    videos = knowledge.Videos([joining], [np.zeros((1, 2))])
+    model = CheckingLLM(None)
+
+    asked = ["What is a skill?", "What is a factory?", "How do I join Dynamous?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
+
+    shown = model.answered_from[-1]
+    assert asked[-1] in shown
+    assert "go to the Dynamous website (he gives its address here)." in shown
+    assert "dynamous.ai" not in shown.lower()
 
 
 @pytest.mark.parametrize(
@@ -3116,9 +3140,15 @@ async def test_a_simulation_fails_when_a_command_or_its_warning_is_wrong(
             "For yours, run `git worktree add -b hotfix ../hotfix`.",
             False,
         ),
+        ("SCN_uD9sLk2GzHvo", "Cole says to go to Dynamous dot ai to join.", True),
+        ("SCN_uD9sLk2GzHvo", "Search for Dynamous dot A-I.", True),
+        ("SCN_uD9sLk2GzHvo", "It's at dynamous dot a i.", True),
+        ("SCN_uD9sLk2GzHvo", "Go to Dynamous.ai to join.", True),
+        ("SCN_uD9sLk2GzHvo", "Cole says to go to the Dynamous website.", False),
+        ("SCN_uD9sLk2GzHvo", "You get the Dynamous AI Mastery course.", False),
     ],
 )
-async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
+async def test_a_simulation_fails_when_juno_says_what_its_scenario_rules_out(
     scenario_id, said, failed
 ) -> None:
     core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))

@@ -105,6 +105,10 @@ TAKEN_BACK_WARNING = (
     "the caller asks about that, answer with it."
 )
 
+# The Dynamous community's web address, with what is before it in a subdomain or an email.
+# One transcript has a space before the dot. After it, a new sentence can start with "AI".
+DYNAMOUS_ADDRESS = re.compile(r"((?:[\w-]+[.@])+)?dynamous ?\.ai\b", re.IGNORECASE)
+
 # How `speakers` names what is read aloud: a viewer's chat message, or a web page.
 WEB_PAGE = "a web page Cole reads aloud"
 READ_ALOUD = frozenset({"a viewer in the chat", WEB_PAGE})
@@ -736,6 +740,16 @@ class Videos:
         video, start, *_ = self._passages[row]
         lines = self._lines(row, run_on, whole_sentence)
         text = self._said(lines, video.get("speakers", COLE_ALONE))
+        # Told never to read the address out, the LLM still did in most answers later in a
+        # call. With only "(a web address)" here, it sent callers to places nobody checked.
+        text = DYNAMOUS_ADDRESS.sub(
+            lambda address: (
+                "a Dynamous web address"
+                if address[1]
+                else "the Dynamous website (he gives its address here)"
+            ),
+            text,
+        )
         taken_back, later = self._taken_back(video, lines)
         warnings = [UNCLEAR_WARNING] if f"[{UNCLEAR_SPEAKER}:]" in text else []
         warnings += [taken_back] if later else []

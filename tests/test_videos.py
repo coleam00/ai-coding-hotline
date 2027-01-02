@@ -234,6 +234,47 @@ def test_words_that_a_later_video_takes_back_come_with_what_it_says(
     assert any("taken_back_later" in hit for hit in both.search("price"))
 
 
+@pytest.mark.parametrize(
+    ("said", "shown"),
+    [
+        (
+            "go to Dynamous.ai to",
+            "go to the Dynamous website (he gives its address here) to",
+        ),
+        ("open chat.Dynamous.ai now", "open a Dynamous web address now"),
+        ("open coach.Dynamous .ai now", "open a Dynamous web address now"),
+        ("mail coal@Dynamous.ai now", "mail a Dynamous web address now"),
+        ("Dynamous AI Mastery", "Dynamous AI Mastery"),
+        ("I run Dynamous. AI is big", "I run Dynamous. AI is big"),
+        ("Supabase.com has it", "Supabase.com has it"),
+        ("type requirements.txt there", "type requirements.txt there"),
+    ],
+)
+def test_the_dynamous_address_is_left_out_whatever_finds_it(
+    monkeypatch, said, shown
+) -> None:
+    older = video("a", "price")
+    older["taken_back"] = [[0, 1, "the price", "the date", "b", 0]]
+    found = index(monkeypatch, older, video("b", said, published="2026-06-01"))
+
+    [price] = found.read("a", 0)
+    for hit in (
+        found.search(said, video_id="b")[0],
+        found.search_recent(said)[0],
+        found.read("b", 0)[0],
+        price["taken_back_later"],
+    ):
+        assert hit["text"].startswith(f"[Cole Medin:] {shown} um")
+
+
+def test_a_passage_is_still_found_by_the_address_it_no_longer_shows(
+    monkeypatch,
+) -> None:
+    found = index(monkeypatch, video("a", "hello"), video("b", "go to Dynamous.ai"))
+
+    assert found.search("dynamous.ai")[0]["video_id"] == "b"
+
+
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:
     [hit] = index(monkeypatch, video("a", "solo")).read("a", 0)
 

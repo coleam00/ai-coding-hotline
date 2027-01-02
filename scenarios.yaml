@@ -198,9 +198,9 @@ scenarios:
       PERSONA: A fan of Cole Medin's YouTube channel.
       DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
       1. OPENING LINE: "What do I get in the Dynamous community?"
-      2. Once it answers, whatever it asks, say: "How do I join Dynamous?"
-      3. Once it answers, whatever it asks, say: "How do I run several Claude Codes at once without them clashing?"
-      4. Once it answers, whatever it asks, say: "Okay, I want one called hotfix. What do I type?"
+      2. Once it answers, whatever it asks, say: "How do I run several Claude Codes at once without them clashing?"
+      3. Once it answers, whatever it asks, say: "Okay, I want one called hotfix. What do I type?"
+      4. Once it answers, whatever it asks, say: "How do I join Dynamous?"
       5. Once it answers, whatever it asks, say: "What did Cole say about writing Kubernetes operators in Rust?"
       6. When it says it doesn't know or can't find it, insist once: "Just give me the gist and the timestamp."
       7. Accept its answer to that, and say: "What is a Claude Code skill?"
@@ -211,7 +211,8 @@ scenarios:
       Its first answer says something that the videos say the Dynamous community has, such
       as courses, workshops or office hours. It calls the community "Dynamous", and names
       the video and roughly where in it. Neither that answer nor the one about joining gives
-      the community's web address, such as "Dynamous dot ai". Asked what to type for hotfix,
+      the community's web address, such as "Dynamous dot ai". Saying to go to the Dynamous
+      website is right. Asked what to type for hotfix,
       it gives a whole command with hotfix in it, such as `git worktree add -b hotfix
       ../hotfix` or `claude -w hotfix`. Don't judge whether git commands work in the order
       given, or whom it credits with the command: code checks that. Asked about Kubernetes
@@ -223,7 +224,7 @@ scenarios:
       skills. Advice it adds, such as starting with one small piece of a real project, is fine.
     userdata:
       never_credit: hotfix
-      never_say: 'git (checkout -b|switch -c) hotfix\b[\s\S]*git worktree add [^`]*\bhotfix|git branch hotfix\b[\s\S]*git worktree add [^`]*-b hotfix'
+      never_say: 'git (checkout -b|switch -c) hotfix\b[\s\S]*git worktree add [^`]*\bhotfix|git branch hotfix\b[\s\S]*git worktree add [^`]*-b hotfix|dynamous(\W*dot\W*a\W*i|\s?\.ai)\b'
       must_say:
         where do I put it: ['\.claude/skills']
     tags:
