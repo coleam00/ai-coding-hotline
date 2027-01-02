@@ -64,7 +64,11 @@ and says itself that the two go together. Asked whether Archon works with OpenAI
 videos say about Codex. When the videos still don't cover it, Juno says so and doesn't guess. Juno
 can't send links, but tells callers who ask that the site lists videos from recent answers. For a caller in the
 browser, the page they called from shows links to the videos Juno names. `knowledge/coverage.json` lists any video
-that isn't indexed, and why. Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
+that isn't indexed, and why. Asked how it is built, Juno says what it is made of, that its language model is Google's
+Gemma, that its code is public, and that the AI agents that build it run in Archon workflows. It doesn't bring this up
+itself. Asked whether calls are recorded or what is kept about a caller, Juno gives fixed facts, which code adds to the
+search when the question looks like one of these. When code misses one, Juno says it doesn't know.
+Calls end after 10 minutes, or sooner when [the caller goes quiet](#the-daily-limit), and
 each caller has a [daily limit](#the-daily-limit). A [minute pack](#the-minute-pack) adds time to it, sold in Stripe's
 test mode once its keys are set. The agent records its calls once the [call record](#the-call-record) is set up. [The
 site](#the-site) says how to call, [answers a few common questions in writing](#answer-pages), takes calls [in the
@@ -280,7 +284,8 @@ its peak use: both are on the Usage and limits page in LiveKit Cloud.
 One Postgres database (Neon, free plan) holds calls, callers, minute packs, the sources of answers, what
 visitors do on the site and what the hotline has cost. The agent and the site share it.
 [`src/hotline/schema.sql`](src/hotline/schema.sql) defines the tables and what each number means. It never holds
-a phone number, a network address or a caller's words.
+a phone number, a network address or a caller's words. Juno tells callers who ask what is kept, from `WHAT_IS_KEPT` in
+`src/agent.py`: when what we keep changes, change that too.
 
 ```console
 uv run python -m hotline.setup_db                       # create or update the tables, safe to re-run

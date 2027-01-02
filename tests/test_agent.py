@@ -475,6 +475,26 @@ async def test_a_search_about_a_chatgpt_plan_says_what_that_is() -> None:
     assert not await told("Would my Claude Pro plan cover it?")
 
 
+@pytest.mark.parametrize(
+    ("asked", "told"),
+    [
+        ("So you don't keep anything about me?", True),
+        ("Do you record this call?", True),
+        ("What do you store about me?", True),
+        ("Am I being recorded?", True),
+        ("Do you save my phone number?", True),
+        ("How do I save my conversation in Claude Code?", False),
+        ("How do you keep an agent from deleting my files?", False),
+        ("How does Archon store knowledge?", False),
+    ],
+)
+async def test_a_caller_who_asks_what_is_kept_gets_the_facts(asked, told) -> None:
+    juno = agent.Juno(SimpleNamespace(search=lambda *_: []))
+
+    note = json.loads(await juno.search_videos(asked))["note"]
+    assert (agent.WHAT_IS_KEPT in note) == told
+
+
 def test_calls_are_answered_even_if_the_videos_do_not_load(monkeypatch) -> None:
     def fail() -> None:
         raise FileNotFoundError("no videos")
@@ -2179,6 +2199,13 @@ def test_juno_says_the_address_the_site_has() -> None:
     spoken = agent.WEBSITE.replace(" dash ", "-").replace(" dot ", ".")
 
     assert spoken == "ai-coding-hotline.vercel.app"
+
+
+async def test_juno_names_the_language_model_it_uses() -> None:
+    assert agent.Juno().llm.model == agent.LLM_MODEL
+    assert agent.LLM_NAME in agent.INSTRUCTIONS
+    for word in agent.LLM_NAME.lower().replace("'s", "").split():
+        assert word in agent.LLM_MODEL
 
 
 async def test_the_video_an_answer_names_reaches_the_record(monkeypatch, voice) -> None:
