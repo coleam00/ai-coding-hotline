@@ -878,20 +878,30 @@ WHERE_STEPS_ARE = (
 # "no", code makes sure of the search. It comes from the passages, never from how Juno words
 # its answer, because every new wording got past that.
 #
-# The first of the two lookups is the whole question over all videos, and the second goes
-# inside one video. A search that the answer asks for by itself is made instead, because it
-# words its query better and only it knows `latest`. But not first inside one video, unless
-# the whole question was already searched for: the right video may not have been found yet,
-# and "No, the one with Kiro. Who won that?" was looked for in a stream about something else.
+# The first of the two lookups is the whole question over all videos, and the second
+# goes inside one video. When the caller's words were the whole question already, only
+# the second is left, and it asks them again. With an opening in front, such as "Hi,
+# I've been using Claude Code for a while", both are made: the opening can keep the
+# right video out of the first search, so the question is looked for without it, and
+# then inside. A search that the answer asks for by itself is made instead, because it
+# words its query better and only it knows `latest`. But not first inside one video,
+# unless the whole question was already searched for: the right video may not have been
+# found yet, and "No, the one with Kiro. Who won that?" was looked for in a stream about
+# something else.
 #
-# These words were measured too. A judge that didn't see the passages of earlier turns sent
-# follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who won?", which
-# finds nothing. ANSWERED asks about the passages only. When it also counted what was already
-# said, Juno's own "a skills directory" passed as the answer to "where do I put it?", and the
-# question was never searched for with the skill named. Before changing them, measure 12 calls
-# of each: both Kiro questions in issue #96, "I mean the Kiro stream." after "Who won Cole's
-# hackathon?", his newest video, follow-ups such as "where do I put it?" after a skill, thanks,
-# and questions that no video covers.
+# These words were measured too. A judge that didn't see the passages of earlier turns
+# sent follow-ups searching for nothing, and shorter words for INSIDE_ONE gave "Who
+# won?", which finds nothing. ANSWERED asks about the passages only. When it also
+# counted what was already said, Juno's own "a skills directory" passed as the answer to
+# "where do I put it?", and the question was never searched for with the skill named.
+# And "really not that big" passed as the answer to "How big a job should I give a
+# software factory?", so no call went on to Cole's number: 0 of 12. To find it,
+# WHOLE_QUESTION has to keep the caller's words. Reworded with those of the passages,
+# the same question found the number in 7 of 12 calls, and in the caller's own words,
+# inside the right video, in 12 of 12. Before changing them, measure 12 calls of each,
+# also with an opening in front: both Kiro questions in issue #96, "I mean the Kiro
+# stream." after "Who won Cole's hackathon?", his newest video, follow-ups such as
+# "where do I put it?" after a skill, thanks, and questions that no video covers.
 LOOKUPS = ("search_videos", "read_transcript")
 # After the first search of a turn. INSTRUCTIONS says it too. A search for a tool's new
 # version counts as one of them, together with the one that follows it inside a newer video.
@@ -919,7 +929,8 @@ JUDGE_SECONDS = 3
 JUDGE_OPTIONS = APIConnectOptions(timeout=5, max_retry=5, retry_interval=0.5)
 ANSWERED = (
     "Do the passages above give the answer to what the caller just said? Reply with one word. "
-    "yes: they give it, such as the very name, step or opinion asked for. "
+    "yes: they give it, such as the very name, step, amount or opinion asked for. Asked how "
+    "big, how much or how many, only an amount gives it, never 'small' or 'not that big'. "
     "no: the caller asked for something that a video could tell, and it isn't in these "
     "passages. "
     "none: the caller didn't ask a question for the videos, such as thanks, small talk, "
@@ -929,8 +940,9 @@ ANSWERED = (
 WHOLE_QUESTION = (
     "The passages don't answer the caller. Did they ask something that videos about AI "
     "coding could answer? Then call search_videos once more. The query is the caller's whole "
-    "question, so that it makes sense to someone who hasn't heard the call: put in the names "
-    "it is about, such as 'Who won the Kiro AI coding hackathon?', not 'who won that one'. "
+    "question in their own words, changed only where it wouldn't make sense to someone who "
+    "hasn't heard the call: put in the names it is about, such as 'Who won the Kiro AI coding "
+    "hackathon?', not 'who won that one'. "
     "The video_id is that of the video found that is most likely to have the answer. "
     "Anything else, such as thanks, a link, an access code, or a git or Python command? Then "
     "the query is 'nothing'."
@@ -1753,47 +1765,62 @@ class Juno(Agent):
         drafted: llm.FunctionToolCall | None,
     ) -> llm.FunctionToolCall | None:
         """The search to make when the passages don't answer: first the caller's whole
-        question over all videos, then a short question inside one of those found. None when
-        there is nothing to look for, or when `drafted`, the answer's own lookup inside one
-        video, is the one to make."""
+        question over all videos, then a short question inside one of those found. A whole
+        question that was already searched for is asked inside one in the same words. None
+        when there is nothing to look for, or when `drafted`, the answer's own lookup inside
+        one video, is the one to make."""
         turn = [without_folders(item) for item in turn]
-        titles = [
-            item.model_copy(
-                update={"output": json.dumps({"videos": self._found([item])})}
-            )
-            if has_passages(item)
-            else item
-            for item in turn
-            if item.type != "message"
-        ]
-        made = lookups(turn)
-        if len(made) == 1:
-            call, asked = await self._choose_search(said, titles, WHOLE_QUESTION, tools)
-            query = words_of(asked.get("query"))
-            if not query or query == ["nothing"]:
-                return None
-            if query != words_of(json.loads(made[0].arguments)["query"]):
-                arguments = json.dumps({"query": asked["query"]})
-                return call.model_copy(update={"arguments": arguments})
-        if drafted:
-            return None
-        # The first is that of the best passage. A video about a tool's older version is only
-        # for _check to choose: anything Juno says after a search there starts with OLDER.
+        # Only a search over all videos can go before the answer's own lookup. The first of
+        # these is that of the best passage. A video about a tool's older version is only for
+        # _check to choose: anything Juno says after a search there starts with OLDER.
         inside = [
             video["video_id"]
             for video in self._found(turn[-1:]) + self._found(turn)
-            if not self._videos.shows_older(video["video_id"])
+            if not drafted and not self._videos.shows_older(video["video_id"])
         ]
-        if not inside:
+        made = [json.loads(call.arguments)["query"] for call in lookups(turn)]
+        first = len(made) == 1
+        if not first and not inside:
             return None
-        call, asked = await self._choose_search(said, titles, INSIDE_ONE, tools)
-        if not asked.get("query"):
+        # The second can be the caller's words without an opening such as "Um, okay so". Then
+        # it is the whole question too, and what the first one found led to the wrong video.
+        whole = first or set(words_of(made[-1])) < set(words_of(made[0]))
+        last_search = turn[-2:]  # With its result.
+        found = [
+            self._by_video(item, whole) if has_passages(item) else item
+            for item in (last_search if whole else turn)
+            if item.type != "message"
+        ]
+        instruction = WHOLE_QUESTION if whole else INSIDE_ONE
+        call, asked = await self._choose_search(said, found, instruction, tools)
+        query = made[-1] if whole and not first else asked.get("query")
+        if not call or not words_of(query) or words_of(query) == ["nothing"]:
             return None
-        video_id = asked.get("video_id")
-        if video_id not in inside:
-            video_id = inside[0]
-        arguments = json.dumps({"query": asked["query"], "video_id": video_id})
-        return call.model_copy(update={"arguments": arguments})
+        search = {"query": query}
+        if not first or words_of(query) == words_of(made[0]):
+            if not inside:
+                return None
+            video_id = asked.get("video_id")
+            search["video_id"] = video_id if video_id in inside else inside[0]
+        return call.model_copy(update={"arguments": json.dumps(search)})
+
+    def _by_video(
+        self, result: llm.FunctionCallOutput, with_words: bool
+    ) -> llm.FunctionCallOutput:
+        """A search result as the videos it found, each with what it says if `with_words`.
+
+        WHOLE_QUESTION gets that: from the titles alone, the model chose a video that only
+        sounded right. INSIDE_ONE doesn't, because its query then took words from what it had
+        read, and found the winner of a hackathon less often."""
+        videos = self._found([result])
+        for video in videos if with_words else ():
+            video["passages"] = [
+                passage["text"]
+                for passage in json.loads(result.output)["passages"]
+                if passage["video_id"] == video["video_id"]
+            ]
+        output = json.dumps({"videos": videos}, ensure_ascii=False)
+        return result.model_copy(update={"output": output})
 
     async def _choose_search(
         self,
@@ -1803,7 +1830,7 @@ class Juno(Agent):
         tools: list[llm.Tool],
     ) -> tuple[llm.FunctionToolCall | None, dict]:
         """The search that the model makes when told to with `instruction`, and what it asks
-        for. `found` is the searches so far with only the titles they found.
+        for. `found` is the searches so far, with the videos they found.
 
         It reads everything the caller said, or "it" could be taken for the wrong tool late
         in a call. Of the answers and the videos found it reads only the last few, because a

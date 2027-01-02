@@ -1671,6 +1671,7 @@ WHOLE = {"query": "Who won the Kiro hackathon?", "video_id": "abc"}
 OVER_ALL = (WHOLE["query"], False, None)
 SHORT = {"query": "Who took first place?", "video_id": "abc"}
 INSIDE = (SHORT["query"], False, "abc")
+SAME = ASKED.lower()
 IN_OTHER = {"query": "who won", "video_id": "other"}
 
 
@@ -1698,8 +1699,15 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
             JudgingLLM(["no"], [{"query": ASKED}], [IN_OTHER]),
             [("who won", False, "other")],
         ),
-        # The caller's own words were searched for already.
-        (JudgingLLM(["no"], [{"query": ASKED.lower()}, SHORT]), [INSIDE]),
+        # The caller's own words were searched for already, so inside the video named.
+        (
+            JudgingLLM(["no"], [{"query": SAME, "video_id": "other"}]),
+            [(SAME, False, "other")],
+        ),
+        (
+            JudgingLLM(["no"], [{"query": SAME, "video_id": "made up"}]),
+            [(SAME, False, "abc")],
+        ),
         # A video that no search found, so the one with the best passage.
         (
             JudgingLLM(["no", "no"], [WHOLE, SHORT | {"video_id": "made up"}]),
@@ -1720,6 +1728,7 @@ IN_OTHER = {"query": "who won", "video_id": "other"}
         "own search inside, too early",
         "own search inside, same question",
         "same question",
+        "same question, unknown video",
         "unknown video",
         "judge failed",
         "judge late",
@@ -1743,8 +1752,36 @@ async def test_juno_searches_again_when_the_passages_do_not_answer(
     # What was drafted before a search is never heard.
     lookup = ["function_call", "function_call_output"]
     assert events == [*lookup * len(made), "message"]
-    # What the passages say isn't needed to choose a search, and is slow to read.
-    assert not any(HIT["text"] in shown for shown in model.shown("search"))
+    # It reads the passages to choose a video for the whole question, but not for the short
+    # one, which took words from them and missed the answer.
+    read = [HIT["text"] in shown for shown in model.shown("search")]
+    assert read == [True, False][: len(read)]
+
+
+async def test_an_opening_does_not_keep_the_right_video_out_of_reach(
+    monkeypatch, voice
+) -> None:
+    """ "Hi, I've been using Claude Code for a while" filled the first search with another
+    video. Juno then looked only in that one, and said that none covers the question."""
+    videos, made = videos_returning_hit(), []
+    question = "Who won the Kiro hackathon?"
+
+    def search(query, latest, video_id) -> list[dict]:
+        made.append((query, video_id))
+        wrong = HIT | {"video_id": "wrong", "text": "[Cole Medin:] About the opening."}
+        return [HIT if query == question else wrong]
+
+    videos.search = search
+    reworded = {"query": "Which team took the prize?", "video_id": "abc"}
+    model = JudgingLLM(["no", "no"], [WHOLE | {"video_id": "wrong"}, reworded])
+    asked = f"Hi, I've been using Claude Code for a while. {question}"
+    await ask(monkeypatch, voice, videos, model, asked)
+
+    # Inside the video too, the caller's question is asked as it is.
+    assert made == [(asked, None), (question, None), (question, "abc")]
+    # The video is chosen from what the question found, not from what the opening did.
+    last = model.shown("search")[-1]
+    assert HIT["text"] in last and "About the opening." not in last
 
 
 async def test_juno_makes_at_most_two_more_lookups(monkeypatch, voice) -> None:
