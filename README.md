@@ -152,7 +152,7 @@ uv run src/videos.py           # check the index and model, and time the search
   Write a guest as "Name, a guest": when a caller says that full name, a search of all the videos always includes
   something the guest says.
 - In live streams Cole reads viewers' chat messages aloud, and the transcript doesn't mark them. A note that goes with
-  every search tells Juno how to spot one, but it can miss, so each stream is also checked by hand:
+  the latest search tells Juno how to spot one, but it can miss, so each stream is also checked by hand:
   - **List what is left** with `uv run src/refresh_videos.py --unchecked`. A refresh also names each new live stream.
   - **Read the whole stream.** In `speakers`, mark every message that gives a view or says what the viewer does as "a
     viewer in the chat", never with the viewer's name, as in `mBWjyPsVk-4.json`. Cole's replies stay "Cole Medin".

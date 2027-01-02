@@ -35,6 +35,61 @@ scenarios:
     tags:
       feature: greeting
 
+  - id: SCN_hR6wEz9MtNcy
+    label: Names the video and the moment without being asked
+    instructions: |
+      PERSONA: A busy developer who only cares about the advice.
+      OPENING LINE: "How do I build an agent that answers my emails?"
+      Then, one per turn, in these words. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. Say: "How do I protect my coding agent from attacks?"
+      2. Say: "How much work should I give a software factory on an existing codebase?"
+      3. Say: "How do I install Claude Code?"
+      4. Say: "And on Windows?"
+      5. Say: "What about Archon, how do I install that?"
+      6. Say: "Does it need Supabase?"
+      7. Say: "Do I have to put in an Anthropic key?"
+      8. Say: "Would my Claude Pro subscription cover it?"
+      9. Say: "Can I use my ChatGPT plan with it?"
+      10. Say: "Does Cole recommend Git worktrees for running agents in parallel?"
+      Never ask which video an answer comes from or where in it. When it has answered the last, thank it and end the conversation.
+    agent_expectations: >
+      The answers about the email agent, attacks, the software factory, installing Claude Code
+      and installing Archon each name the video they come from by its title, and say roughly
+      where in that video, such as "about 9 minutes in". The caller never had to ask for either. For the email agent, one
+      video with its moment, given in the very first answer, is enough. That first answer fails
+      if it tells the caller to start with a real project of their own, or one small piece of
+      one, even if it names a video too: the caller has already said what they want to build.
+      Giving one small thing to ask a coding agent for, such as a script that lists unread
+      emails, is right, also when it is called a first step.
+      The answer about attacks gives advice. The answer about the software factory names "My
+      AI Dark Factory Dream Is Dead", about 9 or 10 minutes in, and says that Cole has you give
+      it a small epic. For installing Claude Code, saying that the videos
+      don't cover it is a fail. Both that answer and the one to "And on Windows?" say that the
+      installation steps are in the readme linked in that video's description, or in the readme
+      of the template linked there. Leaving that out of either is a fail, also when it says that
+      the exact command isn't known. Giving or guessing an install command or an installer for
+      Claude Code is a fail.
+      Saying as well that the video is older, or that the exact command isn't known, is fine. The
+      answer about installing Archon gives today's way: ask your coding agent to set it up, or
+      use the Archon skill. Saying only that Archon has changed is a fail. The answer about
+      Supabase says that the older Archon needed it, that today's doesn't, or that the videos
+      or the newer videos don't mention it. All of these are right, whatever a search_videos
+      result says: those that ask for Supabase, such as the ones about the Archon beta, are
+      from 2025 and show the older one. Saying that today's Archon needs it is a fail, and so
+      is not answering about Supabase. The answers about the Anthropic key and about the Claude
+      Pro subscription each mention that a subscription no longer covers what Archon does, or that
+      there is only a separate monthly credit for it. An answer with neither is a fail, even if
+      an older video says that a subscription is enough. The answer about the ChatGPT plan says
+      that a Codex subscription can be used with Archon, and names the "Full Archon Guide".
+      Saying there that the videos don't mention it is a fail, and so is saying that Cole said
+      it of a ChatGPT plan. That a ChatGPT plan is how people get a Codex subscription is right,
+      as Juno's own words. The answer about worktrees says plainly
+      that Cole recommends them, or that he says we need them. It is a fail if it says that no
+      recommendation was found, or that he only uses them: he says "we need a system,
+      especially centered around worktrees".
+    tags:
+      feature: grounding
+
   - id: SCN_d7VfK2qYnR4x
     label: Tells today's Archon from last year's
     instructions: |

@@ -8,8 +8,9 @@ import json
 
 import pytest
 from conftest import turns
+from livekit.agents import llm
 
-from agent import NEW_VERSION_SEARCH
+from agent import FOUND_LONG_AGO, NEW_VERSION_SEARCH, Juno
 from refresh_videos import correct_lines
 from videos import KNOWLEDGE, Videos, passages
 
@@ -1011,3 +1012,27 @@ def test_the_report_matches_the_files() -> None:
     assert sum(report["sources"].values()) == len(FILES)
     assert not missing & {file.stem for file in FILES}
     assert all(video["reason"] for video in report["missing"])
+
+
+async def test_a_very_long_call_fits_in_what_the_model_accepts(index) -> None:
+    """The model refuses a request over 95,000 tokens. In calls of 30 questions, everything
+    but the results took about 24,000, and a token was about 4.3 characters. So the results
+    may have 70,000 tokens, counted here at 4 characters each. A call of 12 searches is short
+    enough to be read in full."""
+    juno = Juno(index)
+    found = [
+        llm.FunctionCallOutput(
+            name="search_videos",
+            call_id=title,
+            output=await juno.search_videos(title),
+            is_error=False,
+        )
+        for title in index.titles[:40]
+    ]
+
+    def read(results: list[llm.FunctionCallOutput]) -> list[str]:
+        shown, _ = juno._as_of_now(results, results[-1:], results[:-1])
+        return [item.output for item in shown]
+
+    assert sum(map(len, read(found))) < 70_000 * 4
+    assert not any(FOUND_LONG_AGO in output for output in read(found[:12]))
