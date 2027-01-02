@@ -1126,6 +1126,12 @@ NOTHING = ("nothing", None)
 IN_OLD_ARCHON = (f"{agent.OLDER_VERSION} Archon ports", "old Archon")
 
 
+def results_in(shown: str) -> list[str]:
+    """The search results in what the model was shown, in order."""
+    results = shown.replace("\\", "").split("'type': 'function_call_output'")[1:]
+    return [result.split("'is_error'", 1)[0] for result in results]
+
+
 @pytest.mark.parametrize(
     ("searches", "found", "is_left_out"),
     [
@@ -1224,6 +1230,60 @@ async def test_in_a_long_call_the_model_reads_only_where_old_results_were_found(
 
 
 @pytest.mark.parametrize(
+    ("searches", "quoted"),
+    [
+        ([NEW_ARCHON, IN_OLD_ARCHON], 0),
+        # The last answer about today's version, not the one before it.
+        ([NEW_ARCHON, NEW_ARCHON, IN_OLD_ARCHON], 1),
+        # Not one about the older version, or about something else.
+        ([NEW_ARCHON, IN_OLD_ARCHON, IN_OLD_ARCHON], 0),
+        ([NEW_ARCHON, NOTHING, IN_OLD_ARCHON], 0),
+        ([IN_OLD_ARCHON, IN_OLD_ARCHON], None),
+        ([IN_OLD_ARCHON], None),
+    ],
+)
+async def test_an_answer_about_the_older_version_can_be_compared_with_todays(
+    monkeypatch, voice, searches, quoted
+) -> None:
+    """Asked whether the older Archon uses the same database, Juno said yes and then named
+    another one. Last year's passages stood under the question about today's database, and
+    only Juno's own answer said what that is. With those passages gone, Juno didn't find
+    the older one's database when its last search missed it."""
+    questions = [f"Do agents test {n}?" for n in range(len(searches))]
+    videos = videos_returning_hit()
+    model = ChoosingLLM(*searches)
+
+    def search(query, latest, video_id) -> list[dict]:
+        if query in questions and not video_id:
+            model.reply = f"Answer {questions.index(query)}."
+        if video_id:
+            ids = [video_id]
+        elif query == questions[0]:
+            ids = ["old", "old Archon", "abc"]
+        else:
+            ids = ["old Archon", "abc"] if query in questions else ["abc"]
+        says = {"old": "Archon in 2025", "old Archon": "Archon had ports"}
+        return [HIT | {"video_id": id_, "text": says.get(id_, "Today")} for id_ in ids]
+
+    videos.search = search
+    spoken = []
+    await ask(monkeypatch, voice, videos, model, *questions, spoken=spoken)
+
+    assert spoken[-1].startswith(IS_OLDER)
+    first, *_, inside = results_in(model.answered_from[-1])
+    assert "Archon had ports" in inside
+    # Only the first question's search finds this. A later answer reads it beside its own.
+    assert ("Archon in 2025" in inside) == (len(searches) > 1)
+    assert ("Archon in 2025" in first) == (len(searches) == 1)
+    start, end = agent.SAID_OF_TODAYS.split("{said}")
+    assert (start[:40] in inside) == (quoted is not None)
+    if quoted is not None:
+        assert f'"Answer {quoted}."{end[1:40]}' in inside
+        assert agent.LEFT_OUT in first
+        assert "Today" in first
+
+
+@pytest.mark.parametrize(
     ("searches", "fails", "is_asked"),
     [
         ([NEW_ARCHON, NEW_ARCHON], None, [True, False]),
@@ -1301,26 +1361,27 @@ async def test_what_a_tool_is_now_is_asked_for_until_an_answer_was_asked(
         assert (about_upgrading in shown) == bool(asked)
 
 
-async def test_asking_whether_the_caller_is_there_tells_them_nothing_about_a_tool() -> (
-    None
-):
-    """A caller can go quiet after the apology, and then ask again."""
+async def test_what_code_says_is_not_an_answer_about_a_tool() -> None:
+    """A caller can go quiet after the apology, and then ask again. Said after an answer, a
+    line from code would take its place when Juno compares the two versions."""
     juno = agent.Juno()
     juno._checks["new"] = "Archon"
     found = llm.FunctionCallOutput(
         name="search_videos", call_id="new", output="{}", is_error=False
     )
-    apology, still_there, reply = (
+    apology, still_there, notice, reply = (
         llm.ChatMessage(role="assistant", content=[words])
         for words in (
             agent.NO_ANSWER_MESSAGE,
             agent.STILL_THERE,
+            agent.NOTICE,
             "It builds harnesses.",
         )
     )
 
-    assert juno._told_what_it_is([found, apology, still_there]) == set()
-    assert juno._told_what_it_is([found, reply]) == {"Archon"}
+    assert juno._said_of_todays([found, apology, still_there]) == {}
+    answered = [found, reply, notice, still_there]
+    assert juno._said_of_todays(answered) == {"Archon": "It builds harnesses."}
 
 
 LINKED_STEPS = (

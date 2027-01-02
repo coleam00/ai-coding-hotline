@@ -691,6 +691,11 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # about can still be read. When that leaves out something the turn's own search found, the
 # question may be about that tool, and WHICH_TOOL asks Juno to say which one the answer is
 # about. Said in LEFT_OUT instead, among the passages, it was often missed.
+# An answer about the older version reads the old passages that earlier turns found beside its
+# own, and no longer under those turns' questions. There, last year's passages stood under
+# "What database is behind it?", because the notes of that turn's search for the new version
+# are gone by then, and Juno said that today's uses the same database. Left out altogether,
+# Juno said that the videos don't name one, whenever its own search had missed it.
 # In a turn about the new version, a passage about something else is no answer about the tool.
 # The caller's words alone, "Can I use it with Cursor?", found Cursor in a GitHub workflow that
 # has nothing to do with Archon, and Juno said yes. With one more sentence about that in
@@ -706,15 +711,17 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, a feature that was dropped, upgrading, an owner who stays on theirs, a caller
-# who only says which version they have and then asks about "it", old videos asked for by what
-# they were about, how to start with a tool named together with the caller's project, then
-# "How do I actually install it?", and what Cole says about something in the tool: once where
-# only an old video has it (linking tasks between projects, graph RAG) and once where newer
-# ones do (its database, and running it in Docker, also as "it"). And whether it works with
-# something that videos show only without it: "Can I use it with Cursor?", "What does Cole say
-# about using it with Cursor?", "Can I use Archon with Cursor?" as the first question, and "Are
-# you sure? I thought he runs Cursor in his workflows."
+# older version, whether something is the same in it (once where it isn't, such as the
+# database, and once where it is, such as being open source), a feature that was dropped,
+# upgrading, an owner who stays on theirs, a caller who only says which version they have
+# and then asks about "it", old videos asked for by what they were about, how to start with
+# a tool named together with the caller's project, then "How do I actually install it?",
+# and what Cole says about something in the tool: once where only an old video has it
+# (linking tasks between projects, graph RAG) and once where newer ones do (its database,
+# and running it in Docker, also as "it"). And whether it works with something that videos
+# show only without it: "Can I use it with Cursor?", "What does Cole say about using it
+# with Cursor?", "Can I use Archon with Cursor?" as the first question, and "Are you sure?
+# I thought he runs Cursor in his workflows."
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -814,6 +821,38 @@ GO_ON = (
     "calls current or new is that older version, and a plan or idea in it was one for that "
     "version: tell it in the past, as what he said then, never as something that is still to "
     "come. Go on with the video's title, the moment and what is said there."
+)
+# Goes after GO_ON once Juno has said something about the new version, which that answer can't
+# read otherwise. Asked whether the older one is the same, Juno mostly said yes and then named
+# something else. A sentence in GO_ON alone didn't change that, and neither did labelling the
+# old passages of earlier turns instead of taking them out. Quoting every earlier answer
+# buried the one that mattered. An example of a yes, such as "both do", was used where it was
+# wrong. "Begin with no when this video names anything else" put a "no" before answers to
+# plain questions. Naming both only somewhere in the answer let a "yeah" through three times
+# as often as naming both first. Telling it to compare the names, or quoting the answer last,
+# brought "yes, it's the same" back. Without the words that Juno is never to say, or
+# without "begin with this video's title", "Which database did the older version use?"
+# sometimes got "it's always been Supabase".
+# Asked to begin with the title whenever they "don't compare the two", it left out the yes, or
+# that it doesn't know, in answers to questions that do compare them.
+# Without the last sentence, Juno said that running Archon in Docker was the same, or was
+# different, right after saying that the newer videos don't mention it. Further up, or when
+# the sentence before it about not knowing was dropped, it cost answers on the database.
+# Without "if they do compare the two", a plain "How did I run the older version in Docker?"
+# began with it too. Juno says "I couldn't find it" as often as "the newer videos don't mention
+# it", and with one of them left out, answers after that one went wrong.
+SAID_OF_TODAYS = (
+    'What you said earlier was about today\'s version: "{said}" If they ask whether '
+    "something is the same in both, begin with 'No, it was different', and right after it, "
+    "before any title, name both: what the older one used and what today's uses. Never begin "
+    "with yes or 'it's the same' unless this video names the very same thing as you did: one "
+    "that is built on the other is not the same. If what you said has nothing on it, say "
+    "that you don't know whether it changed. If they only ask what the older one had or how "
+    "it worked, begin with this video's title, leave today's out, and never say 'also', "
+    "'still', 'always' or 'the same'. But if they do compare the two, and what you said is "
+    "'the newer videos don't mention it' or 'I couldn't find it', what you find now is only "
+    "about the older one: begin with 'I don't know about today's, because the newer videos "
+    "don't mention it', and only then say what the older one had, not that it was different."
 )
 NOT_ABOUT = (
     "This passage doesn't mention {tool}. It is no answer to whether {tool} has, does or "
@@ -975,6 +1014,14 @@ def title_beside_moment(passage: dict) -> dict:
         elif key != "title":
             shown[key] = value
     return shown
+
+
+def leave_out(passage: dict, why: str) -> None:
+    """Put `why` in place of what a passage says. A later video's words about the tool go
+    too, or they would be read instead."""
+    passage["text"] = why
+    if passage.pop("taken_back_later", None):
+        del passage["warning"]
 
 
 def which_video(passages: list[dict], titles: tuple[str, ...]) -> str:
@@ -1435,23 +1482,23 @@ class Juno(Agent):
                 return self._search_for(words, video["video_id"], call_id)
         return None
 
-    def _told_what_it_is(self, before: list[llm.ChatItem]) -> set[str]:
-        """The replaced tools that Juno has given an answer about, in an earlier turn, which
-        was asked to say what the new version is.
+    def _said_of_todays(self, before: list[llm.ChatItem]) -> dict[str, str]:
+        """Juno's last answer in an earlier turn about each replaced tool's new version.
 
-        That is the first thing said after a search for it that worked. After the apology
-        for a failed request the caller asks again, without having been told."""
-        told, about = set(), ""
+        That is what it said after a search for it that worked, unless a later search went
+        back to the older version. What code says is no answer: after the apology for a
+        failed request the caller asks again, without having been told."""
+        answers, about = {}, ""
         for item in before:
             if has_passages(item) and item.call_id in self._checks:
                 about = self._checks[item.call_id]
             elif item.type == "message" and item.role == "user":
                 about = ""
             elif item.type == "message" and item.text_content and about:
-                if not is_line(item, NO_ANSWER_MESSAGE):
-                    told.add(about)
-                about = ""  # Such as STILL_THERE, which can follow the apology.
-        return told
+                lines = (NO_ANSWER_MESSAGE, NOTICE, STILL_THERE)
+                if not any(is_line(item, line) for line in lines):
+                    answers[about] = item.text_content
+        return answers
 
     def _as_of_now(
         self,
@@ -1471,6 +1518,10 @@ class Juno(Agent):
         stays left out in later turns, until an answer is about the older version. A video
         that the caller asks about can always be read. In a turn that settles neither, the
         answer has to say which tool it is about if the turn's own search found such a video.
+
+        An answer about the older version reads what earlier turns found on it beside its own
+        passages. It also gets what Juno said of the new one in `before`, in case the caller
+        compares the two.
 
         In a turn about the new version, every passage that doesn't concern the tool is marked
         as no answer about it, and the words of web pages that Cole reads aloud are left out.
@@ -1493,6 +1544,8 @@ class Juno(Agent):
         # _search_older_video's search comes last, and one that failed settles nothing.
         if chosen and not self._checks[chosen[-1]] and chosen[-1] in results:
             checks = []
+        this_turn = {item.call_id for item in turn if has_passages(item)}
+        said_of_todays = self._said_of_todays(before)
         older = ""
         if checks:
             tool = self._checks[checks[0]]
@@ -1518,7 +1571,7 @@ class Juno(Agent):
                     if (passage["video_id"], passage["start_seconds"]) not in had
                 ]
             if worked:
-                told = self._checks[checks[0]] in self._told_what_it_is(before)
+                told = self._checks[checks[0]] in said_of_todays
                 note = WHAT_IS_NOW.format(
                     start=ONLY_ANSWER if told else SAY_WHAT_IT_IS,
                     and_what="" if told else AND_WHAT_IT_IS,
@@ -1536,7 +1589,12 @@ class Juno(Agent):
                 }
                 if len(shown) == 1 and (older := shown.pop()):
                     self._today.discard(older)
+                    earlier = [results[id_] for id_ in results if id_ not in this_turn]
+                    result["passages"] += self._taken_out(earlier, older, found)
                     result["note"] += f" {GO_ON}"
+                    if older in said_of_todays:
+                        quoted = SAID_OF_TODAYS.format(said=said_of_todays[older])
+                        result["note"] += f" {quoted}"
                     break
         asked_about = {
             passage["video_id"]
@@ -1547,7 +1605,7 @@ class Juno(Agent):
         # What this turn found, when nothing has settled which tool the turn is about.
         unsettled = set()
         if not chosen and not older:
-            unsettled = {item.call_id for item in turn if has_passages(item)}
+            unsettled = this_turn
         named = named_words(items)
         for call_id, result in results.items():
             left_out = set()
@@ -1556,13 +1614,9 @@ class Juno(Agent):
                 gone = self._today if is_old else {older}
                 if passage["video_id"] in asked_about or not any(gone):
                     continue
-                words = f"{passage['title']} {passage['text']}"
-                if found := gone.intersection(self._videos.replaced(words)):
+                if found := gone.intersection(self._replaced_in(passage)):
                     left_out |= found
-                    passage["text"] = LEFT_OUT if is_old else NEWER_LEFT_OUT
-                    # A later video's words about the tool, which would be read instead.
-                    if passage.pop("taken_back_later", None):
-                        del passage["warning"]
+                    leave_out(passage, LEFT_OUT if is_old else NEWER_LEFT_OUT)
             if left_out and call_id in unsettled:
                 tool = " or ".join(sorted(left_out))
                 result["note"] += f" {WHICH_TOOL.format(tool=tool)}"
@@ -1601,6 +1655,32 @@ class Juno(Agent):
                 item = item.model_copy(update={"output": output})
             read.append(item)
         return read[::-1], opening
+
+    def _replaced_in(self, passage: dict) -> list[str]:
+        """The replaced tools that a passage or its video's title names."""
+        return self._videos.replaced(f"{passage['title']} {passage['text']}")
+
+    def _taken_out(
+        self, earlier: list[dict], tool: str, found: list[dict]
+    ) -> list[dict]:
+        """What old videos say of a replaced tool, taken out of the results of earlier turns.
+        Leaves away what is in `found`, the results of this turn, and what comes twice."""
+        had = {
+            (passage["video_id"], passage["start_seconds"])
+            for result in found
+            for passage in result["passages"]
+        }
+        taken = []
+        for passage in (p for result in earlier for p in result["passages"]):
+            is_old = OLD in self._videos.published(passage["video_id"])
+            if not is_old or tool not in self._replaced_in(passage):
+                continue
+            place = (passage["video_id"], passage["start_seconds"])
+            if place not in had:
+                had.add(place)
+                taken.append(dict(passage))
+            leave_out(passage, LEFT_OUT)
+        return taken
 
     async def _check_or_answer(
         self,
