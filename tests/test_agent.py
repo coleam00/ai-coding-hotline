@@ -420,6 +420,7 @@ def videos_returning_hit() -> SimpleNamespace:
             f"2025-08, {OLD}" if video_id.startswith("old") else "2026-05"
         ),
         shows_older=lambda video_id: "Archon" if video_id == "old Archon" else "",
+        best_older=lambda tool, question: "old Archon" if tool == "Archon" else "",
         replaced=lambda text: ["Archon"] if "archon" in text.lower() else [],
         concerns=lambda passage, tool: tool in passage["title"] + passage["text"],
     )
@@ -665,13 +666,17 @@ def text_chunk(text: str) -> llm.ChatChunk:
 class CheckingLLM(TaggedLLM):
     """Searches for `query` when it has to search, inside `video_id` if there is one, and
     else answers. Without a query it gets stuck when it has to search, and calls nothing.
-    Asked whether a question is about the caller's tool, it says `theirs`."""
+    Asked what a question has to do with the caller's older tool, it says `about`."""
 
     def __init__(
-        self, query: str | None, video_id: str | None = None, theirs: str = "Yes."
+        self,
+        query: str | None,
+        video_id: str | None = None,
+        about: str = "stay",
     ) -> None:
         super().__init__()
-        self.theirs = theirs
+        self.about = about
+        self.asked_about: list[str] = []
         self.query = query
         self.video_id = video_id
         self.checked_from: list[str] = []
@@ -688,8 +693,9 @@ class CheckingLLM(TaggedLLM):
         **_,
     ):
         shown = str(chat_ctx.to_dict())
-        if agent.ABOUT_THEIRS[:20] in shown:
-            return TheirsStream(
+        if agent.ABOUT_OLDER[:20] in shown:
+            self.asked_about.append(shown)
+            return AboutOlderStream(
                 self, chat_ctx=chat_ctx, tools=[], conn_options=conn_options
             )
         if not isinstance(tool_choice, dict):
@@ -705,9 +711,9 @@ class CheckingLLM(TaggedLLM):
         )
 
 
-class TheirsStream(llm.LLMStream):
+class AboutOlderStream(llm.LLMStream):
     async def _run(self) -> None:
-        self._event_ch.send_nowait(text_chunk(self._llm.theirs))
+        self._event_ch.send_nowait(text_chunk(self._llm.about))
 
 
 class CheckStream(llm.LLMStream):
@@ -888,6 +894,26 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     assert len(model.checked_from) == checks
 
 
+@pytest.mark.parametrize("found", ["old too", "recent"])
+async def test_a_question_after_a_tools_new_version_was_looked_up_is_checked(
+    monkeypatch, voice, found
+) -> None:
+    """Three turns on, no old video found lately had the tool in its title. "How do I install
+    that one?" went unchecked, and Juno said that the videos don't have the steps. So did "So
+    would we lose the knowledge base we built?", which finds only recent videos, and Juno said
+    that nothing is lost."""
+    videos = videos_returning_hit()
+    first = "Do agents test themselves?"
+    other = HIT | {"video_id": found, "title": "Something Else"}
+    videos.search = lambda query, *_: [
+        HIT | {"video_id": "old"} if query == first else other
+    ]
+    model = CheckingLLM(f"{agent.NEW_VERSION} Archon")
+    await ask(monkeypatch, voice, videos, model, first, *["How does it work?"] * 3)
+
+    assert len(model.checked_from) == 4
+
+
 async def test_naming_a_replaced_tool_is_checked_whatever_was_found(
     monkeypatch, voice
 ) -> None:
@@ -1044,9 +1070,18 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     assert "the older version of Archon" in model.checked_from[0]
 
 
-@pytest.mark.parametrize("theirs", ["Yes.", "No."])
+@pytest.mark.parametrize(
+    ("about", "then"),
+    [
+        ("stay", ("Archon ports", "old Archon")),
+        # Told to load their documents again, the way a video from 2025 shows.
+        ("Move.", (agent.NEW_VERSION_SEARCH.format(tool="Archon"), None)),
+        ("other", None),
+        ("I'm not sure.", None),
+    ],
+)
 async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its_videos(
-    monkeypatch, voice, theirs
+    monkeypatch, voice, about, then
 ) -> None:
     """A caller who had said they have the older Archon heard "This is about the older
     version of Archon" before an answer about subagents."""
@@ -1058,17 +1093,51 @@ async def test_only_a_question_about_the_callers_older_tool_is_answered_from_its
         return [HIT | {"video_id": id_} for id_ in [video_id or "abc", "old Archon"]]
 
     videos.search = search
-    model = CheckingLLM(f"{agent.OLDER_VERSION} Archon ports", "old Archon", theirs)
+    query = f"{agent.OLDER_VERSION} Archon ports"
+    model = CheckingLLM(query, "old Archon", about)
     spoken = []
-    question = "Do agents test themselves?"
+    asked = ["Do agents test themselves?", "And what about ours?"]
+    await ask(monkeypatch, voice, videos, model, *asked, spoken=spoken)
+
+    inside = bool(then and then[1])
+    expected = []
+    for question in asked:
+        expected += [(question, None), *([then] if then else [])]
+        if (
+            then and not inside
+        ):  # Then for the question, in the newer video that it found.
+            expected.append((question, "abc"))
+    assert searched == expected
+    assert [text.startswith(IS_OLDER) for text in spoken] == [inside] * 2
+    # If neither, the answer is written from what it would be without a check.
+    shown = model.answered_from[-1]
+    assert (agent.GO_ON[:40] in shown) == inside
+    assert (agent.WHAT_IS_NOW[:40] in shown) == bool(then and not inside)
+    # The last question alone reads as one about the old tool. Juno's replies aren't shown.
+    assert all(question in model.asked_about[-1] for question in asked)
+    assert CLEAN_REPLY not in model.asked_about[-1]
+
+
+async def test_a_caller_can_come_back_to_their_older_tool_later_in_the_call(
+    monkeypatch, voice
+) -> None:
+    """A few turns on, no video about it was among those that the model chooses from. It
+    took another one, and Juno said that the videos don't have what one of them shows."""
+    videos = videos_returning_hit()
+    inside = []
+
+    def search(query, latest, video_id) -> list[dict]:
+        inside.append(video_id)
+        return [HIT | {"video_id": video_id or "old"}]
+
+    videos.search = search
+    model = CheckingLLM(f"{agent.OLDER_VERSION} Archon ports", "old")
+    spoken = []
+    question = "And on ours, do agents test themselves?"
     await ask(monkeypatch, voice, videos, model, question, spoken=spoken)
 
-    about = theirs == "Yes."
-    inside = [("Archon ports", "old Archon")] if about else []
-    assert searched == [(question, None), *inside]
-    assert spoken[0].startswith(IS_OLDER) == about
-    # If not, the answer is written from what it would be without a check.
-    assert (agent.GO_ON[:40] in model.answered_from[-1]) == about
+    assert inside == [None, "old Archon"]
+    assert spoken[0].startswith(IS_OLDER)
 
 
 @pytest.mark.parametrize(

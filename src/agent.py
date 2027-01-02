@@ -650,15 +650,18 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # search of a turn finds an old one, and the caller has named something in the title of an
 # old one, Juno._check asks the model whether to search once more first: inside the video
 # the caller asked about, inside an old one when the older version is the one they have, or
-# for the new version of a tool that was replaced. What happened to a feature, and whether to
-# upgrade, count as questions about the new version, even from a caller who has the older one,
-# because the newer videos tell what changed.
+# for the new version of a tool that was replaced. What happened to a feature, whether to
+# upgrade, and what becomes of the things a caller has in the older one count as questions
+# about the new version, even from a caller who has the older one, because the newer videos
+# tell what changed. SEARCH_AGAIN misses some of these, so ABOUT_OLDER asks once more before a
+# search inside a video about the caller's older tool.
 #
 # It also asks when the caller named a replaced tool in this turn or the two before,
 # whatever was found. "I run a Shopify store. How do I get started with Archon?" finds only
 # recent videos, none with the steps, and Juno said that no video has them. This turn alone
 # isn't enough: once an answer has given the steps, the judge calls "How do I actually
-# install it?" answered, and Juno said that it didn't know.
+# install it?" answered, and Juno said that it didn't know. And it asks when a tool's new
+# version was looked up in this turn or the two before, also whatever was found.
 #
 # Juno._as_of_now decides in every turn whether the answer is about an older version:
 # - After a search for the new version it isn't, unless a search inside an old video followed.
@@ -706,15 +709,18 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # Small changes to these words change what callers hear. Before changing them, measure many
 # calls with the voice's settings: old features and how to install a tool, each asked about
 # first, after another question and as "it", a part of the tool such as its MCP server, the
-# older version, a feature that was dropped, upgrading, an owner who stays on theirs, a caller
-# who only says which version they have and then asks about "it", old videos asked for by what
-# they were about, how to start with a tool named together with the caller's project, then
-# "How do I actually install it?", and what Cole says about something in the tool: once where
-# only an old video has it (linking tasks between projects, graph RAG) and once where newer
-# ones do (its database, and running it in Docker, also as "it"). And whether it works with
-# something that videos show only without it: "Can I use it with Cursor?", "What does Cole say
-# about using it with Cursor?", "Can I use Archon with Cursor?" as the first question, and "Are
-# you sure? I thought he runs Cursor in his workflows."
+# older version, a feature that was dropped, upgrading, an owner's documents (asked about
+# directly, after upgrading, and in the rewordings listed at ABOUT_OLDER), an owner who
+# stays on theirs, also one who asks how to connect it to another tool, a question about
+# something else after upgrading, a caller who only says which version they have and then
+# asks about "it", old videos asked for by what they were about, how to start with a tool
+# named together with the caller's project, then "How do I actually install it?", and what
+# Cole says about something in the tool: once where only an old video has it (linking tasks
+# between projects, graph RAG) and once where newer ones do (its database, and running it
+# in Docker, also as "it"). And whether it works with something that videos show only
+# without it: "Can I use it with Cursor?", "What does Cole say about using it with
+# Cursor?", "Can I use Archon with Cursor?" as the first question, and "Are you sure? I
+# thought he runs Cursor in his workflows."
 NEW_VERSION = "the new version of"
 # What Juno._check searches for in its place. The bare name mostly found one live stream about
 # something else, and "How do I install that one?" names no tool, so no search found the steps.
@@ -756,17 +762,30 @@ SEARCH_AGAIN = (
     "5. Anything else, such as a git or Python command, how to write a file, or how to start "
     "with AI coding itself? Then the query is 'nothing'."
 )
-# Asked on its own, without the rest of the call. As a part of SEARCH_AGAIN, in every wording
-# tried, many questions that had nothing to do with the caller's tool still went into a video
-# about it, such as "How do I keep my API costs down?". The call before it misled it too.
-ABOUT_THEIRS = (
-    "Someone runs a tool called {tool} on their computer. On a call about AI coding they say: "
-    '"{question}"\n'
-    "Is that about coding agents or AI coding in general, so that anyone who works with coding "
-    "agents could ask it with no {tool} at all? Or can it only be answered by knowing {tool} "
-    'itself, because it names {tool}, points at it with a word such as "it", or is about '
-    "setting up, running or fixing what is on their computer? Answer yes if it is about "
-    "{tool}, or no if anyone could ask it."
+# Asked on its own, with only what the caller said lately. As a part of SEARCH_AGAIN, in every
+# wording tried, many questions that had nothing to do with the caller's tool still went into a
+# video about it, such as "How do I keep my API costs down?", and naming the documents there
+# broke the answer on whether to upgrade. SEARCH_AGAIN still names upgrading and moving: without
+# those words that answer started half a second later, and an owner's own questions were more
+# often looked for in a video without the answer.
+#
+# It is one question, because two disagreed. Asked whether "And do our documents come with us if
+# we switch?" is about the tool at all, from those words alone, the model said no, and callers
+# were told to load their documents again. Before changing the words, screen them on rewordings
+# such as that one, "Can we connect our old knowledge base to the new one?", "So would we lose
+# the knowledge base we built?" and "Do we have to start from zero with our data?", and on
+# questions that only sound like them, such as "Do I lose my context when I start a new
+# session?" and "How do I switch from Cursor to Claude Code?".
+ABOUT_OLDER = (
+    "Someone has an old version of {tool}. Today's {tool} is a different tool. On a call "
+    "about AI coding they said, in this order:\n{said}\n"
+    "What is the last of these about? Reply with one word. "
+    "move: going from the old one to today's, or what becomes of the things they have in "
+    "the old one, such as documents, when they do. "
+    "stay: using, setting up, fixing or connecting the old one that they have, also when they "
+    "ask how it works with another tool. "
+    "other: coding agents, AI coding or another tool, so that anyone who works with coding "
+    "agents could ask it with no {tool} at all."
 )
 # How WHAT_IS_NOW asks for the answer. Asked to say what the tool is in every answer, Juno told
 # callers up to five more times in a call. So once an answer was asked to, no later one is.
@@ -774,8 +793,8 @@ SAY_WHAT_IT_IS = (
     "Start with what these newest passages say the tool is, in a few words, then answer "
     "what the caller asked, from any search."
 )
-# An answer about upgrading begins with something else, and without this it often left out
-# what the tool is. No later answer would have said it.
+# An answer about upgrading or documents begins with something else, and without this it often
+# left out what the tool is. No later answer would have said it.
 AND_WHAT_IT_IS = ", and what it is, in a few words"
 ONLY_ANSWER = "Answer what the caller asked, from any search."
 WHAT_IS_NOW = (
@@ -783,7 +802,14 @@ WHAT_IS_NOW = (
     "here. {start} If the caller has the older version and asks about "
     "upgrading, a newer release or moving over, begin instead by saying that today's is a "
     "different tool, not an update of theirs{and_what}. Then say that the newer videos "
-    "don't show how to move over, unless one of these passages does, and give today's steps to install it. "
+    "don't show how to move over, unless one of these passages does, and give today's steps "
+    "to install it. "
+    "Did the caller say that they have the older version, and do they now ask about moving or "
+    "losing things they put in it, such as documents or a knowledge base? Only then, first say that "
+    "today's is a different tool{and_what}, and that the newer videos don't show how to move "
+    "those over, even if you said so before. Then give the reason why the tool changed, and "
+    "stop there. Don't suggest loading them into today's, and leave out what people can "
+    "connect to it: that brings nothing over. "
     "Updating it, as in 'update Archon', is only for people who already have the new one: never "
     "give that as the way over. Did the older version have what they ask about, "
     "such as a knowledge base (RAG) or managing tasks? Then the answer starts with 'that was in "
@@ -1365,10 +1391,13 @@ class Juno(Agent):
         return speak(self, text, model_settings)
 
     def _needs_check(self, said: list[llm.ChatItem]) -> bool:
-        """Whether to ask with SEARCH_AGAIN before answering, for one of two reasons.
+        """Whether to ask with SEARCH_AGAIN before answering, for one of three reasons.
 
         The caller named a replaced tool lately. What was found doesn't matter then, because
         the words of their project can keep every old video out of the results.
+
+        Or a tool's new version was looked up lately. "How do I install that one?" and "So
+        would we lose the knowledge base we built?" can be about it, whatever was found.
 
         Or the last search found an old video, and the caller has named something in the
         title of one found lately. More than half of the videos are old, so most searches
@@ -1378,6 +1407,8 @@ class Juno(Agent):
             self._videos.replaced(item.text_content or "")
             for item in caller_messages(lately)
         ):
+            return True
+        if self._new_version_checks(lately):
             return True
         if not any(OLD in video["published"] for video in self._found(said[-1:])):
             return False
@@ -1852,10 +1883,28 @@ class Juno(Agent):
             said, [call, found], SEARCH_AGAIN, tools
         )
         query, video_id = asked.get("query") or "", asked.get("video_id")
-        theirs = query.lower().startswith(OLDER_VERSION) and video_id
+        theirs = query.lower().startswith(OLDER_VERSION)
+        older = ""
+        if theirs:
+            query = query[len(OLDER_VERSION) :].strip()
+            older = self._videos.shows_older(video_id)
+            named = next(iter(self._videos.replaced(query)), "")
+            # A caller can come back to their older tool after a few turns about something
+            # else. Then none of these videos is about it, and the model took one that isn't.
+            # Chosen by the caller's words: the model's own vary, and so did the video.
+            if named and not older:
+                question = caller_messages(said)[-1].text_content
+                best = await asyncio.to_thread(self._videos.best_older, named, question)
+                if best:
+                    older, video_id = named, best
+            asked = {"query": query, "video_id": video_id}
+        about = ""
         try:
-            if theirs and not await self._is_about_theirs(video_id, said):
-                return None
+            if older:
+                about = await self._what_about_older(older, said)
+                # The videos about the tool have no place in the answer.
+                if about == "other":
+                    return None
         except APIError as error:
             logger.warning("could not check: %s", type(error).__name__)
             return None
@@ -1868,29 +1917,29 @@ class Juno(Agent):
         # for one that was replaced.
         name = query.lower().partition(NEW_VERSION)[2]
         tool = next(iter(self._videos.replaced(name)), "")
+        if about == "move":
+            tool = older
         # A recent video is left to the search that _check_or_answer makes when the passages
         # don't answer, which words its query better.
         old = {v["video_id"] for v in now + earlier if OLD in v["published"]}
-        if not tool and video_id not in old:
+        if not tool and not older and video_id not in old:
             return None
         if tool:
             # Only the tool, or the search finds what old videos say of the part it named.
             asked = {"query": NEW_VERSION_SEARCH.format(tool=tool)}
-        elif theirs:
-            asked["query"] = query[len(OLDER_VERSION) :].strip()
         self._checks[chosen.call_id] = tool
         return chosen.model_copy(update={"arguments": json.dumps(asked)})
 
-    async def _is_about_theirs(self, video_id: str, said: list[llm.ChatItem]) -> bool:
-        """Whether a caller who has the older version of a tool asks about that. If not, the
-        videos about it have no place in the answer."""
-        tool = self._videos.shows_older(video_id)
-        if not tool:
-            return True
-        question = caller_messages(said)[-1].text_content
-        words = ABOUT_THEIRS.format(tool=tool, question=question)
+    async def _what_about_older(self, tool: str, said: list[llm.ChatItem]) -> str:
+        """What a caller who has the older version of a tool asks about: "move" for going to
+        today's, or what becomes of the things they have in theirs, which the newer videos
+        tell. "stay" for theirs, and "other" when it isn't about the tool."""
+        lately = caller_messages(last_messages(said))
+        lines = "\n".join(f'- "{message.text_content}"' for message in lately)
+        words = ABOUT_OLDER.format(tool=tool, said=lines)
         reply = await self._one_word([llm.ChatMessage(role="user", content=[words])])
-        return "yes" in reply.lower()
+        word = " ".join(words_of(reply))
+        return word if word in ("move", "stay") else "other"
 
     async def _one_word(
         self,

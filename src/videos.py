@@ -440,6 +440,14 @@ class Videos:
         about = self._about.get(passage["video_id"])
         return about == tool or tool in self.replaced(words)
 
+    def best_older(self, tool: str, question: str) -> str:
+        """The video with the passage that fits `question` best, of those about the older
+        version of `tool`, or ""."""
+        about = [id_ for id_ in self._videos if self.shows_older(id_) == tool]
+        scores = self._meaning(question) + self._keyword(question)
+        best = {id_: scores[slice(*self._rows_of(id_))].max() for id_ in about}
+        return max(best, key=best.__getitem__, default="")
+
     def _find_replaced(self) -> list[str]:
         """The tools that videos which aren't old call "the old" one, or speak of the "old
         version" of. One such video can mean something else, so it takes two. Only names

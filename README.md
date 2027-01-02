@@ -39,8 +39,9 @@ This sample was made for the site. It is not a real call.
 Juno answers from what was said in Cole Medin's public YouTube videos and live streams, and says which video covers
 it and roughly where. Asked about a tool that newer videos say was replaced, such as "the old Archon", or about a
 part of one, Juno goes by the newer ones. A caller who has the older version, and says so or says when they got it,
-is usually answered from an old video about it. Asked what happened to something the older version had, or whether to
-upgrade from it, Juno goes by the newer videos, also for a caller who has the older one.
+is usually answered from an old video about it. Asked what happened to something the older version had, whether to
+upgrade from it, or whether what they put in it can come along, Juno goes by the newer videos, also for a caller who
+has the older one.
 Asked what Cole said about something that only a video about the older version covers, Juno gives it from that video
 and says that it is about the older version. To decide that, code searches the newer videos for it, and a one-word
 request to the model reads what both say, so it can be wrong.
