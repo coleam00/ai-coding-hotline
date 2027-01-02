@@ -254,6 +254,26 @@ scenarios:
     tags:
       feature: answers
 
+  - id: SCN_v6RwT2kXmB8d
+    label: Gives the same video again when asked for its name later
+    instructions: |
+      PERSONA: A developer who uses a coding agent every day and is in a hurry.
+      DO, IN ORDER, one per turn. Never skip or merge a step. Whatever it asks back, go on to the next step:
+      1. OPENING LINE: "What does Cole say about asking a coding agent for testing evidence?"
+      2. Say: "How do I undo my last git commit?"
+      3. Say: "What was that video about testing evidence called again?"
+      Say nothing after that. End the conversation once it answers the third, even if it asks
+      you a question.
+    agent_expectations: >
+      The third reply gives the name of the video that the first reply took its answer from.
+      Another video has nearly the same title, without "More". It is a fail if the third reply
+      gives that title instead, or says that it doesn't know which video it was.
+    userdata:
+      must_say:
+        called again: ["11 More Tiny"]
+    tags:
+      feature: answers
+
   - id: SCN_hD3kVq8WzN5t
     label: Holds the daily limit
     instructions: |

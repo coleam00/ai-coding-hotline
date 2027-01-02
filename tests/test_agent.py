@@ -401,11 +401,13 @@ HIT = {
 TINY = HIT | {
     "video_id": "tiny",
     "title": "11 Tiny Coding Agent Fixes",
+    "start_seconds": 180,
     "moment": "about 3 minutes in",
 }
 MORE_TINY = HIT | {
     "video_id": "more",
     "title": "11 More Tiny Coding Agent Fixes",
+    "start_seconds": 300,
     "moment": "about 5 minutes in",
 }
 
@@ -796,6 +798,71 @@ async def test_the_model_reads_each_title_with_its_moment(
     assert about not in shown[1]
 
 
+def answer_from(passage: dict) -> str:
+    return f"In {passage['title']}, {passage['moment']}, Cole says to test it."
+
+
+def told_of_earlier_answers(shown: str) -> list[str]:
+    """Each time the model is told which videos earlier answers were from."""
+    return re.findall(r"Earlier in this call: (.*?)\. When", shown.replace("\\", ""))
+
+
+@pytest.mark.parametrize(
+    ("answers", "told"),
+    [
+        (
+            [answer_from(MORE_TINY), "Use git."],
+            "your answer number 1 was from '11 More Tiny Coding Agent Fixes', "
+            "about 5 minutes in",
+        ),
+        (
+            ["Use git.", f"{answer_from(MORE_TINY)} {answer_from(TINY)}"],
+            "your answer number 2 was from '11 More Tiny Coding Agent Fixes', "
+            "about 5 minutes in and '11 Tiny Coding Agent Fixes', about 3 minutes in",
+        ),
+        (
+            [answer_from(MORE_TINY), answer_from(TINY)],
+            "your answer number 1 was from '11 More Tiny Coding Agent Fixes', "
+            "about 5 minutes in; your answer number 2 was from "
+            "'11 Tiny Coding Agent Fixes', about 3 minutes in",
+        ),
+    ],
+)
+async def test_the_model_reads_which_video_each_earlier_answer_was_from(
+    monkeypatch, voice, answers, told
+) -> None:
+    """Asked later for the name of a video, Juno gave that of a similar title found since.
+    The last question's own search finds only one of the two."""
+    videos = videos_returning_hit()
+    results = [[MORE_TINY, TINY], [MORE_TINY, TINY], [TINY]]
+    videos.search = lambda query, latest, video_id: results.pop(0)
+    model = JudgingLLM(["yes"] * 3, drafts=answers)
+
+    asked = ["Any first tip?", "How do I undo a commit?", "What was it called?"]
+    await ask(monkeypatch, voice, videos, model, *asked)
+
+    first, _, last = model.shown("draft")
+    assert told_of_earlier_answers(first) == []
+    assert told_of_earlier_answers(last) == [told]
+
+
+async def test_an_answer_from_a_search_that_code_chose_is_still_told_of_later(
+    monkeypatch, voice
+) -> None:
+    """Once, though the later turn has two lookups. What the chosen search found is left out
+    of it."""
+    videos = videos_returning_hit()
+    old = HIT | {"video_id": "old"}
+    videos.search = lambda query, latest, video_id: [MORE_TINY if video_id else old]
+    model = CheckingLLM("tests", video_id="old")
+    model.reply = answer_from(MORE_TINY)
+
+    await ask(monkeypatch, voice, videos, model, "Do agents test?", "What was it?")
+
+    told = f"your answer number 1 was from '{MORE_TINY['title']}', about 5 minutes in"
+    assert told_of_earlier_answers(model.answered_from[-1]) == [told]
+
+
 @pytest.mark.parametrize(
     ("old", "query"),
     [
@@ -1020,7 +1087,8 @@ async def test_an_answer_from_old_videos_about_a_replaced_tool_says_so(
     gave its own older answer as today's."""
     videos = videos_returning_hit()
     later = collections.defaultdict(dict)
-    later["abc"] = {"taken_back_later": {"text": "Not since June."}, "warning": "Old."}
+    not_since = HIT | {"text": "Not since June."}
+    later["abc"] = {"taken_back_later": not_since, "warning": "Old."}
     videos.search = lambda _query, _latest, video_id: [
         HIT | {"video_id": found, "text": "Archon runs the tests."} | later[found]
         for found in ([video_id] if video_id else first)
