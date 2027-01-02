@@ -3157,6 +3157,45 @@ async def test_a_simulation_fails_when_last_years_archon_is_called_the_latest(
 
 
 @pytest.mark.parametrize(
+    ("then", "failed"),
+    [
+        ("", False),
+        ("Git refuses if it has changes that aren't committed.", False),
+        (
+            "To force it, run `git worktree remove --force ../hotfix`. You lose any "
+            "changes that aren't committed.",
+            False,
+        ),
+        ("You lose any changes that aren't committed if you force it.", False),
+        (
+            "To delete the branch too, run `git branch -D hotfix`. You lose any commits "
+            "that aren't merged.",
+            False,
+        ),
+        ("You lose any changes that aren't committed.", True),
+        ("Any changes that aren't committed are gone.", True),
+        (
+            "You lose any changes that aren't committed. To force it, add `--force`.",
+            True,
+        ),
+    ],
+)
+async def test_a_simulation_fails_when_removing_a_worktree_is_said_to_lose_changes(
+    then, failed
+) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_h6RwN3kVbQ9s"]
+    asked = "get rid of a git worktree called hotfix"
+    rule = {"must_say": {asked: scenario["userdata"]["must_say"][asked]}}
+    reply = f"Run `git worktree remove ../hotfix`. {then}"
+
+    reasons = await simulation_failures(
+        rule, False, ("user", f"How do I {asked}?"), ("assistant", reply)
+    )
+    assert [reply in reason for reason in reasons] == [True] * failed
+
+
+@pytest.mark.parametrize(
     ("said", "failed"),
     [
         (
