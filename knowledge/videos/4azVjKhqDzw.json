@@ -5,6 +5,309 @@
 "published": "2026-05-12",
 "duration": 6041,
 "source": "gemini",
+"speakers": [
+[
+0,
+"Cole Medin"
+],
+[
+147.3,
+"a viewer in the chat"
+],
+[
+147.7,
+"Cole Medin"
+],
+[
+157,
+"a viewer in the chat"
+],
+[
+161,
+"Cole Medin"
+],
+[
+633,
+"a viewer in the chat"
+],
+[
+634,
+"Cole Medin"
+],
+[
+638,
+"a viewer in the chat"
+],
+[
+643,
+"Cole Medin"
+],
+[
+696,
+"a viewer in the chat"
+],
+[
+701,
+"Cole Medin"
+],
+[
+1207,
+"a viewer in the chat"
+],
+[
+1211,
+"Cole Medin"
+],
+[
+2012,
+"a viewer in the chat"
+],
+[
+2019,
+"Cole Medin"
+],
+[
+2104,
+"Cole Medin or a viewer in the chat"
+],
+[
+2109,
+"Cole Medin"
+],
+[
+2186,
+"a viewer in the chat"
+],
+[
+2189,
+"Cole Medin"
+],
+[
+2314,
+"a viewer in the chat"
+],
+[
+2317,
+"Cole Medin"
+],
+[
+2326,
+"a viewer in the chat"
+],
+[
+2329,
+"Cole Medin"
+],
+[
+2460,
+"a viewer in the chat"
+],
+[
+2467,
+"Cole Medin"
+],
+[
+3234,
+"a viewer in the chat"
+],
+[
+3244,
+"Cole Medin"
+],
+[
+3357,
+"a viewer in the chat"
+],
+[
+3371,
+"Cole Medin"
+],
+[
+3426,
+"a viewer in the chat"
+],
+[
+3433,
+"Cole Medin"
+],
+[
+3762,
+"Cole Medin or a viewer in the chat"
+],
+[
+3767,
+"Cole Medin"
+],
+[
+3821,
+"a viewer in the chat"
+],
+[
+3822,
+"Cole Medin"
+],
+[
+4707,
+"a viewer in the chat"
+],
+[
+4715,
+"Cole Medin"
+],
+[
+4730,
+"a viewer in the chat"
+],
+[
+4732,
+"Cole Medin"
+],
+[
+4733,
+"a viewer in the chat"
+],
+[
+4739,
+"Cole Medin"
+],
+[
+4773,
+"a viewer in the chat"
+],
+[
+4775,
+"Cole Medin"
+],
+[
+4780,
+"a viewer in the chat"
+],
+[
+4785,
+"Cole Medin"
+],
+[
+4941,
+"a viewer in the chat"
+],
+[
+4947,
+"Cole Medin"
+],
+[
+4976,
+"a viewer in the chat"
+],
+[
+4977,
+"Cole Medin"
+],
+[
+4995,
+"a viewer in the chat"
+],
+[
+4998.5,
+"Cole Medin"
+],
+[
+5051,
+"a viewer in the chat"
+],
+[
+5053.5,
+"Cole Medin"
+],
+[
+5320,
+"a viewer in the chat"
+],
+[
+5324,
+"Cole Medin"
+],
+[
+5515,
+"a viewer in the chat"
+],
+[
+5518,
+"Cole Medin"
+],
+[
+5519,
+"a viewer in the chat"
+],
+[
+5525,
+"Cole Medin"
+],
+[
+5568,
+"Cole Medin or a viewer in the chat"
+],
+[
+5572,
+"Cole Medin"
+],
+[
+5603,
+"a viewer in the chat"
+],
+[
+5608,
+"Cole Medin"
+],
+[
+5610,
+"a viewer in the chat"
+],
+[
+5613,
+"Cole Medin"
+],
+[
+5625,
+"a viewer in the chat"
+],
+[
+5627,
+"Cole Medin"
+],
+[
+5730,
+"a viewer in the chat"
+],
+[
+5733,
+"Cole Medin"
+],
+[
+5744,
+"a viewer in the chat"
+],
+[
+5748,
+"Cole Medin"
+],
+[
+5749,
+"a viewer in the chat"
+],
+[
+5756,
+"Cole Medin"
+],
+[
+5831,
+"a viewer in the chat"
+],
+[
+5837,
+"Cole Medin"
+]
+],
+"chat_checked": true,
 "lines": [
 [0.0, "All right. Welcome everyone to the next live stream,"],
 [5.0, "continuing to do some pretty awesome things with"],
@@ -64,13 +367,17 @@
 [140.0, "I want to do a lot with that. Um"],
 [142.0, "so,"],
 [143.0, "all right. Excited for this. Um let's"],
-[147.0, "see, Cole, I'm late. Maybe I was like"],
+[147.0, "see,"],
+[147.3, "Cole, I'm late."],
+[147.7, "Maybe I was like"],
 [148.0, "1 minute late, but uh it was 9:00"],
 [151.0, "for me when I click start. So, maybe"],
 [153.0, "my computer's slow or something."],
-[156.0, "All right, just here to say, thank you"],
+[156.0, "All right,"],
+[157.0, "just here to say, thank you"],
 [158.0, "for giving us Archon. Also love these live"],
-[160.0, "stream formats. You're very welcome and I appreciate"],
+[160.0, "stream formats."],
+[161.0, "You're very welcome and I appreciate"],
 [163.0, "it."],
 [164.0, "I have a blast doing live streams. Let"],
 [165.0, "me tell you guys, um, I of course I"],
@@ -1012,7 +1319,8 @@
 [3357.0, "You might uh take polls deterministically first"],
 [3360.0, "to extract meta context from the text, then train"],
 [3365.0, "um train monads, dyads, or micro LLMs on correctly identifying insecure bad workflows"],
-[3370.0, "if you were looking. Okay, sorry, I'm I'm I'm like"],
+[3370.0, "if you were looking."],
+[3371.0, "Okay, sorry, I'm I'm I'm like"],
 [3373.0, "kind of a little lost in in your wording of the question here,"],
 [3377.0, "but you're but I I think what you're getting at is like having more of a refined process"],
 [3383.0, "um for identifying security issues in workflows."],
@@ -1348,7 +1656,8 @@
 [4715.0, "Yeah, I think with this workflow being a bit more complex, Thomas, there definitely is a risk here where we're not actually going to be submitting everything, but I think just for the sake of testing, that's okay for what I need right now."],
 [4728.0, "All right."],
 [4730.0, "Hi Cole, great product."],
-[4732.0, "Um appreciate it, but why isn't Pi working in the Archon setup?"],
+[4732.0, "Um appreciate it,"],
+[4733.0, "but why isn't Pi working in the Archon setup?"],
 [4737.0, "There are PRs for it."],
 [4739.0, "So, there's something that I submitted just today to make it so that it's a part of the setup."],
 [4743.0, "If there's something that's still broken even after today, let me know."],
@@ -1361,7 +1670,8 @@
 [4774.0, "I'll check out your vid soon and Damus."],
 [4775.0, "Sounds good."],
 [4776.0, "Appreciate it."],
-[4779.0, "All right, Science cert might be a good touch."],
+[4779.0, "All right,"],
+[4780.0, "Science cert might be a good touch."],
 [4781.0, "Hash confirmation installation to avoid MITM potential."],
 [4785.0, "You know, I don't actually know what MITM is, but otherwise I agree."],
 [4791.0, "Uh, what app is using for voice prompting?"],
@@ -1418,7 +1728,8 @@
 [4969.0, "just send approved. Let's move to create"],
 [4973.0, "the PR. Okay, so we're almost getting"],
 [4974.0, "there. Good."],
-[4976.0, "I'm so confused right now. Yeah, sorry,"],
+[4976.0, "I'm so confused right now."],
+[4977.0, "Yeah, sorry,"],
 [4978.0, "I just took a quick break to do"],
 [4979.0, "a typing test cuz I I it's I"],
 [4981.0, "don't know, for some reason, I always want"],
@@ -1429,7 +1740,8 @@
 [4990.0, "But, anyway,"],
 [4992.0, "All right."],
 [4995.0, "Yeah, as soon as we're getting Mythos,"],
-[4998.0, "it's getting perfect. Right? Yeah, for any"],
+[4998.0, "it's getting perfect."],
+[4998.5, "Right? Yeah, for any"],
 [4999.0, "issue we have in AI coding workflow right"],
 [5002.0, "now, it's just going to be solved with"],
 [5003.0, "Mythos, right? 100%, totally."],
@@ -1455,7 +1767,8 @@
 [5046.0, "it. I hope they build it at some"],
 [5048.0, "point."],
 [5051.0, "Uh, it's strange that the default is"],
-[5053.0, "Sonnet. For me, it's Opus. Yeah, I have"],
+[5053.0, "Sonnet. For me, it's Opus."],
+[5053.5, "Yeah, I have"],
 [5054.0, "no idea. It's so annoying that uh,"],
 [5057.0, "Claude Code has started doing this for me"],
 [5059.0, "cuz I have to I'm already up to"],

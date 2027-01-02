@@ -55,6 +55,10 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("What are Kira's weak points?", "What are Kiro's weak points?"),
         ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
         ("Superbase and Olama", "Supabase and Ollama"),
+        ("GBT-5, gbt4 or GBT40 Mini", "GPT-5, GPT4 or GPT40 Mini"),
+        ("chat GBT, chatGBT", "chat GPT, ChatGPT"),
+        ("go to ChatGBT.com or chatgbt .com", "go to chatgpt.com or chatgpt .com"),
+        ("Codext 5.5", "Codex 5.5"),
         ("-r requirements.text", "-r requirements.txt"),
         ("a requirements. text file", "a requirements.txt file"),
         ("my requirements dot text", "my requirements.txt"),
@@ -112,6 +116,7 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "a dime a dozen",
         "DynaChat",
         "Dinamo engine",
+        "Codexus",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
@@ -227,6 +232,41 @@ def test_words_that_a_later_video_takes_back_come_with_what_it_says(
     )
     assert not {"taken_back_later", "warning"} & goodbye.keys()
     assert any("taken_back_later" in hit for hit in both.search("price"))
+
+
+def test_words_in_which_nothing_still_holds_are_left_out(monkeypatch) -> None:
+    """The LLM gave them as current, whatever it was told about them."""
+    older = video("a", "setup")
+    older["lines"] = [
+        [0, "before"],
+        [10, "old verdict"],
+        [20, "between"],
+        [30, "more of it"],
+        [40, "after"],
+    ]
+    older["speakers"] = [[0, "Cole Medin"], [15, "Sam, a guest"]]
+    mark = ["the verdict", "", "b", 70]
+    older["taken_back"] = [[10, 20, *mark], [30, 40, *mark]]
+    later = video("b", "hello", "newer verdict", published="2026-06-01")
+
+    [hit] = (both := index(monkeypatch, older, later)).read("a", 0)
+    note = videos.LEFT_OUT_NOTE.format(about="the verdict")
+    assert hit["text"].split("\n") == [
+        "[Cole Medin:] before",
+        note,
+        "[Sam, a guest:] between",
+        note,
+        "[Sam, a guest:] after",
+    ]
+    assert hit["taken_back_later"] == both.read("b", 60)[1]
+    newer = videos.NEWER_WARNING.format(about="the verdict")
+    assert hit["warning"] == newer
+
+    older["taken_back"][0].append("in May he liked both")
+    [hit] = index(monkeypatch, older, later).read("a", 0)
+    assert hit["warning"] == (
+        f"{newer} After that, say in one short clause that in May he liked both."
+    )
 
 
 def test_a_video_of_cole_alone_names_him_too(monkeypatch) -> None:

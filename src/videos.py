@@ -35,8 +35,9 @@ OLD = "an old video"
 # How a video names a tool that was replaced: the words after it that have a capital.
 OLD_TOOL = re.compile(r"\b(?i:the old|old version of)\s+([A-Z]\w*(?:\s+[A-Z]\w*)*)")
 # A video is about a tool when this share of its passages name it. The old videos about
-# Archon have 0.67 or more. One that uses it to build something else has 0.59, and the rest
-# have 0.3 or less.
+# Archon have 0.67 or more. One that uses it to build something else has 0.59, and the other
+# old ones have 0.3 or less. Among newer videos the line is less clear: a stream that answers
+# questions about Archon has 0.55. So concerns() also counts any passage that names the tool.
 ABOUT_SHARE = 0.65
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
@@ -103,9 +104,26 @@ TAKEN_BACK_WARNING = (
     "also give something from this passage. The rest of it, such as {holds}, still holds: if "
     "the caller asks about that, answer with it."
 )
+# Instead of words that a later video takes back when nothing in them still holds. Told only
+# that they no longer hold, the LLM still gave last year's verdict on Codex and Claude Code,
+# because the newer one favours the same side.
+LEFT_OUT_NOTE = (
+    "[What Cole said here about {about} is left out, because he has said something newer "
+    "since: see taken_back_later.]"
+)
+# Goes with a passage that has LEFT_OUT_NOTE, in place of TAKEN_BACK_WARNING.
+NEWER_WARNING = (
+    "taken_back_later is newer than this passage and is what Cole says now about {about}. "
+    "If the caller asks about any part of that, answer with what taken_back_later says, "
+    "with its title and moment."
+)
+# After it, when an earlier remark is still worth telling. Asked to "add briefly" what that
+# was, the LLM mostly left it out.
+EARLIER = " After that, say in one short clause that {0}."
 
 # How `speakers` names what is read aloud: a viewer's chat message, or a web page.
-READ_ALOUD = frozenset({"a viewer in the chat", "a web page Cole reads aloud"})
+WEB_PAGE = "a web page Cole reads aloud"
+READ_ALOUD = frozenset({"a viewer in the chat", WEB_PAGE})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -140,6 +158,11 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # "GBT 40" stays two words: captions also write GPT-4o as "GPT 40".
+        (r"\bchatgbt(?=\s?\.com\b)", "chatgpt"),
+        (r"\bchatgbt", "ChatGPT"),
+        (r"\bgbt", "GPT"),
+        (r"\bcodext\b", "Codex"),
         # Cole's community. "Dynamics", "Dynamo" and the like are words of their own, so
         # they count only before "community". The last few are heard only in its address.
         (
@@ -366,7 +389,7 @@ class Videos:
             self._rows[video["id"]] = (start, len(self._passages))
         self._guests = self._find_guests()
         self._replaced = self._find_replaced()
-        self._shows_older = self._find_shows_older()
+        self._about = self._find_about()
         self._vectors = np.concatenate(vectors).astype(np.float32)
         self._folders = self._find_folders()
 
@@ -424,7 +447,14 @@ class Videos:
     def shows_older(self, video_id: str) -> str:
         """The replaced tool that an old video is about, or "". Many old videos only mention
         one, and what they say of other things still holds."""
-        return self._shows_older.get(video_id, "")
+        return self._about.get(video_id, "") if OLD in self.published(video_id) else ""
+
+    def concerns(self, passage: dict, tool: str) -> bool:
+        """Whether a passage says something about a replaced tool: its video is about the
+        tool, or the passage or the title names it."""
+        words = f"{passage['title']} {passage['text']}"
+        about = self._about.get(passage["video_id"])
+        return about == tool or tool in self.replaced(words)
 
     def _find_replaced(self) -> list[str]:
         """The tools that videos which aren't old call "the old" one, or speak of the "old
@@ -442,11 +472,10 @@ class Videos:
                     videos.setdefault(" ".join(parts[:end]), set()).add(video_id)
         return [tool for tool, found_in in videos.items() if len(found_in) > 1]
 
-    def _find_shows_older(self) -> dict[str, str]:
+    def _find_about(self) -> dict[str, str]:
+        """The replaced tool that each video, old or new, is about."""
         videos = {}
         for video_id, video in self._videos.items():
-            if OLD not in self.published(video_id):
-                continue
             texts = [text for _, text in passages(video["lines"])]
             for tool in self._replaced:
                 named = sum(_names(text, tool) for text in texts)
@@ -722,7 +751,7 @@ class Videos:
     ) -> dict:
         video, start, *_ = self._passages[row]
         lines = self._lines(row, run_on, whole_sentence)
-        text = self._said(lines, video.get("speakers", COLE_ALONE))
+        text = self._without_left_out(video, lines)
         taken_back, later = self._taken_back(video, lines)
         warnings = [UNCLEAR_WARNING] if f"[{UNCLEAR_SPEAKER}:]" in text else []
         warnings += [taken_back] if later else []
@@ -738,6 +767,23 @@ class Videos:
             **({"warning": " ".join(warnings)} if warnings else {}),
         }
 
+    def _without_left_out(self, video: dict, lines: list) -> str:
+        """The words of these lines, with LEFT_OUT_NOTE in place of those that a later video
+        takes back and in which nothing still holds."""
+
+        def left_out(line: list) -> str | None:
+            """What the line is about, if it is left out."""
+            for since, until, about, holds, *_ in video.get("taken_back", ()):
+                if not holds and since <= line[0] < until:
+                    return about
+            return None
+
+        turns = video.get("speakers", COLE_ALONE)
+        return "\n".join(
+            LEFT_OUT_NOTE.format(about=about) if about else self._said(list(run), turns)
+            for about, run in itertools.groupby(lines, left_out)
+        )
+
     def _taken_back(self, video: dict, lines: list) -> tuple[str, dict | None]:
         """The warning when these lines say something that no longer holds, and the passage of
         a later video that says so. A search doesn't always find both, and then the LLM gave
@@ -745,12 +791,18 @@ class Videos:
 
         The older video has `taken_back` in its file, written by hand: from and until which
         second it is said, what it is about, something there that still holds, and the later
-        video and second."""
-        for since, until, about, holds, video_id, at in video.get("taken_back", ()):
+        video and second. When nothing there still holds, that is empty, and the words are left
+        out of the passage. A seventh value is optional: an earlier remark to add, with its
+        date."""
+        for since, until, about, holds, video_id, at, *earlier in video.get(
+            "taken_back", ()
+        ):
             if any(since <= second < until for second, _ in lines):
                 first, end = self._rows_of(video_id)
                 later = max(r for r in range(first, end) if self._passages[r][1] <= at)
-                warning = TAKEN_BACK_WARNING.format(about=about, holds=holds)
+                warning = TAKEN_BACK_WARNING if holds else NEWER_WARNING
+                warning = warning.format(about=about, holds=holds)
+                warning += "".join(map(EARLIER.format, earlier))
                 return warning, self._hit(later)
         return "", None
 
