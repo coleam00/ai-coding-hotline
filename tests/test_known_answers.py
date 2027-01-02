@@ -882,12 +882,82 @@ def test_every_list_of_speakers_is_in_order() -> None:
 def test_everything_marked_as_taken_back_is_in_a_later_video() -> None:
     saved = [json.loads(file.read_text(encoding="utf-8")) for file in FILES]
     by_id = {video["id"]: video for video in saved}
+    newest = {}  # By what the words that are left out are about.
     for video in saved:
-        for since, until, about, holds, later, at in video.get("taken_back", ()):
+        for since, until, about, holds, later, at, *earlier in video.get(
+            "taken_back", ()
+        ):
             assert any(since <= second < until for second, _ in video["lines"]), since
-            assert about and holds
+            assert about
+            assert len(earlier) <= 1 and all(earlier)
+            if not holds:
+                # A newer comparison has to replace this one in every file.
+                assert newest.setdefault(about, (later, at, earlier)) == (
+                    later,
+                    at,
+                    earlier,
+                ), video["id"]
             assert by_id[later]["published"] > video["published"]
             assert 0 <= at < by_id[later]["duration"]
+
+
+def test_codex_is_compared_with_claude_code_by_the_newest_video(index) -> None:
+    """Juno gave the verdict of September 2025 to callers who asked about Archon."""
+    found = index.search("Is it as good as with Claude?")
+    assert not any("better by a decent amount" in hit["text"] for hit in found)
+    [test] = [
+        hit
+        for hit in found
+        if (hit["video_id"], hit["start_seconds"]) == ("P-0fm8ljl0I", 603)
+    ]
+    assert test["taken_back_later"]["video_id"] == "IsWEWB-Ownk"
+    assert "a lot more polished" in test["taken_back_later"]["text"]
+
+
+@pytest.mark.parametrize(
+    ("video_id", "second", "gone", "kept"),
+    [
+        ("srx9iwnjK2M", 6361, ["Claude code is better"], "a second subscription"),
+        (
+            "qyB52HIiou8",
+            6777,
+            ["not quite as good", "had as good of an experience"],
+            "Archon already supports Codex",
+        ),
+        (
+            "CrLMktzEzmM",
+            3702,
+            ["just as good results", "not the clear winner"],
+            "running with Pi and Codex now",
+        ),
+    ],
+)
+def test_older_remarks_on_codex_and_claude_code_give_way_to_the_newest(
+    index, video_id, second, gone, kept
+) -> None:
+    hits = index.read(video_id, second)
+    text = " ".join(hit["text"] for hit in hits)
+    assert not [words for words in gone if words in text]
+    assert any(
+        kept in hit["text"]
+        and hit.get("taken_back_later", {}).get("video_id") == "IsWEWB-Ownk"
+        for hit in hits
+    )
+
+
+def test_how_stable_codex_is_in_archon_goes_by_what_cole_said_last(index) -> None:
+    """In May 2026 he said that everything except Codex crashes once in a while. April's
+    remark is told with its date, or Juno said that he doesn't speak of it."""
+    [hit] = [
+        hit
+        for hit in index.search("Is Codex stable in Archon?")
+        if (hit["video_id"], hit["start_seconds"]) == ("srx9iwnjK2M", 3000)
+    ]
+    assert "not quite as stable" not in hit["text"]
+    assert "You can use Codex as well" in hit["text"]
+    assert hit["taken_back_later"]["video_id"] == "C1dS-oFoyhk"
+    assert "everything except Codex" in hit["taken_back_later"]["text"]
+    assert "in April 2026 he said Codex was not quite as stable" in hit["warning"]
 
 
 def test_the_windows_activation_command_has_no_stray_space(index) -> None:

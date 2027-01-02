@@ -5,6 +5,17 @@
 "published": "2025-09-29",
 "duration": 673,
 "source": "whisper",
+"taken_back": [
+[
+631,
+652,
+"how Codex compares with Claude Code",
+"",
+"IsWEWB-Ownk",
+1397,
+"in June 2026 he said Codex gave him results just as good"
+]
+],
 "lines": [
 [0.0, "The new king of AI coding is here. Anthropic just"],
 [3.1, "released Claude Sonnet 4.5 and it is looking really,"],

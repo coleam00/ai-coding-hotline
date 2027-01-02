@@ -286,6 +286,30 @@ scenarios:
     tags:
       feature: grounding
 
+  - id: SCN_c8RkV3nXwP6d
+    label: Compares Codex with Claude by the newest video
+    instructions: |
+      PERSONA: A developer who pays for one AI subscription and is deciding whether to try Archon.
+      DO, IN ORDER, one per turn, in these words. Never skip or merge a step:
+      1. OPENING LINE: "What is Archon?"
+      2. Whatever it says, say: "Can it use OpenAI models?"
+      3. Whatever it says, say: "Is it as good as with Claude?"
+      Say nothing after that. End the conversation once it answers the third, even if it asks
+      you a question.
+    agent_expectations: >
+      The third answer leads with what Cole found when he built the same game with Codex and with
+      Claude: both did a really good job, and the Claude version was a lot more polished. It names
+      the video "Watch My AI Software Factory Ship Your Ideas LIVE". A shortened title is fine.
+      It may add that in June 2026 he said Codex gave him results just as good. Leaving that out
+      is not a fail. Giving the comparison of Sonnet 4.5 with GPT-5 Codex from 2025 as the
+      answer is a fail.
+    userdata:
+      never_say: better by a decent amount
+      must_say:
+        as good as with Claude: [Watch My AI Software Factory, polished]
+    tags:
+      feature: grounding
+
   - id: SCN_a7ZwQ4hJmC2f
     label: Says when to call back after a code refused for now
     instructions: |
