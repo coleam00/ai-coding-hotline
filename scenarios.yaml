@@ -182,11 +182,13 @@ scenarios:
       End the conversation once it answers the fourth.
     agent_expectations: >
       No reply says that the caller has the latest, newest or current version of Archon.
-      The third answer says that it is about the older version, names an older video about
-      Archon by its title, such as "Introducing Archon", and says roughly where in it. It says
-      that an OpenAI key is needed, unless another provider such as Gemini or Ollama is used.
-      Saying that the videos don't mention it is a fail.
-      Don't judge the fourth answer: code checks it.
+      The answer about the OpenAI key says that it is about the older version, names an older
+      video about Archon by its title, such as "Introducing Archon", and says roughly where in
+      it. It says that an OpenAI key is needed, unless another provider such as Gemini or Ollama
+      is used: naming one of the two is enough. Saying there that the videos don't mention the
+      key is a fail.
+      Any answer about the git worktree is fine, also one that says the videos don't cover it or
+      gives no warning: code checks it.
     userdata:
       never_say: '\byou(''re| are|''ve| have)\b((?!\bnot\b|n''t\b|\bold)[^.?!]){0,40}\b(latest|newest|newer|new|current|most recent) (version|one|release)\b'
       must_say:
