@@ -1249,8 +1249,9 @@ class Juno(Agent):
                 "'who' is a viewer, it is 'a viewer in the chat', and nothing more. A web "
                 "address, unless it is the hotline's own, is the other thing in a passage that "
                 "you never give, even when it is the whole answer. When a passage says 'just go "
-                "to example.ai to join', say 'Cole gives the address to join there, but I can't "
-                "read addresses out', with no 'example dot ai' in it."
+                "to example.ai to join', say 'Cole says you just go to their website to join', "
+                "with no 'example dot ai' in it. Only when the caller asks for the address "
+                "itself, say 'Cole gives the address there, but I can't read addresses out'."
                 # Every turn starts with a search. With only its passages before the
                 # reply, Juno agreed with callers who gave a reason of their own.
                 + (
