@@ -1214,6 +1214,8 @@ class Juno(Agent):
                 "one that keeps it. When you do give one, the next sentence always says what "
                 "work is lost, even if they seem to know, as in 'You lose any commits that "
                 "aren't merged' or 'You lose any changes that aren't committed'. "
+                "After a plain `git worktree remove`, say 'Git refuses if it has changes "
+                "that aren't committed' instead. "
                 "The last name in brackets before the words you use is who said them, "
                 "not the first one in the passage and not the person the caller named. "
                 "Credit them only with what those words state: praise is yours, in a "
