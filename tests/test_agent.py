@@ -894,14 +894,17 @@ async def test_nothing_is_checked_when_the_caller_named_nothing_in_an_old_video(
     assert len(model.checked_from) == checks
 
 
+@pytest.mark.parametrize("found", ["old too", "recent"])
 async def test_a_question_after_a_tools_new_version_was_looked_up_is_checked(
-    monkeypatch, voice
+    monkeypatch, voice, found
 ) -> None:
     """Three turns on, no old video found lately had the tool in its title. "How do I install
-    that one?" went unchecked, and Juno said that the videos don't have the steps."""
+    that one?" went unchecked, and Juno said that the videos don't have the steps. So did "So
+    would we lose the knowledge base we built?", which finds only recent videos, and Juno said
+    that nothing is lost."""
     videos = videos_returning_hit()
     first = "Do agents test themselves?"
-    other = HIT | {"video_id": "old too", "title": "Something Else"}
+    other = HIT | {"video_id": found, "title": "Something Else"}
     videos.search = lambda query, *_: [
         HIT | {"video_id": "old"} if query == first else other
     ]

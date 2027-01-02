@@ -661,7 +661,7 @@ NO_ANSWER_MESSAGE = "Sorry, I couldn't answer that just now. Please ask me again
 # recent videos, none with the steps, and Juno said that no video has them. This turn alone
 # isn't enough: once an answer has given the steps, the judge calls "How do I actually
 # install it?" answered, and Juno said that it didn't know. And it asks when a tool's new
-# version was looked up in this turn or the two before, and an old video was found.
+# version was looked up in this turn or the two before, also whatever was found.
 #
 # Juno._as_of_now decides in every turn whether the answer is about an older version:
 # - After a search for the new version it isn't, unless a search inside an old video followed.
@@ -1391,25 +1391,27 @@ class Juno(Agent):
         return speak(self, text, model_settings)
 
     def _needs_check(self, said: list[llm.ChatItem]) -> bool:
-        """Whether to ask with SEARCH_AGAIN before answering, for one of two reasons.
+        """Whether to ask with SEARCH_AGAIN before answering, for one of three reasons.
 
         The caller named a replaced tool lately. What was found doesn't matter then, because
         the words of their project can keep every old video out of the results.
 
+        Or a tool's new version was looked up lately. "How do I install that one?" and "So
+        would we lose the knowledge base we built?" can be about it, whatever was found.
+
         Or the last search found an old video, and the caller has named something in the
-        title of one found lately, or a tool's new version was looked up lately: "How do I
-        install that one?" can be about it. More than half of the videos are old, so most
-        searches find some that have nothing to do with the question."""
+        title of one found lately. More than half of the videos are old, so most searches
+        find some that have nothing to do with the question."""
         lately = said[said.index(last_messages(said)[0]) :]
         if any(
             self._videos.replaced(item.text_content or "")
             for item in caller_messages(lately)
         ):
             return True
-        if not any(OLD in video["published"] for video in self._found(said[-1:])):
-            return False
         if self._new_version_checks(lately):
             return True
+        if not any(OLD in video["published"] for video in self._found(said[-1:])):
+            return False
         named = named_words(said)
         return any(
             named & set(topic_words(video["title"]))
