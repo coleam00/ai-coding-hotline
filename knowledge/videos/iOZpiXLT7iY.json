@@ -225,7 +225,7 @@
 [620.0, "have one parameter here. That is it. That is our version one. So now let's go"],
 [624.0, "ahead and test this out. So I have my Python environment already set up and my"],
 [627.0, "environment variables set. So now I'm just running the command Python iterations and"],
-[632.0, "then version 1 basic mem zero. So we're in a chat interface here with GBT 40"],
+[632.0, "then version 1 basic mem zero. So we're in a chat interface here with GPT 40"],
 [637.0, "Mini. I can just say something really basic like hi and we'll get a response at this"],
 [641.0, "point nothing will be stored for our memories because there's just nothing worth saving"],
 [645.0, "at this point. And I'll prove to you right here that we don't have conversation"],
