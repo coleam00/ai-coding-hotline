@@ -35,8 +35,9 @@ OLD = "an old video"
 # How a video names a tool that was replaced: the words after it that have a capital.
 OLD_TOOL = re.compile(r"\b(?i:the old|old version of)\s+([A-Z]\w*(?:\s+[A-Z]\w*)*)")
 # A video is about a tool when this share of its passages name it. The old videos about
-# Archon have 0.67 or more. One that uses it to build something else has 0.59, and the rest
-# have 0.3 or less.
+# Archon have 0.67 or more. One that uses it to build something else has 0.59, and the other
+# old ones have 0.3 or less. Among newer videos the line is less clear: a stream that answers
+# questions about Archon has 0.55. So concerns() also counts any passage that names the tool.
 ABOUT_SHARE = 0.65
 # What stored vectors were made with. A refresh embeds everything again when it changes.
 EMBEDDING_KEY = f"{MODEL}, {PASSAGE_WORDS}-word passages, {TITLE_WEIGHT} of the title"
@@ -108,7 +109,8 @@ TAKEN_BACK_WARNING = (
 )
 
 # How `speakers` names what is read aloud: a viewer's chat message, or a web page.
-READ_ALOUD = frozenset({"a viewer in the chat", "a web page Cole reads aloud"})
+WEB_PAGE = "a web page Cole reads aloud"
+READ_ALOUD = frozenset({"a viewer in the chat", WEB_PAGE})
 
 # Words that carry no topic. Left in, they decide the keyword ranking on their own. "Cole"
 # and "Medin" are here because his name is on nearly every passage.
@@ -143,6 +145,11 @@ MISHEARD = tuple(
         (r"\bar[ck]on(?=\b|diy)", "Archon"),
         (r"\bsuperbase\b", "Supabase"),
         (r"\bolama\b", "Ollama"),
+        # "GBT 40" stays two words: captions also write GPT-4o as "GPT 40".
+        (r"\bchatgbt(?=\s?\.com\b)", "chatgpt"),
+        (r"\bchatgbt", "ChatGPT"),
+        (r"\bgbt", "GPT"),
+        (r"\bcodext\b", "Codex"),
         # Cole's community. "Dynamics", "Dynamo" and the like are words of their own, so
         # they count only before "community". The last few are heard only in its address.
         (
@@ -369,7 +376,7 @@ class Videos:
             self._rows[video["id"]] = (start, len(self._passages))
         self._guests = self._find_guests()
         self._replaced = self._find_replaced()
-        self._shows_older = self._find_shows_older()
+        self._about = self._find_about()
         self._vectors = np.concatenate(vectors).astype(np.float32)
         self._folders = self._find_folders()
 
@@ -427,7 +434,14 @@ class Videos:
     def shows_older(self, video_id: str) -> str:
         """The replaced tool that an old video is about, or "". Many old videos only mention
         one, and what they say of other things still holds."""
-        return self._shows_older.get(video_id, "")
+        return self._about.get(video_id, "") if OLD in self.published(video_id) else ""
+
+    def concerns(self, passage: dict, tool: str) -> bool:
+        """Whether a passage says something about a replaced tool: its video is about the
+        tool, or the passage or the title names it."""
+        words = f"{passage['title']} {passage['text']}"
+        about = self._about.get(passage["video_id"])
+        return about == tool or tool in self.replaced(words)
 
     def _find_replaced(self) -> list[str]:
         """The tools that videos which aren't old call "the old" one, or speak of the "old
@@ -445,11 +459,10 @@ class Videos:
                     videos.setdefault(" ".join(parts[:end]), set()).add(video_id)
         return [tool for tool, found_in in videos.items() if len(found_in) > 1]
 
-    def _find_shows_older(self) -> dict[str, str]:
+    def _find_about(self) -> dict[str, str]:
+        """The replaced tool that each video, old or new, is about."""
         videos = {}
         for video_id, video in self._videos.items():
-            if OLD not in self.published(video_id):
-                continue
             texts = [text for _, text in passages(video["lines"])]
             for tool in self._replaced:
                 named = sum(_names(text, tool) for text in texts)

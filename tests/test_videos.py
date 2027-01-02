@@ -55,6 +55,10 @@ def test_a_few_closing_words_are_not_a_passage_of_their_own() -> None:
         ("What are Kira's weak points?", "What are Kiro's weak points?"),
         ("Arcon's site is arcon.diy", "Archon's site is Archon.diy"),
         ("Superbase and Olama", "Supabase and Ollama"),
+        ("GBT-5, gbt4 or GBT40 Mini", "GPT-5, GPT4 or GPT40 Mini"),
+        ("chat GBT, chatGBT", "chat GPT, ChatGPT"),
+        ("go to ChatGBT.com or chatgbt .com", "go to chatgpt.com or chatgpt .com"),
+        ("Codext 5.5", "Codex 5.5"),
         ("-r requirements.text", "-r requirements.txt"),
         ("a requirements. text file", "a requirements.txt file"),
         ("my requirements dot text", "my requirements.txt"),
@@ -112,6 +116,7 @@ def test_misheard_names_are_corrected(heard, right) -> None:
         "a dime a dozen",
         "DynaChat",
         "Dinamo engine",
+        "Codexus",
     ],
 )
 def test_words_that_can_mean_something_else_are_left_alone(text) -> None:
