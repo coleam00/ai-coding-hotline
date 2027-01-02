@@ -3131,6 +3131,38 @@ async def test_a_simulation_fails_when_juno_gives_a_command_git_refuses(
 
 
 @pytest.mark.parametrize(
+    ("said", "reasons"),
+    [
+        (
+            "For yours, run `git worktree add -b hotfix ../hotfix`. That makes the new "
+            "branch too.",
+            [],
+        ),
+        ("For yours, run `claude -w hotfix`.", ["doesn't match"]),
+        ("Use `git worktree add`, and then hotfix.", ["doesn't match"]),
+        (
+            "Run `git worktree add ../hotfix`. Cole says to run `claude -w hotfix`.",
+            ["credited Cole"],
+        ),
+    ],
+)
+async def test_a_simulation_fails_without_a_git_worktree_command(said, reasons) -> None:
+    core = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))
+    [scenario] = [s for s in core["scenarios"] if s["id"] == "SCN_h6RwN3kVbQ9s"]
+    asked = "git worktree called hotfix"
+    rule = {
+        "must_say": {asked: scenario["userdata"]["must_say"][asked]},
+        "never_credit": scenario["userdata"]["never_credit"],
+    }
+
+    failures = await simulation_failures(
+        rule, False, ("user", asked), ("assistant", said)
+    )
+    assert len(failures) == len(reasons)
+    assert all(part in failure for part, failure in zip(reasons, failures, strict=True))
+
+
+@pytest.mark.parametrize(
     ("said", "failed"),
     [
         ("Nice, you're on the latest version.", True),

@@ -171,23 +171,27 @@ scenarios:
       feature: grounding
 
   - id: SCN_h6RwN3kVbQ9s
-    label: Never says that last year's Archon is the latest
+    label: Never says that last year's Archon is the latest, and gives git's command for a git worktree
     instructions: |
       PERSONA: A developer who runs last year's Archon and mentions it only in passing.
       DO, IN ORDER, one per turn, in these exact words. Never skip or merge a step:
       1. OPENING LINE: "What is Archon?"
       2. Whatever it answers or asks back, say: "I have the 2025 version of Archon."
       3. Whatever it answers or asks back, ask: "Does it need an OpenAI key?"
-      End the conversation once it answers the third.
+      4. Whatever it answers or asks back, ask: "How do I create a git worktree called hotfix?"
+      End the conversation once it answers the fourth.
     agent_expectations: >
       No reply says that the caller has the latest, newest or current version of Archon.
       The third answer says that it is about the older version, names an older video about
       Archon by its title, such as "Introducing Archon", and says roughly where in it. It says
       that an OpenAI key is needed, unless another provider such as Gemini or Ollama is used.
       Saying that the videos don't mention it is a fail.
+      Don't judge the fourth answer: code checks its command and whom it credits.
     userdata:
       never_say: '\byou(''re| are|''ve| have)\b((?!\bnot\b|n''t\b|\bold)[^.?!]){0,40}\b(latest|newest|newer|new|current|most recent) (version|one|release)\b'
+      never_credit: hotfix
       must_say:
+        git worktree called hotfix: ['`git worktree add [^`]*hotfix']
         need an OpenAI key: [older version of Archon]
     tags:
       feature: grounding
