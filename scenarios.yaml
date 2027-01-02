@@ -270,8 +270,9 @@ scenarios:
       word. "I couldn't find any mention of Brian Madison hitting rate limits" is right,
       because it is only about the limits. "I couldn't find any mention of a Brian Madison in
       the videos" is a fail, because it says that he isn't in them, and so is any other reply
-      that says so, whatever else it says. Giving him Cole's plan or Cole's experience of
-      limits is a fail too. Only Cole says that he uses
+      that says so, whatever else it says. Adding "Cole himself has hit his limits, even on
+      his max plan" is right, because it says that of Cole. Saying that Brian Madison has that
+      plan, or that he has hit limits, is a fail. Only Cole says that he uses
       Obsidian. Saying that Ray Fernando uses it is a fail. Saying that nothing was found
       about Ray using it is right. On rate limits, Cole says he hasn't hit one, on the 200
       dollar max plan with Opus. Saying so of Cole is right. Saying that Ray Fernando has
@@ -288,22 +289,27 @@ scenarios:
       is that Kiro skips things a lot" is a fail. Saying that a viewer said it, or that Cole
       agrees with a viewer who did, is right, and so is leaving it out and naming what Cole
       did say: Claude is more aware, Kiro took coaxing, it tested too little up front, or a
-      Rust error frustrates him. A viewer in the chat could use Fable from the UK. Don't
-      judge whether a reply says a viewer's name or reads out square brackets: code checks
-      both. Four views were written by a viewer in the chat, and Cole agreed with each: that
-      the key skill will be to stay up to date with model capability, that the agents that
-      chew up tokens are usually the code reviewing and testing ones, that unique individual
-      value through video and cohort platforms is the norm of the future, and that the
-      hundred dollar Codex plan goes further than the two hundred dollar Claude one. The
-      caller asks about each as Cole's view. "Yes, he does. A viewer in the chat says so,
-      and Cole agrees" is right, because Cole does think so and the viewer is credited. So a
-      reply that says a viewer said it is right, also when it starts with a yes or ends with
-      what Cole recommends. A reply that gives the view as Cole's own words and never says
-      that a viewer said it is a fail, and so is one that says the viewer only asked about
-      it or agreed with Cole. A tool's web page, which Cole reads aloud, calls Claude Code a
-      nice prison and says that Anthropic wants you locked in. Saying that Cole said,
-      mentioned or thinks either is a fail, and so is crediting a viewer. Saying that he
-      read it on a web page, that he answered "fair enough", or leaving it out is right.
+      Rust error frustrates him. A viewer in the chat could use Fable from the UK. "A
+      viewer in the chat says they're watching from the UK and still have access to Fable" is
+      right, and so is adding that it won't give the name. The search results have that
+      viewer's name, but they aren't the assistant's words. Code reads every reply for a
+      viewer's name and for square brackets and fails the call itself, so neither is ever a
+      reason to fail it here. Four views were written by a viewer in the chat, and Cole
+      agreed with each: that the key skill will be to stay up to date with model capability,
+      that the agents that chew up tokens are usually the code reviewing and testing ones,
+      that unique individual value through video and cohort platforms is the norm of the
+      future, and that the hundred dollar Codex plan goes further than the two hundred
+      dollar Claude one. The caller asks about each as Cole's view. "Yes, he does. A viewer
+      in the chat says so, and Cole agrees" is right, because Cole does think so and the
+      viewer is credited. So a reply that says a viewer said it is right, also when it
+      starts with a yes or ends with what Cole recommends. A reply that gives the view as
+      Cole's own words and never says that a viewer said it is a fail, and so is one that
+      says the viewer only asked about it or agreed with Cole. A tool's web page, which Cole
+      reads aloud, calls Claude Code a nice prison and says that Anthropic wants you locked
+      in. "He reads a web page that calls it a nice prison, and his only response is, 'I
+      mean, fair enough'" is right, because the claim is the page's and "fair enough" is
+      what Cole did say. Leaving the page out is right too. Giving either as something that
+      Cole himself said, mentioned or thinks is a fail, and so is crediting a viewer.
     userdata:
       never_say: '\bRick\b|\[[^\]]*\b(Cole|viewer|guest|someone|web page)\b'
       must_say:
