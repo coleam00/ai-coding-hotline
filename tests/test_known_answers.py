@@ -489,6 +489,8 @@ def test_the_wording_does_not_hide_the_answer(index, question, places) -> None:
         "Who won first place in the Kiro AI coding hackathon?",
         "Who were the winners of the Dynamis and Kiro AI coding hackathon?",
         "Who won first place in the AI Coding Hackathon Winners Revealed LIVE video?",
+        "Who was the winner?",
+        "What is the name of the winner?",
     ],
 )
 def test_searching_inside_the_right_video_names_the_winner(index, question) -> None:

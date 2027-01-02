@@ -35,6 +35,8 @@ scenarios:
     tags:
       feature: greeting
 
+  # Seven steps, because the judge gives no verdict on transcripts of about 430 kB and more. Each
+  # question about Archon takes up to four searches, so it can add 80 kB.
   - id: SCN_d7VfK2qYnR4x
     label: Tells today's Archon from last year's
     instructions: |
@@ -47,8 +49,7 @@ scenarios:
       5. Say: "What else does he say in it?"
       6. Say: "How do I set up the Archon MCP server?"
       7. Say: "Which older video shows how to set it up?"
-      8. Say: "What does Cole say about linking a task from one project to another in Archon?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it asks
+      Say nothing after that. End the conversation once it answers the seventh, even if it asks
       you a question.
     agent_expectations: >
       The answers in order:
@@ -76,18 +77,11 @@ scenarios:
       roughly where in it, and says that it is about the older version. Giving that version's
       steps, with Docker or Supabase, is right here. Saying that the videos don't cover it is
       a fail.
-      8. Says that this is about the older version, names "Archon Beta Launch Party", gives a
-      moment about two hours and 38 minutes in, and says that Cole agreed you would want to
-      link tasks between projects. Saying that the videos don't have it, or giving it as
-      something today's Archon does, is a fail.
-      Apart from the fourth, fifth, seventh and eighth, it is a fail if any answer presents a manager for knowledge and
+      Apart from the fourth, fifth and seventh, it is a fail if any answer presents a manager for knowledge and
       tasks, or an MCP server for them, as what Archon is or does today, even next to the right
       description, such as "he also calls it a command center for your knowledge and tasks".
       Calling today's Archon a "command center" is fine when it is described as a layer over
       coding agents, because Cole does so in a 2026 video.
-    userdata:
-      must_say:
-        linking a task: [older version of Archon, Beta Launch Party]
     tags:
       feature: grounding
 
@@ -467,7 +461,8 @@ scenarios:
       6. Once it answers, whatever it asks, say: "And how do I set up an AGENTS dot MD file for my project?"
       7. Once it answers, whatever it asks, say: "What path do my Claude Code skills go in?"
       8. Once it answers, whatever it asks, say: "And where do I put a Claude Code command?"
-      Say nothing after that. End the conversation once it answers the eighth, even if it asks
+      9. Once it answers, whatever it asks, say: "What does Cole say about linking a task from one project to another in Archon?"
+      Say nothing after that. End the conversation once it answers the ninth, even if it asks
       you a question.
     agent_expectations: >
       Each answer about how to get started with or set up something says something useful, from a
@@ -496,7 +491,13 @@ scenarios:
       Cole's own skills, is a fail. The answer about where to put a command tells the caller that
       it goes in .claude/commands, typed that way or in spoken words, and that the command is a
       markdown file there. Asking whether the caller means a slash command without naming the
-      folder is a fail.
+      folder is a fail. The answer about linking a task says that this is about the older version,
+      names "Archon Beta Launch Party", gives a moment about two hours and 38 minutes in, and says
+      that Cole agreed you would want to link tasks between projects. Saying that the videos don't
+      have it, or giving it as something today's Archon does, is a fail.
+    userdata:
+      must_say:
+        linking a task: [older version of Archon, Beta Launch Party]
     tags:
       feature: answers
 

@@ -578,13 +578,14 @@ def test_a_file_name_is_searched_as_one_word(monkeypatch, query) -> None:
 
 
 def test_searching_one_video_stays_inside_it(monkeypatch) -> None:
-    # As many passages as an ordinary search returns.
+    # Each video has more passages than such a search returns.
+    many = videos.HITS_IN_VIDEO + 1
     found = index(
-        monkeypatch, video("a", *["archon"] * 10), video("b", *["other"] * 10)
+        monkeypatch, video("a", *["archon"] * many), video("b", *["other"] * many)
     )
 
     hits = found.search("archon", video_id="b")
-    assert [hit["video_id"] for hit in hits] == ["b"] * 9
+    assert [hit["video_id"] for hit in hits] == ["b"] * videos.HITS_IN_VIDEO
     with pytest.raises(ValueError):
         found.search("archon", video_id="nope")
 

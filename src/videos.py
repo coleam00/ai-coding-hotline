@@ -47,7 +47,7 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 HITS = 5
 HITS_PER_VIDEO = 3
 # Added from inside the best video. It is often the right one while its best passages
-# overall aren't the ones that answer. A search inside one video returns HITS and these.
+# overall aren't the ones that answer.
 HITS_INSIDE = 4
 # On a topic that many videos cover, their best passages score almost the same, and still one
 # video fills the results. Then other videos that score within CLOSE of the best one get those
@@ -57,6 +57,9 @@ HITS_INSIDE = 4
 # one about where skills go.
 CLOSE = 0.09
 CLOSE_VIDEOS = 3
+# From a search inside one video. The passage in which Cole announces who won a hackathon came
+# 12th to 15th in its video for five plain ways to ask, such as "Who was the winner?".
+HITS_IN_VIDEO = 15
 # How much the best keyword match adds to its passage's likeness in meaning, which is a
 # cosine. Other matches add in proportion. Tuned on known answers, and the range is narrow:
 # 0.15 and 0.25 each lost one.
@@ -524,9 +527,9 @@ class Videos:
         topic that many cover. The closest in meaning is always among them, and so is one
         where each guest that the query names in full speaks. First, even when it is one
         of these, comes one that names the folder of each thing the query names, such as a
-        skill. With `video_id`, as many from that video alone. With `latest`, from the
-        newest alone. A query about OpenAI's models looks for Codex in a video that says
-        "Codex" and never "OpenAI", even if it also says "GPT"."""
+        skill. With `video_id`, the best of that video alone, and more of them. With
+        `latest`, the same from the newest. A query about OpenAI's models looks for Codex in
+        a video that says "Codex" and never "OpenAI", even if it also says "GPT"."""
         query = correct_names(query)  # A caller's words can be misheard the same way.
         if latest:
             video_id = self._newest
@@ -542,7 +545,7 @@ class Videos:
             query = without_place(query, self._videos[video_id]["title"])
             scores = self._meaning(query) + self._keyword(query, COMMON_INSIDE)
             inside = self._best(scores, first, end)
-            return self._hits(inside[: HITS + HITS_INSIDE], whole_sentence=True)
+            return self._hits(inside[:HITS_IN_VIDEO], whole_sentence=True)
 
         meaning = self._meaning(query)
         scores = meaning + self._keyword(query)
